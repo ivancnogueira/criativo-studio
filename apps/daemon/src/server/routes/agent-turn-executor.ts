@@ -73,7 +73,12 @@ import {
 } from "../../engine/runner/backup-models-resolver.ts";
 import type { StudioRoutesDeps } from "./route-helpers.ts";
 import { mapChatRow, safeJsonParse } from "./route-helpers.ts";
-import { syncTurnGeneratedMediaAttachments, type ChatProgressReport } from "./agent-enrichment-helpers.ts";
+import {
+  isSafeIntermediateSpeech,
+  stripFlushedIntermediatePrefix,
+  syncTurnGeneratedMediaAttachments,
+  type ChatProgressReport,
+} from "./agent-enrichment-helpers.ts";
 import { prepareAgentReplySetup } from "./agent-reply-setup.ts";
 import { prepareAndGenerateVisualAssets } from "./agent-reply-visual-intent.ts";
 import { tryCliOrOpenCodeAttempt } from "./agent-reply-cli-opencode.ts";
@@ -146,7 +151,92 @@ export async function executeAgentConversationTurn(params: {
         .all(effectiveThreadId, canalId, cutoffAt, cutoffAt)) as Array<Parameters<typeof mapChatRow>[0]>;
 
   const history = historyRows.reverse().map((r) => mapChatRow(r, deps.db));
+  const allowIntermediateFlush = params.channelOrigin !== "whatsapp";
+  let currentSegmentBuffer = "";
+  const flushedSegments: string[] = [];
+  let lastFlushedMsgId: string | null = null;
+  let flushFailedForFallback = false;
+
+  const flushIntermediateSpeech = (): void => {
+    if (!allowIntermediateFlush || flushFailedForFallback) return;
+    if (!isSafeIntermediateSpeech(currentSegmentBuffer)) return;
+    const speech = currentSegmentBuffer.trim();
+    currentSegmentBuffer = "";
+    try {
+      const maxOrdRow = deps.db.connection
+        .prepare("SELECT COALESCE(MAX(ordinal), 0) AS max_ord FROM projecao_conversas_chat WHERE thread_id = ?;")
+        .get(effectiveThreadId) as { max_ord: number };
+      const midMsg: MensagemChat = {
+        mensagem_id: `msg-${randomUUID()}`,
+        canal_id: canalId,
+        agente_id: agente.agente_id,
+        autor: "agente",
+        autor_nome: agente.nome,
+        conteudo_markdown: speech,
+        anexos: [],
+        steps: [],
+        tarefa_id: null,
+        thread_id: effectiveThreadId,
+        turno_id: params.turnoId,
+        item_type: "mensagem",
+        status: "completed",
+        resposta_para_mensagem_id: params.respostaParaMensagemId ?? null,
+        ordinal: maxOrdRow.max_ord + 1,
+        metadados: { ...(params.extraMetadados ?? {}), intermediaria: true },
+        lida: true,
+        criado_em: new Date().toISOString(),
+      };
+      deps.db.connection
+        .prepare(
+          `
+          INSERT INTO projecao_conversas_chat (
+            mensagem_id, canal_id, agente_id, autor, autor_nome, conteudo_markdown,
+            anexos_json, steps_json, tarefa_id, lida, criado_em,
+            thread_id, turno_id, item_type, status, resposta_para_mensagem_id,
+            ordinal, branch_origem_mensagem_id, metadados_json
+          ) VALUES (?, ?, ?, ?, ?, ?, '[]', '[]', NULL, 1, ?, ?, ?, 'mensagem', 'completed', ?, ?, NULL, ?);
+        `,
+        )
+        .run(
+          midMsg.mensagem_id,
+          midMsg.canal_id,
+          midMsg.agente_id,
+          midMsg.autor,
+          midMsg.autor_nome ?? agente.nome,
+          midMsg.conteudo_markdown,
+          midMsg.criado_em,
+          effectiveThreadId,
+          params.turnoId,
+          midMsg.resposta_para_mensagem_id ?? null,
+          midMsg.ordinal ?? 1,
+          JSON.stringify(midMsg.metadados ?? {}),
+        );
+      if (isSubThread) {
+        deps.wsHub.broadcast("thread:message", {
+          agente_id: agente.agente_id,
+          thread_id: effectiveThreadId,
+          mensagem: midMsg,
+        });
+      } else {
+        deps.wsHub.broadcast("chat:message", {
+          canal_id: canalId,
+          agente_id: agente.agente_id,
+          mensagem: midMsg,
+        });
+      }
+      flushedSegments.push(speech);
+      lastFlushedMsgId = midMsg.mensagem_id;
+    } catch {
+      flushFailedForFallback = true;
+    }
+  };
+
   const progressEmitter = (prog: ChatProgressReport): void => {
+    if (prog.fase === "chunk" && typeof prog.delta === "string" && prog.delta) {
+      currentSegmentBuffer += prog.delta;
+    } else if (prog.fase === "etapa" && prog.step?.status === "executando") {
+      flushIntermediateSpeech();
+    }
     params.onProgress?.(prog);
     if (isSubThread) {
       deps.wsHub.broadcast("thread:progress", {
@@ -209,11 +299,10 @@ export async function executeAgentConversationTurn(params: {
     });
   }
 
-  const maxOrdRow = deps.db.connection
-    .prepare("SELECT COALESCE(MAX(ordinal), 0) AS max_ord FROM projecao_conversas_chat WHERE thread_id = ?;")
-    .get(effectiveThreadId) as { max_ord: number };
-  const nextOrdinal = maxOrdRow.max_ord + 1;
-  const nowIso = new Date(Date.now() + 2).toISOString();
+  const remainingMarkdown =
+    flushedSegments.length > 0
+      ? stripFlushedIntermediatePrefix(reply.markdown, flushedSegments)
+      : reply.markdown;
 
   const mergedMeta: Record<string, unknown> = {
     ...(params.extraMetadados ?? {}),
@@ -222,56 +311,113 @@ export async function executeAgentConversationTurn(params: {
   const replyMetadados: Record<string, unknown> | undefined =
     Object.keys(mergedMeta).length > 0 ? mergedMeta : undefined;
 
-  const agentMsg: MensagemChat = {
-    mensagem_id: `msg-${randomUUID()}`,
-    canal_id: canalId,
-    agente_id: agente.agente_id,
-    autor: "agente",
-    autor_nome: agente.nome,
-    conteudo_markdown: reply.markdown,
-    anexos: reply.anexosGerados,
-    steps: reply.steps,
-    tarefa_id: reply.tarefaCriadaId,
-    thread_id: effectiveThreadId,
-    turno_id: params.turnoId,
-    item_type: "mensagem",
-    status: "completed",
-    resposta_para_mensagem_id: params.respostaParaMensagemId ?? null,
-    ordinal: nextOrdinal,
-    ...(replyMetadados ? { metadados: replyMetadados } : {}),
-    lida: true,
-    criado_em: nowIso,
-  };
+  let agentMsg: MensagemChat;
+  if (
+    flushedSegments.length > 0 &&
+    remainingMarkdown.length === 0 &&
+    reply.anexosGerados.length === 0 &&
+    !reply.usageLimitAsk &&
+    lastFlushedMsgId
+  ) {
+    deps.db.connection
+      .prepare(
+        `UPDATE projecao_conversas_chat
+         SET steps_json = ?, tarefa_id = ?, metadados_json = ?
+         WHERE mensagem_id = ?;`,
+      )
+      .run(
+        JSON.stringify(reply.steps),
+        reply.tarefaCriadaId ?? null,
+        JSON.stringify(mergedMeta),
+        lastFlushedMsgId,
+      );
+    const updatedRow = deps.db.connection
+      .prepare(`SELECT * FROM projecao_conversas_chat WHERE mensagem_id = ?;`)
+      .get(lastFlushedMsgId) as Parameters<typeof mapChatRow>[0] | undefined;
+    agentMsg = updatedRow
+      ? mapChatRow(updatedRow, deps.db)
+      : {
+          mensagem_id: lastFlushedMsgId,
+          canal_id: canalId,
+          agente_id: agente.agente_id,
+          autor: "agente",
+          autor_nome: agente.nome,
+          conteudo_markdown: flushedSegments[flushedSegments.length - 1]!,
+          anexos: [],
+          steps: reply.steps,
+          tarefa_id: reply.tarefaCriadaId,
+          thread_id: effectiveThreadId,
+          turno_id: params.turnoId,
+          item_type: "mensagem",
+          status: "completed",
+          resposta_para_mensagem_id: params.respostaParaMensagemId ?? null,
+          ...(replyMetadados ? { metadados: replyMetadados } : {}),
+          lida: true,
+          criado_em: new Date().toISOString(),
+        };
+  } else {
+    const maxOrdRow = deps.db.connection
+      .prepare("SELECT COALESCE(MAX(ordinal), 0) AS max_ord FROM projecao_conversas_chat WHERE thread_id = ?;")
+      .get(effectiveThreadId) as { max_ord: number };
+    const nextOrdinal = maxOrdRow.max_ord + 1;
+    const nowIso = new Date(Date.now() + 2).toISOString();
+    const finalContent =
+      remainingMarkdown ||
+      (reply.anexosGerados.length > 0
+        ? "Concluído — confira a(s) mídia(s) gerada(s) abaixo."
+        : reply.markdown);
 
-  deps.db.connection
-    .prepare(
-      `
-      INSERT INTO projecao_conversas_chat (
-        mensagem_id, canal_id, agente_id, autor, autor_nome, conteudo_markdown,
-        anexos_json, steps_json, tarefa_id, lida, criado_em,
-        thread_id, turno_id, item_type, status, resposta_para_mensagem_id,
-        ordinal, branch_origem_mensagem_id, metadados_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'mensagem', 'completed', ?, ?, NULL, ?);
-    `,
-    )
-    .run(
-      agentMsg.mensagem_id,
-      agentMsg.canal_id,
-      agentMsg.agente_id,
-      agentMsg.autor,
-      agentMsg.autor_nome ?? agente.nome,
-      agentMsg.conteudo_markdown,
-      JSON.stringify(agentMsg.anexos),
-      JSON.stringify(agentMsg.steps),
-      agentMsg.tarefa_id ?? null,
-      1,
-      agentMsg.criado_em,
-      effectiveThreadId,
-      params.turnoId,
-      agentMsg.resposta_para_mensagem_id ?? null,
-      nextOrdinal,
-      JSON.stringify(replyMetadados ?? {}),
-    );
+    agentMsg = {
+      mensagem_id: `msg-${randomUUID()}`,
+      canal_id: canalId,
+      agente_id: agente.agente_id,
+      autor: "agente",
+      autor_nome: agente.nome,
+      conteudo_markdown: finalContent,
+      anexos: reply.anexosGerados,
+      steps: reply.steps,
+      tarefa_id: reply.tarefaCriadaId,
+      thread_id: effectiveThreadId,
+      turno_id: params.turnoId,
+      item_type: "mensagem",
+      status: "completed",
+      resposta_para_mensagem_id: params.respostaParaMensagemId ?? null,
+      ordinal: nextOrdinal,
+      ...(replyMetadados ? { metadados: replyMetadados } : {}),
+      lida: true,
+      criado_em: nowIso,
+    };
+
+    deps.db.connection
+      .prepare(
+        `
+        INSERT INTO projecao_conversas_chat (
+          mensagem_id, canal_id, agente_id, autor, autor_nome, conteudo_markdown,
+          anexos_json, steps_json, tarefa_id, lida, criado_em,
+          thread_id, turno_id, item_type, status, resposta_para_mensagem_id,
+          ordinal, branch_origem_mensagem_id, metadados_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'mensagem', 'completed', ?, ?, NULL, ?);
+      `,
+      )
+      .run(
+        agentMsg.mensagem_id,
+        agentMsg.canal_id,
+        agentMsg.agente_id,
+        agentMsg.autor,
+        agentMsg.autor_nome ?? agente.nome,
+        agentMsg.conteudo_markdown,
+        JSON.stringify(agentMsg.anexos),
+        JSON.stringify(agentMsg.steps),
+        agentMsg.tarefa_id ?? null,
+        1,
+        agentMsg.criado_em,
+        effectiveThreadId,
+        params.turnoId,
+        agentMsg.resposta_para_mensagem_id ?? null,
+        nextOrdinal,
+        JSON.stringify(replyMetadados ?? {}),
+      );
+  }
 
   if (isSubThread) {
     deps.wsHub.broadcast("thread:message", {

@@ -18,6 +18,23 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.1.5",
+    data: "2026-11-28",
+    added: [
+      "Envio progressivo em tempo real das falas intermediárias no chat: textos falados pelo agente antes ou entre chamadas de ferramentas já aparecem e são salvos no chat sem aguardar o fim do turno (mantendo o card de ferramentas em execução logo abaixo e sem duplicar na conclusão).",
+      "Streaming ao vivo (onDelta) conectado ao ChatGPT/Codex App Server e anexos visuais nativos por blocos localImage com fallback automático.",
+      "Captura automática de imagens residuais salvas pelo Antigravity em diretórios internos (dados/.light-cwd, agent-sandbox ou antigravity-acp/brain) para saidas/artes/ com registro na Biblioteca e deduplicação SHA-1.",
+    ],
+    changed: [
+      "Remoção do corte artificial de caracteres por mensagem no modo de ação (historyMaxChars: 0, historyLimit: 20) e atualização dos orçamentos de janela para até 1 milhão de tokens com preservação head + tail em turnos leves.",
+      "Rótulo detalhado de etapas no Codex revelando a ferramenta executada via roteador lazy (tool_call:<nome>) e parada imediata em erros de conta/cota (403/429/chave ausente) em vez de repetir falhas em sequência.",
+    ],
+    fixed: [
+      "Preservação exata da seleção feita por attach_files_to_response no CriativoStudioMcpBridge (evitando exibir tentativas descartadas ou duplicadas no chat) e correção da URL /api/arquivos/raw?path=.",
+      "Retomadas visuais curtas como 'tente novamente' e 'novamente' mantidas no modo completo com MCP ativo e bloqueio do subagente nativo image-generator no Antigravity.",
+    ],
+  },
+  {
     versao: "1.1.4",
     data: "2026-11-28",
     added: [

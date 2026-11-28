@@ -319,7 +319,7 @@ export async function executePhase14ToolCall(
         ctx.generatedAnexos?.push({
           nome: arq.nome_original,
           caminho_relativo: arq.caminho_relativo,
-          url: arq.url || `/api/arquivos/raw/${encodeURIComponent(arq.caminho_relativo)}`,
+          url: arq.url || `/api/arquivos/raw?path=${encodeURIComponent(arq.caminho_relativo)}`,
           mime_type: arq.mime_type,
           tamanho_bytes: arq.tamanho_bytes,
           tipo_uso: arq.tipo_uso,

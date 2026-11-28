@@ -188,7 +188,7 @@ export async function prepareAgentReplySetup(
     liveStudioContext,
   ];
   if (loadedSkill) {
-    promptBaseParts.push(`Instruções oficiais da habilidade ${skillSlug}:\n${loadedSkill.body.slice(0, 2800)}`);
+    promptBaseParts.push(`Instruções oficiais da habilidade ${skillSlug} (JÁ CARREGADAS — não chame load_skill novamente para esta habilidade; no CriativoOS Desktop use generate_image diretamente sem scripts npm):\n${loadedSkill.body.slice(0, 2800)}`);
   }
   const extraLinkedSkills = linkedSkills.filter((s) => s.slug !== skillSlug || !loadedSkill);
   if (extraLinkedSkills.length > 0) {
@@ -207,7 +207,7 @@ export async function prepareAgentReplySetup(
     (agente.agente_id.startsWith("designer_") || agente.agente_id === "consistencia_visual")
   ) {
     promptBaseParts.push(
-      "REGRA ANTI-ALUCINAÇÃO VISUAL: NUNCA responda ao usuário dizendo 'já estou processando/gerando a arte' ou prometendo mostrar a imagem em instantes sem realmente invocar a ferramenta `generate_image`. Se nenhuma arte nova foi gerada neste turno, invoque `generate_image` agora ou explique exatamente o impedimento técnico."
+      "REGRA ANTI-ALUCINAÇÃO VISUAL: NUNCA responda ao usuário dizendo 'já estou processando/gerando a arte' ou prometendo mostrar a imagem em instantes sem realmente invocar a ferramenta `generate_image`. Se nenhuma arte nova foi gerada neste turno, invoque `generate_image` agora ou explique exatamente o impedimento técnico. Gere exatamente a quantidade pedida pelo usuário (evite regenerações em lote desnecessárias). Só chame `attach_files_to_response` se descartou tentativas anteriores e quiser escolher um subconjunto específico; caso contrário, todas as artes geradas já são anexadas automaticamente. PARADA IMEDIATA EM ERRO DE MOTOR/CONTA: se `generate_image` falhar por erro de conta, verificação de segurança (403), cota excedida ou chave ausente, PARE imediatamente e informe o erro ao usuário — NÃO repita chamadas para os demais slides/peças."
     );
   }
 

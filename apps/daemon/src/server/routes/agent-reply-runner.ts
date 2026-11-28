@@ -195,12 +195,25 @@ export async function generateAgentChatReply(
     return null;
   };
 
+  const turnStartMs = Date.parse(turnStartedIso) || Date.now();
   const finalizeTurnAnexos = (): AnexoChat[] => {
-    syncTurnGeneratedMediaAttachments(deps.db, agente.agente_id, turnStartedIso, anexosGerados);
+    const explicitPaths =
+      deps.providerConnection
+        .getStudioMcpBridge?.()
+        ?.consumeExplicitAttachments(
+          agente.agente_id,
+          options?.threadId ?? `main:${agente.agente_id}`,
+          turnStartMs
+        ) ?? null;
+    syncTurnGeneratedMediaAttachments(
+      deps.db,
+      agente.agente_id,
+      turnStartedIso,
+      anexosGerados,
+      explicitPaths
+    );
     return anexosGerados;
   };
-
-  const turnStartMs = Date.parse(turnStartedIso) || Date.now();
   const finalizeQueuedTask = (
     status: "aguardando_aprovacao" | "concluido" | "falha" | "cancelado",
     opts?: { result?: Record<string, unknown> | null; error?: string | null },

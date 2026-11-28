@@ -115,6 +115,7 @@ export const ANTIGRAVITY_ACTION_DISABLED_TOOLS = [
   "manage_subagents",
   "list_plugin_accounts",
   "manage_task",
+  "image-generator",
 ] as const;
 
 export const ANTIGRAVITY_LIGHT_DISABLED_TOOLS = [
@@ -136,7 +137,6 @@ export const ANTIGRAVITY_LIGHT_DISABLED_TOOLS = [
   "read_board",
   "swarm_wait",
   "browser",
-  "image-generator",
   "grep_search",
   "find_by_name",
   "list_dir",

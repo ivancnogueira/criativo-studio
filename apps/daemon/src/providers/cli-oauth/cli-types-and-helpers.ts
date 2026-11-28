@@ -52,6 +52,7 @@ export interface CliExecutionInput {
   effort?: string | null;
   preferredAccountId?: string | null;
   mcpConfig?: Record<string, unknown> | null;
+  imagePaths?: string[];
   timeoutMs?: number;
   signal?: AbortSignal;
   onDelta?: (chunk: string) => void;

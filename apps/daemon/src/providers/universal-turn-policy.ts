@@ -68,8 +68,8 @@ export function resolveUniversalTurnPolicy(input: UniversalTurnPolicyInput): Uni
 
     return {
       mode: "light",
-      historyLimit: 2,
-      historyMaxChars: 300,
+      historyLimit: 4,
+      historyMaxChars: 2000,
       effectiveEffort,
       cliEffort: mapEffortToCliLevel(effectiveEffort) ?? "low",
       systemPrompt: base ? `${base}\n${directive}` : directive,
@@ -89,8 +89,8 @@ export function resolveUniversalTurnPolicy(input: UniversalTurnPolicyInput): Uni
 
   return {
     mode: "action",
-    historyLimit: 6,
-    historyMaxChars: 1200,
+    historyLimit: 20,
+    historyMaxChars: 0,
     effectiveEffort: configured,
     cliEffort: mapEffortToCliLevel(configured),
     systemPrompt: base ? `${base}\n${actionDirective}` : actionDirective,

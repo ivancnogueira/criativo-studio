@@ -1,4 +1,6 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   resolveMetaGraphApiVersion,
   type AgentAllowedFolder,
@@ -128,6 +130,17 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
           .catch(() => null);
         const effAccountId = preferredAccId ?? poolAccount?.id ?? null;
 
+        const codexImagePaths =
+          targetProvider === "openai"
+            ? Array.from(
+                new Set(
+                  anexos
+                    .map((a) => resolve(workspaceRoot, a.caminho_relativo))
+                    .filter((p) => existsSync(p))
+                )
+              ).slice(0, 5)
+            : [];
+
         const cliResult = await deps.providerConnection.getCliOAuthService().executeTurn({
           provedor: targetProvider as "claude" | "openai",
           modelId: targetModel,
@@ -139,7 +152,15 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
           effort: cliPolicy.effectiveEffort,
           preferredAccountId: effAccountId,
           mcpConfig: effectiveCliMcpConfig,
+          ...(codexImagePaths.length > 0 ? { imagePaths: codexImagePaths } : {}),
           signal: options?.signal,
+          onDelta: (delta) => {
+            onProgress?.({
+              fase: "chunk",
+              mensagem_status: `Escrevendo resposta (${targetModel})...`,
+              delta,
+            });
+          },
           onToolStep: (toolStep) => {
             const passo: PassoChat = {
               id: toolStep.id,

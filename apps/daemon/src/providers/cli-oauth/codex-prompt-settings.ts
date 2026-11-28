@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 
 /**
  * Habilidades internas do Codex CLI sem utilidade no CriativoOS (padrão OpenBot).
@@ -335,4 +336,58 @@ export function resolveCodexServerApprovalResponse(
     return { decision: isAllowed ? "accept" : "decline" };
   }
   return null;
+}
+
+/**
+ * Monta o array `input` de `turn/start` no Codex App Server incluindo anexos locais
+ * como blocos nativos `{ type: "localImage", path }` (até 5 imagens válidas em disco).
+ */
+export function buildCodexTurnInput(
+  promptText: string,
+  imagePaths?: string[]
+): Array<Record<string, unknown>> {
+  const input: Array<Record<string, unknown>> = [{ type: "text", text: promptText }];
+  if (!Array.isArray(imagePaths) || imagePaths.length === 0) return input;
+  const seen = new Set<string>();
+  for (const rawPath of imagePaths) {
+    const clean = String(rawPath ?? "").trim();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    if (existsSync(clean)) {
+      input.push({ type: "localImage", path: clean });
+      if (input.length >= 6) break;
+    }
+  }
+  return input;
+}
+
+/**
+ * Extrai um nome legível de exibição para etapas Codex, revelando qual ferramenta
+ * secundária foi executada dentro do roteador lazy `tool_call`.
+ */
+export function extractCodexToolDisplayName(
+  item: Record<string, unknown>,
+  itemType: string
+): string {
+  const baseName = String(item.tool ?? item.name ?? itemType ?? "tool")
+    .replace(/^mcp__criativo_studio__/, "")
+    .trim();
+  if (baseName !== "tool_call") return baseName || "tool";
+  let parsedArgs: Record<string, unknown> | null = null;
+  if (item.arguments && typeof item.arguments === "object" && !Array.isArray(item.arguments)) {
+    parsedArgs = item.arguments as Record<string, unknown>;
+  } else if (typeof item.arguments === "string") {
+    try {
+      const obj = JSON.parse(item.arguments) as unknown;
+      if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+        parsedArgs = obj as Record<string, unknown>;
+      }
+    } catch {
+      // ignora JSON parcial
+    }
+  }
+  const innerRaw = parsedArgs
+    ? String(parsedArgs.tool_name ?? parsedArgs.name ?? "").replace(/^mcp__criativo_studio__/, "").trim()
+    : "";
+  return innerRaw ? `tool_call:${innerRaw}` : "tool_call";
 }

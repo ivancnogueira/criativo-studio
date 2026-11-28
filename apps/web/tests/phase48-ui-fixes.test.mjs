@@ -102,3 +102,18 @@ test("EX48-08 UI: Ctrl+V extrai imagens da área de transferência e previews ap
   assert.match(previewSrc, /resolveActiveServerUrl\(file\.url\)/);
   assert.doesNotMatch(ctrlSrc, /\/api\/arquivos\/arquivo\?path=/);
 });
+
+test("EX48-08 UI: registerChatWsHandlers preserva liveRun em mensagens intermediárias e streaming aparece acima dos steps", () => {
+  const wsHandlersSrc = readFileSync(resolve(WEB_ROOT, "src/hooks/ws/registerChatWsHandlers.ts"), "utf8");
+  const liveCardsSrc = readFileSync(
+    resolve(WEB_ROOT, "src/features/chat/ChatLiveActivityAndCards.tsx"),
+    "utf8"
+  );
+
+  assert.match(wsHandlersSrc, /metadados[\s\S]{0,60}intermediaria/);
+  assert.match(wsHandlersSrc, /if\s*\(isIntermediate\)[\s\S]{0,120}streamingText:\s*""/);
+
+  const streamIdx = liveCardsSrc.indexOf("liveRun.streamingText.trim().length > 0");
+  const stepsIdx = liveCardsSrc.indexOf("showAgentSteps && liveRun && liveRun.steps.length > 0");
+  assert.ok(streamIdx >= 0 && stepsIdx >= 0 && streamIdx < stepsIdx, "streamingText deve renderizar acima dos steps");
+});

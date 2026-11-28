@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import type { AnexoChat } from "@criativo/contracts";
 import { resolveStudioPaths } from "../src/config/app-paths.ts";
 import type { LicenseClientService } from "../src/license/license-service.ts";
 import { formatMcpToolsListPayload } from "../src/mcp/mcp-lazy-catalog.ts";
@@ -42,12 +43,27 @@ import { mapCodexModelsResponseToInfo } from "../src/providers/cli-oauth/codex-m
 import {
   buildCodexConfigOverrideArgs,
   buildCodexThreadStartParams,
+  buildCodexTurnInput,
   CODEX_UNFIT_SKILLS,
+  extractCodexToolDisplayName,
   isCodexToolItemType,
   resolveCodexServerApprovalResponse,
 } from "../src/providers/cli-oauth/codex-prompt-settings.ts";
 import { createDaemonServer } from "../src/server/daemon-server.ts";
+import {
+  captureStrayGeneratedImagesFromMarkdown,
+  isSafeIntermediateSpeech,
+  stripFlushedIntermediatePrefix,
+  syncTurnGeneratedMediaAttachments,
+} from "../src/server/routes/agent-enrichment-helpers.ts";
 import { generateAgentChatReply } from "../src/server/routes/agent-reply-runner.ts";
+import { executeAgentConversationTurn } from "../src/server/routes/agent-turn-executor.ts";
+import {
+  compactRecentHistory,
+  hasExplicitVisualGenerationIntent,
+  isGreetingOrCapabilityQuestion,
+} from "../src/server/routes/chat-routing-helpers.ts";
+import { resolveModelContextBudget } from "../src/server/turn-context-planner.ts";
 import { OpenCodeLiveService } from "../src/providers/opencode-live-service.ts";
 import {
   isLegacyNpmRuntime,
@@ -100,8 +116,8 @@ test("EX48-07 UniversalTurnPolicy aplica redução uniforme de histórico, esfor
     studioToolsPromptGuidance: "\nFerramentas: web_search, meta_publicar",
   });
   assert.equal(lightWeb.mode, "light");
-  assert.equal(lightWeb.historyLimit, 2);
-  assert.equal(lightWeb.historyMaxChars, 300);
+  assert.equal(lightWeb.historyLimit, 4);
+  assert.equal(lightWeb.historyMaxChars, 2000);
   assert.equal(lightWeb.effectiveEffort, "alto");
   assert.equal(lightWeb.cliEffort, "high");
   assert.equal(lightWeb.includeTools, false);
@@ -129,8 +145,8 @@ test("EX48-07 UniversalTurnPolicy aplica redução uniforme de histórico, esfor
     studioToolsPromptGuidance: "\nFerramentas: tool_search",
   });
   assert.equal(actionWpp.mode, "action");
-  assert.equal(actionWpp.historyLimit, 6);
-  assert.equal(actionWpp.historyMaxChars, 1200);
+  assert.equal(actionWpp.historyLimit, 20);
+  assert.equal(actionWpp.historyMaxChars, 0);
   assert.equal(actionWpp.effectiveEffort, "medio");
   assert.equal(actionWpp.cliEffort, "medium");
   assert.equal(actionWpp.includeTools, true);
@@ -1176,6 +1192,410 @@ test("EX48-08 generate_image prioriza conta conectada antes de API paga e fila F
     assert.deepEqual(rt.queue.listTasks("pendente"), [], "Contador de tarefas pendentes na fila FIFO deve zerar em erro");
     assert.ok(emittedEvents.includes("task:queued"));
     assert.ok(emittedEvents.includes("task:failed"));
+  } finally {
+    if (prevSkip === undefined) delete process.env.CRIATIVO_SKIP_LOCAL_PROBE;
+    else process.env.CRIATIVO_SKIP_LOCAL_PROBE = prevSkip;
+    await rt.close();
+    await new Promise((r) => setTimeout(r, 150));
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 80 });
+  }
+});
+
+test("EX48-08b tente novamente não cai em modo light, window 1M preserva opções e Antigravity captura imagens residuais", async () => {
+  assert.equal(isGreetingOrCapabilityQuestion("tente novamente"), false);
+  assert.equal(isGreetingOrCapabilityQuestion("novamente"), false);
+  assert.equal(
+    hasExplicitVisualGenerationIntent("tente novamente", "designer_post_individual", false, [
+      {
+        mensagem_id: "m-prev",
+        canal_id: "agente:designer_post_individual",
+        agente_id: "designer_post_individual",
+        autor: "usuario",
+        autor_nome: "Usuario",
+        conteudo_markdown: "gere 1 post para o feed",
+        anexos: [],
+        steps: [],
+        tarefa_id: null,
+        lida: true,
+        criado_em: new Date().toISOString(),
+      },
+    ]),
+    true
+  );
+
+  assert.equal(ANTIGRAVITY_ACTION_DISABLED_TOOLS.includes("image-generator"), true);
+  assert.equal((ANTIGRAVITY_ACTION_DISABLED_TOOLS as readonly string[]).includes("generate_image"), false);
+
+  assert.equal(resolveModelContextBudget("gemini-3.1-pro"), 1_000_000);
+  assert.equal(resolveModelContextBudget("claude-sonnet-4-6"), 1_000_000);
+  assert.equal(resolveModelContextBudget("gpt-6.2-sol"), 400_000);
+
+  const longBrief = [
+    "### BRIEF-01 — Roteiro Principal",
+    "D".repeat(3200),
+    "Como deseja prosseguir?",
+    "1. Aprovar brief",
+    "2. Ajustar gancho",
+    "3. Encaminhar para @copywriter",
+  ].join("\n");
+  const fullCompacted = compactRecentHistory([
+    {
+      mensagem_id: "m-brief",
+      canal_id: "agente:estrategista",
+      agente_id: "estrategista",
+      autor: "agente",
+      autor_nome: "Estrategista",
+      conteudo_markdown: longBrief,
+      anexos: [],
+      steps: [],
+      tarefa_id: null,
+      lida: true,
+      criado_em: new Date().toISOString(),
+    },
+  ]);
+  assert.equal(fullCompacted[0]?.text, longBrief, "Modo action (maxCharsPerMessage=0) preserva mensagem inteira sem truncamento");
+
+  const cappedCompacted = compactRecentHistory(
+    [
+      {
+        mensagem_id: "m-brief-cap",
+        canal_id: "agente:estrategista",
+        agente_id: "estrategista",
+        autor: "agente",
+        autor_nome: "Estrategista",
+        conteudo_markdown: longBrief,
+        anexos: [],
+        steps: [],
+        tarefa_id: null,
+        lida: true,
+        criado_em: new Date().toISOString(),
+      },
+    ],
+    20,
+    1200
+  );
+  assert.ok((cappedCompacted[0]?.text.length ?? 0) <= 1230);
+  assert.ok(cappedCompacted[0]?.text.includes("BRIEF-01"), "Compactação positiva preserva início");
+  assert.ok(cappedCompacted[0]?.text.includes("3. Encaminhar para @copywriter"), "Compactação positiva preserva opções finais");
+
+  const dir = mkdtempSync(join(tmpdir(), "crv-ex4808b-"));
+  const rt = await createDaemonServer({
+    port: 0,
+    dbPath: join(dir, "capture.sqlite"),
+    workspaceRoot: dir,
+    autoStartLoops: false,
+    controlSocketPath: null,
+  });
+
+  try {
+    const lightImgDir = join(dir, "dados", ".light-cwd");
+    const brainImgDir = join(dir, "dados", "contas", "gemini", "ag-test", "antigravity-acp", "brain", "sess-1");
+    mkdirSync(lightImgDir, { recursive: true });
+    mkdirSync(brainImgDir, { recursive: true });
+    const imgBytes = Buffer.from("fake-jpeg-binary-content-for-capture-test", "utf8");
+    const lightImgPath = join(lightImgDir, "post_teste.jpg");
+    const brainImgPath = join(brainImgDir, "post_teste.jpg");
+    writeFileSync(lightImgPath, imgBytes);
+    writeFileSync(brainImgPath, imgBytes);
+
+    const anexosCaptura: AnexoChat[] = [];
+    const mdRaw = [
+      `Arquivo 1: [post_teste.jpg](file:///${lightImgPath.replace(/\\/g, "/")})`,
+      `Arquivo 2: [post_teste.jpg](file:///${brainImgPath.replace(/\\/g, "/")})`,
+    ].join("\n");
+    const captured = captureStrayGeneratedImagesFromMarkdown({
+      db: rt.db,
+      workspaceRoot: dir,
+      agenteId: "designer_individual",
+      markdown: mdRaw,
+      anexosGerados: anexosCaptura,
+    });
+    assert.equal(captured.capturedCount, 1, "Cópias idênticas em .light-cwd e brain devem ser deduplicadas em 1 arte");
+    assert.equal(anexosCaptura.length, 1);
+    assert.ok(anexosCaptura[0]!.caminho_relativo.startsWith("saidas/artes/"));
+    assert.equal(existsSync(resolve(dir, anexosCaptura[0]!.caminho_relativo)), true);
+    assert.equal(captured.markdown.includes("antigravity-acp/brain"), false);
+    assert.equal(captured.markdown.includes(".light-cwd"), false);
+    assert.ok(captured.markdown.includes(anexosCaptura[0]!.caminho_relativo));
+
+    // Seleção explícita via attach_files_to_response evita duplicação de 4 artes -> apenas 2 escolhidas
+    const turnStartedIso = new Date().toISOString();
+    const turnStartedMs = Date.parse(turnStartedIso);
+    mkdirSync(join(dir, "saidas", "artes"), { recursive: true });
+    for (let i = 1; i <= 4; i += 1) {
+      const rel = `saidas/artes/arte-lote-${i}.jpg`;
+      writeFileSync(resolve(dir, rel), `img-${i}`);
+      rt.db.connection
+        .prepare(
+          `INSERT INTO projecao_arquivos (arquivo_id, nome_original, caminho_relativo, mime_type, tamanho_bytes, tipo_uso, agente_id, tarefa_id, criado_em)
+           VALUES (?, ?, ?, 'image/jpeg', 12, 'gerado', 'designer_individual', NULL, ?);`
+        )
+        .run(`arte-lote-${i}`, `arte-lote-${i}.jpg`, rel, new Date().toISOString());
+    }
+
+    const bridge = rt.providerConnection.getStudioMcpBridge();
+    assert.ok(bridge, "CriativoStudioMcpBridge deve estar acoplado ao providerConnection");
+    bridge!.recordExplicitAttachments("designer_individual", "thread-2", [
+      "saidas/artes/arte-lote-3.jpg",
+      "saidas/artes/arte-lote-4.jpg",
+    ]);
+    const explicitPaths = bridge!.consumeExplicitAttachments("designer_individual", "thread-2", turnStartedMs);
+    assert.deepEqual(explicitPaths, [
+      "saidas/artes/arte-lote-3.jpg",
+      "saidas/artes/arte-lote-4.jpg",
+    ]);
+
+    const syncedSelected: typeof anexosCaptura = [];
+    syncTurnGeneratedMediaAttachments(rt.db, "designer_individual", turnStartedIso, syncedSelected, explicitPaths);
+    assert.deepEqual(
+      syncedSelected.map((a) => a.caminho_relativo),
+      ["saidas/artes/arte-lote-3.jpg", "saidas/artes/arte-lote-4.jpg"]
+    );
+
+    const syncedAll: typeof anexosCaptura = [];
+    syncTurnGeneratedMediaAttachments(rt.db, "designer_individual", turnStartedIso, syncedAll, null);
+    assert.ok(syncedAll.length >= 4, "Sem attach explícito, sincroniza todas as artes geradas no turno");
+
+    // Codex localImage & rótulo detalhado de tool_call
+    const turnInput = buildCodexTurnInput("Analise a referência", [lightImgPath, join(dir, "inexistente.png")]);
+    assert.deepEqual(turnInput, [
+      { type: "text", text: "Analise a referência" },
+      { type: "localImage", path: lightImgPath },
+    ]);
+    assert.equal(
+      extractCodexToolDisplayName({ tool: "mcp__criativo_studio__tool_call", arguments: { tool_name: "read_image" } }, "mcpToolCall"),
+      "tool_call:read_image"
+    );
+    assert.equal(
+      extractCodexToolDisplayName({ tool: "mcp__criativo_studio__generate_image" }, "mcpToolCall"),
+      "generate_image"
+    );
+  } finally {
+    await rt.close();
+    await new Promise((r) => setTimeout(r, 150));
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 80 });
+  }
+});
+
+test("EX48-08c envio progressivo de falas intermediárias envia no chat durante tools sem duplicar na resposta final", async () => {
+  assert.equal(isSafeIntermediateSpeech("Curto"), false);
+  assert.equal(isSafeIntermediateSpeech('<tool_call>{"name":"read_image"}</tool_call>'), false);
+  assert.equal(isSafeIntermediateSpeech("⚠ Verification Required"), false);
+  assert.equal(isSafeIntermediateSpeech("Vou analisar suas referências agora."), true);
+
+  assert.equal(
+    stripFlushedIntermediatePrefix(
+      "Primeiro segmento intermediário aqui.\n\nSegundo segmento intermediário.\n\nConclusão final pronta.",
+      ["Primeiro segmento intermediário aqui.", "Segundo segmento intermediário."]
+    ),
+    "Conclusão final pronta."
+  );
+
+  const dir = mkdtempSync(join(tmpdir(), "crv-ex4808c-stream-"));
+  const prevSkip = process.env.CRIATIVO_SKIP_LOCAL_PROBE;
+  process.env.CRIATIVO_SKIP_LOCAL_PROBE = "1";
+  const rt = await createDaemonServer({
+    port: 0,
+    dbPath: join(dir, "stream.sqlite"),
+    workspaceRoot: dir,
+    autoStartLoops: false,
+    controlSocketPath: null,
+  });
+
+  const broadcastedMsgs: Array<{
+    id: string;
+    text: string;
+    intermediaria: boolean;
+    stepsCount: number;
+  }> = [];
+  const origBroadcast = rt.wsHub.broadcast.bind(rt.wsHub);
+  rt.wsHub.broadcast = (event, payload) => {
+    if (event === "chat:message") {
+      const m = (payload as {
+        mensagem?: {
+          mensagem_id: string;
+          conteudo_markdown: string;
+          metadados?: Record<string, unknown>;
+          steps?: unknown[];
+        };
+      }).mensagem;
+      if (m) {
+        broadcastedMsgs.push({
+          id: m.mensagem_id,
+          text: m.conteudo_markdown,
+          intermediaria: Boolean(m.metadados?.intermediaria),
+          stepsCount: Array.isArray(m.steps) ? m.steps.length : 0,
+        });
+      }
+    }
+    origBroadcast(event, payload);
+  };
+
+  let scenario: "two-parts" | "only-intermediate" = "two-parts";
+  const origGetStatus = rt.providerConnection.getProvidersStatus.bind(rt.providerConnection);
+  rt.providerConnection.getProvidersStatus = async () => {
+    const list = await origGetStatus(false);
+    return [
+      ...list.filter((p) => p.provedor !== "opencode"),
+      {
+        provedor: "opencode",
+        titulo: "OpenCode",
+        conectado: true,
+        vault_configurado: false,
+        modelos: [{ id: "opencode/test-model", nome: "OpenCode Test", oculto: false }],
+      } as unknown as (typeof list)[number],
+    ];
+  };
+  rt.providerConnection.getOpenCodeService = () =>
+    ({
+      executePrompt: async (opts: {
+        onDelta?: (delta: string) => void;
+        onToolStep?: (step: {
+          id: string;
+          toolName: string;
+          title: string;
+          status: "executando" | "concluido" | "erro";
+          duracaoMs?: number;
+        }) => void;
+      }) => {
+        if (scenario === "two-parts") {
+          opts.onDelta?.("Vou analisar o briefing e ajustar o plano editorial.");
+          opts.onToolStep?.({
+            id: "st-tool-1",
+            toolName: "generate_image",
+            title: "Gerando imagem...",
+            status: "executando",
+          });
+          opts.onToolStep?.({
+            id: "st-tool-1",
+            toolName: "generate_image",
+            title: "Imagem gerada",
+            status: "concluido",
+            duracaoMs: 120,
+          });
+          opts.onDelta?.("\n\nEntrega concluída com os 2 cards revisados.");
+          return {
+            text: "Vou analisar o briefing e ajustar o plano editorial.\n\nEntrega concluída com os 2 cards revisados.",
+            modelUsed: "opencode/test-model",
+            usage: { uncachedInput: 10, cachedInput: 0, output: 20 },
+          };
+        }
+        opts.onDelta?.("Iniciando a verificação única sem texto posterior.");
+        opts.onToolStep?.({
+          id: "st-tool-2",
+          toolName: "load_skill",
+          title: "Carregando guia",
+          status: "executando",
+        });
+        opts.onToolStep?.({
+          id: "st-tool-2",
+          toolName: "load_skill",
+          title: "Guia carregado",
+          status: "concluido",
+          duracaoMs: 45,
+        });
+        return {
+          text: "Iniciando a verificação única sem texto posterior.",
+          modelUsed: "opencode/test-model",
+          usage: { uncachedInput: 10, cachedInput: 0, output: 10 },
+        };
+      },
+    }) as unknown as ReturnType<typeof rt.providerConnection.getOpenCodeService>;
+
+  try {
+    const turn1 = await executeAgentConversationTurn({
+      deps: {
+        db: rt.db,
+        queue: rt.queue,
+        vault: rt.vault,
+        providers: rt.providers,
+        providerConnection: rt.providerConnection,
+        wsHub: rt.wsHub,
+        sendJson: () => {},
+        readJsonBody: async () => ({}),
+        workspaceRoot: dir,
+        mcpGateway: rt.mcpGateway,
+        catalogService: rt.catalogService,
+        skillsManager: rt.skillsManager,
+        whatsappManager: rt.whatsappManager,
+        whatsappOrchestrator: rt.whatsappOrchestrator,
+        memoryManager: rt.memoryManager,
+        browserService: rt.browserService,
+      },
+      agente: {
+        agente_id: "designer_individual",
+        nome: "Designer de Post Individual",
+        papel: "Design",
+        modelo_padrao: "opencode/test-model",
+        config_json: JSON.stringify({ effort: "medio", modelo_fixado_usuario: true }),
+      },
+      userPrompt: "analise este plano de post e comente em etapas",
+      turnoId: "turn-stream-1",
+    });
+
+    assert.equal(broadcastedMsgs.length, 2, "Deve emitir 1 mensagem intermediária antes da tool + 1 final");
+    assert.equal(broadcastedMsgs[0]?.intermediaria, true);
+    assert.equal(broadcastedMsgs[0]?.text, "Vou analisar o briefing e ajustar o plano editorial.");
+    assert.equal(broadcastedMsgs[1]?.intermediaria, false);
+    assert.equal(turn1.agentMsg.conteudo_markdown, "Entrega concluída com os 2 cards revisados.");
+
+    const dbRows1 = rt.db.connection
+      .prepare(
+        "SELECT conteudo_markdown FROM projecao_conversas_chat WHERE turno_id = 'turn-stream-1' ORDER BY ordinal ASC;"
+      )
+      .all() as Array<{ conteudo_markdown: string }>;
+    assert.deepEqual(
+      dbRows1.map((r) => r.conteudo_markdown),
+      [
+        "Vou analisar o briefing e ajustar o plano editorial.",
+        "Entrega concluída com os 2 cards revisados.",
+      ]
+    );
+
+    // Quando não sobra texto novo após a fala intermediária, promove a última intermediária no mesmo ID sem duplicar
+    broadcastedMsgs.length = 0;
+    scenario = "only-intermediate";
+    const turn2 = await executeAgentConversationTurn({
+      deps: {
+        db: rt.db,
+        queue: rt.queue,
+        vault: rt.vault,
+        providers: rt.providers,
+        providerConnection: rt.providerConnection,
+        wsHub: rt.wsHub,
+        sendJson: () => {},
+        readJsonBody: async () => ({}),
+        workspaceRoot: dir,
+        mcpGateway: rt.mcpGateway,
+        catalogService: rt.catalogService,
+        skillsManager: rt.skillsManager,
+        whatsappManager: rt.whatsappManager,
+        whatsappOrchestrator: rt.whatsappOrchestrator,
+        memoryManager: rt.memoryManager,
+        browserService: rt.browserService,
+      },
+      agente: {
+        agente_id: "designer_individual",
+        nome: "Designer de Post Individual",
+        papel: "Design",
+        modelo_padrao: "opencode/test-model",
+        config_json: JSON.stringify({ effort: "medio", modelo_fixado_usuario: true }),
+      },
+      userPrompt: "continue a verificação",
+      turnoId: "turn-stream-2",
+    });
+
+    assert.equal(broadcastedMsgs.length, 2);
+    assert.equal(broadcastedMsgs[0]?.id, broadcastedMsgs[1]?.id);
+    assert.equal(broadcastedMsgs[0]?.intermediaria, true);
+    assert.equal(broadcastedMsgs[1]?.intermediaria, false);
+    assert.ok(broadcastedMsgs[1]!.stepsCount > 0);
+    assert.equal(turn2.agentMsg.conteudo_markdown, "Iniciando a verificação única sem texto posterior.");
+
+    const dbRows2 = rt.db.connection
+      .prepare("SELECT mensagem_id FROM projecao_conversas_chat WHERE turno_id = 'turn-stream-2';")
+      .all() as Array<{ mensagem_id: string }>;
+    assert.equal(dbRows2.length, 1, "Sem conteúdo extra no final, promove a mesma linha sem duplicar");
   } finally {
     if (prevSkip === undefined) delete process.env.CRIATIVO_SKIP_LOCAL_PROBE;
     else process.env.CRIATIVO_SKIP_LOCAL_PROBE = prevSkip;

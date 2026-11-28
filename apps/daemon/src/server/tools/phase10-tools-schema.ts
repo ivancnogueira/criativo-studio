@@ -452,7 +452,7 @@ export const PHASE10_TOOL_DEFINITIONS: ToolDefinition[] = [
         motor: {
           type: "string",
           enum: ["auto", "gemini", "openai", "antigravity", "flux"],
-          description: "Motor de geração preferido. Padrão 'auto' prioriza API Keys configuradas (Nano Banana 2.1 / GPT Image 2.6) ou conta Antigravity.",
+          description: "Motor preferido. 'auto' prioriza conta Google/Antigravity conectada e usa API Keys do Cofre como fallback.",
         },
         modelo: {
           type: "string",

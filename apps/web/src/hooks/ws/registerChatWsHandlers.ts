@@ -123,8 +123,17 @@ export function registerChatWsHandlers(
         };
       });
       if (evt.mensagem.autor === "agente") {
+        const isIntermediate = Boolean(
+          (evt.mensagem.metadados as Record<string, unknown> | undefined)?.intermediaria
+        );
         setLiveRunByChat((prev) => {
           if (!prev[evt.canal_id]) return prev;
+          if (isIntermediate) {
+            return {
+              ...prev,
+              [evt.canal_id]: { ...prev[evt.canal_id], streamingText: "" },
+            };
+          }
           const copy = { ...prev };
           delete copy[evt.canal_id];
           return copy;
@@ -318,8 +327,17 @@ export function registerChatWsHandlers(
         };
       });
       if (evt.mensagem.autor === "agente") {
+        const isIntermediate = Boolean(
+          (evt.mensagem.metadados as Record<string, unknown> | undefined)?.intermediaria
+        );
         setLiveRunByThread((prev) => {
           if (!prev[evt.thread_id]) return prev;
+          if (isIntermediate) {
+            return {
+              ...prev,
+              [evt.thread_id]: { ...prev[evt.thread_id], streamingText: "" },
+            };
+          }
           const copy = { ...prev };
           delete copy[evt.thread_id];
           return copy;

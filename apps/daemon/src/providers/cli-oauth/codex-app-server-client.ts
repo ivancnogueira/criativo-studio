@@ -1,19 +1,8 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { NdjsonBufferedLineReader } from "../acp-stream-framing.ts";
 import { spawnProviderProcess } from "../provider-runtime-locate.ts";
-import {
-  buildCodexThreadStartParams,
-  isCodexToolItemType,
-  resolveCodexServerApprovalResponse,
-} from "./codex-prompt-settings.ts";
-import {
-  createTurnStallWatchdog,
-  DEFAULT_CLI_TOOL_STALL_MS,
-  DEFAULT_CLI_TURN_STALL_MS,
-  getLastMcpActivityAt,
-  hasActiveMcpToolForAgent,
-  type TurnStallWatchdogHandle,
-} from "../turn-stall-watchdog.ts";
+import { buildCodexThreadStartParams, buildCodexTurnInput, extractCodexToolDisplayName, isCodexToolItemType, resolveCodexServerApprovalResponse } from "./codex-prompt-settings.ts";
+import { createTurnStallWatchdog, DEFAULT_CLI_TOOL_STALL_MS, DEFAULT_CLI_TURN_STALL_MS, getLastMcpActivityAt, hasActiveMcpToolForAgent, type TurnStallWatchdogHandle } from "../turn-stall-watchdog.ts";
 
 const DEFAULT_IDLE_TTL_MS = 5 * 60_000;
 const RPC_REQUEST_TIMEOUT_MS = 30_000;
@@ -38,6 +27,7 @@ export interface CodexAppServerTurnInput {
   systemPrompt?: string;
   coldPrompt: string;
   incrementalPrompt: string;
+  imagePaths?: string[];
   overrideArgs: string[];
   configFingerprint: string;
   timeoutMs?: number;
@@ -78,12 +68,10 @@ interface ActiveTurnState {
   openToolIds: Set<string>;
   toolStartedAt: Map<string, number>;
   usage: { uncachedInput: number; cachedInput: number; output: number };
-  onDelta?: (chunk: string) => void;
-  onToolStep?: CodexAppServerTurnInput["onToolStep"];
+  onDelta?: (chunk: string) => void; onToolStep?: CodexAppServerTurnInput["onToolStep"];
   watchdog: TurnStallWatchdogHandle;
-  resolve: (res: CodexAppServerTurnResult) => void;
-  reject: (err: Error) => void;
-  settled: boolean;
+  resolve: (res: CodexAppServerTurnResult) => void; reject: (err: Error) => void;
+  settled: boolean; needsParagraphBreak?: boolean;
 }
 
 interface ThreadBinding {
@@ -238,7 +226,7 @@ class CodexAppServerWorker {
       await this.sendRequest("initialize", {
         clientInfo: {
           name: "criativo-studio",
-          version: process.env.CRIATIVO_APP_VERSION || "1.1.4",
+          version: process.env.CRIATIVO_APP_VERSION || "1.1.5",
         },
         capabilities: { experimentalApi: true },
       }, 15_000);
@@ -295,6 +283,7 @@ class CodexAppServerWorker {
     codexThreadId: string;
     reusedThread: boolean;
     promptText: string;
+    imagePaths?: string[];
     effort?: string | null;
     agenteId?: string | null;
     timeoutMs?: number;
@@ -365,17 +354,23 @@ class CodexAppServerWorker {
 
       this.activeTurns.set(opts.codexThreadId, state);
 
-      this.sendRequest("turn/start", {
-        threadId: opts.codexThreadId,
-        input: [{ type: "text", text: opts.promptText }],
-        ...(opts.effort ? { effort: opts.effort } : {}),
-      })
-        .then(() => {
-          watchdog.touch();
-        })
-        .catch((err) => {
-          settleTurn(() => reject(err instanceof Error ? err : new Error(String(err))));
+      const turnInput = buildCodexTurnInput(opts.promptText, opts.imagePaths);
+      const sendTurnStart = (payloadInput: Array<Record<string, unknown>>) =>
+        this.sendRequest("turn/start", {
+          threadId: opts.codexThreadId,
+          input: payloadInput,
+          ...(opts.effort ? { effort: opts.effort } : {}),
         });
+      sendTurnStart(turnInput)
+        .catch((err) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (turnInput.length > 1 && /invalid|unknown|unsupported|localimage|image/i.test(msg)) {
+            return sendTurnStart([{ type: "text", text: opts.promptText }]);
+          }
+          throw err;
+        })
+        .then(() => watchdog.touch())
+        .catch((err) => settleTurn(() => reject(err instanceof Error ? err : new Error(String(err)))));
     });
   }
 
@@ -452,8 +447,12 @@ class CodexAppServerWorker {
     turn.watchdog.touch();
 
     if (msg.method === "item/agentMessage/delta" || msg.method === "item/delta") {
-      const chunk = extractTextFromDeltaOrItem(params);
+      let chunk = extractTextFromDeltaOrItem(params);
       if (chunk) {
+        if (turn.needsParagraphBreak) {
+          turn.needsParagraphBreak = false;
+          if (!turn.accumulatedDeltaText.endsWith("\n\n") && !chunk.startsWith("\n\n")) chunk = (turn.accumulatedDeltaText.endsWith("\n") || chunk.startsWith("\n") ? "\n" : "\n\n") + chunk;
+        }
         turn.accumulatedDeltaText += chunk;
         turn.onDelta?.(chunk);
       }
@@ -477,20 +476,15 @@ class CodexAppServerWorker {
         return;
       }
 
-      const toolName = String(item.tool ?? item.name ?? itemType ?? "tool");
+      const toolName = extractCodexToolDisplayName(item, itemType);
       if (msg.method === "item/started") {
+        if (turn.accumulatedDeltaText.trim().length > 0) turn.needsParagraphBreak = true;
         turn.openToolIds.add(itemId);
         turn.toolStartedAt.set(itemId, Date.now());
-        turn.onToolStep?.({
-          id: itemId,
-          toolName,
-          title: `Executando ${toolName}`,
-          status: "executando",
-        });
+        turn.onToolStep?.({ id: itemId, toolName, title: `Executando ${toolName}`, status: "executando" });
       } else {
         turn.openToolIds.delete(itemId);
-        const started = turn.toolStartedAt.get(itemId);
-        turn.toolStartedAt.delete(itemId);
+        const started = turn.toolStartedAt.get(itemId); turn.toolStartedAt.delete(itemId);
         const failed = item.status === "failed" || item.status === "error";
         turn.onToolStep?.({
           id: itemId,
@@ -629,6 +623,7 @@ export class CodexAppServerPool {
           codexThreadId: cached.codexThreadId,
           reusedThread: true,
           promptText: input.incrementalPrompt,
+          imagePaths: input.imagePaths,
           effort: input.effort ?? (input.turnMode === "light" ? "low" : undefined),
           agenteId: input.agenteId,
           timeoutMs: input.timeoutMs,
@@ -685,6 +680,7 @@ export class CodexAppServerPool {
       codexThreadId,
       reusedThread: false,
       promptText: input.coldPrompt,
+      imagePaths: input.imagePaths,
       effort: input.effort ?? (input.turnMode === "light" ? "low" : undefined),
       agenteId: input.agenteId,
       timeoutMs: input.timeoutMs,

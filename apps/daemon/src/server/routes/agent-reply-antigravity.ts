@@ -17,6 +17,7 @@ import {
 } from "../../engine/runner/backup-models-resolver.ts";
 import { compactRecentHistory, runTextModelWorkflowToolLoop } from "./chat-routing-helpers.ts";
 import { resolveUniversalTurnPolicy } from "../../providers/universal-turn-policy.ts";
+import { captureStrayGeneratedImagesFromMarkdown } from "./agent-enrichment-helpers.ts";
 import type { ModelAttemptContext } from "./agent-reply-types.ts";
 
 export async function tryAntigravityAttempt(ctx: ModelAttemptContext): Promise<string | null> {
@@ -184,7 +185,15 @@ export async function tryAntigravityAttempt(ctx: ModelAttemptContext): Promise<s
             status: "concluido",
             duracao_ms: Date.now() - t0,
           });
-          return liveFinalText;
+          const captured = captureStrayGeneratedImagesFromMarkdown({
+            db: deps.db,
+            workspaceRoot: setup.workspaceRoot,
+            agenteId: agente.agente_id,
+            tarefaId: visual.tarefaCriadaId,
+            markdown: liveFinalText,
+            anexosGerados,
+          });
+          return captured.markdown;
         }
       } catch (liveErr) {
         if ((liveErr instanceof Error && liveErr.name === "AbortError") || options?.signal?.aborted) {

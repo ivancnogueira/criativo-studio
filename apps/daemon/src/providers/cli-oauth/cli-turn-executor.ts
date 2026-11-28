@@ -84,7 +84,7 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
     if (input.messages.length > 1) {
       promptParts.push(
         `[Contexto recente da conversa]\n${input.messages
-          .slice(-7, -1)
+          .slice(0, -1)
           .map((m) => `${m.role === "user" ? "Usuário" : "Assistente"}: ${m.text}`)
           .join("\n")}`
       );
@@ -120,7 +120,7 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
       const coldClaudeUserPrompt =
         input.messages.length > 1
           ? `[Contexto recente da conversa]\n${input.messages
-              .slice(-7, -1)
+              .slice(0, -1)
               .map((m) => `${m.role === "user" ? "Usuário" : "Assistente"}: ${m.text}`)
               .join("\n")}\n\n${lastUserMessage}`
           : lastUserMessage;
@@ -263,7 +263,7 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
     if (input.messages.length > 1) {
       coldCodexPromptParts.push(
         `[Contexto recente da conversa]\n${input.messages
-          .slice(-7, -1)
+          .slice(0, -1)
           .map((m) => `${m.role === "user" ? "Usuário" : "Assistente"}: ${m.text}`)
           .join("\n")}`
       );
@@ -293,6 +293,7 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
         incrementalPrompt: lastUserMessage,
         overrideArgs: codexOverrideArgs,
         configFingerprint,
+        imagePaths: input.imagePaths,
         timeoutMs: input.timeoutMs ?? EXEC_TIMEOUT_MS,
         signal: input.signal,
         onDelta: input.onDelta,

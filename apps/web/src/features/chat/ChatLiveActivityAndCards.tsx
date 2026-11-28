@@ -178,33 +178,6 @@ export function ChatLiveActivityAndCards({
                 </div>
               )}
 
-              {showAgentSteps && liveRun && liveRun.steps.length > 0 && (
-                <div className="rounded-xl bg-[#212121] border border-white/[0.06] px-3 py-2 space-y-1.5">
-                  {liveRun.steps.map((st) => (
-                    <div
-                      key={st.id}
-                      className="flex items-center justify-between gap-2 text-[11.5px] text-[#DCDCDC]"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {st.status === "executando" ? (
-                          <Loader2 className="h-3 w-3 text-[#42A0FF] animate-spin shrink-0" />
-                        ) : st.status === "erro" ? (
-                          <X className="h-3 w-3 text-[#FF7675] shrink-0" />
-                        ) : (
-                          <Check className="h-3 w-3 text-[#31CF76] shrink-0" />
-                        )}
-                        <span className="truncate">{st.titulo}</span>
-                      </div>
-                      {st.duracao_ms ? (
-                        <span className="text-[10.5px] text-[#6A6A6A] shrink-0 tabular-nums">
-                          {st.duracao_ms}ms
-                        </span>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              )}
-
               {liveRun && liveRun.streamingText.trim().length > 0 && (() => {
                 const liveAgentColor = (
                   agente?.config as Record<string, unknown> | undefined
@@ -266,6 +239,33 @@ export function ChatLiveActivityAndCards({
                 </div>
                 );
               })()}
+
+              {showAgentSteps && liveRun && liveRun.steps.length > 0 && (
+                <div className="rounded-xl bg-[#212121] border border-white/[0.06] px-3 py-2 space-y-1.5">
+                  {liveRun.steps.map((st) => (
+                    <div
+                      key={st.id}
+                      className="flex items-center justify-between gap-2 text-[11.5px] text-[#DCDCDC]"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {st.status === "executando" ? (
+                          <Loader2 className="h-3 w-3 text-[#42A0FF] animate-spin shrink-0" />
+                        ) : st.status === "erro" ? (
+                          <X className="h-3 w-3 text-[#FF7675] shrink-0" />
+                        ) : (
+                          <Check className="h-3 w-3 text-[#31CF76] shrink-0" />
+                        )}
+                        <span className="truncate">{st.titulo}</span>
+                      </div>
+                      {st.duracao_ms ? (
+                        <span className="text-[10.5px] text-[#6A6A6A] shrink-0 tabular-nums">
+                          {st.duracao_ms}ms
+                        </span>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
           );

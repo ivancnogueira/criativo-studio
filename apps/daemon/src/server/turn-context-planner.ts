@@ -389,18 +389,21 @@ export function planTurnContext(input: TurnContextPlannerInput): TurnContextPlan
 export function resolveModelContextBudget(modelId: string): number {
   const lower = String(modelId ?? "").toLowerCase();
   if (lower.includes("gemini-2") || lower.includes("gemini-3") || lower.includes("gemini-4")) {
-    return 200_000;
+    return 1_000_000;
   }
   if (lower.includes("claude")) {
-    return 180_000;
+    return /4[.-]6/.test(lower) ? 1_000_000 : 200_000;
   }
-  if (lower.includes("gpt-4") || lower.includes("gpt-5") || lower.includes("o1") || lower.includes("o3")) {
+  if (lower.includes("gpt-5") || lower.includes("gpt-6")) {
+    return 400_000;
+  }
+  if (lower.includes("gpt-4") || lower.includes("o1") || lower.includes("o3")) {
     return 128_000;
   }
   if (lower.includes("ollama") || lower.includes("llama") || lower.includes("qwen")) {
     return 32_768;
   }
-  return 100_000;
+  return 200_000;
 }
 
 /**

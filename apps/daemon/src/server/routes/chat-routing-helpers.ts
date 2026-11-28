@@ -86,15 +86,18 @@ export { type ParsedTextToolCall, parseTextToolCalls as parseWorkflowTextToolCal
 
 export function compactRecentHistory(
   history: MensagemChat[],
-  maxMessages = 6,
-  maxCharsPerMessage = 1200
+  maxMessages = 20,
+  maxCharsPerMessage = 0
 ): Array<{ role: "user" | "assistant"; text: string }> {
   return history.slice(-maxMessages).map((item) => {
     const raw = item.conteudo_markdown ?? "";
-    const text =
-      raw.length > maxCharsPerMessage
-        ? `${raw.slice(0, maxCharsPerMessage)}\n...[mensagem compactada]`
-        : raw;
+    let text = raw;
+    if (maxCharsPerMessage > 0 && raw.length > maxCharsPerMessage) {
+      const marker = "\n...[mensagem compactada]\n";
+      const headLen = Math.floor(maxCharsPerMessage * 0.35);
+      const tailLen = Math.max(0, maxCharsPerMessage - headLen);
+      text = `${raw.slice(0, headLen)}${marker}${raw.slice(raw.length - tailLen)}`;
+    }
     return {
       role: (item.autor === "usuario" ? "user" : "assistant") as "user" | "assistant",
       text,
@@ -411,7 +414,7 @@ export function isGreetingOrCapabilityQuestion(text: string): boolean {
     .trim();
 
   if (
-    /^(oi+|ola+|e ai|opa|eae|hello|hi|bom dia|boa tarde|boa noite|tudo bem|td bem|teste|ok|obrigad[oa]|valeu|tente novamente|novamente)$/i.test(
+    /^(oi+|ola+|e ai|opa|eae|hello|hi|bom dia|boa tarde|boa noite|tudo bem|td bem|teste|ok|obrigad[oa]|valeu)$/i.test(
       clean
     )
   ) {
@@ -433,7 +436,7 @@ export function isGreetingOrCapabilityQuestion(text: string): boolean {
 }
 
 const VISUAL_FOLLOWUP_CORRECTION_RE =
-  /(n[aã]o\s+(sou\s+eu|use\s+ess[ae]|eh\s+essa)|esse\s+a[ií]\s+n[aã]o|foto\s+errad[ao]|pasta\s+errad[ao]|minhas?\s+fotos?|recursos\/fotos|refa[cç]a|tenta\s+de\s+novo|tentar\s+novamente|gera\s+outr[ao]|usa\s+a?\s*minha\s+foto|cade\s+a?\s*imagem|^\s*(kd|cad[eê])\??\s*$)/i;
+  /(n[aã]o\s+(sou\s+eu|use\s+ess[ae]|eh\s+essa)|esse\s+a[ií]\s+n[aã]o|foto\s+errad[ao]|pasta\s+errad[ao]|minhas?\s+fotos?|recursos\/fotos|refa[cç]a|tenta\s+de\s+novo|tentar\s+novamente|tente\s+novamente|\bnovamente\b|tente\s+gerar|gera\s+outr[ao]|usa\s+a?\s*minha\s+foto|cade\s+a?\s*imagem|^\s*(kd|cad[eê])\??\s*$)/i;
 
 export function hasExplicitVisualGenerationIntent(
   userPrompt: string,

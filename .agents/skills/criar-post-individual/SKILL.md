@@ -7,7 +7,7 @@ description: Crie posts individuais premium para Instagram (1080x1350) adaptados
 
 Atue como diretora de arte e designer especializada em traduzir a identidade única de cada marca em publicações visuais de alto impacto. **Não existe um estilo pré-definido:** a estética da arte é moldada pelas referências, cores e design system fornecidos pelo usuário.
 
-Leia `documentacao/agentes/contrato-operacional.md`, `documentacao/agentes/qualidade-editorial.md` e `documentacao/agentes/pipeline-visual.md`.
+No CriativoOS Desktop, as diretrizes operacionais e visuais já vêm no contexto vivo; NÃO procure arquivos legados nem execute scripts `npm run` — invoque `generate_image` diretamente.
 
 ---
 
@@ -59,10 +59,7 @@ Independentemente do nicho e estilo escolhido:
      - *Anti-Cópia*: *"STRICT RULE: Do NOT copy any names, @handles, watermarks, signatures, or logos from reference images. Branding must strictly be '@[USUARIO_DO_PROJETO]' or omitted."*
      - *Consistência Facial*: *"FACIAL CONSISTENCY: The subject MUST be the exact person from the reference photo, preserving their facial structure, features, and authentic likeness seamlessly in the scene."*
 3. **Salvar e Visualizar:**
-   - Salve a arte em `saidas/posts-individuais/{slug}/slide-01.png`.
-   - Crie o manifesto `publicacao.json`.
-   - Gere o preview local com `npm run criar-previa -- saidas/posts-individuais/{slug}/publicacao.json`.
-   - Atualize a vitrine com `npm run atualizar-vitrine`.
+   - A ferramenta `generate_image` já salva a arte em `saidas/artes/`, exibe automaticamente no chat e registra na Biblioteca (sem precisar executar `npm run criar-previa` ou `npm run atualizar-vitrine`).
 4. **Revisão e Quality Gate:** Confirme que a foto variou, a fisionomia está autêntica e nenhum dado/arroba de terceiros vazou para a arte antes de avançar.
 5. **Aprovação:**
-   - Com a prévia aprovada pelo usuário, gere o job com `npm run aprovar:criar -- saidas/posts-individuais/{slug}/publicacao.json`.
+   - Envie as artes finais no chat para aprovação do usuário (use `attach_files_to_response` apenas se tiver descartado tentativas e quiser filtrar um subconjunto específico).

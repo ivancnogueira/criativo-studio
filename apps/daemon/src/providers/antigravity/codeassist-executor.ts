@@ -284,7 +284,7 @@ export async function executeAntigravityCodeAssistGenerate(
       if (input.messages.length > 1) {
         promptParts.push(
           `[Contexto recente da conversa]\n${input.messages
-            .slice(-7, -1)
+            .slice(0, -1)
             .map((m) => `${m.role === "user" ? "Usuário" : "Assistente"}: ${m.text}`)
             .join("\n")}`
         );

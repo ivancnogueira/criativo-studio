@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { ToolDefinition } from "@criativo/contracts";
+import type { AnexoChat, ToolDefinition } from "@criativo/contracts";
 import type { WhatsAppOrchestrator, WhatsAppSessionManager } from "@criativo/whatsapp";
 import type { CriativoDatabase } from "../database/client.ts";
 import type { FetchLike } from "../engine/providers/provider-interface.ts";
@@ -140,6 +140,7 @@ export class CriativoStudioMcpBridge {
   private readonly authToken: string;
   private readonly activeSessionIds = new Set<string>();
   private readonly routineFlagsByExecId = new Map<string, RoutineToolExecutionContext["flags"]>();
+  private readonly explicitAttachedByScope = new Map<string, { atMs: number; paths: string[] }>();
   private boundPort: number | null = null;
 
   constructor(options: CriativoStudioMcpBridgeOptions) {
@@ -162,6 +163,27 @@ export class CriativoStudioMcpBridge {
     if (clean) {
       this.routineFlagsByExecId.delete(clean);
     }
+  }
+
+  private buildAttachmentScopeKey(agentId: string, threadId?: string | null): string {
+    return `${agentId.trim() || "sistema"}::${threadId?.trim() || "*"}`;
+  }
+
+  public recordExplicitAttachments(agentId: string, threadId: string | null | undefined, paths: string[]): void {
+    const clean = paths.map((p) => p.replace(/\\/g, "/").trim()).filter(Boolean);
+    if (clean.length === 0) return;
+    const entry = { atMs: Date.now(), paths: clean };
+    this.explicitAttachedByScope.set(this.buildAttachmentScopeKey(agentId, threadId), entry);
+    this.explicitAttachedByScope.set(this.buildAttachmentScopeKey(agentId, "*"), entry);
+  }
+
+  public consumeExplicitAttachments(agentId: string, threadId: string | null | undefined, sinceMs: number): string[] | null {
+    const exactKey = this.buildAttachmentScopeKey(agentId, threadId);
+    const starKey = this.buildAttachmentScopeKey(agentId, "*");
+    const hit = this.explicitAttachedByScope.get(exactKey) ?? this.explicitAttachedByScope.get(starKey);
+    this.explicitAttachedByScope.delete(exactKey);
+    this.explicitAttachedByScope.delete(starKey);
+    return hit && hit.atMs >= sinceMs ? hit.paths : null;
   }
 
   public setPort(port: number): void {
@@ -431,6 +453,7 @@ export class CriativoStudioMcpBridge {
         requestSeed: randomUUID().slice(0, 8),
       });
     } else if (isPhase14ToolName(toolName) && this.deps.phase14) {
+      const mcpAttachedAnexos: AnexoChat[] = [];
       output = await executePhase14ToolCall(
         toolName,
         args,
@@ -441,9 +464,13 @@ export class CriativoStudioMcpBridge {
           turnId: `mcp-${randomUUID().slice(0, 8)}`,
           origemTurno: "usuario_local",
           isOneToOneUserChat: true,
+          generatedAnexos: mcpAttachedAnexos,
         },
         this.deps.phase14
       );
+      if (toolName === "attach_files_to_response" && mcpAttachedAnexos.length > 0) {
+        this.recordExplicitAttachments(resolvedAgentId, effectiveThreadId, mcpAttachedAnexos.map((a) => a.caminho_relativo));
+      }
     } else if (isPhase13ToolName(toolName) && this.deps.phase13) {
       const p13 = await executePhase13Tool(
         toolName,
