@@ -81,16 +81,21 @@ export const EXEC_TIMEOUT_MS = DEFAULT_CLI_TURN_STALL_MS;
 export const MODEL_CATALOG_TTL_MS = 5 * 60_000;
 export const QUOTA_CACHE_TTL_MS = 2 * 60_000;
 
+const EFFORT_CANONICAL_ORDER: readonly NivelEsforco[] = ["baixo", "medio", "alto", "extra_alto"];
+
 export function mapEffortList(list?: string[]): NivelEsforco[] | undefined {
   if (!Array.isArray(list) || list.length === 0) return undefined;
   const out = new Set<NivelEsforco>();
   for (const raw of list) {
-    const k = String(raw).toLowerCase();
+    const k = String(raw).trim().toLowerCase();
     if (k === "low" || k === "baixo") out.add("baixo");
-    else if (k === "medium" || k === "medio") out.add("medio");
-    else if (k === "high" || k === "xhigh" || k === "max" || k === "ultra" || k === "alto") out.add("alto");
+    else if (k === "medium" || k === "medio" || k === "médio") out.add("medio");
+    else if (k === "high" || k === "alto") out.add("alto");
+    else if (k === "xhigh" || k === "extra_high" || k === "extra-high" || k === "extra_alto" || k === "max" || k === "ultra") {
+      out.add("extra_alto");
+    }
   }
-  return out.size > 0 ? Array.from(out) : undefined;
+  return out.size > 0 ? EFFORT_CANONICAL_ORDER.filter((eff) => out.has(eff)) : undefined;
 }
 
 export function resolveCliBinaryForProvider(

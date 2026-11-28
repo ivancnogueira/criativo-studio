@@ -60,7 +60,7 @@ export function buildClaudeCliArgs(input: {
   newSessionId?: string | null;
   systemPrompt?: string;
   turnMode?: "light" | "action";
-  effort?: "low" | "medium" | "high";
+  effort?: "low" | "medium" | "high" | "xhigh";
   minimalCompat?: boolean;
   includeAllowedMcpTools?: boolean;
 }): string[] {
@@ -75,11 +75,12 @@ export function buildClaudeCliArgs(input: {
     CLAUDE_DISALLOWED_HOST_TOOLS.join(","),
   ];
 
+  const mappedEffort = input.effort === "xhigh" ? "max" : input.effort;
   if (!input.minimalCompat) {
     if (input.turnMode === "light") {
-      args.push("--setting-sources", "", "--effort", "low");
-    } else if (input.effort) {
-      args.push("--effort", input.effort);
+      args.push("--setting-sources", "", "--effort", mappedEffort || "low");
+    } else if (mappedEffort) {
+      args.push("--effort", mappedEffort);
     }
   }
 

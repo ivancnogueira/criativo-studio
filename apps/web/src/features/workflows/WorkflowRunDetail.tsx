@@ -18,6 +18,7 @@ import {
   WORKFLOW_STATUS_META,
   formatStepDuration,
 } from "./workflow-canvas-helpers";
+import { resolveActiveServerUrl } from "../../services/http-client";
 
 function parseArtifactsList(rawJson: string): string[] {
   if (!rawJson) return [];
@@ -379,7 +380,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                             /\.(png|jpe?g|webp|gif)$/i.test(art) ? (
                               <img
                                 key={art}
-                                src={`/api/arquivos/raw?path=${encodeURIComponent(art)}`}
+                                src={resolveActiveServerUrl(`/api/arquivos/raw?path=${encodeURIComponent(art)}`)}
                                 alt={art}
                                 className="h-16 w-16 rounded-lg border border-white/[0.06] object-cover"
                               />

@@ -1,3 +1,4 @@
+import type { NivelEsforco } from "./domains/agents-core.ts";
 import type {
   WorkflowAnswerField,
   WorkflowConditionMode,
@@ -124,7 +125,7 @@ export interface WorkflowNo {
   provider?: string;
   mediaProviderId?: string;
   mediaModelId?: string;
-  effort?: "baixo" | "medio" | "alto" | "maximo";
+  effort?: NivelEsforco | "maximo";
   agenteId?: string;
   fileId?: string;
   rule?: string;

@@ -45,9 +45,11 @@ import {
   extractQuotaBucketsFromResponse,
   extractQuotaGroupsFromResponse,
   extractRemainingPercentage,
+  hydrateFallbackAccountsWithCachedQuotas,
   mergeAndSortQuotaGroups,
   normalizeWindowBucket,
   resolveQuotaGroupName,
+  sortSupportedEfforts,
   synthesizeQuotaGroupsFromModels,
 } from "./antigravity/quota-helpers.ts";
 import {
@@ -299,12 +301,13 @@ export class AntigravityLiveService {
       }
       const existingScore =
         (existing.padrao ? 4 : 0) +
-        (existing.id.includes("-high") ? 2 : existing.id.includes("-medium") ? 1 : 0);
+        (existing.id.includes("-xhigh") ? 3 : existing.id.includes("-high") ? 2 : existing.id.includes("-medium") ? 1 : 0);
       const nextScore =
-        (m.padrao ? 4 : 0) + (m.id.includes("-high") ? 2 : m.id.includes("-medium") ? 1 : 0);
-      const mergedEfforts = Array.from(
-        new Set([...(existing.esforcos_suportados ?? []), ...(m.esforcos_suportados ?? []), "baixo", "medio", "alto"])
-      ) as NivelEsforco[];
+        (m.padrao ? 4 : 0) + (m.id.includes("-xhigh") ? 3 : m.id.includes("-high") ? 2 : m.id.includes("-medium") ? 1 : 0);
+      const mergedEfforts = sortSupportedEfforts([
+        ...(existing.esforcos_suportados ?? []),
+        ...(m.esforcos_suportados ?? []),
+      ]);
 
       if (nextScore > existingScore) {
         byLabel.set(key, {
@@ -730,7 +733,7 @@ export class AntigravityLiveService {
     const { contas, pool } = buildPoolSnapshotsForStudioRecords("gemini", accounts, poolOverride);
     const cached = this.loadLastSnapshotCache();
     return {
-      contas,
+      contas: hydrateFallbackAccountsWithCachedQuotas(contas, cached?.contas),
       pool,
       modelos: cached?.modelos ?? [],
       defaultModelId: cached?.defaultModelId ?? null,

@@ -12,6 +12,7 @@ import type {
 import {
   buildUsageWindowsFromGroups,
 } from "./provider-quota-utils.ts";
+import { hydrateFallbackAccountsWithCachedQuotas } from "./antigravity/quota-helpers.ts";
 import {
   checkAndUpdateManagedRuntimes,
   ensureProviderRuntimeInstalled,
@@ -407,11 +408,26 @@ export async function disconnectProviderOp(deps: ProviderConnectionDeps, provedo
 
 export async function getUsageSnapshotOp(deps: ProviderConnectionDeps, forceRefresh = false): Promise<UsoProvedoresSnapshot> {
   const statuses = await getProvidersStatusOp(deps, forceRefresh);
-  const agSnapshot = await withProviderProbeTimeout(
-    deps.antigravityLive.getLiveSnapshot(false),
-    4_000,
-    deps.antigravityLive.getLocalFallbackSnapshot()
-  );
+  const geminiStatusContas = statuses.find((s) => s.provedor === "gemini")?.contas ?? [];
+  const hasCachedGeminiQuotas =
+    !forceRefresh &&
+    geminiStatusContas.length > 0 &&
+    geminiStatusContas.some((c) => Array.isArray(c.grupos_cota) && c.grupos_cota.length > 0);
+  const agFallback = deps.antigravityLive.getLocalFallbackSnapshot();
+  if (hasCachedGeminiQuotas) {
+    // Atualiza snapshot em segundo plano para a próxima leitura sem bloquear o popover de cotas
+    void deps.antigravityLive.getLiveSnapshot(false).catch(() => {});
+  }
+  const agSnapshot = hasCachedGeminiQuotas
+    ? {
+        ...agFallback,
+        contas: hydrateFallbackAccountsWithCachedQuotas(agFallback.contas, geminiStatusContas),
+      }
+    : await withProviderProbeTimeout(
+        deps.antigravityLive.getLiveSnapshot(forceRefresh),
+        2_000,
+        agFallback
+      );
 
   const cutoffIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const rowUso = deps.db.connection

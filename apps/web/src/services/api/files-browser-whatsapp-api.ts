@@ -31,7 +31,7 @@ import type {
   WhatsAppPairingRequest,
   WhatsNewReleaseInfo,
 } from "@criativo/contracts";
-import { apiFetch, DaemonHttpError, requestJson } from "../http-client";
+import { apiFetch, DaemonHttpError, requestJson, resolveActiveServerUrl } from "../http-client";
 
 export const MAX_DIRECT_UPLOAD_BYTES = 100 * 1024 * 1024;
 
@@ -44,7 +44,10 @@ export const filesTablesApi = {
   async listFiles(): Promise<ArquivoStudio[]> {
     const res = await apiFetch("/api/arquivos");
     const json = (await res.json()) as { arquivos: ArquivoStudio[] };
-    return json.arquivos ?? [];
+    return (json.arquivos ?? []).map((arq) => ({
+      ...arq,
+      url: resolveActiveServerUrl(arq.url),
+    }));
   },
 
   async deleteFile(arquivoId: string): Promise<{ ok: boolean; arquivo_id: string }> {
@@ -125,17 +128,21 @@ export const filesTablesApi = {
         patch: Record<string, unknown>;
       };
     };
+    const resolvedUrl = resolveActiveServerUrl(json.arquivo.url);
     return {
       anexo: {
         arquivo_id: json.arquivo.arquivo_id,
         nome: json.arquivo.nome_original,
         caminho_relativo: json.arquivo.caminho_relativo,
-        url: json.arquivo.url,
+        url: resolvedUrl,
         mime_type: json.arquivo.mime_type,
         tamanho_bytes: json.arquivo.tamanho_bytes,
         tipo_uso: json.arquivo.tipo_uso,
       },
-      arquivo: json.arquivo,
+      arquivo: {
+        ...json.arquivo,
+        url: resolvedUrl,
+      },
       onboarding: json.onboarding,
       brandExtraction: json.brandExtraction,
     };

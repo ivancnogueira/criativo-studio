@@ -125,10 +125,7 @@ export function normalizeModelFamilyAndEffort(
     grupoCota = resolveQuotaGroupName(rawId, meta.modelProvider, meta.displayName);
   }
 
-  let esforcos: NivelEsforco[] = ["medio"];
-  if (meta.supportsThinking) {
-    esforcos = ["baixo", "medio", "alto"];
-  }
+  let esforcos: NivelEsforco[] = isImage ? [] : meta.supportsThinking ? ["baixo", "medio", "alto"] : ["medio"];
 
   return {
     id: rawId,

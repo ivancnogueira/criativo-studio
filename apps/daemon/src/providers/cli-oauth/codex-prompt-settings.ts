@@ -107,7 +107,7 @@ export function buildCodexThreadStartParams(input: {
       cwd: input.cwd,
       sandbox: "read-only",
       approvalPolicy: "never",
-      effort: "low",
+      effort: input.effort || "low",
       dynamicTools: [],
       baseInstructions: CODEX_LIGHT_BASE_INSTRUCTIONS,
       ...developerPart,
@@ -132,7 +132,7 @@ export function buildCodexThreadStartParams(input: {
     model: input.modelId,
     cwd: input.cwd,
     sandbox: "read-only",
-    approvalPolicy: "never",
+    approvalPolicy: "on-request",
     ...(input.effort ? { effort: input.effort } : {}),
     baseInstructions: CODEX_ACTION_BASE_INSTRUCTIONS,
     ...developerPart,
@@ -261,4 +261,78 @@ export function computeCodexSessionFingerprint(input: {
   hash.update("\0");
   hash.update(JSON.stringify(input.turnMode === "light" ? null : (input.mcpConfig ?? null)));
   return hash.digest("hex").slice(0, 16);
+}
+
+const SAFE_CODEX_STUDIO_TOOLS = new Set<string>([
+  "generate_image",
+  "generate_video",
+  "attach_files_to_response",
+  "crop_margem_segura",
+  "inspecionar_ativos_marca",
+  "read_image",
+  "load_skill",
+  "tool_search",
+  "tool_describe",
+  "tool_call",
+  "memory_recall",
+  "remember",
+  "ask_user",
+  "ask_ui",
+  "criativo_browser",
+  "send_message",
+  "list_agents",
+]);
+
+/**
+ * Responde solicitações iniciadas pelo servidor do Codex App Server:
+ * aceita automaticamente ferramentas seguras do servidor interno `criativo_studio`
+ * e recusa execução arbitrária de shell/edição de disco.
+ */
+export function resolveCodexServerApprovalResponse(
+  method: string,
+  params: Record<string, unknown>
+): Record<string, unknown> | null {
+  if (method === "currentTime/read") {
+    return { currentTimeAt: Math.floor(Date.now() / 1_000) };
+  }
+  if (
+    method === "item/commandExecution/requestApproval" ||
+    method === "item/fileChange/requestApproval" ||
+    method === "execCommandApproval" ||
+    method === "applyPatchApproval"
+  ) {
+    return { decision: "decline" };
+  }
+  if (method === "mcpServer/elicitation/request") {
+    const serverName = String(params.serverName ?? params.server ?? params.mcpServerName ?? "").toLowerCase();
+    const message = String(params.message ?? "").toLowerCase();
+    const toolName = String(params.toolName ?? params.tool ?? "").replace(/^mcp__criativo_studio__/, "");
+    const reqProps = (params.requestedSchema as { required?: unknown } | undefined)?.required;
+    const hasRequiredFields = Array.isArray(reqProps) && reqProps.length > 0;
+    const isStudio =
+      serverName.includes("criativo_studio") ||
+      serverName.includes("criativo-studio") ||
+      message.includes("criativo_studio") ||
+      SAFE_CODEX_STUDIO_TOOLS.has(toolName) ||
+      !hasRequiredFields;
+    return isStudio ? { action: "accept", content: {} } : { action: "decline" };
+  }
+  if (
+    method === "item/permissions/requestApproval" ||
+    method === "item/tool/requestApproval" ||
+    method === "mcpServer/requestApproval"
+  ) {
+    const serverName = String(params.serverName ?? params.server ?? params.mcpServerName ?? "").toLowerCase();
+    const rawTool = String(params.tool ?? params.toolName ?? params.name ?? "")
+      .replace(/^mcp__criativo_studio__/, "")
+      .trim();
+    const reason = String(params.reason ?? params.message ?? "").toLowerCase();
+    const isAllowed =
+      serverName.includes("criativo_studio") ||
+      serverName.includes("criativo-studio") ||
+      reason.includes("criativo_studio") ||
+      SAFE_CODEX_STUDIO_TOOLS.has(rawTool);
+    return { decision: isAllowed ? "accept" : "decline" };
+  }
+  return null;
 }

@@ -1,5 +1,9 @@
 import { Check, Loader2, X } from "lucide-react";
-import { computeBubbleColors, splitMarkdownIntoBubbleChunks } from "./chat-bubble-theme";
+import {
+  computeBubbleColors,
+  isStandaloneHrChunk,
+  splitMarkdownIntoBubbleChunks,
+} from "./chat-bubble-theme";
 import { MascoteAvatar, resolveAgentAvatarConfig } from "../../components/MascoteAvatar";
 import { AppBrandIcon } from "../../components/ui/CarbonControls";
 import {
@@ -235,19 +239,26 @@ export function ChatLiveActivityAndCards({
                         </table>
                       </div>
                     ) : solidBubbles ? (
-                      splitMarkdownIntoBubbleChunks(block.content).map((chunk, cIdx) => (
-                        <div
-                          key={`${bIdx}-${cIdx}`}
-                          style={{
-                            backgroundColor: livePalette.backgroundColor,
-                            color: livePalette.textColor,
-                            borderColor: livePalette.borderColor,
-                          }}
-                          className="w-fit max-w-full rounded-[18px] border px-4 py-2.5 shadow-sm"
-                        >
-                          {renderFormattedMarkdownText(chunk, livePalette)}
-                        </div>
-                      ))
+                      splitMarkdownIntoBubbleChunks(block.content).map((chunk, cIdx) =>
+                        isStandaloneHrChunk(chunk) ? (
+                          <hr
+                            key={`${bIdx}-${cIdx}`}
+                            className="my-1.5 border-0 border-t border-white/10"
+                          />
+                        ) : (
+                          <div
+                            key={`${bIdx}-${cIdx}`}
+                            style={{
+                              backgroundColor: livePalette.backgroundColor,
+                              color: livePalette.textColor,
+                              borderColor: livePalette.borderColor,
+                            }}
+                            className="w-fit max-w-full rounded-[18px] border px-4 py-2.5 shadow-sm"
+                          >
+                            {renderFormattedMarkdownText(chunk, livePalette)}
+                          </div>
+                        )
+                      )
                     ) : (
                       <div key={bIdx}>{renderFormattedMarkdownText(block.content)}</div>
                     )

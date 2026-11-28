@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import type { EditorialPostRecord, EditorialSlideItem, MetaTrialGraduationStrategy } from "@criativo/contracts";
 import { MetaFirstCommentPanel } from "./MetaFirstCommentPanel";
 import { MetaTrialReelControlCard } from "./MetaTrialReelControlCard";
+import { resolveActiveServerUrl } from "../../services/http-client";
 import {
   ArrowLeft, ArrowRight, Check, Copy, Eye, Film, Grid3x3, Heart, Image as ImageIcon,
   Layers, Loader2, MessageCircle, Plus, Save, Send, ShieldAlert, Smartphone, Trash2, X,
@@ -300,14 +301,14 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                   {currentSlide ? (
                     isVideoMedia(currentSlide.url) ? (
                       <video
-                        src={currentSlide.url}
+                        src={resolveActiveServerUrl(currentSlide.url)}
                         controls
                         playsInline
                         className="h-full w-full object-cover"
                       />
                     ) : (
                       <img
-                        src={currentSlide.url}
+                        src={resolveActiveServerUrl(currentSlide.url)}
                         alt={`Slide ${safeActiveIndex + 1}`}
                         className="h-full w-full object-cover"
                       />
@@ -378,14 +379,14 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                   {currentSlide ? (
                     isVideoMedia(currentSlide.url) ? (
                       <video
-                        src={currentSlide.url}
+                        src={resolveActiveServerUrl(currentSlide.url)}
                         controls
                         playsInline
                         className="h-full w-full object-cover"
                       />
                     ) : (
                       <img
-                        src={currentSlide.url}
+                        src={resolveActiveServerUrl(currentSlide.url)}
                         alt={`Story ${safeActiveIndex + 1}`}
                         className="h-full w-full object-cover"
                       />
@@ -516,7 +517,7 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                         </div>
                       ) : (
                         <img
-                          src={slide.url}
+                          src={resolveActiveServerUrl(slide.url)}
                           alt={`Miniatura ${idx + 1}`}
                           className="h-full w-full object-cover"
                         />

@@ -207,7 +207,7 @@ function compactListedToolDefinition(
   options: { compactAntigravity: boolean }
 ): ToolDefinition {
   const serializedSize = Buffer.byteLength(JSON.stringify(tool), "utf8");
-  const isHeavyTool = serializedSize > 600;
+  const isHeavyTool = serializedSize > 420;
   if (!options.compactAntigravity && !isHeavyTool) {
     return tool;
   }
@@ -262,10 +262,65 @@ export function buildLazyMcpToolCatalog(
   };
 }
 
+const READ_ONLY_STUDIO_TOOLS = new Set<string>([
+  "load_skill",
+  "memory_recall",
+  "list_agents",
+  "tool_search",
+  "tool_describe",
+  "read_image",
+  "inspecionar_ativos_marca",
+  "list_shared_tables",
+  "query_shared_table",
+]);
+
+const INTERNAL_STUDIO_TOOLS = new Set<string>([
+  "load_skill",
+  "ask_user",
+  "ask_ui",
+  "attach_files_to_response",
+  "list_agents",
+  "send_message",
+  "memory_recall",
+  "remember",
+  "forget_memory",
+  "generate_image",
+  "generate_video",
+  "crop_margem_segura",
+  "read_image",
+  "inspecionar_ativos_marca",
+  "list_shared_tables",
+  "query_shared_table",
+  "tool_search",
+  "tool_describe",
+  "tool_call",
+]);
+
+const DESTRUCTIVE_STUDIO_TOOLS = new Set<string>([
+  "forget_memory",
+  "publish_instagram_post",
+  "publish_instagram_story",
+  "publish_instagram_reel",
+  "delete_instagram_media",
+]);
+
+export function buildMcpToolAnnotations(toolName: string): {
+  readOnlyHint: boolean;
+  destructiveHint: boolean;
+  openWorldHint: boolean;
+} {
+  const cleanName = normalizeMcpToolName(toolName);
+  const readOnlyHint = READ_ONLY_STUDIO_TOOLS.has(cleanName);
+  const destructiveHint = DESTRUCTIVE_STUDIO_TOOLS.has(cleanName);
+  const openWorldHint = !readOnlyHint && !INTERNAL_STUDIO_TOOLS.has(cleanName);
+  return { readOnlyHint, destructiveHint, openWorldHint };
+}
+
 export function formatMcpToolsListPayload(exposedTools: ToolDefinition[]): Array<{
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  annotations: { readOnlyHint: boolean; destructiveHint: boolean; openWorldHint: boolean };
 }> {
   return exposedTools.map((t) => ({
     name: t.name,
@@ -273,6 +328,7 @@ export function formatMcpToolsListPayload(exposedTools: ToolDefinition[]): Array
     inputSchema: sanitizeJsonSchemaForGemini(
       t.parameters ?? { type: "object", properties: {} }
     ) as Record<string, unknown>,
+    annotations: buildMcpToolAnnotations(t.name),
   }));
 }
 

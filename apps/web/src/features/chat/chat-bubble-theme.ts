@@ -81,35 +81,51 @@ export function computeBubbleColors(
 
 /**
  * Divide blocos de texto Markdown do assistente em balões visuais concisos,
- * mantendo parágrafos introdutórios terminados em ':' ou '#' colados à lista seguinte.
+ * isolando separadores horizontais internos fora de bolhas e descartando separadores soltos nas pontas.
  */
+const STANDALONE_HR_RE = /^(?:-{3,}|\*{3,}|_{3,})$/;
+
+export function isStandaloneHrChunk(chunk: string): boolean {
+  return STANDALONE_HR_RE.test((chunk || "").trim());
+}
+
 export function splitMarkdownIntoBubbleChunks(markdownText: string): string[] {
   const raw = (markdownText || "").replace(/\r\n/g, "\n").trim();
   if (!raw) return [];
 
-  // Divide em parágrafos respeitando cercas ``` para nunca cortar um bloco de código ao meio
+  // Divide em parágrafos respeitando cercas ``` e preservando apenas --- internos como marcadores
   const paragraphs: string[] = [];
   const currentLines: string[] = [];
   let inFence = false;
+
+  const flushParagraph = () => {
+    if (currentLines.length === 0) return;
+    const block = currentLines.join("\n").trim();
+    if (block) paragraphs.push(block);
+    currentLines.length = 0;
+  };
+
   for (const line of raw.split("\n")) {
     if (/^\s*```/.test(line)) {
       inFence = !inFence;
       currentLines.push(line);
       continue;
     }
-    if (!inFence && line.trim() === "") {
-      if (currentLines.length > 0) {
-        const block = currentLines.join("\n").trim();
-        if (block) paragraphs.push(block);
-        currentLines.length = 0;
+    const isBlank = line.trim() === "";
+    const isStandaloneHr = !inFence && STANDALONE_HR_RE.test(line.trim());
+    if (!inFence && (isBlank || isStandaloneHr)) {
+      flushParagraph();
+      if (isStandaloneHr && paragraphs.length > 0 && !isStandaloneHrChunk(paragraphs[paragraphs.length - 1]!)) {
+        paragraphs.push("---");
       }
       continue;
     }
     currentLines.push(line);
   }
-  if (currentLines.length > 0) {
-    const tail = currentLines.join("\n").trim();
-    if (tail) paragraphs.push(tail);
+  flushParagraph();
+
+  while (paragraphs.length > 0 && isStandaloneHrChunk(paragraphs[paragraphs.length - 1]!)) {
+    paragraphs.pop();
   }
 
   if (paragraphs.length <= 1) {
@@ -119,7 +135,15 @@ export function splitMarkdownIntoBubbleChunks(markdownText: string): string[] {
   const grouped: string[] = [];
   for (let i = 0; i < paragraphs.length; i += 1) {
     const current = paragraphs[i]!;
+    if (isStandaloneHrChunk(current)) {
+      grouped.push(current);
+      continue;
+    }
     const prev = grouped[grouped.length - 1];
+    if (prev && isStandaloneHrChunk(prev)) {
+      grouped.push(current);
+      continue;
+    }
     const isListBlock = /^([ \t]*[-*•]|[ \t]*\d+\.)\s+/m.test(current);
     const prevIntroducesNext =
       Boolean(prev) &&

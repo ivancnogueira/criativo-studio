@@ -197,7 +197,7 @@ describe("Codex Modelos Reais da Conta, Auto-Updater e Spawn Sem cmd.exe", () =>
       );
       assert.equal(models[0].padrao, true);
       assert.equal(models[0].suporta_imagem, true);
-      assert.deepEqual(models[0].esforcos_suportados, ["baixo", "medio", "alto"]);
+      assert.deepEqual(models[0].esforcos_suportados, ["baixo", "medio", "alto", "extra_alto"]);
       assert.equal(models[1].suporta_imagem, true);
       assert.equal(models[2].suporta_imagem, true);
       assert.equal(models[3].suporta_imagem, false);

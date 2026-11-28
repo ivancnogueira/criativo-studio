@@ -1,6 +1,7 @@
 import React from "react";
 import type {
   ArquivoStudio,
+  NivelEsforco,
   ProviderName,
   WorkflowAnswerField,
   WorkflowNo,
@@ -14,7 +15,13 @@ import {
   Settings2,
   Upload,
 } from "lucide-react";
+import {
+  findProviderModelInfo,
+  pickCompatibleEffort,
+  resolveModelSupportedEfforts,
+} from "../../components/ModelProviderPopover";
 import { ProviderLogo } from "../../components/ProviderLogo";
+import { resolveActiveServerUrl } from "../../services/http-client";
 import { describeAutoModelLabel, resolveFirstConnectedModel } from "./workflow-model-picker";
 import { WorkflowAnswerFieldsEditor } from "./WorkflowAnswerFieldsEditor";
 import { WorkflowTokenTextarea } from "./WorkflowTokenTextarea";
@@ -202,14 +209,14 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
             <div className="overflow-hidden rounded-lg border border-white/[0.06] bg-[#242424]">
               {selectedAsset.mime_type.startsWith("image/") ? (
                 <img
-                  src={selectedAsset.url}
+                  src={resolveActiveServerUrl(selectedAsset.url)}
                   alt={selectedAsset.nome_original}
                   className="aspect-[4/3] w-full object-cover"
                 />
               ) : selectedAsset.mime_type.startsWith("video/") ? (
                 <div className="space-y-1 bg-black p-1">
                   <video
-                    src={selectedAsset.url}
+                    src={resolveActiveServerUrl(selectedAsset.url)}
                     controls
                     muted
                     playsInline
@@ -225,7 +232,7 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
                     <FileText className="h-3.5 w-3.5 shrink-0 text-[#42A0FF]" />
                     <span className="truncate">{selectedAsset.nome_original}</span>
                   </div>
-                  <audio src={selectedAsset.url} controls className="h-8 w-full" />
+                  <audio src={resolveActiveServerUrl(selectedAsset.url)} controls className="h-8 w-full" />
                 </div>
               ) : (
                 <div className="flex items-center gap-2 p-2 text-[12px] text-[#DCDCDC]">
@@ -301,7 +308,11 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
                         className="overflow-hidden rounded-lg border border-white/[0.06] bg-[#242424] p-1 text-left hover:border-[#007CF7]"
                       >
                         {item.mime_type.startsWith("image/") ? (
-                          <img src={item.url} alt={item.nome_original} className="h-12 w-full rounded object-cover" />
+                          <img
+                            src={resolveActiveServerUrl(item.url)}
+                            alt={item.nome_original}
+                            className="h-12 w-full rounded object-cover"
+                          />
                         ) : (
                           <div className="flex h-12 items-center justify-center">
                             <FileText className="h-4 w-4 text-[#31CF76]" />
@@ -359,44 +370,73 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
               className="w-full resize-none rounded-lg border border-white/[0.06] bg-[#101010] p-2 text-[12px] text-[#DCDCDC] placeholder:text-[#6A6A6A]"
             />
           )}
-          <div className="grid grid-cols-3 gap-2">
-            <div className="col-span-2">
-              <CarbonMenuPicker
-                value={node.model ?? ""}
-                disabled={readOnly}
-                options={[
-                  { value: "", label: describeAutoModelLabel(ctx.props.provedores ?? []) },
-                  ...modelOptions.filter((opt) => opt.value !== ""),
-                ]}
-                ariaLabel="Selecionar modelo de IA"
-                onChange={(m) =>
-                  onPatchNode(node.id, { model: m || undefined, config: { ...cfg, model: m } })
-                }
-                renderTrigger={(sel) => (
-                  <span className="flex items-center gap-1.5">
-                    <ProviderLogo
-                      provider={
-                        (sel?.subtitle as ProviderName) ??
-                        resolveFirstConnectedModel(ctx.props.provedores ?? [])?.provider ??
-                        "gemini"
-                      }
-                      size={14}
-                    />
-                    <span className="truncate">{sel?.label ?? "Modelo"}</span>
-                  </span>
+          {(() => {
+            const nodeModelInfo = findProviderModelInfo(ctx.props.provedores ?? [], node.model);
+            const supported = nodeModelInfo
+              ? resolveModelSupportedEfforts(nodeModelInfo)
+              : EFFORT_OPTIONS.map((o) => o.value);
+            const filteredEffortOptions = EFFORT_OPTIONS.filter((opt) =>
+              supported.includes(opt.value)
+            );
+            const currentEffortVal: NivelEsforco =
+              node.effort === "baixo" ||
+              node.effort === "medio" ||
+              node.effort === "alto" ||
+              node.effort === "extra_alto"
+                ? node.effort
+                : node.effort === "maximo"
+                  ? "extra_alto"
+                  : "medio";
+            const safeEffort = pickCompatibleEffort(nodeModelInfo, currentEffortVal);
+            return (
+              <div className="grid grid-cols-3 gap-2">
+                <div className={filteredEffortOptions.length > 0 ? "col-span-2" : "col-span-3"}>
+                  <CarbonMenuPicker
+                    value={node.model ?? ""}
+                    disabled={readOnly}
+                    options={[
+                      { value: "", label: describeAutoModelLabel(ctx.props.provedores ?? []) },
+                      ...modelOptions.filter((opt) => opt.value !== ""),
+                    ]}
+                    ariaLabel="Selecionar modelo de IA"
+                    onChange={(m) => {
+                      const nextInfo = findProviderModelInfo(ctx.props.provedores ?? [], m);
+                      const nextEffort = pickCompatibleEffort(nextInfo, currentEffortVal);
+                      onPatchNode(node.id, {
+                        model: m || undefined,
+                        effort: nextEffort,
+                        config: { ...cfg, model: m, effort: nextEffort },
+                      });
+                    }}
+                    renderTrigger={(sel) => (
+                      <span className="flex items-center gap-1.5">
+                        <ProviderLogo
+                          provider={
+                            (sel?.subtitle as ProviderName) ??
+                            resolveFirstConnectedModel(ctx.props.provedores ?? [])?.provider ??
+                            "gemini"
+                          }
+                          size={14}
+                        />
+                        <span className="truncate">{sel?.label ?? "Modelo"}</span>
+                      </span>
+                    )}
+                  />
+                </div>
+                {filteredEffortOptions.length > 0 && (
+                  <CarbonMenuPicker
+                    value={safeEffort}
+                    disabled={readOnly}
+                    options={filteredEffortOptions}
+                    ariaLabel="Selecionar nível de esforço"
+                    onChange={(eff) =>
+                      onPatchNode(node.id, { effort: eff, config: { ...cfg, effort: eff } })
+                    }
+                  />
                 )}
-              />
-            </div>
-            <CarbonMenuPicker
-              value={(node.effort === "baixo" || node.effort === "alto" ? node.effort : "medio") as "baixo" | "medio" | "alto"}
-              disabled={readOnly}
-              options={EFFORT_OPTIONS}
-              ariaLabel="Selecionar nível de esforço"
-              onChange={(eff) =>
-                onPatchNode(node.id, { effort: eff, config: { ...cfg, effort: eff } })
-              }
-            />
-          </div>
+              </div>
+            );
+          })()}
           {!node.model && resolveFirstConnectedModel(ctx.props.provedores ?? []) === null && (
             <p className="text-[11px] text-[#F59E0B]">
               Conecte um provedor em Conectores para usar modelos de IA neste nó.

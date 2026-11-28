@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import {
   computeBubbleColors,
+  isStandaloneHrChunk,
   splitMarkdownIntoBubbleChunks,
 } from "./chat-bubble-theme";
 import {
@@ -421,20 +422,30 @@ export function ChatMessageItem({
                       }
 
                       const chunks = splitMarkdownIntoBubbleChunks(block.content);
-                      return chunks.map((chunk, cIdx) => (
-                        <div
-                          key={`${bIdx}-${cIdx}`}
-                          data-testid="agent-reply-bubble"
-                          style={{
-                            backgroundColor: agentBubblePalette.backgroundColor,
-                            color: agentBubblePalette.textColor,
-                            borderColor: agentBubblePalette.borderColor,
-                          }}
-                          className="w-fit max-w-full rounded-[18px] border px-4 py-2.5 shadow-sm"
-                        >
-                          {renderFormattedMarkdownText(chunk, agentBubblePalette)}
-                        </div>
-                      ));
+                      return chunks.map((chunk, cIdx) => {
+                        if (isStandaloneHrChunk(chunk)) {
+                          return (
+                            <hr
+                              key={`${bIdx}-${cIdx}`}
+                              className="my-1.5 border-0 border-t border-white/10"
+                            />
+                          );
+                        }
+                        return (
+                          <div
+                            key={`${bIdx}-${cIdx}`}
+                            data-testid="agent-reply-bubble"
+                            style={{
+                              backgroundColor: agentBubblePalette.backgroundColor,
+                              color: agentBubblePalette.textColor,
+                              borderColor: agentBubblePalette.borderColor,
+                            }}
+                            className="w-fit max-w-full rounded-[18px] border px-4 py-2.5 shadow-sm"
+                          >
+                            {renderFormattedMarkdownText(chunk, agentBubblePalette)}
+                          </div>
+                        );
+                      });
                     })}
                   </div>
 

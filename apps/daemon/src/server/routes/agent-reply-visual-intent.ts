@@ -204,8 +204,20 @@ export async function prepareAndGenerateVisualAssets(params: {
   );
   const hasImgApiKey = hasGeminiImgKey || hasOpenAiImgKey || hasFalImgKey;
 
-  // Se houver API Key (Nano Banana 2.1 / GPT Image 2.6 / Flux) ou conta Google/Antigravity, gera arte real
-  if ((hasAntigravityAccount || hasImgApiKey) && asksVisualAsset) {
+  // Evita pré-geração duplicada/abortada em 60s quando o próprio motor MCP do modelo (ex.: ACP/Codex/Claude/OpenCode)
+  // já recebe mcp_criativo_studio_generate_image sob demanda neste turno.
+  const targetProvStatus = statusList.find((item) => item.provedor === setup.providerName);
+  const targetUsesMcpEngine =
+    (setup.providerName === "gemini" && hasAntigravityAccount && !targetProvStatus?.vault_configurado) ||
+    (setup.providerName === "claude" && setup.hasClaudeOAuthAccount && !targetProvStatus?.vault_configurado) ||
+    (setup.providerName === "openai" && setup.hasOpenAIOAuthAccount && !targetProvStatus?.vault_configurado) ||
+    (setup.providerName === "opencode" && Boolean(setup.opencodeStatus?.conectado));
+  const modelHasNativeStudioMcp =
+    targetUsesMcpEngine &&
+    (setup.turnAcpMcpServers.length > 0 || Boolean(setup.turnCliMcpConfig));
+
+  // Se houver API Key ou conta Google sem MCP nativo no turno, gera arte visual antecipadamente
+  if ((hasAntigravityAccount || hasImgApiKey) && asksVisualAsset && !modelHasNativeStudioMcp) {
     const tImgStart = Date.now();
     const imgStepId = `step-img-${randomUUID().slice(0, 8)}`;
     onProgress?.({
@@ -235,73 +247,73 @@ export async function prepareAndGenerateVisualAssets(params: {
           }
         | null = null;
 
-      if (hasImgApiKey && deps.vault) {
+      if (hasAntigravityAccount) {
         try {
-          const dirArtes = resolve(workspaceRoot, "saidas", "artes");
-          mkdirSync(dirArtes, { recursive: true });
-          const arquivoId = `arte-${randomUUID().slice(0, 8)}`;
-          const fileName = `${arquivoId}.png`;
-          const diskPath = resolve(dirArtes, fileName);
-          const apiImgRes = await generateImageTool(
-            {
-              aspect_ratio: formatoVisualPedido,
-              prompt: visualPromptText,
-              image_paths: resolvedImageDiskPaths,
-              facial_consistency: labeledVisualAssets.some((a) => a.role === "foto_real"),
-              output_path: diskPath,
-            },
-            { vault: deps.vault }
-          );
-          const buf = readFileSync(diskPath);
-          generatedArtifact = {
-            arquivoId,
-            fileName,
-            relPath: `saidas/artes/${fileName}`,
-            mimeType: apiImgRes.mime_type,
-            bufLength: buf.length,
-            modelUsed: apiImgRes.model_used,
-            providerUsed: apiImgRes.engine_used,
-            usage: { uncachedInput: 0, cachedInput: 0, output: 1290 },
-          };
-        } catch (apiImgErr) {
-          if (!hasAntigravityAccount) {
-            throw apiImgErr;
+          const imgGen = await agService.executeCodeAssistGenerate({
+            model: agSnapshot.imageGenerationModelIds[0] ?? "gemini-3.1-flash-image",
+            messages: [{ role: "user", text: visualPromptText }],
+            imagePaths: resolvedImageDiskPaths,
+            labeledImages: labeledVisualAssets,
+            generateImage: true,
+            agentId: agente.agente_id,
+            preferredAccountId: typeof config.provider_account_id === "string" ? config.provider_account_id : null,
+          });
+
+          if (imgGen.images.length > 0) {
+            const firstImg = imgGen.images[0]!;
+            const ext = firstImg.mimeType.includes("png") ? ".png" : firstImg.mimeType.includes("webp") ? ".webp" : ".jpg";
+            const arquivoId = `arte-${randomUUID().slice(0, 8)}`;
+            const dirArtes = resolve(workspaceRoot, "saidas", "artes");
+            mkdirSync(dirArtes, { recursive: true });
+            const fileName = `${arquivoId}${ext}`;
+            const diskPath = resolve(dirArtes, fileName);
+            const buf = Buffer.from(firstImg.dataBase64, "base64");
+            writeFileSync(diskPath, buf);
+            generatedArtifact = {
+              arquivoId,
+              fileName,
+              relPath: `saidas/artes/${fileName}`,
+              mimeType: firstImg.mimeType,
+              bufLength: buf.length,
+              modelUsed: imgGen.modelUsed,
+              providerUsed: "antigravity",
+              usage: imgGen.usage,
+            };
+          }
+        } catch (agErr) {
+          if (!hasImgApiKey) {
+            throw agErr;
           }
         }
       }
 
-      if (!generatedArtifact && hasAntigravityAccount) {
-        const imgGen = await agService.executeCodeAssistGenerate({
-          model: agSnapshot.imageGenerationModelIds[0] ?? "gemini-3.1-flash-image",
-          messages: [{ role: "user", text: visualPromptText }],
-          imagePaths: resolvedImageDiskPaths,
-          labeledImages: labeledVisualAssets,
-          generateImage: true,
-          agentId: agente.agente_id,
-          preferredAccountId: typeof config.provider_account_id === "string" ? config.provider_account_id : null,
-        });
-
-        if (imgGen.images.length > 0) {
-          const firstImg = imgGen.images[0]!;
-          const ext = firstImg.mimeType.includes("png") ? ".png" : firstImg.mimeType.includes("webp") ? ".webp" : ".jpg";
-          const arquivoId = `arte-${randomUUID().slice(0, 8)}`;
-          const dirArtes = resolve(workspaceRoot, "saidas", "artes");
-          mkdirSync(dirArtes, { recursive: true });
-          const fileName = `${arquivoId}${ext}`;
-          const diskPath = resolve(dirArtes, fileName);
-          const buf = Buffer.from(firstImg.dataBase64, "base64");
-          writeFileSync(diskPath, buf);
-          generatedArtifact = {
-            arquivoId,
-            fileName,
-            relPath: `saidas/artes/${fileName}`,
-            mimeType: firstImg.mimeType,
-            bufLength: buf.length,
-            modelUsed: imgGen.modelUsed,
-            providerUsed: "antigravity",
-            usage: imgGen.usage,
-          };
-        }
+      if (!generatedArtifact && hasImgApiKey && deps.vault) {
+        const dirArtes = resolve(workspaceRoot, "saidas", "artes");
+        mkdirSync(dirArtes, { recursive: true });
+        const arquivoId = `arte-${randomUUID().slice(0, 8)}`;
+        const fileName = `${arquivoId}.png`;
+        const diskPath = resolve(dirArtes, fileName);
+        const apiImgRes = await generateImageTool(
+          {
+            aspect_ratio: formatoVisualPedido,
+            prompt: visualPromptText,
+            image_paths: resolvedImageDiskPaths,
+            facial_consistency: labeledVisualAssets.some((a) => a.role === "foto_real"),
+            output_path: diskPath,
+          },
+          { vault: deps.vault }
+        );
+        const buf = readFileSync(diskPath);
+        generatedArtifact = {
+          arquivoId,
+          fileName,
+          relPath: `saidas/artes/${fileName}`,
+          mimeType: apiImgRes.mime_type,
+          bufLength: buf.length,
+          modelUsed: apiImgRes.model_used,
+          providerUsed: apiImgRes.engine_used,
+          usage: { uncachedInput: 0, cachedInput: 0, output: 1290 },
+        };
       }
 
       if (generatedArtifact) {

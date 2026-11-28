@@ -13,6 +13,7 @@ import {
 import { ComposerAutocomplete } from "./ComposerAutocomplete";
 import { OpenWaitsCard } from "./OpenWaitsCard";
 import { QueuePanel } from "./QueuePanel";
+import { resolveActiveServerUrl } from "../../services/http-client";
 import type { AgentConversationViewProps } from "./chat-types";
 import type { ChatConversationController } from "./useChatConversationController";
 
@@ -81,6 +82,7 @@ export function ChatComposerBar({
     currentThreadId,
     titleName,
     handlePickFiles,
+    handlePaste,
     handleSend,
     triggerKey,
     activeTrigger,
@@ -322,7 +324,7 @@ export function ChatComposerBar({
                 >
                   {att.mime_type.startsWith("image/") ? (
                     <img
-                      src={att.url}
+                      src={resolveActiveServerUrl(att.url)}
                       alt={att.nome}
                       className="h-5 w-5 rounded object-cover"
                     />
@@ -413,6 +415,7 @@ export function ChatComposerBar({
               aria-label={`Mensagem para ${titleName}`}
               rows={1}
               value={draft}
+              onPaste={handlePaste}
               onChange={(e) => {
                 setDraft(e.target.value);
                 setCursorPos(e.target.selectionStart ?? e.target.value.length);

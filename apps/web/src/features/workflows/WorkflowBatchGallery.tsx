@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { WorkflowBatchVariantResult } from "@criativo/contracts";
 import { Check, Loader2, RotateCcw } from "lucide-react";
 import { daemonApi } from "../../services/websocket-client";
+import { resolveActiveServerUrl } from "../../services/http-client";
 
 const BATCH_OPTIONS = [1, 2, 3, 4] as const;
 
@@ -78,7 +79,9 @@ export function WorkflowBatchGallery({
           {variants.map((v) => {
             const isPrimary = selectedVariantIndex === v.slotIndex;
             const isBusy = retryingSlot === v.slotIndex || v.status === "running";
-            const rawUrl = v.relPath ? `/api/arquivos/raw?path=${encodeURIComponent(v.relPath)}` : "";
+            const rawUrl = v.relPath
+              ? resolveActiveServerUrl(`/api/arquivos/raw?path=${encodeURIComponent(v.relPath)}`)
+              : "";
 
             return (
               <div

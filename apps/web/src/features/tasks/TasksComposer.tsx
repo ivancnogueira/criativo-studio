@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import type { AgenteRegistro, AnexoChat } from "@criativo/contracts";
 import { ArrowRight, Mic, Paperclip, Plus, RotateCcw, X } from "lucide-react";
 import { TaskAgentSelect } from "./TaskAgentSelect";
+import { resolveActiveServerUrl } from "../../services/http-client";
 
 export const TASK_UNDO_WINDOW_MS = 6_000;
 
@@ -175,7 +176,7 @@ export const TasksComposer: React.FC<TasksComposerProps> = ({
               className="inline-flex items-center gap-2 rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[12px] font-normal text-[#DCDCDC]"
             >
               {ax.mime_type.startsWith("image/") ? (
-                <img src={ax.url} alt={ax.nome} className="h-5 w-5 rounded object-cover" />
+                <img src={resolveActiveServerUrl(ax.url)} alt={ax.nome} className="h-5 w-5 rounded object-cover" />
               ) : (
                 <Paperclip className="h-4 w-4 text-[#979797]" />
               )}

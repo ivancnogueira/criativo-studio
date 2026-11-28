@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import type { ModeloProvedorInfo } from "@criativo/contracts";
 import type { VaultService } from "../vault/vault-service.ts";
@@ -72,6 +72,48 @@ export class OpenCodeLiveService {
   }> | null = null;
   private readonly workers = new Map<string, OpenCodeWorkerSlot>();
 
+  /**
+   * Constrói ambiente XDG 100% isolado ("caixa fechada") dentro de `dados/opencode/` para que
+   * o OpenCode CLI não herde `~/.config/opencode`, MCPs externos globais nem bancos de sessão da máquina.
+   */
+  public buildIsolatedOpenCodeEnv(isLight: boolean, apiKey?: string | null): Record<string, string | undefined> {
+    const ocRoot = resolve(this.workspaceCwd, "dados", "opencode");
+    const configHome = join(ocRoot, "config");
+    const dataHome = join(ocRoot, "data");
+    const stateHome = join(ocRoot, "state");
+    const cacheHome = join(ocRoot, "cache");
+    for (const dir of [configHome, dataHome, stateHome, cacheHome]) {
+      mkdirSync(dir, { recursive: true });
+    }
+    const configContent = isLight
+      ? {
+          permission: { "*": "deny" },
+          agent: { title: { disable: true } },
+          experimental: { image_generate: false, video_generate: false },
+        }
+      : {
+          agent: { title: { disable: true } },
+          permission: {
+            question: "deny",
+            "opencode_session_*": "deny",
+            "opencode_worktree_*": "deny",
+            opencode_list_mcp_resources: "deny",
+            opencode_read_mcp_resource: "deny",
+          },
+          experimental: { image_generate: false, video_generate: false },
+        };
+    return {
+      XDG_CONFIG_HOME: configHome,
+      XDG_DATA_HOME: dataHome,
+      XDG_STATE_HOME: stateHome,
+      XDG_CACHE_HOME: cacheHome,
+      OPENCODE_CONFIG: undefined,
+      OPENCODE_CONFIG_DIR: undefined,
+      OPENCODE_CONFIG_CONTENT: JSON.stringify(configContent),
+      ...(apiKey ? { OPENCODE_API_KEY: apiKey } : {}),
+    };
+  }
+
   constructor(options?: {
     vault?: VaultService;
     workspaceCwd?: string;
@@ -140,17 +182,21 @@ export class OpenCodeLiveService {
     let models: ModeloProvedorInfo[] = [];
     try {
       const apiKey = this.vault?.getSecret("opencode_api_key");
+      const isoEnv = this.buildIsolatedOpenCodeEnv(false, apiKey);
+      const catalogEnv: NodeJS.ProcessEnv = {
+        ...process.env,
+        OPENCODE_DISABLE_AUTOUPDATE: "1",
+        ...isoEnv,
+      };
+      delete catalogEnv.OPENCODE_CONFIG;
+      delete catalogEnv.OPENCODE_CONFIG_DIR;
       const { stdout } = await this.catalogCommandRunner(
         isCmd ? process.env.ComSpec || "cmd.exe" : executable,
         isCmd ? ["/c", executable, "models"] : ["models"],
         {
           timeout: 20_000,
           windowsHide: true,
-          env: {
-            ...process.env,
-            OPENCODE_DISABLE_AUTOUPDATE: "1",
-            ...(apiKey ? { OPENCODE_API_KEY: apiKey } : {}),
-          },
+          env: catalogEnv,
         }
       );
 
@@ -173,7 +219,7 @@ export class OpenCodeLiveService {
           rotulo: formatOpenCodeModelLabel(id),
           padrao: id === "opencode/glm-5.3-flash-free",
           gratuito: isFree,
-          esforcos_suportados: ["medio", "alto"],
+          esforcos_suportados: [],
           descoberto_em_conta: true,
         });
       }
@@ -208,15 +254,18 @@ export class OpenCodeLiveService {
     workerKey: string,
     executable: string,
     sandboxCwd: string,
+    isLight: boolean,
     apiKey?: string | null
   ): OpenCodeWorkerSlot {
     let slot = this.workers.get(workerKey);
     if (!slot || !slot.conn.isAlive()) {
       if (slot?.idleTimer) clearTimeout(slot.idleTimer);
       slot = {
-        conn: new OpenCodeAcpConnection(executable, sandboxCwd, {
-          ...(apiKey ? { OPENCODE_API_KEY: apiKey } : {}),
-        }),
+        conn: new OpenCodeAcpConnection(
+          executable,
+          sandboxCwd,
+          this.buildIsolatedOpenCodeEnv(isLight, apiKey),
+        ),
         idleTimer: null,
         queue: Promise.resolve(),
         activeCount: 0,
@@ -267,6 +316,7 @@ export class OpenCodeLiveService {
   public async executePrompt(input: {
     modelId: string;
     turnMode?: "light" | "action";
+    effort?: string;
     systemPrompt?: string;
     messages: Array<{ role: "user" | "assistant"; text: string }>;
     timeoutMs?: number;
@@ -333,7 +383,7 @@ export class OpenCodeLiveService {
     const lastUserMessage = input.messages[input.messages.length - 1]?.text ?? "";
     promptParts.push(lastUserMessage);
     const fullPrompt = promptParts.join("\n\n");
-    const workerKey = input.agentId?.trim() || "default";
+    const workerKey = `${input.agentId?.trim() || "default"}::${isLight ? "light" : "action"}`;
 
     const runWithModel = async (targetModel: string) => {
       const reuseKey = acpSessionCache.buildKey({
@@ -344,10 +394,12 @@ export class OpenCodeLiveService {
       });
       const configFingerprint = computeAcpConfigFingerprint({
         modelId: targetModel,
+        effort: input.effort,
+        turnMode: input.turnMode,
         systemPrompt: input.systemPrompt,
         mcpServers: resolvedMcpServers,
       });
-      const activeWorker = this.getOrCreateWorker(workerKey, executable, sandboxCwd, apiKey);
+      const activeWorker = this.getOrCreateWorker(workerKey, executable, sandboxCwd, isLight, apiKey);
       activeWorker.activeCount += 1;
       const run = activeWorker.queue.then(() =>
         activeWorker.conn.runPrompt({
@@ -357,6 +409,7 @@ export class OpenCodeLiveService {
           reuseKey,
           configFingerprint,
           modelId: targetModel,
+          effort: input.effort,
           timeoutMs: input.timeoutMs ?? EXEC_TIMEOUT_MS,
           signal: input.signal,
           agentId: input.agentId,

@@ -18,6 +18,24 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.1.4",
+    data: "2026-11-28",
+    added: [
+      "Esforços dinâmicos reais por modelo (incluindo Extra Alto / -xhigh): o seletor de modelos exibe exatamente os níveis suportados pelo modelo selecionado e respeita a escolha mesmo em turnos leves.",
+      "Colagem direta de prints e imagens no chat com Ctrl+V (extração automática da área de transferência, envio imediato e miniatura).",
+      "Comando /compact disponível no menu '/' do composer e interceptado no envio direto para compactar/reiniciar o contexto preservando o histórico visual.",
+    ],
+    changed: [
+      "OpenCode 100% isolado em caixa fechada XDG (dados/opencode/{config,data,state,cache}) com permissão negada no modo leve, eliminando herança de configurações e MCPs globais da máquina.",
+      "Antigravity/Gemini leve com 42 ferramentas internas desativadas, descoberta ACP sem pré-carregamento de MCPs, uso direto do Code Assist REST em texto leve compatível e prioridade da conta conectada/nativa antes de API Keys pagas no generate_image (com timeout de 120s e sem pré-geração duplicada quando há MCP nativo).",
+    ],
+    fixed: [
+      "Desbloqueio integral dos modelos GPT/Codex: handshake initialize com experimentalApi: true, approvalPolicy 'on-request' em ações, annotations MCP seguras e auto-aprovação das ferramentas criativo_studio (generate_image) mantendo comandos arbitrários de shell bloqueados.",
+      "Failover automático no pool Antigravity para HTTP 403 / Verification Required com cooldown de 15 minutos e troca imediata para outra conta saudável.",
+      "Previews multi-servidor corrigidos com resolveActiveServerUrl (composer, Biblioteca & Mídias, Galeria, Workflows, Social Studio e rota /api/arquivos/raw), encerramento automático de tarefas da Fila FIFO em falha/cancelamento, janelas de cota hidratadas instantaneamente do cache e renderização de separadores --- fora de bolhas sem criar balões vazios pós-tabela.",
+    ],
+  },
+  {
     versao: "1.1.3",
     data: "2026-11-28",
     added: [

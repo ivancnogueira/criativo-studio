@@ -8,6 +8,11 @@ import {
   Trash2,
 } from "lucide-react";
 import { ChannelMascoteCluster, MascoteAvatar } from "../../components/MascoteAvatar";
+import {
+  findProviderModelInfo,
+  pickCompatibleEffort,
+  resolveModelSupportedEfforts,
+} from "../../components/ModelProviderPopover";
 import { ProviderLogo } from "../../components/ProviderLogo";
 import { PinnedMessagesPopover } from "./PinnedMessagesPopover";
 import { EFFORT_LABELS, type AgentConversationViewProps } from "./chat-types";
@@ -89,20 +94,29 @@ export function ChatHeaderBar({
           </div>
 
           {/* Botão central de Modelo + Esforço: exibido apenas em conversa individual (em equipes cada agente usa seu próprio provedor/modelo) */}
-          {mode === "agent" && (
-            <button
-              type="button"
-              onClick={() => setPopoverOpen(true)}
-              aria-label="Trocar provedor, modelo e esforço"
-              className="inline-flex items-center gap-2 rounded-full bg-[#212121] hover:bg-[#2A2A2A] border border-white/10 px-3.5 py-1.5 text-[12px] font-medium text-white transition-colors shrink-0"
-            >
-              <ProviderLogo provider={currentProvider} size={14} />
-              <span className="max-w-[150px] truncate">{currentModel}</span>
-              <span className="text-[#6A6A6A]">·</span>
-              <span className="text-[#979797]">{EFFORT_LABELS[currentEffort]}</span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#979797]" />
-            </button>
-          )}
+          {mode === "agent" && (() => {
+            const selectedModelInfo = findProviderModelInfo(props.provedores, currentModel);
+            const supportedEfforts = resolveModelSupportedEfforts(selectedModelInfo);
+            const displayEffort = pickCompatibleEffort(selectedModelInfo, currentEffort);
+            return (
+              <button
+                type="button"
+                onClick={() => setPopoverOpen(true)}
+                aria-label="Trocar provedor, modelo e esforço"
+                className="inline-flex items-center gap-2 rounded-full bg-[#212121] hover:bg-[#2A2A2A] border border-white/10 px-3.5 py-1.5 text-[12px] font-medium text-white transition-colors shrink-0"
+              >
+                <ProviderLogo provider={currentProvider} size={14} />
+                <span className="max-w-[150px] truncate">{currentModel}</span>
+                {supportedEfforts.length > 1 && (
+                  <>
+                    <span className="text-[#6A6A6A]">·</span>
+                    <span className="text-[#979797]">{EFFORT_LABELS[displayEffort]}</span>
+                  </>
+                )}
+                <ChevronDown className="h-3.5 w-3.5 text-[#979797]" />
+              </button>
+            );
+          })()}
 
           <div className={`flex items-center shrink-0 ${compactActions ? "gap-1" : "gap-2"}`}>
             {mode === "channel" && onOpenChannelSettings && (

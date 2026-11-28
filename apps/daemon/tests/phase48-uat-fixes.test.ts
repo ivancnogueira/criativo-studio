@@ -6,22 +6,49 @@ import {
   existsSync,
   mkdtempSync,
   mkdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import test from "node:test";
 import { resolveStudioPaths } from "../src/config/app-paths.ts";
 import type { LicenseClientService } from "../src/license/license-service.ts";
+import { formatMcpToolsListPayload } from "../src/mcp/mcp-lazy-catalog.ts";
+import { AcpProcessConnection } from "../src/providers/antigravity-acp-connection.ts";
+import {
+  ANTIGRAVITY_ACTION_DISABLED_TOOLS,
+  ANTIGRAVITY_LIGHT_DISABLED_TOOLS,
+  resolveAcpModelSelection,
+} from "../src/providers/antigravity-acp-helpers.ts";
+import { AntigravityAcpService } from "../src/providers/antigravity-acp-service.ts";
+import {
+  clearAntigravityAccountCooldowns,
+  executeAntigravityCodeAssistGenerate,
+  isAntigravityAccountFailoverError,
+  isAntigravityVerificationRequiredText,
+} from "../src/providers/antigravity/codeassist-executor.ts";
+import { GENERATE_TIMEOUT_MS } from "../src/providers/antigravity/live-types.ts";
+import {
+  buildGroupedAcpModels,
+  hydrateFallbackAccountsWithCachedQuotas,
+  mapAcpEffortSuffix,
+  sortSupportedEfforts,
+} from "../src/providers/antigravity/quota-helpers.ts";
 import { buildClaudeCliArgs } from "../src/providers/cli-oauth/claude-session-settings.ts";
 import { codexAppServerPool } from "../src/providers/cli-oauth/codex-app-server-client.ts";
+import { mapCodexModelsResponseToInfo } from "../src/providers/cli-oauth/codex-models-http.ts";
 import {
   buildCodexConfigOverrideArgs,
   buildCodexThreadStartParams,
   CODEX_UNFIT_SKILLS,
   isCodexToolItemType,
+  resolveCodexServerApprovalResponse,
 } from "../src/providers/cli-oauth/codex-prompt-settings.ts";
+import { createDaemonServer } from "../src/server/daemon-server.ts";
+import { generateAgentChatReply } from "../src/server/routes/agent-reply-runner.ts";
+import { OpenCodeLiveService } from "../src/providers/opencode-live-service.ts";
 import {
   isLegacyNpmRuntime,
   resolveManagedProviderRuntime,
@@ -75,13 +102,23 @@ test("EX48-07 UniversalTurnPolicy aplica redução uniforme de histórico, esfor
   assert.equal(lightWeb.mode, "light");
   assert.equal(lightWeb.historyLimit, 2);
   assert.equal(lightWeb.historyMaxChars, 300);
-  assert.equal(lightWeb.effectiveEffort, "baixo");
-  assert.equal(lightWeb.cliEffort, "low");
+  assert.equal(lightWeb.effectiveEffort, "alto");
+  assert.equal(lightWeb.cliEffort, "high");
   assert.equal(lightWeb.includeTools, false);
   assert.equal(lightWeb.includeMcpServers, false);
   assert.equal(lightWeb.isolateCwd, true);
   assert.equal(lightWeb.maxOutputTokens, 384);
   assert.equal(lightWeb.systemPrompt.includes("Ferramentas:"), false);
+
+  const lightDefaultEffort = resolveUniversalTurnPolicy({
+    turnMode: "light",
+    configuredEffort: undefined,
+    channelOrigin: "web",
+    agentName: "Estrategista",
+    promptBase: "Persona enxuta.",
+  });
+  assert.equal(lightDefaultEffort.effectiveEffort, "baixo");
+  assert.equal(lightDefaultEffort.cliEffort, "low");
 
   const actionWpp = resolveUniversalTurnPolicy({
     turnMode: "action",
@@ -104,7 +141,8 @@ test("EX48-07 UniversalTurnPolicy aplica redução uniforme de histórico, esfor
 
   assert.equal(mapEffortToCliLevel("baixo"), "low");
   assert.equal(mapEffortToCliLevel("médio"), "medium");
-  assert.equal(mapEffortToCliLevel("xhigh"), "high");
+  assert.equal(mapEffortToCliLevel("extra_alto"), "xhigh");
+  assert.equal(mapEffortToCliLevel("xhigh"), "xhigh");
 
   const tempRoot = mkdtempSync(join(tmpdir(), "crv-light-cwd-"));
   try {
@@ -415,5 +453,734 @@ test("EX48-07 AutoUpdateService faz download em streaming com progresso, reusa S
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("EX48-08 Codex initialize envia capabilities.experimentalApi=true, fallback cobre capability e light respeita effort", async () => {
+  const highLight = buildCodexThreadStartParams({
+    modelId: "gpt-6.2-sol",
+    cwd: "/tmp/empty",
+    systemPrompt: "Curto",
+    turnMode: "light",
+    effort: "xhigh",
+  });
+  assert.equal(highLight.effort, "xhigh");
+
+  const root = mkdtempSync(join(tmpdir(), "crv-ex4808-codex-cap-"));
+  const fakeScript = join(root, "fake-codex-cap.mjs");
+  writeFileSync(
+    fakeScript,
+    `
+import { createInterface } from "node:readline";
+const rl = createInterface({ input: process.stdin });
+rl.on("close", () => process.exit(0));
+let gotExperimentalCap = false;
+rl.on("line", (line) => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === "initialize") {
+    gotExperimentalCap = Boolean(msg.params?.capabilities?.experimentalApi);
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { ok: true, gotExperimentalCap } }) + "\\n");
+  } else if (msg.method === "thread/start") {
+    if (!gotExperimentalCap || ("dynamicTools" in (msg.params || {}) && msg.params.config?.simulateOld === true)) {
+      process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, error: { code: -32602, message: "thread/start.dynamicTools requires experimentalApi capability" } }) + "\\n");
+      return;
+    }
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { thread: { id: "t-exp-ok" } } }) + "\\n");
+  } else if (msg.method === "turn/start") {
+    const tId = msg.params.threadId;
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { turn: { id: "turn-cap" } } }) + "\\n");
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", method: "item/agentMessage/delta", params: { threadId: tId, delta: "OK:" + msg.params.effort } }) + "\\n");
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", method: "turn/completed", params: { threadId: tId, turn: { id: "turn-cap", status: "completed" } } }) + "\\n");
+  }
+});
+`,
+    "utf8"
+  );
+
+  let exePath = join(root, "fake-codex-cap");
+  if (process.platform === "win32") {
+    exePath = join(root, "fake-codex-cap.cmd");
+    writeFileSync(exePath, `@echo off\r\n"${process.execPath}" "${fakeScript}" %*\r\n`, "utf8");
+  } else {
+    writeFileSync(exePath, `#!/bin/sh\nexec "${process.execPath}" "${fakeScript}" "$@"\n`, "utf8");
+    chmodSync(exePath, 0o755);
+  }
+
+  try {
+    const res = await codexAppServerPool.executeTurn({
+      executable: exePath,
+      cwd: root,
+      codexHome: root,
+      accountId: "acc-cap-1",
+      modelId: "gpt-6.2-sol",
+      agenteId: "estrategista",
+      threadId: "thr-cap-1",
+      turnMode: "light",
+      effort: "high",
+      systemPrompt: "Persona",
+      coldPrompt: "oi",
+      incrementalPrompt: "oi",
+      overrideArgs: [],
+      configFingerprint: "fp-cap-1",
+    });
+    assert.equal(res.text, "OK:high");
+  } finally {
+    codexAppServerPool.disposeAll();
+    await new Promise((r) => setTimeout(r, 150));
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 80 });
+  }
+});
+
+test("EX48-08 OpenCode isola XDG_CONFIG_HOME e nega ferramentas no modo light", async () => {
+  const root = mkdtempSync(join(tmpdir(), "crv-ex4808-oc-iso-"));
+  const fakeScript = join(root, "fake-oc.mjs");
+  writeFileSync(
+    fakeScript,
+    `
+import { createInterface } from "node:readline";
+import { writeFileSync } from "node:fs";
+writeFileSync(${JSON.stringify(join(root, "oc-args-env.json"))}, JSON.stringify({
+  argv: process.argv.slice(2),
+  xdgConfig: process.env.XDG_CONFIG_HOME || null,
+  xdgData: process.env.XDG_DATA_HOME || null,
+  xdgState: process.env.XDG_STATE_HOME || null,
+  xdgCache: process.env.XDG_CACHE_HOME || null,
+  opencodeConfigContent: process.env.OPENCODE_CONFIG_CONTENT || null,
+  opencodeConfig: process.env.OPENCODE_CONFIG || null,
+}), "utf8");
+const rl = createInterface({ input: process.stdin });
+rl.on("close", () => process.exit(0));
+rl.on("line", (line) => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === "initialize") {
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } }) + "\\n");
+  } else if (msg.method === "session/new") {
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "oc-s1", configOptions: [] } }) + "\\n");
+  } else if (msg.method === "session/prompt") {
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", method: "session/update", params: { update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Oi OpenCode" } } } }) + "\\n");
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn" } }) + "\\n");
+  }
+});
+`,
+    "utf8"
+  );
+
+  const binDir = join(root, "CriativoStudio", "provider-runtimes", "opencode", "win32-x64", "1.0.0", "bin");
+  const unixBinDir = join(root, "CriativoStudio", "provider-runtimes", "opencode", process.platform === "darwin" ? "darwin-arm64" : "linux-x64", "1.0.0", "bin");
+  const targetBinDir = process.platform === "win32" ? binDir : unixBinDir;
+  mkdirSync(targetBinDir, { recursive: true });
+  const exePath = join(targetBinDir, process.platform === "win32" ? "opencode.cmd" : "opencode");
+  if (process.platform === "win32") {
+    writeFileSync(exePath, `@echo off\r\n"${process.execPath}" "${fakeScript}" %*\r\n`, "utf8");
+  } else {
+    writeFileSync(exePath, `#!/bin/sh\nexec "${process.execPath}" "${fakeScript}" "$@"\n`, "utf8");
+    chmodSync(exePath, 0o755);
+  }
+
+  const svc = new OpenCodeLiveService({
+    workspaceCwd: root,
+    appDataDir: root,
+    catalogCommandRunner: async () => ({ stdout: "opencode/glm-5.3-flash-free\nopencode/big-pickle\n" }),
+  });
+
+  try {
+    const catalog = await svc.getLiveCatalog(true);
+    assert.ok(catalog.modelos.length > 0);
+    assert.deepEqual(catalog.modelos[0]!.esforcos_suportados, []);
+
+    const envLight = svc.buildIsolatedOpenCodeEnv(true);
+    assert.ok(envLight.XDG_CONFIG_HOME?.endsWith(join("opencode", "config")));
+    assert.ok(envLight.XDG_DATA_HOME?.endsWith(join("opencode", "data")));
+    assert.ok(envLight.XDG_STATE_HOME?.endsWith(join("opencode", "state")));
+    assert.ok(envLight.XDG_CACHE_HOME?.endsWith(join("opencode", "cache")));
+    assert.equal(envLight.OPENCODE_CONFIG, undefined);
+    const parsedLight = JSON.parse(envLight.OPENCODE_CONFIG_CONTENT!);
+    assert.deepEqual(parsedLight.permission, { "*": "deny" });
+    assert.equal(parsedLight.agent.title.disable, true);
+
+    const res = await svc.executePrompt({
+      modelId: "opencode/glm-5.3-flash-free",
+      turnMode: "light",
+      systemPrompt: "Curto",
+      messages: [{ role: "user", text: "oi" }],
+      agentId: "estrategista",
+      threadId: "thr-oc-1",
+    });
+    assert.equal(res.text, "Oi OpenCode");
+
+    const captured = JSON.parse(
+      (await import("node:fs")).readFileSync(join(root, "oc-args-env.json"), "utf8")
+    ) as {
+      argv: string[];
+      xdgConfig: string | null;
+      xdgData: string | null;
+      xdgState: string | null;
+      xdgCache: string | null;
+      opencodeConfigContent: string | null;
+    };
+    assert.deepEqual(captured.argv, ["acp"]);
+    assert.ok(captured.xdgConfig?.endsWith(join("opencode", "config")));
+    assert.ok(captured.xdgData?.endsWith(join("opencode", "data")));
+    assert.ok(captured.xdgState?.endsWith(join("opencode", "state")));
+    assert.ok(captured.xdgCache?.endsWith(join("opencode", "cache")));
+    assert.deepEqual(JSON.parse(captured.opencodeConfigContent!).permission, { "*": "deny" });
+  } finally {
+    svc.close();
+    await new Promise((r) => setTimeout(r, 150));
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 80 });
+  }
+});
+
+test("EX48-08 Esforços dinâmicos preservam Extra Alto (-xhigh) e Antigravity desativa built-in tools no modo light", async () => {
+  assert.equal(mapAcpEffortSuffix("gemini-4-neon-xhigh"), "extra_alto");
+  assert.equal(mapAcpEffortSuffix("gemini-4-neon-high"), "alto");
+  assert.deepEqual(sortSupportedEfforts(["extra_alto", "baixo", "alto"]), ["baixo", "alto", "extra_alto"]);
+
+  const grouped = buildGroupedAcpModels(
+    [
+      { modelId: "gemini-4-neon-low", name: "Gemini 4 Neon (Low)" },
+      { modelId: "gemini-4-neon-medium", name: "Gemini 4 Neon (Medium)" },
+      { modelId: "gemini-4-neon-high", name: "Gemini 4 Neon (High)", isDefault: true },
+      { modelId: "gemini-4-neon-xhigh", name: "Gemini 4 Neon (XHigh)" },
+      { modelId: "gemini-3.8-flash-low", name: "Gemini 3.8 Flash (Low)" },
+      { modelId: "gemini-3.8-flash-medium", name: "Gemini 3.8 Flash (Medium)" },
+      { modelId: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash (High)" },
+      { modelId: "gpt-oss-120b-medium", name: "GPT-OSS 120B (Medium)" },
+      { modelId: "gemini-pro-orchestrator", name: "Gemini Pro Orchestrator" },
+    ],
+    "gemini-4-neon-high",
+    [],
+    []
+  );
+
+  const neon = grouped.find((m) => m.id === "gemini-4-neon");
+  const flash = grouped.find((m) => m.id === "gemini-3.8-flash");
+  const gptOss = grouped.find((m) => m.id === "gpt-oss-120b-medium");
+  const orch = grouped.find((m) => m.id === "gemini-pro-orchestrator");
+  assert.deepEqual(neon?.esforcos_suportados, ["baixo", "medio", "alto", "extra_alto"]);
+  assert.deepEqual(flash?.esforcos_suportados, ["baixo", "medio", "alto"]);
+  assert.deepEqual(gptOss?.esforcos_suportados, ["medio"]);
+  assert.deepEqual(orch?.esforcos_suportados, []);
+
+  assert.equal(
+    resolveAcpModelSelection("gemini-4-neon", ["gemini-4-neon-low", "gemini-4-neon-medium", "gemini-4-neon-high", "gemini-4-neon-xhigh"], "extra_alto"),
+    "gemini-4-neon-xhigh"
+  );
+  assert.equal(
+    resolveAcpModelSelection("gemini-4-neon", ["gemini-4-neon-low", "gemini-4-neon-medium", "gemini-4-neon-high", "gemini-4-neon-xhigh"], "alto"),
+    "gemini-4-neon-high"
+  );
+
+  const mappedCodex = mapCodexModelsResponseToInfo([
+    {
+      slug: "gpt-6.2-sol",
+      display_name: "GPT 6.2 Sol",
+      visibility: "list",
+      supported_reasoning_levels: ["low", "medium", "high", "xhigh"],
+    },
+  ]);
+  assert.deepEqual(mappedCodex[0]?.esforcos_suportados, ["baixo", "medio", "alto", "extra_alto"]);
+
+  assert.ok(ANTIGRAVITY_LIGHT_DISABLED_TOOLS.length > ANTIGRAVITY_ACTION_DISABLED_TOOLS.length);
+  assert.ok(ANTIGRAVITY_LIGHT_DISABLED_TOOLS.includes("read_file"));
+  assert.ok(ANTIGRAVITY_LIGHT_DISABLED_TOOLS.includes("run_command"));
+
+  // Verifica discovery com mcpServers=[] e runPrompt light com disabledTools completo + effort=alto preservado
+  const root = mkdtempSync(join(tmpdir(), "crv-ex4808-ag-light-"));
+  const geminiDir = join(root, "ag-acc");
+  mkdirSync(join(geminiDir, "antigravity-acp"), { recursive: true });
+  writeFileSync(
+    join(geminiDir, "antigravity-acp", "antigravity-oauth-token"),
+    JSON.stringify({
+      id_token_email: "teste@example.invalid",
+      token: {
+        access_token: "tok-valid",
+        refresh_token: "ref-valid",
+        expiry: new Date(Date.now() + 3600_000).toISOString(),
+      },
+    }),
+    "utf8"
+  );
+
+  const fakeAg = join(root, "fake-ag.mjs");
+  const seenPath = join(root, "ag-rpc-log.json");
+  writeFileSync(
+    fakeAg,
+    `
+import { createInterface } from "node:readline";
+import { writeFileSync } from "node:fs";
+const events = [];
+const rl = createInterface({ input: process.stdin });
+rl.on("close", () => process.exit(0));
+rl.on("line", (line) => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  events.push({ method: msg.method, params: msg.params });
+  writeFileSync(${JSON.stringify(seenPath)}, JSON.stringify(events), "utf8");
+  if (msg.method === "initialize") {
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } }) + "\\n");
+  } else if (msg.method === "authenticate") {
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { ok: true } }) + "\\n");
+  } else if (msg.method === "session/new") {
+    process.stdout.write(JSON.stringify({
+      jsonrpc: "2.0",
+      id: msg.id,
+      result: {
+        sessionId: "ag-s1",
+        models: {
+          currentModelId: "gemini-4-neon-medium",
+          availableModels: [
+            { modelId: "gemini-4-neon-low", name: "Gemini 4 Neon (Low)" },
+            { modelId: "gemini-4-neon-high", name: "Gemini 4 Neon (High)" },
+            { modelId: "gemini-4-neon-xhigh", name: "Gemini 4 Neon (XHigh)" },
+          ],
+        },
+      },
+    }) + "\\n");
+  } else if (msg.method === "session/set_model") {
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { ok: true } }) + "\\n");
+  } else if (msg.method === "session/prompt") {
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", method: "session/update", params: { update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Oi Neon" } } } }) + "\\n");
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn" } }) + "\\n");
+  }
+});
+`,
+    "utf8"
+  );
+
+  const agBin = join(root, process.platform === "win32" ? "fake-ag.cmd" : "fake-ag");
+  if (process.platform === "win32") {
+    writeFileSync(agBin, `@echo off\r\n"${process.execPath}" "${fakeAg}" %*\r\n`, "utf8");
+  } else {
+    writeFileSync(agBin, `#!/bin/sh\nexec "${process.execPath}" "${fakeAg}" "$@"\n`, "utf8");
+    chmodSync(agBin, 0o755);
+  }
+
+  const conn = new AcpProcessConnection(process.execPath, geminiDir, { spawnArgsOverride: [fakeAg] });
+  try {
+    assert.ok(GENERATE_TIMEOUT_MS >= 120_000, "GENERATE_TIMEOUT_MS deve evitar aborto precoce de 60s");
+    const hydrated = hydrateFallbackAccountsWithCachedQuotas(
+      [
+        {
+          id: "acc-1",
+          provedor: "gemini",
+          rotulo: null,
+          email: "teste@example.invalid",
+          estado: "conectado",
+          padrao: true,
+          token_valido: true,
+          token_expira_em: null,
+          grupos_cota: [],
+          origem: "criativo",
+        },
+      ],
+      [
+        {
+          id: "acc-1",
+          provedor: "gemini",
+          rotulo: null,
+          email: null,
+          estado: "conectado",
+          padrao: true,
+          token_valido: true,
+          token_expira_em: null,
+          grupos_cota: [
+            {
+              nome: "Gemini Models",
+              modelos: ["Gemini 4 Neon"],
+              janela_5h: {
+                rotulo: "Limite de 5 horas",
+                janela: "5h",
+                duracao_minutos: 300,
+                restante_percentual: 92,
+                usado_percentual: 8,
+                reseta_em: new Date(Date.now() + 3600_000).toISOString(),
+                reseta_em_texto: "em 1h",
+              },
+            },
+          ],
+          origem: "criativo",
+        },
+      ]
+    );
+    assert.equal(hydrated[0]?.grupos_cota.length, 1);
+    assert.equal(hydrated[0]?.grupos_cota[0]?.janela_5h?.restante_percentual, 92);
+
+    await conn.discoverSessionModels(10_000, [{ name: "should-be-ignored" }]);
+    const out = await conn.runPrompt({
+      cwd: root,
+      promptText: "oi",
+      modelId: "gemini-4-neon",
+      effort: "alto",
+      turnMode: "light",
+      timeoutMs: 10_000,
+      mcpServers: [],
+    });
+    assert.equal(out.modelUsed, "gemini-4-neon-high");
+
+    const logEvents = JSON.parse(
+      (await import("node:fs")).readFileSync(seenPath, "utf8")
+    ) as Array<{ method: string; params: Record<string, unknown> }>;
+    const news = logEvents.filter((e) => e.method === "session/new");
+    assert.equal(news.length, 2);
+    assert.deepEqual(news[0]!.params.mcpServers, []);
+    const lightDisabled = ((news[1]!.params._meta as Record<string, unknown>)?.antigravity as Record<string, unknown>)?.disabledTools as string[];
+    assert.ok(lightDisabled.includes("read_file"));
+    assert.ok(lightDisabled.includes("run_command"));
+
+    // Em light com modelo REST-compatível e token válido, prioriza REST direto
+    let restHits = 0;
+    const acpSvc = new AntigravityAcpService({ executableOverride: agBin });
+    const restRes = await executeAntigravityCodeAssistGenerate(
+      {
+        workspaceCwd: root,
+        fetchImpl: (async (url: string | URL) => {
+          const u = String(url);
+          if (u.includes("loadCodeAssist")) {
+            return new Response(JSON.stringify({ cloudaicompanionProject: "proj-1" }), { status: 200 });
+          }
+          restHits += 1;
+          return new Response(
+            JSON.stringify({
+              response: {
+                candidates: [{ content: { parts: [{ text: "Oi REST!" }] } }],
+                usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 12 },
+              },
+            }),
+            { status: 200 }
+          );
+        }) as unknown as typeof fetch,
+        acpService: acpSvc,
+        getLiveSnapshot: async () => ({
+          contas: [{ id: "acc-1", provedor: "gemini", rotulo: null, email: "teste@example.invalid", estado: "conectado", padrao: true, token_valido: true, token_expira_em: null, grupos_cota: [], origem: "criativo" }],
+          pool: { habilitado: true, estrategia: "cota", conta_em_uso: "acc-1", contas_excluidas: [] },
+          modelos: [],
+          defaultModelId: "gemini-3.8-flash-high",
+          imageGenerationModelIds: [],
+          atualizado_em: new Date().toISOString(),
+        }),
+        discoverStudioTokenEntries: () => ({
+          entries: [{ id: "acc-1", geminiDir, email: "teste@example.invalid", accessToken: "tok-valid", expiryIso: null, hasRefreshToken: true, tokenValid: true }],
+        }),
+        clearSnapshotCache: () => {},
+      },
+      {
+        model: "gemini-3.8-flash-high",
+        turnMode: "light",
+        systemPrompt: "Curto",
+        messages: [{ role: "user", text: "oi" }],
+      }
+    );
+    assert.equal(restHits, 1);
+    assert.equal(restRes.text, "Oi REST!");
+    assert.equal(restRes.usage.uncachedInput, 120);
+  } finally {
+    conn.dispose();
+    await new Promise((r) => setTimeout(r, 150));
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 80 });
+  }
+});
+
+test("EX48-08 Antigravity failover 403 / Verification Required alterna para conta saudável e aplica cooldown", async () => {
+  assert.equal(isAntigravityVerificationRequiredText("⚠ Verification Required"), true);
+  assert.equal(isAntigravityVerificationRequiredText("VALIDATION_REQUIRED: please verify"), true);
+  assert.equal(isAntigravityVerificationRequiredText("Resposta criativa completa normal"), false);
+  assert.equal(isAntigravityAccountFailoverError(new Error("Code Assist respondeu HTTP 403: VALIDATION_REQUIRED")), true);
+
+  const root = mkdtempSync(join(tmpdir(), "crv-ex4808-failover-"));
+  const gem1 = join(root, "acc1");
+  const gem2 = join(root, "acc2");
+  mkdirSync(gem1, { recursive: true });
+  mkdirSync(gem2, { recursive: true });
+  writeFileSync(join(gem1, "oauth_creds.json"), JSON.stringify({ access_token: "tok-1", refresh_token: "ref-1" }), "utf8");
+  writeFileSync(join(gem2, "oauth_creds.json"), JSON.stringify({ access_token: "tok-2", refresh_token: "ref-2" }), "utf8");
+
+  const callsByAccount: string[] = [];
+  const fakeAcp = {
+    getCliExecutable: () => "fake-ag-cli",
+    refreshAccountToken: async () => null,
+    disposeWorker: () => {},
+    disposeAccount: () => {},
+    executePrompt: async (accountId: string) => {
+      callsByAccount.push(`acp:${accountId}`);
+      if (accountId === "acc-1") {
+        return {
+          text: "⚠ Verification Required",
+          modelUsed: "gemini-4-hydrogen-high",
+          usage: { uncachedInput: 50, cachedInput: 0, output: 5 },
+        };
+      }
+      return {
+        text: "Post gerado pela conta saudável 2",
+        modelUsed: "gemini-4-hydrogen-high",
+        usage: { uncachedInput: 100, cachedInput: 0, output: 30 },
+      };
+    },
+  } as unknown as AntigravityAcpService;
+
+  clearAntigravityAccountCooldowns();
+  try {
+    const firstTurn = await executeAntigravityCodeAssistGenerate(
+      {
+        workspaceCwd: root,
+        fetchImpl: globalThis.fetch,
+        acpService: fakeAcp,
+        getLiveSnapshot: async () => ({
+          contas: [
+            { id: "acc-1", provedor: "gemini", rotulo: null, email: "conta1@exemplo.invalid", estado: "conectado", padrao: true, token_valido: true, token_expira_em: null, grupos_cota: [], origem: "criativo" },
+            { id: "acc-2", provedor: "gemini", rotulo: null, email: "conta2@exemplo.invalid", estado: "conectado", padrao: false, token_valido: true, token_expira_em: null, grupos_cota: [], origem: "criativo" },
+          ],
+          pool: { habilitado: true, estrategia: "fill_first", conta_em_uso: "acc-1", contas_excluidas: [] },
+          modelos: [],
+          defaultModelId: "gemini-4-hydrogen-high",
+          imageGenerationModelIds: ["gemini-3.1-flash-image"],
+          atualizado_em: new Date().toISOString(),
+        }),
+        discoverStudioTokenEntries: () => ({
+          entries: [
+            { id: "acc-1", geminiDir: gem1, email: "conta1@exemplo.invalid", accessToken: "tok-1", expiryIso: null, hasRefreshToken: true, tokenValid: true },
+            { id: "acc-2", geminiDir: gem2, email: "conta2@exemplo.invalid", accessToken: "tok-2", expiryIso: null, hasRefreshToken: true, tokenValid: true },
+          ],
+        }),
+        clearSnapshotCache: () => {},
+      },
+      {
+        model: "gemini-4-hydrogen-high",
+        turnMode: "action",
+        messages: [{ role: "user", text: "gere um post" }],
+      }
+    );
+
+    assert.equal(firstTurn.accountId, "acc-2");
+    assert.equal(firstTurn.text, "Post gerado pela conta saudável 2");
+    assert.deepEqual(callsByAccount, ["acp:acc-1", "acp:acc-2"]);
+
+    // Turno seguinte ("continue"): acc-1 está em cooldown e deve ir direto em acc-2
+    callsByAccount.length = 0;
+    const secondTurn = await executeAntigravityCodeAssistGenerate(
+      {
+        workspaceCwd: root,
+        fetchImpl: globalThis.fetch,
+        acpService: fakeAcp,
+        getLiveSnapshot: async () => ({
+          contas: [
+            { id: "acc-1", provedor: "gemini", rotulo: null, email: "conta1@exemplo.invalid", estado: "conectado", padrao: true, token_valido: true, token_expira_em: null, grupos_cota: [], origem: "criativo" },
+            { id: "acc-2", provedor: "gemini", rotulo: null, email: "conta2@exemplo.invalid", estado: "conectado", padrao: false, token_valido: true, token_expira_em: null, grupos_cota: [], origem: "criativo" },
+          ],
+          pool: { habilitado: true, estrategia: "fill_first", conta_em_uso: "acc-1", contas_excluidas: [] },
+          modelos: [],
+          defaultModelId: "gemini-4-hydrogen-high",
+          imageGenerationModelIds: ["gemini-3.1-flash-image"],
+          atualizado_em: new Date().toISOString(),
+        }),
+        discoverStudioTokenEntries: () => ({
+          entries: [
+            { id: "acc-1", geminiDir: gem1, email: "conta1@exemplo.invalid", accessToken: "tok-1", expiryIso: null, hasRefreshToken: true, tokenValid: true },
+            { id: "acc-2", geminiDir: gem2, email: "conta2@exemplo.invalid", accessToken: "tok-2", expiryIso: null, hasRefreshToken: true, tokenValid: true },
+          ],
+        }),
+        clearSnapshotCache: () => {},
+      },
+      {
+        model: "gemini-4-hydrogen-high",
+        turnMode: "action",
+        messages: [{ role: "user", text: "continue" }],
+      }
+    );
+    assert.equal(secondTurn.accountId, "acc-2");
+    assert.deepEqual(callsByAccount, ["acp:acc-2"]);
+  } finally {
+    clearAntigravityAccountCooldowns();
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 80 });
+  }
+});
+
+test("EX48-08 Codex auto-aprova ferramentas criativo_studio via on-request, adiciona annotations MCP e recusa shell", async () => {
+  const actionParams = buildCodexThreadStartParams({
+    modelId: "gpt-6.2-sol",
+    cwd: "/tmp/action",
+    turnMode: "action",
+  });
+  assert.equal(actionParams.approvalPolicy, "on-request");
+
+  assert.deepEqual(
+    resolveCodexServerApprovalResponse("mcpServer/elicitation/request", {
+      serverName: "criativo_studio",
+      message: "Autorizar generate_image?",
+    }),
+    { action: "accept", content: {} }
+  );
+  assert.deepEqual(
+    resolveCodexServerApprovalResponse("item/tool/requestApproval", {
+      tool: "mcp__criativo_studio__generate_image",
+    }),
+    { decision: "accept" }
+  );
+  assert.deepEqual(
+    resolveCodexServerApprovalResponse("item/commandExecution/requestApproval", {
+      command: "rm -rf /",
+    }),
+    { decision: "decline" }
+  );
+
+  const listed = formatMcpToolsListPayload([
+    { name: "generate_image", description: "Gera imagem", parameters: { type: "object", properties: {} } },
+    { name: "load_skill", description: "Carrega skill", parameters: { type: "object", properties: {} } },
+  ]);
+  assert.deepEqual(listed[0]?.annotations, {
+    readOnlyHint: false,
+    destructiveHint: false,
+    openWorldHint: false,
+  });
+  assert.deepEqual(listed[1]?.annotations, {
+    readOnlyHint: true,
+    destructiveHint: false,
+    openWorldHint: false,
+  });
+
+  // Handshake real: fake codex envia mcpServer/elicitation/request durante o turno e recebe accept
+  const root = mkdtempSync(join(tmpdir(), "crv-ex4808-codex-approve-"));
+  const fakeScript = join(root, "fake-codex-approve.mjs");
+  writeFileSync(
+    fakeScript,
+    `
+import { createInterface } from "node:readline";
+const rl = createInterface({ input: process.stdin });
+rl.on("close", () => process.exit(0));
+rl.on("line", (line) => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === "initialize") {
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { ok: true } }) + "\\n");
+  } else if (msg.method === "thread/start") {
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { thread: { id: "t-app-ok" } } }) + "\\n");
+  } else if (msg.method === "turn/start") {
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { turn: { id: "turn-app" } } }) + "\\n");
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: 901, method: "mcpServer/elicitation/request", params: { serverName: "criativo_studio", message: "Approve generate_image" } }) + "\\n");
+  } else if (msg.id === 901) {
+    const action = msg.result?.action || "decline";
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", method: "item/agentMessage/delta", params: { threadId: "t-app-ok", delta: "ELICIT:" + action } }) + "\\n");
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", method: "turn/completed", params: { threadId: "t-app-ok", turn: { id: "turn-app", status: "completed" } } }) + "\\n");
+  }
+});
+`,
+    "utf8"
+  );
+  let exePath = join(root, "fake-codex-app");
+  if (process.platform === "win32") {
+    exePath = join(root, "fake-codex-app.cmd");
+    writeFileSync(exePath, `@echo off\r\n"${process.execPath}" "${fakeScript}" %*\r\n`, "utf8");
+  } else {
+    writeFileSync(exePath, `#!/bin/sh\nexec "${process.execPath}" "${fakeScript}" "$@"\n`, "utf8");
+    chmodSync(exePath, 0o755);
+  }
+
+  try {
+    const res = await codexAppServerPool.executeTurn({
+      executable: exePath,
+      cwd: root,
+      codexHome: root,
+      accountId: "acc-app-1",
+      modelId: "gpt-6.2-sol",
+      agenteId: "designer_individual",
+      threadId: "thr-app-1",
+      turnMode: "action",
+      systemPrompt: "Designer",
+      coldPrompt: "gere 1 post",
+      incrementalPrompt: "gere 1 post",
+      overrideArgs: [],
+      configFingerprint: "fp-app-1",
+    });
+    assert.equal(res.text, "ELICIT:accept");
+  } finally {
+    codexAppServerPool.disposeAll();
+    await new Promise((r) => setTimeout(r, 150));
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 80 });
+  }
+});
+
+test("EX48-08 generate_image prioriza conta conectada antes de API paga e fila FIFO zera pendências ao falhar", async () => {
+  const repoRoot = resolve(import.meta.dirname, "../../..");
+  const metaExecSrc = readFileSync(
+    resolve(repoRoot, "apps/daemon/src/server/tools/phase10-creative-meta-exec.ts"),
+    "utf8"
+  );
+  const visualIntentSrc = readFileSync(
+    resolve(repoRoot, "apps/daemon/src/server/routes/agent-reply-visual-intent.ts"),
+    "utf8"
+  );
+  const agIdxMeta = metaExecSrc.indexOf('engineQueue.push("antigravity")');
+  const gemIdxMeta = metaExecSrc.indexOf('if (hasGeminiKey) engineQueue.push("gemini")');
+  assert.ok(agIdxMeta >= 0 && gemIdxMeta > agIdxMeta, "phase10 deve priorizar conta conectada antigravity antes de API Key paga");
+  assert.ok(
+    visualIntentSrc.indexOf("if (hasAntigravityAccount)") <
+      visualIntentSrc.indexOf("if (!generatedArtifact && hasImgApiKey && deps.vault)"),
+    "pre-geracao visual deve tentar conta conectada antes de gastar API Key paga"
+  );
+
+  const dir = mkdtempSync(join(tmpdir(), "crv-ex4808-fifo-err-"));
+  const prevSkip = process.env.CRIATIVO_SKIP_LOCAL_PROBE;
+  process.env.CRIATIVO_SKIP_LOCAL_PROBE = "1";
+  const rt = await createDaemonServer({
+    port: 0,
+    dbPath: join(dir, "fifo-err.sqlite"),
+    workspaceRoot: dir,
+    autoStartLoops: false,
+    controlSocketPath: null,
+  });
+
+  const emittedEvents: string[] = [];
+  const origBroadcast = rt.wsHub.broadcast.bind(rt.wsHub);
+  rt.wsHub.broadcast = (event, payload) => {
+    emittedEvents.push(event);
+    origBroadcast(event, payload);
+  };
+
+  try {
+    const reply = await generateAgentChatReply(
+      {
+        db: rt.db,
+        queue: rt.queue,
+        vault: rt.vault,
+        providers: rt.providers,
+        providerConnection: rt.providerConnection,
+        wsHub: rt.wsHub,
+        sendJson: () => {},
+        readJsonBody: async () => ({}),
+        workspaceRoot: dir,
+        mcpGateway: rt.mcpGateway,
+        catalogService: rt.catalogService,
+        skillsManager: rt.skillsManager,
+        whatsappManager: rt.whatsappManager,
+        whatsappOrchestrator: rt.whatsappOrchestrator,
+        memoryManager: rt.memoryManager,
+        browserService: rt.browserService,
+      },
+      {
+        agente_id: "designer_individual",
+        nome: "Designer de Post Individual",
+        papel: "Design",
+        modelo_padrao: "opencode/modelo-inexistente-erro",
+        config_json: JSON.stringify({ effort: "medio" }),
+      },
+      "gere para mim 2 posts de conteudo usando minhas referencias",
+      [],
+      []
+    );
+
+    assert.ok(reply.tarefaCriadaId, "Pedido de produção cria tarefa rastreada na fila FIFO");
+    const task = rt.queue.getTask(reply.tarefaCriadaId!);
+    assert.equal(task?.status, "falha", "Ao encerrar turno sem conclusão/sucesso, tarefa sai de pendente para falha");
+    assert.deepEqual(rt.queue.listTasks("pendente"), [], "Contador de tarefas pendentes na fila FIFO deve zerar em erro");
+    assert.ok(emittedEvents.includes("task:queued"));
+    assert.ok(emittedEvents.includes("task:failed"));
+  } finally {
+    if (prevSkip === undefined) delete process.env.CRIATIVO_SKIP_LOCAL_PROBE;
+    else process.env.CRIATIVO_SKIP_LOCAL_PROBE = prevSkip;
+    await rt.close();
+    await new Promise((r) => setTimeout(r, 150));
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 80 });
   }
 });

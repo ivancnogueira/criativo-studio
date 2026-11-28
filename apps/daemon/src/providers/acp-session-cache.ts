@@ -17,6 +17,7 @@ const DEFAULT_ACP_SESSION_TTL_MS = 30 * 60_000;
 export function computeAcpConfigFingerprint(input: {
   modelId?: string;
   effort?: string;
+  turnMode?: "light" | "action";
   systemPrompt?: string;
   mcpServers?: unknown[];
 }): string {
@@ -24,6 +25,8 @@ export function computeAcpConfigFingerprint(input: {
   hash.update(String(input.modelId ?? "").trim());
   hash.update("\0");
   hash.update(String(input.effort ?? "").trim());
+  hash.update("\0");
+  hash.update(String(input.turnMode ?? "action").trim());
   hash.update("\0");
   hash.update(String(input.systemPrompt ?? ""));
   hash.update("\0");

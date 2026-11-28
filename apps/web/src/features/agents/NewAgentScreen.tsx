@@ -13,9 +13,13 @@ import {
   MascoteAvatar,
 } from "../../components/MascoteAvatar";
 import {
+  EFFORT_LABELS_MAP,
+  findProviderModelInfo,
   inferProviderFromModelId,
   ModelProviderPopover,
+  pickCompatibleEffort,
   pickDefaultModelFromProviders,
+  resolveModelSupportedEfforts,
 } from "../../components/ModelProviderPopover";
 import { ProviderLogo } from "../../components/ProviderLogo";
 
@@ -109,11 +113,7 @@ const AGENT_SUGGESTIONS: Array<{
   },
 ];
 
-const EFFORT_LABELS: Record<NivelEsforco, string> = {
-  baixo: "Baixo",
-  medio: "Médio",
-  alto: "Alto",
-};
+const EFFORT_LABELS: Record<NivelEsforco, string> = EFFORT_LABELS_MAP;
 
 /**
  * Construtor 'Novo agente' nativo do CriativoOS.
@@ -243,20 +243,31 @@ export const NewAgentScreen: React.FC<NewAgentScreenProps> = ({
           </div>
 
           {/* Linha seletora de Modelo + Esforço idêntica à Screenshot 3 */}
-          <button
-            type="button"
-            onClick={() => setPopoverOpen(true)}
-            className="w-full rounded-xl bg-[#212121] hover:bg-[#242424] border border-white/10 px-3.5 py-2.5 flex items-center justify-between transition-colors"
-          >
-            <span className="text-[12.5px] text-[#979797]">Modelo</span>
-            <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-white">
-              <ProviderLogo provider={activeProvider} size={15} />
-              <span>{modelo}</span>
-              <span className="text-[#6A6A6A]">·</span>
-              <span className="text-[#979797]">{EFFORT_LABELS[effort]}</span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#979797]" />
-            </span>
-          </button>
+          {(() => {
+            const selectedModelInfo = findProviderModelInfo(provedores, modelo);
+            const supportedEfforts = resolveModelSupportedEfforts(selectedModelInfo);
+            const displayEffort = pickCompatibleEffort(selectedModelInfo, effort);
+            return (
+              <button
+                type="button"
+                onClick={() => setPopoverOpen(true)}
+                className="w-full rounded-xl bg-[#212121] hover:bg-[#242424] border border-white/10 px-3.5 py-2.5 flex items-center justify-between transition-colors"
+              >
+                <span className="text-[12.5px] text-[#979797]">Modelo</span>
+                <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-white">
+                  <ProviderLogo provider={activeProvider} size={15} />
+                  <span>{modelo}</span>
+                  {supportedEfforts.length > 1 && (
+                    <>
+                      <span className="text-[#6A6A6A]">·</span>
+                      <span className="text-[#979797]">{EFFORT_LABELS[displayEffort]}</span>
+                    </>
+                  )}
+                  <ChevronDown className="h-3.5 w-3.5 text-[#979797]" />
+                </span>
+              </button>
+            );
+          })()}
 
           <div className="pt-2 flex justify-center">
             <button

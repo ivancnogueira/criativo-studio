@@ -105,6 +105,55 @@ export function formatLabeledImageInstruction(img: LabeledImageInput): string {
   return `[ANEXO VISUAL ENVIADO PELO USUÁRIO NESTE TURNO: ${safeLabel}]`;
 }
 
+export const ANTIGRAVITY_ACTION_DISABLED_TOOLS = [
+  "schedule",
+  "run_workflow",
+  "swarm",
+  "search_marketplace",
+  "invoke_subagent",
+  "define_subagent",
+  "manage_subagents",
+  "list_plugin_accounts",
+  "manage_task",
+] as const;
+
+export const ANTIGRAVITY_LIGHT_DISABLED_TOOLS = [
+  ...ANTIGRAVITY_ACTION_DISABLED_TOOLS,
+  "read_file",
+  "write_file",
+  "edit_file",
+  "run_command",
+  "search_web",
+  "call_mcp_tool",
+  "list_resources",
+  "read_resource",
+  "ask_question",
+  "update_focus",
+  "update_steps",
+  "exit_plan_mode",
+  "send_message",
+  "post_message",
+  "read_board",
+  "swarm_wait",
+  "browser",
+  "image-generator",
+  "grep_search",
+  "find_by_name",
+  "list_dir",
+  "view_file",
+  "view_file_outline",
+  "view_code_item",
+  "replace_file_content",
+  "multi_replace_file_content",
+  "write_to_file",
+  "command_status",
+  "send_command_input",
+  "read_terminal",
+  "read_url_content",
+  "browser_subagent",
+  "generate_image",
+] as const;
+
 export interface AcpPromptExecutionInput {
   geminiDir: string;
   cwd: string;
@@ -113,6 +162,7 @@ export interface AcpPromptExecutionInput {
   systemPrompt?: string;
   modelId?: string;
   effort?: string;
+  turnMode?: "light" | "action";
   imagePaths?: string[];
   labeledImages?: LabeledImageInput[];
   timeoutMs?: number;
@@ -166,9 +216,18 @@ export function getEffortSuffixOrder(effort?: string): string[] {
     return ["-low", "-medium", "-high", "-xhigh"];
   }
   if (clean === "alto" || clean === "high") {
-    return ["-high", "-xhigh", "-medium", "-low"];
+    return ["-high", "-medium", "-low", "-xhigh"];
   }
-  if (clean === "maximo" || clean === "máximo" || clean === "xhigh") {
+  if (
+    clean === "extra_alto" ||
+    clean === "extra-high" ||
+    clean === "extra_high" ||
+    clean === "xhigh" ||
+    clean === "max" ||
+    clean === "maximo" ||
+    clean === "máximo" ||
+    clean === "ultra"
+  ) {
     return ["-xhigh", "-high", "-medium", "-low"];
   }
   return ["-medium", "-high", "-low", "-xhigh"];

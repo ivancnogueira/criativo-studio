@@ -4,6 +4,7 @@ import { spawnProviderProcess } from "../provider-runtime-locate.ts";
 import {
   buildCodexThreadStartParams,
   isCodexToolItemType,
+  resolveCodexServerApprovalResponse,
 } from "./codex-prompt-settings.ts";
 import {
   createTurnStallWatchdog,
@@ -237,9 +238,9 @@ class CodexAppServerWorker {
       await this.sendRequest("initialize", {
         clientInfo: {
           name: "criativo-studio",
-          version: process.env.CRIATIVO_APP_VERSION || "1.1.3",
+          version: process.env.CRIATIVO_APP_VERSION || "1.1.4",
         },
-        capabilities: {},
+        capabilities: { experimentalApi: true },
       }, 15_000);
       this.sendNotification("initialized", {});
       this.initializedReady = true;
@@ -439,6 +440,11 @@ class CodexAppServerWorker {
 
     if (typeof msg.method !== "string") return;
     const params = (msg.params && typeof msg.params === "object" ? msg.params : {}) as Record<string, unknown>;
+    if (msg.id !== undefined) {
+      const reply = resolveCodexServerApprovalResponse(msg.method, params);
+      this.child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: msg.id, ...(reply ? { result: reply } : { error: { code: -32601, message: `Unsupported request ${msg.method}` } }) })}\n`);
+      return;
+    }
     const threadId = typeof params.threadId === "string" ? params.threadId : null;
     const turn = threadId ? this.activeTurns.get(threadId) : Array.from(this.activeTurns.values())[0];
     if (!turn || turn.settled) return;
@@ -623,7 +629,7 @@ export class CodexAppServerPool {
           codexThreadId: cached.codexThreadId,
           reusedThread: true,
           promptText: input.incrementalPrompt,
-          effort: input.turnMode === "light" ? (input.effort ?? "low") : input.effort,
+          effort: input.effort ?? (input.turnMode === "light" ? "low" : undefined),
           agenteId: input.agenteId,
           timeoutMs: input.timeoutMs,
           signal: input.signal,
@@ -651,7 +657,7 @@ export class CodexAppServerPool {
       startRes = await worker.sendRequest("thread/start", richThreadParams);
     } catch (startErr) {
       const msg = startErr instanceof Error ? startErr.message : String(startErr);
-      if (!/unknown field|unrecognized|invalid.*(config|param|field)/i.test(msg)) {
+      if (!/unknown field|unrecognized|invalid.*(config|param|field)|experimentalApi|capability|unsupported/i.test(msg)) {
         throw startErr;
       }
       startRes = await worker.sendRequest("thread/start", {
@@ -679,7 +685,7 @@ export class CodexAppServerPool {
       codexThreadId,
       reusedThread: false,
       promptText: input.coldPrompt,
-      effort: input.turnMode === "light" ? (input.effort ?? "low") : input.effort,
+      effort: input.effort ?? (input.turnMode === "light" ? "low" : undefined),
       agenteId: input.agenteId,
       timeoutMs: input.timeoutMs,
       signal: input.signal,

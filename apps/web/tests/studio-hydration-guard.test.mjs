@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { AgenteEnriquecido } from "../../utils/studio-storage.ts";
 import {
   applyNonNullHydration,
   computeHydrationRetryDelayMs,
-} from "../studio-hydration-guard.ts";
+} from "../src/hooks/studio-hydration-guard.ts";
 
 test("EX48-03: applyNonNullHydration nunca sobrescreve estado valido em falhas transitorias", () => {
-  let state: AgenteEnriquecido[] = [
+  let state = [
     {
       agente_id: "estrategista",
       nome: "Estrategista",
@@ -22,13 +21,13 @@ test("EX48-03: applyNonNullHydration nunca sobrescreve estado valido em falhas t
     },
   ];
 
-  const appliedOnNull = applyNonNullHydration<AgenteEnriquecido[]>(null, (next) => {
+  const appliedOnNull = applyNonNullHydration(null, (next) => {
     state = next;
   });
   assert.equal(appliedOnNull, false);
   assert.equal(state.length, 1, "Falha de rede nao deve zerar agentes existentes");
 
-  const appliedOnUndefined = applyNonNullHydration<AgenteEnriquecido[]>(undefined, (next) => {
+  const appliedOnUndefined = applyNonNullHydration(undefined, (next) => {
     state = next;
   });
   assert.equal(appliedOnUndefined, false);

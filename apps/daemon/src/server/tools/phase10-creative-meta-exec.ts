@@ -263,13 +263,10 @@ export async function executePhase10CreativeMetaTool(
         }
         engineQueue.push(rawMotor);
       } else {
+        // Prioriza conta conectada/nativa antes de API paga; APIs atuam como fallback por falta de cota
+        if (hasAntigravityAccount && agService) engineQueue.push("antigravity");
         if (hasGeminiKey) engineQueue.push("gemini");
-        if (hasAntigravityAccount && agService) {
-          engineQueue.push("antigravity");
-          if (hasOpenAiKey) engineQueue.push("openai");
-        } else if (hasOpenAiKey) {
-          engineQueue.push("openai");
-        }
+        if (hasOpenAiKey) engineQueue.push("openai");
         if (hasFalKey) engineQueue.push("flux");
       }
 

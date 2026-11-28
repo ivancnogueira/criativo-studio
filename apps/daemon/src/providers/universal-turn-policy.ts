@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-export type CliEffortLevel = "low" | "medium" | "high";
+export type CliEffortLevel = "low" | "medium" | "high" | "xhigh";
 
 export interface UniversalTurnPolicyInput {
   turnMode: "light" | "action";
@@ -26,15 +26,27 @@ export interface UniversalTurnPolicy {
 }
 
 /**
- * Converte níveis de esforço do estúdio (`baixo`/`medio`/`alto` ou equivalentes em inglês)
- * para o padrão aceito pelos executáveis CLI (`low`/`medium`/`high`).
+ * Converte níveis de esforço do estúdio (`baixo`/`medio`/`alto`/`extra_alto` ou equivalentes em inglês)
+ * para o padrão aceito pelos executáveis CLI (`low`/`medium`/`high`/`xhigh`).
  */
 export function mapEffortToCliLevel(raw?: string | null): CliEffortLevel | undefined {
   const clean = String(raw ?? "").trim().toLowerCase();
   if (!clean) return undefined;
   if (clean === "baixo" || clean === "low") return "low";
   if (clean === "medio" || clean === "médio" || clean === "medium") return "medium";
-  if (clean === "alto" || clean === "high" || clean === "max" || clean === "xhigh") return "high";
+  if (clean === "alto" || clean === "high") return "high";
+  if (
+    clean === "extra_alto" ||
+    clean === "extra-high" ||
+    clean === "extra_high" ||
+    clean === "xhigh" ||
+    clean === "max" ||
+    clean === "maximo" ||
+    clean === "máximo" ||
+    clean === "ultra"
+  ) {
+    return "xhigh";
+  }
   return undefined;
 }
 
@@ -45,19 +57,21 @@ export function mapEffortToCliLevel(raw?: string | null): CliEffortLevel | undef
  */
 export function resolveUniversalTurnPolicy(input: UniversalTurnPolicyInput): UniversalTurnPolicy {
   const base = String(input.promptBase ?? "").trim();
+  const configured = input.configuredEffort?.trim() || undefined;
 
   if (input.turnMode === "light") {
     const directive =
       input.channelOrigin === "whatsapp"
         ? "Responda em pt-br de forma breve e natural para celular. Não invente dados ou marcas reais."
         : "Responda em pt-br de forma breve, natural e direta. Não invente dados ou marcas reais.";
+    const effectiveEffort = configured ?? "baixo";
 
     return {
       mode: "light",
       historyLimit: 2,
       historyMaxChars: 300,
-      effectiveEffort: "baixo",
-      cliEffort: "low",
+      effectiveEffort,
+      cliEffort: mapEffortToCliLevel(effectiveEffort) ?? "low",
       systemPrompt: base ? `${base}\n${directive}` : directive,
       includeTools: false,
       includeMcpServers: false,
@@ -66,7 +80,6 @@ export function resolveUniversalTurnPolicy(input: UniversalTurnPolicyInput): Uni
     };
   }
 
-  const configured = input.configuredEffort?.trim() || undefined;
   const toolsGuidance = input.studioToolsPromptGuidance ?? "";
   const agentRoleSuffix = input.agentName?.trim() ? ` como ${input.agentName.trim()}` : "";
   const actionDirective =

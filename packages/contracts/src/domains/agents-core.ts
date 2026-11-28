@@ -10,7 +10,7 @@ export type ProviderName = KnownProviderName | `custom:${string}` | "lmstudio";
 
 export type FrenteAgente = "conteudo" | "bonus" | "video" | "custom";
 
-export type NivelEsforco = "baixo" | "medio" | "alto";
+export type NivelEsforco = "baixo" | "medio" | "alto" | "extra_alto";
 
 export type ModoMensagemOcupado = "steer" | "queue";
 

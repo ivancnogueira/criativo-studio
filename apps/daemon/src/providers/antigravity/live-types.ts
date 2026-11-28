@@ -19,7 +19,7 @@ export const DAILY_CODE_ASSIST_URL = "https://daily-cloudcode-pa.googleapis.com/
 export const DESKTOP_VERSION = "2.24.0";
 export const DESKTOP_BUILD = "963137146";
 export const QUOTA_TIMEOUT_MS = 10_000;
-export const GENERATE_TIMEOUT_MS = 60_000;
+export const GENERATE_TIMEOUT_MS = 120_000;
 export const CACHE_TTL_MS = 45_000;
 export const ACP_MODELS_CACHE_TTL_MS = 10 * 60_000;
 

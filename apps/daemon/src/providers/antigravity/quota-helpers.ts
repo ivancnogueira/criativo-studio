@@ -32,11 +32,19 @@ export function inferImageMimeFromPath(filePath: string): string {
   return "image/jpeg";
 }
 
+const CANONICAL_EFFORT_ORDER: readonly NivelEsforco[] = ["baixo", "medio", "alto", "extra_alto"];
+
+export function sortSupportedEfforts(efforts: readonly NivelEsforco[]): NivelEsforco[] {
+  const unique = new Set(efforts);
+  return CANONICAL_EFFORT_ORDER.filter((eff) => unique.has(eff));
+}
+
 export function mapAcpEffortSuffix(rawId: string): NivelEsforco | null {
   const lower = rawId.toLowerCase();
   if (lower.endsWith("-low")) return "baixo";
   if (lower.endsWith("-medium")) return "medio";
-  if (lower.endsWith("-high") || lower.endsWith("-xhigh")) return "alto";
+  if (lower.endsWith("-xhigh")) return "extra_alto";
+  if (lower.endsWith("-high")) return "alto";
   return null;
 }
 
@@ -93,14 +101,14 @@ export function buildGroupedAcpModels(
         suporta_imagem: lowerFamily.includes("gemini"),
         restante_percentual: quotaInfo?.pct ?? null,
         reseta_em: quotaInfo?.resetaEm ?? null,
-        esforcos_suportados: effort ? [effort] : ["medio"],
+        esforcos_suportados: effort ? [effort] : [],
         grupo_cota: grupoCota,
         descoberto_em_conta: true,
       });
     } else {
       existing.padrao = Boolean(existing.padrao || isDefault);
       if (effort && !existing.esforcos_suportados?.includes(effort)) {
-        existing.esforcos_suportados = [...(existing.esforcos_suportados ?? []), effort];
+        existing.esforcos_suportados = sortSupportedEfforts([...(existing.esforcos_suportados ?? []), effort]);
       }
     }
   }
@@ -404,4 +412,33 @@ export function synthesizeQuotaGroupsFromModels(
     });
   }
   return mergeAndSortQuotaGroups([], out);
+}
+
+/**
+ * Hidrata contas de fallback local com as janelas de cota do último snapshot válido em cache,
+ * atualizando o texto de contagem regressiva para exibição instantânea no popover de uso.
+ */
+export function hydrateFallbackAccountsWithCachedQuotas(
+  baseAccounts: ContaProvedorInfo[],
+  cachedAccounts?: ContaProvedorInfo[]
+): ContaProvedorInfo[] {
+  if (!Array.isArray(cachedAccounts) || cachedAccounts.length === 0) {
+    return baseAccounts;
+  }
+  return baseAccounts.map((acc) => {
+    const match =
+      cachedAccounts.find((c) => c.id === acc.id) ??
+      (acc.email
+        ? cachedAccounts.find((c) => c.email && c.email.toLowerCase() === acc.email!.toLowerCase())
+        : undefined);
+    if (!match || !Array.isArray(match.grupos_cota) || match.grupos_cota.length === 0) {
+      return acc;
+    }
+    return {
+      ...acc,
+      estado: match.estado || acc.estado,
+      token_valido: match.token_valido || acc.token_valido,
+      grupos_cota: refreshCachedQuotaGroupCountdowns(match.grupos_cota),
+    };
+  });
 }

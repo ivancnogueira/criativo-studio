@@ -44,6 +44,14 @@ export const SLASH_COMMANDS: SlashCommandOption[] = [
     action: "new_chat",
   },
   {
+    id: "compact",
+    command: "/compact",
+    label: "/compact",
+    description: "Compactar/reiniciar contexto do modelo mantendo o histórico visual",
+    category: "acao",
+    action: "new_chat",
+  },
+  {
     id: "lateral",
     command: "/lateral",
     label: "/lateral",

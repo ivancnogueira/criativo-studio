@@ -19,6 +19,7 @@ import {
   Upload,
 } from "lucide-react";
 import { daemonApi } from "../../services/websocket-client";
+import { resolveActiveServerUrl } from "../../services/http-client";
 import {
   LibraryFolderTree,
   type LibraryFolderSelection,
@@ -410,7 +411,7 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                     >
                       {isImg ? (
                         <img
-                          src={arq.url}
+                          src={resolveActiveServerUrl(arq.url)}
                           alt={arq.nome_original}
                           className="h-full w-full object-cover"
                         />

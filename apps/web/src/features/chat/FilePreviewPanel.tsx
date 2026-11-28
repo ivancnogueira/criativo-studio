@@ -10,6 +10,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { AnexoChat, ArquivoStudio } from "@criativo/contracts";
+import { resolveActiveServerUrl } from "../../services/http-client";
 import { CodePreview } from "./CodePreview";
 import { DocxFilePreview } from "./DocxFilePreview";
 import { MarkdownFilePreview, MermaidDiagram } from "./MarkdownMathMermaidPreview";
@@ -161,7 +162,7 @@ export function ImageLightbox({
         )}
 
         <img
-          src={current.url}
+          src={resolveActiveServerUrl(current.url)}
           alt={current.alt ?? alt}
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
@@ -201,21 +202,22 @@ export function MediaFilePreview({
   const isVideo =
     mimeType.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(fileName);
 
+  const resolvedUrl = resolveActiveServerUrl(url);
   return (
     <div className="w-full rounded-[14px] bg-[#101010] border border-[rgba(255,255,255,0.12)] p-4 flex flex-col gap-4">
       {isVideo ? (
-        <video controls src={url} className="w-full max-h-[420px] rounded-lg bg-[#0D0D0D]">
+        <video controls src={resolvedUrl} className="w-full max-h-[420px] rounded-lg bg-[#0D0D0D]">
           Formato de vídeo não suportado diretamente pelo navegador.
         </video>
       ) : (
-        <audio controls src={url} className="w-full">
+        <audio controls src={resolvedUrl} className="w-full">
           Formato de áudio não suportado diretamente pelo navegador.
         </audio>
       )}
       <div className="flex items-center justify-between gap-2">
         <span className="text-[12px] font-normal text-[#979797] truncate">{fileName}</span>
         <a
-          href={url}
+          href={resolvedUrl}
           download={fileName}
           className="inline-flex items-center gap-1 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[12px] font-semibold text-[#FFFFFF]"
         >
@@ -296,7 +298,7 @@ export function FilePreviewPanel({
     setLoadingText(true);
     void (async () => {
       try {
-        const res = await fetch(file.url);
+        const res = await fetch(resolveActiveServerUrl(file.url));
         const txt = await res.text();
         if (!cancelled) setTextContent(txt);
       } catch {
@@ -340,18 +342,19 @@ export function FilePreviewPanel({
       return <div className="p-4 text-[12px] text-[#979797]">Carregando arquivo...</div>;
     }
     if (isImage) {
+      const resolvedFileUrl = resolveActiveServerUrl(file.url);
       return (
         <div className="flex flex-col items-center gap-4">
           <img
-            src={file.url}
+            src={resolvedFileUrl}
             alt={fileName}
-            onClick={() => onOpenImageLightbox?.(file.url, fileName)}
+            onClick={() => onOpenImageLightbox?.(resolvedFileUrl, fileName)}
             className="max-w-full max-h-[540px] rounded-lg object-contain cursor-zoom-in bg-[#101010]"
           />
           {onOpenImageLightbox && (
             <button
               type="button"
-              onClick={() => onOpenImageLightbox(file.url, fileName)}
+              onClick={() => onOpenImageLightbox(resolvedFileUrl, fileName)}
               className="inline-flex items-center gap-2 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#FFFFFF]"
             >
               <Maximize2 className="w-4 h-4 text-[#42A0FF]" />

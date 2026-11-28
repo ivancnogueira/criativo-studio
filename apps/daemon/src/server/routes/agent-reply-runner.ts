@@ -200,173 +200,263 @@ export async function generateAgentChatReply(
     return anexosGerados;
   };
 
-  const preferredAcc =
-    options?.overrideAccountId !== undefined
-      ? options.overrideAccountId
-      : typeof config.provider_account_id === "string"
-        ? config.provider_account_id
-        : null;
+  const turnStartMs = Date.parse(turnStartedIso) || Date.now();
+  const finalizeQueuedTask = (
+    status: "aguardando_aprovacao" | "concluido" | "falha" | "cancelado",
+    opts?: { result?: Record<string, unknown> | null; error?: string | null },
+  ): void => {
+    if (!tarefaCriadaId) return;
+    try {
+      const current = deps.queue.getTask(tarefaCriadaId);
+      if (!current) return;
+      const elapsedMs = Math.max(0, Date.now() - turnStartMs);
+      if (current.status === "aguardando_aprovacao" && status === "concluido") {
+        deps.wsHub.broadcast("task:completed", {
+          tarefa_id: tarefaCriadaId,
+          tempo_total_ms: elapsedMs,
+        });
+        return;
+      }
+      deps.queue.updateTaskStatus(tarefaCriadaId, status, opts?.result, opts?.error ?? null);
+      if (status === "falha" || status === "cancelado") {
+        deps.wsHub.broadcast("task:failed", {
+          tarefa_id: tarefaCriadaId,
+          erro: opts?.error?.trim() || "Turno encerrado sem conclusão.",
+          pode_retentar: status === "falha",
+        });
+      } else {
+        deps.wsHub.broadcast("task:completed", {
+          tarefa_id: tarefaCriadaId,
+          tempo_total_ms: elapsedMs,
+        });
+      }
+    } catch {
+      // ignora falha secundária ao encerrar tarefa na fila FIFO
+    }
+  };
 
-  const primaryReplyText = await invokeModelAttempt(initialModel, preferredAcc);
-  if (primaryReplyText !== null) {
-    return { markdown: primaryReplyText, steps, tarefaCriadaId, anexosGerados: finalizeTurnAnexos() };
-  }
+  try {
+    const preferredAcc =
+      options?.overrideAccountId !== undefined
+        ? options.overrideAccountId
+        : typeof config.provider_account_id === "string"
+          ? config.provider_account_id
+          : null;
 
-  // Cascade / Ask via BackupModelsResolver quando ocorrer erro retentável (rate limit, cota, 5xx)
-  const backupResolver = deps.backupResolver ?? new BackupModelsResolver();
-  const backupCfg = parseBackupModelsJson(agente.backup_models_json ?? null);
-  const effectiveBackupCfg =
-    backupCfg.order.length > 0 ? backupCfg : governance.backupModels;
+    const primaryReplyText = await invokeModelAttempt(initialModel, preferredAcc);
+    if (primaryReplyText !== null) {
+      const readyAnexos = finalizeTurnAnexos();
+      finalizeQueuedTask(
+        readyAnexos.length > 0 ? "aguardando_aprovacao" : "concluido",
+        readyAnexos.length > 0
+          ? {
+              result: {
+                arte_url: readyAnexos[0]!.url,
+                arquivo_id: readyAnexos[0]!.arquivo_id,
+                caminho_relativo: readyAnexos[0]!.caminho_relativo,
+              },
+            }
+          : undefined,
+      );
+      return { markdown: primaryReplyText, steps, tarefaCriadaId, anexosGerados: readyAnexos };
+    }
 
-  if (execState.lastErrorRetryable) {
-    backupResolver.markModelCooldown(providerName, initialModel);
+    // Cascade / Ask via BackupModelsResolver quando ocorrer erro retentável (rate limit, cota, 5xx)
+    const backupResolver = deps.backupResolver ?? new BackupModelsResolver();
+    const backupCfg = parseBackupModelsJson(agente.backup_models_json ?? null);
+    const effectiveBackupCfg =
+      backupCfg.order.length > 0 ? backupCfg : governance.backupModels;
 
-    if (effectiveBackupCfg.automatic && !options?.overrideModel) {
-      const candidates = backupResolver.resolveCandidates({
-        primaryModel: initialModel,
+    if (execState.lastErrorRetryable) {
+      backupResolver.markModelCooldown(providerName, initialModel);
+
+      if (effectiveBackupCfg.automatic && !options?.overrideModel) {
+        const candidates = backupResolver.resolveCandidates({
+          primaryModel: initialModel,
+          backupConfig: effectiveBackupCfg,
+          statuses: statusList,
+        });
+
+        for (const candidate of candidates) {
+          const failoverStep: PassoChat = {
+            id: `step-${randomUUID().slice(0, 8)}`,
+            ferramenta: "backup_model_failover",
+            titulo: `Alternou para modelo reserva: ${candidate.modelo} (${candidate.provedor})`,
+            detalhes: `Failover automático após ${execState.lastExecutionError?.slice(0, 90) ?? "limite de uso"}`,
+            status: "concluido",
+            duracao_ms: 15,
+          };
+          steps.push(failoverStep);
+          onProgress?.({
+            fase: "etapa",
+            mensagem_status: failoverStep.titulo,
+            step: failoverStep,
+          });
+
+          const portableHandoff = buildPortableChatMessages(
+            history,
+            initialModel,
+            candidate.modelo,
+          );
+          const backupText = await invokeModelAttempt(
+            candidate.modelo,
+            candidate.conta_id ?? null,
+            portableHandoff.handoffNotice,
+          );
+          if (backupText !== null) {
+            const readyAnexos = finalizeTurnAnexos();
+            finalizeQueuedTask(
+              readyAnexos.length > 0 ? "aguardando_aprovacao" : "concluido",
+              readyAnexos.length > 0
+                ? {
+                    result: {
+                      arte_url: readyAnexos[0]!.url,
+                      arquivo_id: readyAnexos[0]!.arquivo_id,
+                      caminho_relativo: readyAnexos[0]!.caminho_relativo,
+                    },
+                  }
+                : undefined,
+            );
+            return { markdown: backupText, steps, tarefaCriadaId, anexosGerados: readyAnexos };
+          }
+          backupResolver.markModelCooldown(candidate.provedor, candidate.modelo);
+        }
+      }
+
+      const canalIdForAsk =
+        options?.threadId && !options.threadId.startsWith("main:")
+          ? `thread:${options.threadId}`
+          : `agente:${agente.agente_id}`;
+      const usageLimitAsk = backupResolver.buildUsageLimitAsk({
+        agenteId: agente.agente_id,
+        canalId: canalIdForAsk,
+        currentModel: initialModel,
+        currentProvider: providerName,
+        reason: execState.lastExecutionError ?? "Limite temporário ou cota atingida.",
         backupConfig: effectiveBackupCfg,
         statuses: statusList,
       });
 
-      for (const candidate of candidates) {
-        const failoverStep: PassoChat = {
-          id: `step-${randomUUID().slice(0, 8)}`,
-          ferramenta: "backup_model_failover",
-          titulo: `Alternou para modelo reserva: ${candidate.modelo} (${candidate.provedor})`,
-          detalhes: `Failover automático após ${execState.lastExecutionError?.slice(0, 90) ?? "limite de uso"}`,
-          status: "concluido",
-          duracao_ms: 15,
-        };
-        steps.push(failoverStep);
-        onProgress?.({
-          fase: "etapa",
-          mensagem_status: failoverStep.titulo,
-          step: failoverStep,
-        });
+      if (usageLimitAsk.opcoes.length > 0) {
+        deps.db.connection
+          .prepare(
+            `INSERT INTO projecao_studio_config (chave, valor_json, atualizado_em)
+             VALUES (?, ?, ?)
+             ON CONFLICT(chave) DO UPDATE SET valor_json = excluded.valor_json, atualizado_em = excluded.atualizado_em;`,
+          )
+          .run(
+            `usage_limit_ask:${usageLimitAsk.ask_id}`,
+            JSON.stringify({
+              ask: usageLimitAsk,
+              agenteId: agente.agente_id,
+              canalId: canalIdForAsk,
+              threadId: options?.threadId ?? `main:${agente.agente_id}`,
+              userPrompt,
+              anexos,
+            }),
+            new Date().toISOString(),
+          );
 
-        const portableHandoff = buildPortableChatMessages(
-          history,
-          initialModel,
-          candidate.modelo,
+        const readyAnexos = finalizeTurnAnexos();
+        finalizeQueuedTask(
+          readyAnexos.length > 0 ? "aguardando_aprovacao" : "falha",
+          readyAnexos.length > 0
+            ? { result: { arte_url: readyAnexos[0]!.url } }
+            : { error: execState.lastExecutionError ?? "Cota ou limite temporário atingido." },
         );
-        const backupText = await invokeModelAttempt(
-          candidate.modelo,
-          candidate.conta_id ?? null,
-          portableHandoff.handoffNotice,
-        );
-        if (backupText !== null) {
-          return { markdown: backupText, steps, tarefaCriadaId, anexosGerados: finalizeTurnAnexos() };
-        }
-        backupResolver.markModelCooldown(candidate.provedor, candidate.modelo);
+        return {
+          markdown: `O modelo **${initialModel}** atingiu seu limite ou retornou indisponibilidade temporária (\`${(execState.lastExecutionError ?? "quota_exceeded").slice(0, 120)}\`). Escolha abaixo um modelo reserva para continuar sem alterar seu modelo padrão:`,
+          steps,
+          tarefaCriadaId,
+          anexosGerados: readyAnexos,
+          usageLimitAsk,
+        };
       }
     }
 
-    const canalIdForAsk =
-      options?.threadId && !options.threadId.startsWith("main:")
-        ? `thread:${options.threadId}`
-        : `agente:${agente.agente_id}`;
-    const usageLimitAsk = backupResolver.buildUsageLimitAsk({
-      agenteId: agente.agente_id,
-      canalId: canalIdForAsk,
-      currentModel: initialModel,
-      currentProvider: providerName,
-      reason: execState.lastExecutionError ?? "Limite temporário ou cota atingida.",
-      backupConfig: effectiveBackupCfg,
-      statuses: statusList,
-    });
+    if (metaValidationSummary) {
+      const det = metaValidationSummary.detalhes;
+      const metaReportMarkdown = [
+        `### Diagnóstico Oficial da Integração Meta (Cofre AES-256-GCM + Graph API ${graphVersion})`,
+        "",
+        `| Componente | Status | Detalhe |`,
+        `|---|---|---|`,
+        `| Token Meta no Cofre SQLite | ${det.tokenConfigurado ? "✅ Configurado" : "❌ Ausente"} | Criptografado localmente (nunca exposto) |`,
+        `| Instagram Business Account ID | ${det.accountIdConfigurado ? "✅ Configurado" : "❌ Ausente"} | ID validado no Cofre |`,
+        `| Meta Graph API ${graphVersion} | ${det.graphApiOk ? `✅ HTTP ${det.httpStatus} OK` : `❌ Falha${det.httpStatus ? ` HTTP ${det.httpStatus}` : ""}`} | ${det.graphApiOk ? `Perfil @${det.username ?? "ativo"}` : det.erro ?? "Erro na consulta"} |`,
+        "",
+        `**Estágio atual:** ${metaValidationSummary.estagio} — ${metaValidationSummary.resumo}`,
+      ].join("\n");
+      const readyAnexos = finalizeTurnAnexos();
+      finalizeQueuedTask(readyAnexos.length > 0 ? "aguardando_aprovacao" : "concluido");
+      return { markdown: metaReportMarkdown, steps, tarefaCriadaId, anexosGerados: readyAnexos };
+    }
 
-    if (usageLimitAsk.opcoes.length > 0) {
-      deps.db.connection
-        .prepare(
-          `INSERT INTO projecao_studio_config (chave, valor_json, atualizado_em)
-           VALUES (?, ?, ?)
-           ON CONFLICT(chave) DO UPDATE SET valor_json = excluded.valor_json, atualizado_em = excluded.atualizado_em;`,
-        )
-        .run(
-          `usage_limit_ask:${usageLimitAsk.ask_id}`,
-          JSON.stringify({
-            ask: usageLimitAsk,
-            agenteId: agente.agente_id,
-            canalId: canalIdForAsk,
-            threadId: options?.threadId ?? `main:${agente.agente_id}`,
-            userPrompt,
-            anexos,
-          }),
-          new Date().toISOString(),
-        );
-
+    // 5. Resposta honesta: diferencia erro técnico em provedor conectado vs ausência real de conexão
+    if (options?.channelOrigin === "whatsapp") {
+      const readyAnexos = finalizeTurnAnexos();
+      const safeErrShort = sanitizeMarkdownTableCell(
+        execState.lastExecutionError ?? "sem resposta do servidor",
+        140
+      );
+      const cleanErr = execState.hadConnectedRoute
+        ? `Não consegui concluir a chamada em *${agente.modelo_padrao}* (${providerName}): ${safeErrShort}. Tente novamente em instantes ou revise a conta em Conexões.`
+        : `O modelo *${agente.modelo_padrao}* (${providerName}) ainda não está conectado no CriativoOS. Conecte uma conta em Conexões e tente novamente.`;
+      finalizeQueuedTask(
+        readyAnexos.length > 0 ? "aguardando_aprovacao" : "falha",
+        readyAnexos.length > 0
+          ? { result: { arte_url: readyAnexos[0]!.url } }
+          : { error: execState.lastExecutionError ?? cleanErr },
+      );
       return {
-        markdown: `O modelo **${initialModel}** atingiu seu limite ou retornou indisponibilidade temporária (\`${(execState.lastExecutionError ?? "quota_exceeded").slice(0, 120)}\`). Escolha abaixo um modelo reserva para continuar sem alterar seu modelo padrão:`,
+        markdown: `*${agente.nome}*: ${cleanErr}`,
         steps,
         tarefaCriadaId,
-        anexosGerados: finalizeTurnAnexos(),
-        usageLimitAsk,
+        anexosGerados: readyAnexos,
       };
     }
-  }
 
-  if (metaValidationSummary) {
-    const det = metaValidationSummary.detalhes;
-    const metaReportMarkdown = [
-      `### Diagnóstico Oficial da Integração Meta (Cofre AES-256-GCM + Graph API ${graphVersion})`,
-      "",
-      `| Componente | Status | Detalhe |`,
-      `|---|---|---|`,
-      `| Token Meta no Cofre SQLite | ${det.tokenConfigurado ? "✅ Configurado" : "❌ Ausente"} | Criptografado localmente (nunca exposto) |`,
-      `| Instagram Business Account ID | ${det.accountIdConfigurado ? "✅ Configurado" : "❌ Ausente"} | ID validado no Cofre |`,
-      `| Meta Graph API ${graphVersion} | ${det.graphApiOk ? `✅ HTTP ${det.httpStatus} OK` : `❌ Falha${det.httpStatus ? ` HTTP ${det.httpStatus}` : ""}`} | ${det.graphApiOk ? `Perfil @${det.username ?? "ativo"}` : det.erro ?? "Erro na consulta"} |`,
-      "",
-      `**Estágio atual:** ${metaValidationSummary.estagio} — ${metaValidationSummary.resumo}`,
-    ].join("\n");
-    return { markdown: metaReportMarkdown, steps, tarefaCriadaId, anexosGerados: finalizeTurnAnexos() };
-  }
-
-  // 5. Resposta honesta: diferencia erro técnico em provedor conectado vs ausência real de conexão
-  if (options?.channelOrigin === "whatsapp") {
     const readyAnexos = finalizeTurnAnexos();
-    const safeErrShort = sanitizeMarkdownTableCell(
+    const statusLabel = execState.hadConnectedRoute ? "Falha na chamada" : "Não conectado";
+    const safeErrDetail = sanitizeMarkdownTableCell(
       execState.lastExecutionError ?? "sem resposta do servidor",
-      140
+      280
     );
-    const cleanErr = execState.hadConnectedRoute
-      ? `Não consegui concluir a chamada em *${agente.modelo_padrao}* (${providerName}): ${safeErrShort}. Tente novamente em instantes ou revise a conta em Conexões.`
-      : `O modelo *${agente.modelo_padrao}* (${providerName}) ainda não está conectado no CriativoOS. Conecte uma conta em Conexões e tente novamente.`;
-    return {
-      markdown: `*${agente.nome}*: ${cleanErr}`,
-      steps,
-      tarefaCriadaId,
-      anexosGerados: readyAnexos,
-    };
+    const safeErrCell = sanitizeMarkdownTableCell(execState.lastExecutionError ?? "erro", 80);
+    const detailLine = execState.hadConnectedRoute
+      ? `Erro técnico ao executar **${agente.modelo_padrao}** (${providerName}): \`${safeErrDetail}\`. Tente novamente ou reautentique sua conta em **Conexões**.`
+      : readyAnexos.length > 0
+        ? `Mídia gerada e salva em \`${readyAnexos[0].caminho_relativo}\`.`
+        : `Nenhum provedor conectado para o modelo **${agente.modelo_padrao}** (\`${providerName}\`). Abra **Conexões** e clique para conectar via navegador (Google, Claude ou ChatGPT), utilize modelos gratuitos do **OpenCode** ou salve uma API Key.`;
+
+    const structuredFallback = [
+      `**${agente.nome}** recebeu sua solicitação para **${onboarding.marca_nome}** (\`${onboarding.perfil_handle}\`):`,
+      "",
+      `> ${userPrompt.slice(0, 200)}`,
+      "",
+      "| Etapa do Plano | Ação | Status |",
+      "|---|---|---|",
+      `| 1. Diagnóstico | Contexto de \`${skillSlug}\` (${agente.modelo_padrao}) | Pronto |`,
+      `| 2. Execução IA | ${readyAnexos.length > 0 ? `Mídia gerada em \`${readyAnexos[0].caminho_relativo}\`` : execState.hadConnectedRoute ? `Falha técnica: ${safeErrCell}` : "Aguardando conta conectada ou API Key"} | ${readyAnexos.length > 0 ? "Concluído" : statusLabel} |`,
+      `| 3. Segurança Meta | Aprovação humana obrigatória antes da publicação | Ativo |`,
+      "",
+      detailLine,
+    ].join("\n");
+
+    finalizeQueuedTask(
+      readyAnexos.length > 0 ? "aguardando_aprovacao" : "falha",
+      readyAnexos.length > 0
+        ? { result: { arte_url: readyAnexos[0]!.url } }
+        : { error: execState.lastExecutionError ?? "Turno encerrado sem conclusão." },
+    );
+    return { markdown: structuredFallback, steps, tarefaCriadaId, anexosGerados: readyAnexos };
+  } catch (err) {
+    const isAbort = (err instanceof Error && err.name === "AbortError") || Boolean(options?.signal?.aborted);
+    finalizeQueuedTask(isAbort ? "cancelado" : "falha", {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    throw err;
   }
-
-  const readyAnexos = finalizeTurnAnexos();
-  const statusLabel = execState.hadConnectedRoute ? "Falha na chamada" : "Não conectado";
-  const safeErrDetail = sanitizeMarkdownTableCell(
-    execState.lastExecutionError ?? "sem resposta do servidor",
-    280
-  );
-  const safeErrCell = sanitizeMarkdownTableCell(execState.lastExecutionError ?? "erro", 80);
-  const detailLine = execState.hadConnectedRoute
-    ? `Erro técnico ao executar **${agente.modelo_padrao}** (${providerName}): \`${safeErrDetail}\`. Tente novamente ou reautentique sua conta em **Conexões**.`
-    : readyAnexos.length > 0
-      ? `Mídia gerada e salva em \`${readyAnexos[0].caminho_relativo}\`.`
-      : `Nenhum provedor conectado para o modelo **${agente.modelo_padrao}** (\`${providerName}\`). Abra **Conexões** e clique para conectar via navegador (Google, Claude ou ChatGPT), utilize modelos gratuitos do **OpenCode** ou salve uma API Key.`;
-
-  const structuredFallback = [
-    `**${agente.nome}** recebeu sua solicitação para **${onboarding.marca_nome}** (\`${onboarding.perfil_handle}\`):`,
-    "",
-    `> ${userPrompt.slice(0, 200)}`,
-    "",
-    "| Etapa do Plano | Ação | Status |",
-    "|---|---|---|",
-    `| 1. Diagnóstico | Contexto de \`${skillSlug}\` (${agente.modelo_padrao}) | Pronto |`,
-    `| 2. Execução IA | ${readyAnexos.length > 0 ? `Mídia gerada em \`${readyAnexos[0].caminho_relativo}\`` : execState.hadConnectedRoute ? `Falha técnica: ${safeErrCell}` : "Aguardando conta conectada ou API Key"} | ${readyAnexos.length > 0 ? "Concluído" : statusLabel} |`,
-    `| 3. Segurança Meta | Aprovação humana obrigatória antes da publicação | Ativo |`,
-    "",
-    detailLine,
-  ].join("\n");
-
-  return { markdown: structuredFallback, steps, tarefaCriadaId, anexosGerados: readyAnexos };
 }
 
 export { executeAgentConversationTurn } from "./agent-turn-executor.ts";

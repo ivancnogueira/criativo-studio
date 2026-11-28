@@ -146,5 +146,6 @@ export const EFFORT_LABELS: Record<NivelEsforco, string> = {
   baixo: "Baixo",
   medio: "Médio",
   alto: "Alto",
+  extra_alto: "Extra Alto",
 };
 

@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import type {
   AnexoChat,
   NivelEsforco,
   UsageLimitAskPayload,
 } from "@criativo/contracts";
 import { computeBubbleColors } from "./chat-bubble-theme";
+import { extractClipboardImageFiles } from "./chat-paste-helpers";
+import { resolveActiveServerUrl } from "../../services/http-client";
 import {
   inferTaskContextFromActivity,
   resolveAgentAvatarConfig,
@@ -198,7 +200,7 @@ export function useChatConversationController(props: AgentConversationViewProps)
     setTimeout(() => setCopiedId((prev) => (prev === key ? null : prev)), 1800);
   };
 
-  const handlePickFiles = async (files: FileList | null) => {
+  const handlePickFiles = async (files: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
     setUploading(true);
     setEditError(null);
@@ -212,6 +214,15 @@ export function useChatConversationController(props: AgentConversationViewProps)
     } finally {
       setUploading(false);
     }
+  };
+
+  const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const imageFiles = extractClipboardImageFiles(e.clipboardData);
+    if (imageFiles.length === 0) return;
+    if (!e.clipboardData?.getData("text/plain")?.trim()) {
+      e.preventDefault();
+    }
+    void handlePickFiles(imageFiles);
   };
 
   const handleSend = async () => {
@@ -243,6 +254,16 @@ export function useChatConversationController(props: AgentConversationViewProps)
 
     if (mode === "channel" && sending) return;
     const textToSend = draft.trim();
+    if (
+      mode === "agent" &&
+      onStartNewChat &&
+      pendingAttachments.length === 0 &&
+      /^\/(?:compact|compactar|novo)\s*$/i.test(textToSend)
+    ) {
+      setDraft("");
+      await onStartNewChat();
+      return;
+    }
     const filesToSend = [...pendingAttachments];
     const ctxToSend = pageContext;
     setDraft("");
@@ -359,7 +380,9 @@ export function useChatConversationController(props: AgentConversationViewProps)
             arquivo_id: item.arquivo.arquivo_id,
             nome: item.arquivo.nome_original,
             caminho_relativo: item.arquivo.caminho_relativo,
-            url: `/api/arquivos/arquivo?path=${encodeURIComponent(item.arquivo.caminho_relativo)}`,
+            url: resolveActiveServerUrl(
+              `/api/arquivos/raw?path=${encodeURIComponent(item.arquivo.caminho_relativo)}`
+            ),
             mime_type: item.arquivo.mime_type,
             tamanho_bytes: item.arquivo.tamanho_bytes,
             tipo_uso: item.arquivo.tipo_uso,
@@ -429,6 +452,7 @@ export function useChatConversationController(props: AgentConversationViewProps)
     channelMembers,
     handleCopy,
     handlePickFiles,
+    handlePaste,
     handleSend,
     triggerKey,
     activeTrigger,

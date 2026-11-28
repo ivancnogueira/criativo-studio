@@ -16,7 +16,7 @@ import {
   NdjsonBufferedLineReader,
 } from "./acp-stream-framing.ts";
 import { acpSessionCache, runWithAcpSessionCache } from "./acp-session-cache.ts";
-import { type AcpDiscoveredModel, type LabeledImageInput, formatLabeledImageInstruction, type AcpPromptExecutionOutput, type AcpSessionNewResult, resolveAcpModelSelection, inferMimeFromImagePath, normalizeJsonRpcError } from "./antigravity-acp-helpers.ts";
+import { ANTIGRAVITY_ACTION_DISABLED_TOOLS, ANTIGRAVITY_LIGHT_DISABLED_TOOLS, type AcpDiscoveredModel, type LabeledImageInput, formatLabeledImageInstruction, type AcpPromptExecutionOutput, type AcpSessionNewResult, resolveAcpModelSelection, inferMimeFromImagePath, normalizeJsonRpcError } from "./antigravity-acp-helpers.ts";
 import { createAcpStreamPresentation, createTurnStallWatchdog, detectAcpBackgroundTaskOutput, getLastMcpActivityAt, hasActiveMcpToolForAgent, type AcpToolStepEvent } from "./turn-stall-watchdog.ts";
 
 interface ManagedPendingRpc {
@@ -427,32 +427,21 @@ export class AcpProcessConnection {
 
   public async discoverSessionModels(
     timeoutMs = 30_000,
-    mcpServers?: unknown[]
+    _mcpServers?: unknown[]
   ): Promise<{
     models: AcpDiscoveredModel[];
     defaultModelId: string | null;
   }> {
     await this.ensureInitializedAndAuthenticated(timeoutMs);
 
-    const resolvedMcpServers = Array.isArray(mcpServers) ? mcpServers : [];
     const sessionRes = await this.request<AcpSessionNewResult>(
       "session/new",
       {
         cwd: resolve(this.geminiDir),
-        mcpServers: resolvedMcpServers,
+        mcpServers: [],
         _meta: {
           antigravity: {
-            disabledTools: [
-              "schedule",
-              "run_workflow",
-              "swarm",
-              "search_marketplace",
-              "invoke_subagent",
-              "define_subagent",
-              "manage_subagents",
-              "list_plugin_accounts",
-              "manage_task",
-            ],
+            disabledTools: [...ANTIGRAVITY_ACTION_DISABLED_TOOLS],
           },
         },
       },
@@ -511,6 +500,7 @@ export class AcpProcessConnection {
     configFingerprint?: string;
     modelId?: string;
     effort?: string;
+    turnMode?: "light" | "action";
     imagePaths?: string[];
     labeledImages?: LabeledImageInput[];
     timeoutMs: number;
@@ -523,6 +513,10 @@ export class AcpProcessConnection {
     await this.ensureInitializedAndAuthenticated(30_000);
 
     const resolvedMcpServers = Array.isArray(input.mcpServers) ? input.mcpServers : [];
+    const disabledTools =
+      input.turnMode === "light"
+        ? [...ANTIGRAVITY_LIGHT_DISABLED_TOOLS]
+        : [...ANTIGRAVITY_ACTION_DISABLED_TOOLS];
     const closeSession = (sid: string) => {
       if (!this.closed) {
         void this.request("session/close", { sessionId: sid }, 3_000).catch(() => {});
@@ -544,17 +538,7 @@ export class AcpProcessConnection {
             mcpServers: resolvedMcpServers,
             _meta: {
               antigravity: {
-                disabledTools: [
-                  "schedule",
-                  "run_workflow",
-                  "swarm",
-                  "search_marketplace",
-                  "invoke_subagent",
-                  "define_subagent",
-                  "manage_subagents",
-                  "list_plugin_accounts",
-                  "manage_task",
-                ],
+                disabledTools,
               },
             },
           },

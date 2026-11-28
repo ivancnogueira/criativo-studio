@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   normalizeNodeKind,
+  type NivelEsforco,
   type WorkflowNo,
   type WorkflowOutputTarget,
   type WorkflowShapeKind,
@@ -147,10 +148,11 @@ export const OUTPUT_TARGET_OPTIONS: Array<PopoverOption<WorkflowOutputTarget>> =
   { value: "notificacao", label: "Notificação Cockpit" },
 ];
 
-export const EFFORT_OPTIONS: Array<PopoverOption<"baixo" | "medio" | "alto">> = [
+export const EFFORT_OPTIONS: Array<PopoverOption<NivelEsforco>> = [
   { value: "baixo", label: "Baixo" },
   { value: "medio", label: "Médio" },
   { value: "alto", label: "Alto" },
+  { value: "extra_alto", label: "Extra Alto" },
 ];
 
 export const SHAPE_OPTIONS: Array<PopoverOption<WorkflowShapeKind>> = [

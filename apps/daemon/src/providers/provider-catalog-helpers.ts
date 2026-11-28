@@ -96,9 +96,9 @@ export const PROVIDER_CATALOG: readonly ProviderCatalogMeta[] = [
     managedRuntimeFolder: "opencode",
     vaultKeys: ["opencode_api_key"],
     fallbackModelos: [
-      { id: "opencode/glm-5.3-flash-free", rotulo: "OpenCode / GLM 5.3 Flash Free", padrao: true, gratuito: true, esforcos_suportados: ["medio", "alto"] },
-      { id: "opencode/deepseek-v4.1-flash-free", rotulo: "OpenCode / DeepSeek V4.1 Flash Free", gratuito: true, esforcos_suportados: ["medio", "alto"] },
-      { id: "opencode/beam-free", rotulo: "OpenCode / Beam Free", gratuito: true, esforcos_suportados: ["medio", "alto"] },
+      { id: "opencode/glm-5.3-flash-free", rotulo: "OpenCode / GLM 5.3 Flash Free", padrao: true, gratuito: true, esforcos_suportados: [] },
+      { id: "opencode/deepseek-v4.1-flash-free", rotulo: "OpenCode / DeepSeek V4.1 Flash Free", gratuito: true, esforcos_suportados: [] },
+      { id: "opencode/beam-free", rotulo: "OpenCode / Beam Free", gratuito: true, esforcos_suportados: [] },
     ],
   },
   {

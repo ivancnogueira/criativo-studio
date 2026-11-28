@@ -1,7 +1,51 @@
 import React, { useEffect, useMemo, useState } from "react";
-import type { NivelEsforco, ProvedorStatusInfo, ProviderName } from "@criativo/contracts";
+import type { ModeloProvedorInfo, NivelEsforco, ProvedorStatusInfo, ProviderName } from "@criativo/contracts";
 import { Plus, Search } from "lucide-react";
 import { ProviderLogo } from "./ProviderLogo";
+
+export const EFFORT_ORDER: readonly NivelEsforco[] = ["baixo", "medio", "alto", "extra_alto"];
+
+export const EFFORT_LABELS_MAP: Record<NivelEsforco, string> = {
+  baixo: "Baixo",
+  medio: "Médio",
+  alto: "Alto",
+  extra_alto: "Extra Alto",
+};
+
+export function findProviderModelInfo(
+  provedores: ProvedorStatusInfo[],
+  modelId?: string | null
+): ModeloProvedorInfo | undefined {
+  if (!modelId) return undefined;
+  for (const prov of provedores) {
+    const match = prov.modelos.find((m) => m.id === modelId);
+    if (match) return match;
+  }
+  return undefined;
+}
+
+export function resolveModelSupportedEfforts(
+  model?: { esforcos_suportados?: NivelEsforco[] } | null
+): NivelEsforco[] {
+  if (model && Array.isArray(model.esforcos_suportados)) {
+    const valid = new Set(model.esforcos_suportados);
+    return EFFORT_ORDER.filter((eff) => valid.has(eff));
+  }
+  return ["baixo", "medio", "alto"];
+}
+
+export function pickCompatibleEffort(
+  model: { esforcos_suportados?: NivelEsforco[] } | null | undefined,
+  current: NivelEsforco
+): NivelEsforco {
+  const supported = resolveModelSupportedEfforts(model);
+  if (supported.length === 0) return current;
+  if (supported.includes(current)) return current;
+  if (current === "extra_alto" && supported.includes("alto")) return "alto";
+  if (supported.includes("alto")) return "alto";
+  if (supported.includes("medio")) return "medio";
+  return supported[0]!;
+}
 
 interface ModelProviderPopoverProps {
   open: boolean;
@@ -166,6 +210,19 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
+  const selectedModelInfo = useMemo(
+    () => findProviderModelInfo(provedores, selectedModel),
+    [provedores, selectedModel]
+  );
+  const supportedEfforts = useMemo(
+    () => resolveModelSupportedEfforts(selectedModelInfo),
+    [selectedModelInfo]
+  );
+  const compatibleSelectedEffort = useMemo(
+    () => pickCompatibleEffort(selectedModelInfo, selectedEffort),
+    [selectedModelInfo, selectedEffort]
+  );
+
   if (!open) return null;
 
   const connectedAccounts = currentProviderInfo?.contas ?? [];
@@ -307,7 +364,7 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
                   key={model.id}
                   type="button"
                   onClick={() => {
-                    onSelectModelAndEffort(model.id, selectedEffort);
+                    onSelectModelAndEffort(model.id, pickCompatibleEffort(model, selectedEffort));
                     onClose();
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors ${
@@ -366,26 +423,35 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
             )}
           </div>
 
-          {/* Seletor Esforço segmentado limpo (zero dropdown nativo) */}
-              <div className="pt-2.5 border-t border-white/[0.06] flex items-center justify-between gap-3">
-                <span className="text-[12px] text-[#DCDCDC]">Esforço</span>
-                <div className="inline-flex items-center rounded-lg bg-[#1A1A1A] border border-white/10 p-0.5">
-                  {(["baixo", "medio", "alto"] as NivelEsforco[]).map((eff) => (
-                    <button
-                      key={eff}
-                      type="button"
-                      onClick={() => onSelectModelAndEffort(selectedModel, eff)}
-                      className={`px-2.5 py-1 rounded-md text-[11.5px] font-medium capitalize transition-colors ${
-                        selectedEffort === eff
-                          ? "bg-[#2E2E2E] text-white"
-                          : "text-[#888] hover:text-white"
-                      }`}
-                    >
-                      {eff === "medio" ? "Médio" : eff === "alto" ? "Alto" : "Baixo"}
-                    </button>
-                  ))}
+          {/* Seletor Esforço dinâmico conforme suporte real do modelo */}
+              {supportedEfforts.length > 1 ? (
+                <div className="pt-2.5 border-t border-white/[0.06] flex items-center justify-between gap-3">
+                  <span className="text-[12px] text-[#DCDCDC]">Esforço</span>
+                  <div className="inline-flex items-center rounded-lg bg-[#1A1A1A] border border-white/10 p-0.5">
+                    {supportedEfforts.map((eff) => (
+                      <button
+                        key={eff}
+                        type="button"
+                        onClick={() => onSelectModelAndEffort(selectedModel, eff)}
+                        className={`px-2.5 py-1 rounded-md text-[11.5px] font-medium transition-colors ${
+                          compatibleSelectedEffort === eff
+                            ? "bg-[#2E2E2E] text-white"
+                            : "text-[#888] hover:text-white"
+                        }`}
+                      >
+                        {EFFORT_LABELS_MAP[eff]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ) : supportedEfforts.length === 1 ? (
+                <div className="pt-2.5 border-t border-white/[0.06] flex items-center justify-between gap-3">
+                  <span className="text-[12px] text-[#DCDCDC]">Esforço</span>
+                  <span className="text-[11.5px] text-[#979797]">
+                    {EFFORT_LABELS_MAP[supportedEfforts[0]!]} (padrão do modelo)
+                  </span>
+                </div>
+              ) : null}
             </>
           )}
         </div>

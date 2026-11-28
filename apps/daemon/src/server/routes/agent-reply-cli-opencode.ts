@@ -276,6 +276,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
         const ocResult = await deps.providerConnection.getOpenCodeService().executePrompt({
           modelId: targetModel,
           turnMode: ocPolicy.mode,
+          effort: ocPolicy.effectiveEffort,
           systemPrompt: ocSystemPrompt,
           messages: ocMsgs,
           signal: options?.signal,

@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ServerBrowserProfilesPanel } from "../browser/ServerBrowserProfilesPanel";
+import { resolveActiveServerUrl } from "../../services/http-client";
 import { ApprovalBridge } from "../preview/ApprovalBridge";
 import { InstagramMobilePreview } from "../preview/InstagramMobilePreview";
 import { AgentRoutinesSettings } from "../routines/AgentRoutinesSettings";
@@ -322,14 +323,14 @@ export function InspectorHubAndToolsTabs({
                     className="flex items-center gap-2 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.06] p-2.5 transition-colors"
                   >
                     <a
-                      href={arq.url}
+                      href={resolveActiveServerUrl(arq.url)}
                       target="_blank"
                       rel="noreferrer"
                       className="flex items-center gap-2.5 min-w-0 flex-1"
                     >
                       {arq.mime_type.startsWith("image/") ? (
                         <img
-                          src={arq.url}
+                          src={resolveActiveServerUrl(arq.url)}
                           alt={arq.nome_original}
                           className="h-10 w-10 rounded-lg object-cover bg-[#101010] shrink-0"
                         />

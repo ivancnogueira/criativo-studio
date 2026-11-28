@@ -43,13 +43,17 @@ export class OpenCodeAcpConnection {
     extraEnv: Record<string, string | undefined>,
     options?: { maxMessageBytes?: number },
   ) {
+    const childEnv: Record<string, string | undefined> = {
+      ...process.env,
+      OPENCODE_DISABLE_AUTOUPDATE: "1",
+      ...extraEnv,
+    };
+    for (const [k, v] of Object.entries(extraEnv)) {
+      if (v === undefined) delete childEnv[k];
+    }
     this.child = spawnProviderProcess(executable, ["acp"], {
       cwd,
-      env: {
-        ...process.env,
-        OPENCODE_DISABLE_AUTOUPDATE: "1",
-        ...extraEnv,
-      },
+      env: childEnv,
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
     });
@@ -332,6 +336,7 @@ export class OpenCodeAcpConnection {
     reuseKey?: string;
     configFingerprint?: string;
     modelId: string;
+    effort?: string;
     timeoutMs: number;
     signal?: AbortSignal;
     agentId?: string | null;
@@ -391,6 +396,48 @@ export class OpenCodeAcpConnection {
               );
             } catch {
               if (modelOpt.currentValue) modelUsed = modelOpt.currentValue;
+            }
+          }
+          if (input.effort) {
+            const effortOpt = sess.configOptions.find(
+              (o) =>
+                o.category === "thought_level" ||
+                o.id === "thought_level" ||
+                o.id === "reasoning_effort"
+            );
+            if (effortOpt?.id) {
+              const clean = input.effort.trim().toLowerCase();
+              const desired =
+                clean === "baixo" || clean === "low"
+                  ? "low"
+                  : clean === "medio" || clean === "médio" || clean === "medium"
+                    ? "medium"
+                    : clean === "extra_alto" || clean === "extra-high" || clean === "extra_high" || clean === "xhigh" || clean === "max"
+                      ? "xhigh"
+                      : "high";
+              const validValues = (effortOpt.options ?? []).map((o) => String(o.value ?? "").trim()).filter(Boolean);
+              const pickedValue =
+                validValues.length === 0
+                  ? desired
+                  : validValues.includes(desired)
+                    ? desired
+                    : desired === "xhigh" && validValues.includes("max")
+                      ? "max"
+                      : desired === "xhigh" && validValues.includes("high")
+                        ? "high"
+                        : null;
+              if (pickedValue) {
+                try {
+                  await this.request(
+                    "session/set_config_option",
+                    { sessionId: sess.sessionId, configId: effortOpt.id, value: pickedValue },
+                    10_000,
+                    { signal: input.signal }
+                  );
+                } catch {
+                  // ignora silenciosamente se o modelo OpenCode não aceitar variante de esforço
+                }
+              }
             }
           }
         }

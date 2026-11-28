@@ -1,5 +1,6 @@
 import { Download, Eye, FileText } from "lucide-react";
 import type { AnexoChat } from "@criativo/contracts";
+import { resolveActiveServerUrl } from "../../services/http-client";
 import { OptimizedChatThumbnail } from "./OptimizedChatThumbnail";
 
 export function ChatMessageAttachments({
@@ -18,6 +19,7 @@ export function ChatMessageAttachments({
       {anexos.map((anexo, aIdx) => {
         const isImage = anexo.mime_type.startsWith("image/");
         const isVideo = anexo.mime_type.startsWith("video/");
+        const resolvedUrl = resolveActiveServerUrl(anexo.url);
         return (
           <div
             key={`${anexo.caminho_relativo}-${aIdx}`}
@@ -28,7 +30,7 @@ export function ChatMessageAttachments({
                 type="button"
                 onClick={() => {
                   if (onOpenImageLightbox) {
-                    onOpenImageLightbox(anexo.url, anexo.nome);
+                    onOpenImageLightbox(resolvedUrl, anexo.nome);
                   } else {
                     onOpenFilePreview?.(anexo);
                   }
@@ -44,7 +46,7 @@ export function ChatMessageAttachments({
               </button>
             )}
             {isVideo && (
-              <video src={anexo.url} controls className="max-h-[240px] w-full" />
+              <video src={resolvedUrl} controls className="max-h-[240px] w-full" />
             )}
             <div className="px-3 py-2 flex items-center justify-between gap-2 text-[11.5px] text-[#DCDCDC]">
               <div className="flex items-center gap-1.5 min-w-0">
@@ -66,7 +68,7 @@ export function ChatMessageAttachments({
                   </button>
                 )}
                 <a
-                  href={anexo.url}
+                  href={resolvedUrl}
                   download={anexo.nome}
                   title="Baixar arquivo"
                   className="text-[#979797] hover:text-white shrink-0"

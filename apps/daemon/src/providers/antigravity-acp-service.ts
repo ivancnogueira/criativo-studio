@@ -243,11 +243,10 @@ export class AntigravityAcpService {
     geminiDir: string,
     agentId?: string | null
   ): Promise<{ models: AcpDiscoveredModel[]; defaultModelId: string | null }> {
-    const resolvedMcpServers = await this.resolveMcpServers(agentId);
     return this.withAccountWorker(
       accountKey,
       geminiDir,
-      (conn) => conn.discoverSessionModels(30_000, resolvedMcpServers),
+      (conn) => conn.discoverSessionModels(30_000, []),
       agentId
     );
   }
@@ -266,6 +265,7 @@ export class AntigravityAcpService {
     const configFingerprint = computeAcpConfigFingerprint({
       modelId: input.modelId,
       effort: input.effort,
+      turnMode: input.turnMode,
       systemPrompt: input.systemPrompt,
       mcpServers: resolvedMcpServers,
     });
@@ -281,6 +281,7 @@ export class AntigravityAcpService {
           configFingerprint,
           modelId: input.modelId,
           effort: input.effort,
+          turnMode: input.turnMode,
           imagePaths: input.imagePaths,
           labeledImages: input.labeledImages,
           timeoutMs: input.timeoutMs ?? DEFAULT_PROMPT_TIMEOUT_MS,
