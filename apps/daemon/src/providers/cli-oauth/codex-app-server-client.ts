@@ -226,7 +226,7 @@ class CodexAppServerWorker {
       await this.sendRequest("initialize", {
         clientInfo: {
           name: "criativo-studio",
-          version: process.env.CRIATIVO_APP_VERSION || "1.1.5",
+          version: process.env.CRIATIVO_APP_VERSION || "1.1.6",
         },
         capabilities: { experimentalApi: true },
       }, 15_000);

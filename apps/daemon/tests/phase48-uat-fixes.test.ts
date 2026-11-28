@@ -15,8 +15,16 @@ import { join, resolve } from "node:path";
 import test from "node:test";
 import type { AnexoChat } from "@criativo/contracts";
 import { resolveStudioPaths } from "../src/config/app-paths.ts";
+import { LAZY_META_TOOLS_SCHEMA, LazyToolRouter } from "../src/engine/tools/lazy-tool-router.ts";
 import type { LicenseClientService } from "../src/license/license-service.ts";
-import { formatMcpToolsListPayload } from "../src/mcp/mcp-lazy-catalog.ts";
+import {
+  sanitizeJsonSchemaForGemini,
+  validateGeminiToolSchema,
+} from "../src/mcp/gemini-schema-sanitizer.ts";
+import {
+  buildLazyMcpToolCatalog,
+  formatMcpToolsListPayload,
+} from "../src/mcp/mcp-lazy-catalog.ts";
 import { AcpProcessConnection } from "../src/providers/antigravity-acp-connection.ts";
 import {
   ANTIGRAVITY_ACTION_DISABLED_TOOLS,
@@ -1603,4 +1611,80 @@ test("EX48-08c envio progressivo de falas intermediárias envia no chat durante 
     await new Promise((r) => setTimeout(r, 150));
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 80 });
   }
+});
+
+test("EX48-08d tool_call aceita objetos abertos (additionalProperties: true e arguments_json) e editor_video expõe generate_video", async () => {
+  const toolCallDef = LAZY_META_TOOLS_SCHEMA.find((t) => t.name === "tool_call");
+  assert.ok(toolCallDef, "tool_call deve existir em LAZY_META_TOOLS_SCHEMA");
+
+  const geminiSanitized = sanitizeJsonSchemaForGemini(toolCallDef!.parameters);
+  assert.deepEqual(validateGeminiToolSchema(geminiSanitized, "tool_call"), []);
+  const geminiArgsSchema = (geminiSanitized.properties as Record<string, Record<string, unknown>>).arguments;
+  assert.equal(geminiArgsSchema?.type, "object");
+  assert.equal("properties" in (geminiArgsSchema ?? {}), false, "Sub-objeto livre não deve fechar properties: {}");
+
+  const emptyRootSanitized = sanitizeJsonSchemaForGemini({ type: "object", properties: {} });
+  assert.deepEqual(emptyRootSanitized, { type: "object", properties: {} });
+
+  // Gera 15 ferramentas secundárias + generate_video para ativar lazy routing
+  const toolsPool = [
+    ...Array.from({ length: 14 }, (_, idx) => ({
+      name: `dummy_tool_${idx + 1}`,
+      description: `Ferramenta auxiliar ${idx + 1}`,
+      parameters: { type: "object", properties: { valor: { type: "string" } } },
+    })),
+    {
+      name: "generate_video",
+      description: "Gera vídeo MP4 com áudio nativo",
+      parameters: {
+        type: "object",
+        properties: { prompt: { type: "string" } },
+        required: ["prompt"],
+      },
+    },
+  ];
+
+  const defaultCatalog = buildLazyMcpToolCatalog(toolsPool, { provider: "antigravity" });
+  const mcpListed = formatMcpToolsListPayload(defaultCatalog.exposedTools);
+  const exposedToolCall = mcpListed.find((t) => t.name === "tool_call");
+  assert.ok(exposedToolCall, "tool_call deve estar exposto no tools/list");
+  const argsProp = (exposedToolCall!.inputSchema.properties as Record<string, Record<string, unknown>>).arguments;
+  assert.equal(argsProp?.type, "object");
+  assert.equal(argsProp?.additionalProperties, true);
+  assert.equal("properties" in (argsProp ?? {}), false);
+
+  // LazyToolRouter aceita tanto arguments objeto quanto arguments_json string ou arguments stringificado
+  const receivedCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
+  const router = new LazyToolRouter(toolsPool, { threshold: 12 });
+  await router.executeMetaTool(
+    "tool_call",
+    { tool_name: "generate_video", arguments: { prompt: "Cena via objeto" } },
+    async (name, args) => {
+      receivedCalls.push({ name, args });
+      return { ok: true };
+    }
+  );
+  await router.executeMetaTool(
+    "tool_call",
+    { tool_name: "generate_video", arguments: {}, arguments_json: '{"prompt":"Cena via json"}' },
+    async (name, args) => {
+      receivedCalls.push({ name, args });
+      return { ok: true };
+    }
+  );
+  assert.deepEqual(receivedCalls, [
+    { name: "generate_video", args: { prompt: "Cena via objeto" } },
+    { name: "generate_video", args: { prompt: "Cena via json" } },
+  ]);
+
+  // editor_video expõe generate_video diretamente sem estourar o limite de 15 ferramentas
+  const videoCatalog = buildLazyMcpToolCatalog(toolsPool, {
+    agentId: "editor_video",
+    provider: "antigravity",
+  });
+  assert.ok(
+    videoCatalog.exposedTools.some((t) => t.name === "generate_video"),
+    "editor_video deve receber generate_video diretamente"
+  );
+  assert.ok(videoCatalog.exposedTools.length <= 15);
 });

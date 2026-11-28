@@ -87,7 +87,7 @@ function inferArrayFallbackItems(description: unknown): Record<string, unknown> 
     desc.includes("action") ||
     desc.includes("op")
   ) {
-    return { type: "object", properties: {} };
+    return { type: "object" };
   }
   return { type: "string" };
 }
@@ -223,7 +223,11 @@ function sanitizeSchemaNode(
     for (const [propName, propSchema] of Object.entries(rawProps)) {
       sanitizedProps[propName] = sanitizeSchemaNode(propSchema, false, depth + 1);
     }
-    out.properties = sanitizedProps;
+    if (isRoot || Object.keys(sanitizedProps).length > 0) {
+      out.properties = sanitizedProps;
+    } else {
+      delete out.properties;
+    }
 
     if (Array.isArray(mergedSource.required)) {
       const validRequired = mergedSource.required.filter(

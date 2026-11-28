@@ -92,6 +92,7 @@ export const LAZY_META_TOOLS_SCHEMA: ToolDefinition[] = [
         tool_name: { type: "string", description: "Nome exato da ferramenta." },
         name: { type: "string", description: "Alias opcional para tool_name." },
         arguments: { type: "object", description: "Objeto JSON com os parâmetros da ferramenta." },
+        arguments_json: { type: "string", description: "JSON opcional." },
       },
     },
   },
@@ -359,7 +360,40 @@ export class LazyToolRouter {
 
     if (metaName === "tool_call") {
       const targetName = String(rawArgs.tool_name ?? rawArgs.name ?? rawArgs.tool ?? "");
-      const validated = this.validateCall(targetName, rawArgs.arguments);
+      let effectiveArgs: unknown = rawArgs.arguments;
+      if (typeof effectiveArgs === "string") {
+        const trimmedJson = effectiveArgs.trim();
+        if (trimmedJson) {
+          try {
+            effectiveArgs = JSON.parse(trimmedJson);
+          } catch {
+            throw new Error("JSON inválido fornecido em 'arguments'.");
+          }
+        } else {
+          effectiveArgs = undefined;
+        }
+      }
+      const hasEmptyArgsObj =
+        Boolean(effectiveArgs) &&
+        typeof effectiveArgs === "object" &&
+        !Array.isArray(effectiveArgs) &&
+        Object.keys(effectiveArgs as Record<string, unknown>).length === 0;
+      if (effectiveArgs === undefined || hasEmptyArgsObj) {
+        const rawJsonFallback =
+          typeof rawArgs.arguments_json === "string"
+            ? rawArgs.arguments_json
+            : typeof rawArgs.args_json === "string"
+              ? rawArgs.args_json
+              : "";
+        if (rawJsonFallback.trim()) {
+          try {
+            effectiveArgs = JSON.parse(rawJsonFallback.trim());
+          } catch {
+            throw new Error("JSON inválido fornecido em 'arguments_json'.");
+          }
+        }
+      }
+      const validated = this.validateCall(targetName, effectiveArgs);
       return await dispatchFn(validated.toolName, validated.arguments);
     }
 

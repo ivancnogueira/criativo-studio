@@ -350,6 +350,7 @@ export class CriativoStudioMcpBridge {
     const authorized = this.listToolsForAgent(agentId, scopes);
     if (authorized.length === 0) return [];
     const { exposedTools } = buildLazyMcpToolCatalog(authorized, {
+      agentId,
       provider: opts?.provider,
       lazyEnabled: opts?.lazy !== false,
     });
@@ -693,7 +694,7 @@ export class CriativoStudioMcpBridge {
         const result = await trackMcpToolExecution(resolvedAgentId, async () => {
           const { router } = buildLazyMcpToolCatalog(
             this.listToolsForAgent(resolvedAgentId, parsedScopes),
-            { provider: providerFromQuery, lazyEnabled: lazyFromQuery }
+            { agentId: resolvedAgentId, provider: providerFromQuery, lazyEnabled: lazyFromQuery }
           );
           const metaHandled = await tryHandleLazyMetaMcpCall(
             router,

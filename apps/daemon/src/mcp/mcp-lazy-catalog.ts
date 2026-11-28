@@ -149,11 +149,20 @@ const ANTIGRAVITY_COMPACT_META_TOOLS: ToolDefinition[] = [
       properties: {
         tool_name: { type: "string", description: "Nome exato da ferramenta." },
         arguments: { type: "object", description: "Argumentos JSON." },
+        arguments_json: { type: "string", description: "JSON opcional." },
       },
       required: ["tool_name"],
     },
   },
 ];
+
+export function resolveMcpCoreToolsForAgent(agentId?: string | null): Set<string> {
+  const clean = String(agentId ?? "").trim();
+  if (clean === "editor_video") {
+    return new Set<string>([...MCP_CORE_DIRECT_TOOLS, "generate_video"]);
+  }
+  return MCP_CORE_DIRECT_TOOLS;
+}
 
 export interface LazyMcpCatalogResult {
   exposedTools: ToolDefinition[];
@@ -228,6 +237,7 @@ function compactListedToolDefinition(
 export function buildLazyMcpToolCatalog(
   authorizedTools: ToolDefinition[],
   options?: {
+    agentId?: string | null;
     provider?: string | null;
     lazyEnabled?: boolean;
     threshold?: number;
@@ -239,7 +249,7 @@ export function buildLazyMcpToolCatalog(
     providerLower === "antigravity" || providerLower === "gemini";
 
   const router = new LazyToolRouter(authorizedTools, {
-    coreNames: options?.coreNames ?? MCP_CORE_DIRECT_TOOLS,
+    coreNames: options?.coreNames ?? resolveMcpCoreToolsForAgent(options?.agentId),
     threshold: options?.threshold ?? 12,
     enabled: options?.lazyEnabled !== false,
   });
@@ -316,6 +326,41 @@ export function buildMcpToolAnnotations(toolName: string): {
   return { readOnlyHint, destructiveHint, openWorldHint };
 }
 
+function enableOpenObjectsForMcpSchema(
+  node: Record<string, unknown>,
+  isRoot = true
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...node };
+  if (out.type === "object") {
+    const props =
+      out.properties && typeof out.properties === "object" && !Array.isArray(out.properties)
+        ? (out.properties as Record<string, unknown>)
+        : null;
+    const keys = props ? Object.keys(props) : [];
+    if (!isRoot && keys.length === 0) {
+      delete out.properties;
+      out.additionalProperties = true;
+    } else if (props) {
+      const nextProps: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(props)) {
+        nextProps[k] =
+          v && typeof v === "object" && !Array.isArray(v)
+            ? enableOpenObjectsForMcpSchema(v as Record<string, unknown>, false)
+            : v;
+      }
+      out.properties = nextProps;
+    }
+  } else if (
+    out.type === "array" &&
+    out.items &&
+    typeof out.items === "object" &&
+    !Array.isArray(out.items)
+  ) {
+    out.items = enableOpenObjectsForMcpSchema(out.items as Record<string, unknown>, false);
+  }
+  return out;
+}
+
 export function formatMcpToolsListPayload(exposedTools: ToolDefinition[]): Array<{
   name: string;
   description: string;
@@ -325,9 +370,12 @@ export function formatMcpToolsListPayload(exposedTools: ToolDefinition[]): Array
   return exposedTools.map((t) => ({
     name: t.name,
     description: t.description,
-    inputSchema: sanitizeJsonSchemaForGemini(
-      t.parameters ?? { type: "object", properties: {} }
-    ) as Record<string, unknown>,
+    inputSchema: enableOpenObjectsForMcpSchema(
+      sanitizeJsonSchemaForGemini(
+        t.parameters ?? { type: "object", properties: {} }
+      ) as Record<string, unknown>,
+      true
+    ),
     annotations: buildMcpToolAnnotations(t.name),
   }));
 }

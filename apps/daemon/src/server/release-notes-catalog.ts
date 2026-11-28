@@ -18,6 +18,20 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.1.6",
+    data: "2026-11-28",
+    added: [
+      "Exposição direta (eager) da ferramenta generate_video (OmniFlash) para o Diretor & Editor de Vídeo no catálogo MCP, mantendo o limite de até 15 ferramentas diretas e dentro do orçamento de contexto.",
+      "Parâmetro alternativo arguments_json (JSON serializado) em tool_call no MCP e no LazyToolRouter como fallback automático quando arguments chegar vazio ou serializado.",
+    ],
+    changed: [
+      "Sanitizador de schema Gemini e formatador MCP tools/list atualizados para marcar objetos livres aninhados com additionalProperties: true, remover properties vazio ({}) e inferir fallback { type: \"object\" } em arrays sem items.",
+    ],
+    fixed: [
+      "Erro de validação \"additional properties 'prompt' not allowed\" (e bloqueios equivalentes em exec_remotion_render, exec_ffmpeg_edit, read_image e list_library_folders) ao chamar ferramentas lazy via mcp_criativo_studio_tool_call no Antigravity.",
+    ],
+  },
+  {
     versao: "1.1.5",
     data: "2026-11-28",
     added: [
