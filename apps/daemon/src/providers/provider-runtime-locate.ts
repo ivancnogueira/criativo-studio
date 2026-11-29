@@ -138,6 +138,25 @@ export function scanProviderRuntimesBase(
 }
 
 /**
+ * Verifica se um Codex standalone gerenciado está completo (com `codex-code-mode-host`).
+ * Stubs legados de `npm/`, wrappers `.cmd` e instalações do sistema são considerados completos.
+ */
+export function isCodexStandaloneRuntimeComplete(
+  executablePath: string | null | undefined,
+  platform: NodeJS.Platform = process.platform
+): boolean {
+  if (!executablePath) return false;
+  const normalized = executablePath.replace(/\\/g, "/");
+  const binDir = dirname(executablePath);
+  const isManagedStandalone =
+    /\/provider-runtimes\/codex\/[^/]+\/[^/]+\/bin\//i.test(normalized) ||
+    existsSync(join(binDir, "..", "codex-package.json"));
+  if (!isManagedStandalone) return true;
+  const hostName = platform === "win32" ? "codex-code-mode-host.exe" : "codex-code-mode-host";
+  return existsSync(join(binDir, hostName));
+}
+
+/**
  * Evita confundir o aplicativo desktop/IDE Electron do Antigravity (ex.: Antigravity.exe)
  * com o binário de linha de comando (`agy` / `antigravity`).
  */

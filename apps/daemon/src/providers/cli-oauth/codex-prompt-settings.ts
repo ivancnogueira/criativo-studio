@@ -145,6 +145,8 @@ export function buildCodexThreadStartParams(input: {
       "features.recommended_plugins": false,
       "features.goals": false,
       "features.request_permissions_tool": false,
+      "features.code_mode": false,
+      "features.code_mode_host": false,
       "tools.experimental_request_user_input.enabled": false,
       "skills.config": skillsConfig,
       ...CODEX_ACTION_DISABLED_PLUGINS,
@@ -195,6 +197,8 @@ export function buildCodexConfigOverrideArgs(options: CodexOverridesOptions): st
       "-c",
       "features.code_mode=false",
       "-c",
+      "features.code_mode_host=false",
+      "-c",
       "features.multi_agent=false",
       "-c",
       "features.memories=false"
@@ -202,7 +206,16 @@ export function buildCodexConfigOverrideArgs(options: CodexOverridesOptions): st
     return args;
   }
 
-  args.push("-c", "features.goals=false", "-c", "features.request_permissions_tool=false");
+  args.push(
+    "-c",
+    "features.goals=false",
+    "-c",
+    "features.request_permissions_tool=false",
+    "-c",
+    "features.code_mode=false",
+    "-c",
+    "features.code_mode_host=false"
+  );
 
   const rawMcpServers =
     options.mcpConfig &&

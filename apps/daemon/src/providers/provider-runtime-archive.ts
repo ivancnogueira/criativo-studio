@@ -9,6 +9,7 @@ import {
   chmodSync,
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   rmSync,
@@ -16,8 +17,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import {
+  basename,
   dirname,
   join,
+  relative,
+  resolve,
+  sep,
 } from "node:path";
 import { type ResolvedProviderRuntime, getDefaultAppDataDir } from "./provider-runtime-locate.ts";
 
@@ -195,7 +200,45 @@ export async function extractArchiveNative(
     }
   }
 
-  await runProcessQuiet("tar", ["-xzf", archivePath, "-C", destDir], timeoutMs);
+  // No Windows força o bsdtar do sistema (tar.exe) para evitar o GNU tar do Git Bash/MSYS2,
+  // que interpreta `C:` como host remoto.
+  const tarBin = process.platform === "win32" ? "tar.exe" : "tar";
+  await runProcessQuiet(tarBin, ["-xzf", archivePath, "-C", destDir], timeoutMs);
+}
+
+/**
+ * Copia recursivamente uma árvore de pacote extraída, ignorando links simbólicos
+ * e qualquer caminho que escape da raiz de origem (proteção contra traversal).
+ */
+export function copyPackageTreeSafe(srcRoot: string, destRoot: string): void {
+  const resolvedSrc = resolve(srcRoot);
+  mkdirSync(destRoot, { recursive: true });
+  for (const entry of readdirSync(resolvedSrc, { withFileTypes: true })) {
+    const from = resolve(resolvedSrc, entry.name);
+    const rel = relative(resolvedSrc, from);
+    if (!rel || rel.startsWith("..") || rel.includes(`..${sep}`)) continue;
+    const info = lstatSync(from);
+    if (info.isSymbolicLink()) continue;
+    const to = join(destRoot, entry.name);
+    if (info.isDirectory()) {
+      copyPackageTreeSafe(from, to);
+    } else if (info.isFile()) {
+      copyFileSync(from, to);
+    }
+  }
+}
+
+/** Localiza a raiz de um pacote em árvore (com `bin/` ou `codex-package.json`) a partir do binário extraído. */
+function locatePackageRoot(extractedBin: string, extractDir: string): string | null {
+  const binDir = dirname(extractedBin);
+  const candidates = [basename(binDir).toLowerCase() === "bin" ? dirname(binDir) : null, extractDir];
+  for (const root of candidates) {
+    if (!root) continue;
+    const rel = relative(resolve(extractDir), resolve(root));
+    if (rel.startsWith("..")) continue;
+    if (existsSync(join(root, "codex-package.json")) || existsSync(join(root, "bin"))) return root;
+  }
+  return null;
 }
 
 export const inFlightOpenCodeInstalls = new Map<
@@ -318,7 +361,7 @@ export function resolveAntigravityReleaseAssetName(
 
 export async function downloadAndStageStandaloneArchive(params: {
   label: string;
-  folder: "opencode" | "antigravity" | "codex";
+  folder: "opencode" | "antigravity" | "codex" | "claude";
   appDataDir?: string;
   platform?: NodeJS.Platform;
   timeoutMs?: number;
@@ -326,6 +369,10 @@ export async function downloadAndStageStandaloneArchive(params: {
   explicitVersion?: string | null;
   expectedSha512?: string | null;
   expectedSha256?: string | null;
+  /** Fallback `dist.shasum` (SHA-1) do npm registry quando não houver SHA-512. */
+  expectedSha1?: string | null;
+  /** Preserva a árvore inteira do pacote (ex.: `codex-package-<triple>.tar.gz`). */
+  preservePackageTree?: boolean;
   assetName: string;
   archFolder: string;
   binName: string;
@@ -395,6 +442,18 @@ export async function downloadAndStageStandaloneArchive(params: {
       }
     }
 
+    if (params.expectedSha1 && params.expectedSha1.trim().length > 0) {
+      const actualSha1 = createHash("sha1").update(buf).digest("hex").toLowerCase();
+      if (actualSha1 !== params.expectedSha1.trim().toLowerCase()) {
+        return {
+          executable: null,
+          version: null,
+          installedNow: false,
+          error: `Verificação de integridade SHA-1 falhou para ${params.label}.`,
+        };
+      }
+    }
+
     writeFileSync(archivePath, buf);
 
     let extractedBin: string | null = null;
@@ -424,14 +483,38 @@ export async function downloadAndStageStandaloneArchive(params: {
     const verMatch = (res.url || params.downloadUrl).match(/\/download\/(?:rust-)?v?([0-9]+\.[0-9]+\.[0-9][^/]*)\//i);
     const cleanExplicit = params.explicitVersion?.replace(/^v/i, "").trim();
     const version = cleanExplicit || verMatch?.[1] || "latest";
-    const finalBinPath = join(baseDir, params.archFolder, version, "bin", params.binName);
-    mkdirSync(dirname(finalBinPath), { recursive: true });
-    copyFileSync(extractedBin, finalBinPath);
+    const versionRoot = join(baseDir, params.archFolder, version);
+    const finalBinPath = join(versionRoot, "bin", params.binName);
+    const packageRoot =
+      params.preservePackageTree === true && params.archiveKind !== "raw"
+        ? locatePackageRoot(extractedBin, extractDir)
+        : null;
+    if (packageRoot) {
+      // Pacote em árvore: copia bin/, codex-path/, codex-resources/ e manifestos sem symlinks.
+      copyPackageTreeSafe(packageRoot, versionRoot);
+      mkdirSync(dirname(finalBinPath), { recursive: true });
+      if (!existsSync(finalBinPath)) copyFileSync(extractedBin, finalBinPath);
+    } else {
+      mkdirSync(dirname(finalBinPath), { recursive: true });
+      copyFileSync(extractedBin, finalBinPath);
+    }
     const targetPlatform = params.platform ?? process.platform;
     if (targetPlatform !== "win32") {
-      chmodSync(finalBinPath, 0o755);
-      if (targetPlatform === "darwin" && process.platform === "darwin") {
-        await runProcessQuiet("xattr", ["-d", "com.apple.quarantine", finalBinPath], 5_000).catch(() => {});
+      const executables = [finalBinPath];
+      if (packageRoot) {
+        for (const sub of ["bin", "codex-path"]) {
+          const dir = join(versionRoot, sub);
+          if (!existsSync(dir)) continue;
+          for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            if (entry.isFile()) executables.push(join(dir, entry.name));
+          }
+        }
+      }
+      for (const exe of new Set(executables)) {
+        chmodSync(exe, 0o755);
+        if (targetPlatform === "darwin" && process.platform === "darwin") {
+          await runProcessQuiet("xattr", ["-d", "com.apple.quarantine", exe], 5_000).catch(() => {});
+        }
       }
     }
 

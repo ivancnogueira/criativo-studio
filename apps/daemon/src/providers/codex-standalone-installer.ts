@@ -1,8 +1,16 @@
-import { downloadAndStageStandaloneArchive } from "./provider-runtime-archive.ts";
+import { createHash, randomUUID } from "node:crypto";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import {
+  downloadAndStageStandaloneArchive,
+  extractArchiveNative,
+  findFileRecursive,
+  runProcessQuiet,
+} from "./provider-runtime-archive.ts";
 import {
   type ResolvedProviderRuntime,
   getDefaultAppDataDir,
-  getPreferredArchFolders,
+  isCodexStandaloneRuntimeComplete,
   resolveManagedProviderRuntime,
 } from "./provider-runtime-locate.ts";
 
@@ -29,14 +37,17 @@ export function selectCodexReleaseAsset(
   archiveKind: "zip" | "tar.gz" | "raw";
   candidateBinNames: string[];
   binName: string;
+  preservePackageTree?: boolean;
 } | null {
   let targetPatterns: RegExp[];
   let candidateBinNames: string[];
   let binName: string;
+  const pkg = (triple: string) => new RegExp(`^codex-package-${triple}\\.tar\\.gz$`, "i");
 
   if (platform === "win32") {
     const targetTriple = arch === "arm64" ? "aarch64-pc-windows-msvc" : "x86_64-pc-windows-msvc";
     targetPatterns = [
+      pkg(targetTriple),
       new RegExp(`^codex-${targetTriple}\\.exe\\.zip$`, "i"),
       new RegExp(`^codex-${targetTriple}\\.(?:zip|tar\\.gz)$`, "i"),
       new RegExp(`^codex-${targetTriple}\\.exe$`, "i"),
@@ -49,6 +60,7 @@ export function selectCodexReleaseAsset(
   } else if (platform === "darwin") {
     const targetTriple = arch === "arm64" ? "aarch64-apple-darwin" : "x86_64-apple-darwin";
     targetPatterns = [
+      pkg(targetTriple),
       new RegExp(`^codex-${targetTriple}\\.tar\\.gz$`, "i"),
       new RegExp(`^codex-${targetTriple}\\.zip$`, "i"),
     ];
@@ -59,6 +71,8 @@ export function selectCodexReleaseAsset(
     const muslTriple = isArm ? "aarch64-unknown-linux-musl" : "x86_64-unknown-linux-musl";
     const gnuTriple = isArm ? "aarch64-unknown-linux-gnu" : "x86_64-unknown-linux-gnu";
     targetPatterns = [
+      pkg(muslTriple),
+      pkg(gnuTriple),
       new RegExp(`^codex-${muslTriple}\\.tar\\.gz$`, "i"),
       new RegExp(`^codex-${gnuTriple}\\.tar\\.gz$`, "i"),
     ];
@@ -77,10 +91,90 @@ export function selectCodexReleaseAsset(
         : lower.endsWith(".tar.gz") || lower.endsWith(".tgz")
           ? "tar.gz"
           : "raw";
-      return { asset: found, archiveKind, candidateBinNames, binName };
+      const preservePackageTree = lower.startsWith("codex-package-");
+      // No pacote em árvore o binário principal fica em bin/codex(.exe).
+      const names = preservePackageTree ? [binName, ...candidateBinNames] : candidateBinNames;
+      return { asset: found, archiveKind, candidateBinNames: names, binName, preservePackageTree };
     }
   }
   return null;
+}
+
+function resolveCodexTriple(platform: NodeJS.Platform, arch: string): string[] {
+  const isArm = arch === "arm64";
+  if (platform === "win32") return [isArm ? "aarch64-pc-windows-msvc" : "x86_64-pc-windows-msvc"];
+  if (platform === "darwin") return [isArm ? "aarch64-apple-darwin" : "x86_64-apple-darwin"];
+  return isArm
+    ? ["aarch64-unknown-linux-musl", "aarch64-unknown-linux-gnu"]
+    : ["x86_64-unknown-linux-musl", "x86_64-unknown-linux-gnu"];
+}
+
+/** Localiza o asset complementar `codex-code-mode-host-<triple>` para releases sem pacote em árvore. */
+export function selectCodexCodeModeHostAsset(
+  assets: CodexReleaseAssetItem[],
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch
+): CodexReleaseAssetItem | null {
+  for (const triple of resolveCodexTriple(platform, arch)) {
+    const pat = new RegExp(`^codex-code-mode-host-${triple}\\.(?:exe\\.zip|tar\\.gz|zip|exe)$`, "i");
+    const found = assets.find(
+      (a) => typeof a?.name === "string" && typeof a?.browser_download_url === "string" && pat.test(a.name)
+    );
+    if (found) return found;
+  }
+  return null;
+}
+
+function resolveCodexArchFolder(platform: NodeJS.Platform, arch: string): string {
+  const isArm = arch === "arm64";
+  if (platform === "win32") return isArm ? "win32-arm64" : "win32-x64";
+  if (platform === "darwin") return isArm ? "darwin-arm64" : "darwin-x64";
+  return isArm ? "linux-arm64" : "linux-x64";
+}
+
+async function installCodeModeHostInto(
+  destBinDir: string,
+  hostAsset: CodexReleaseAssetItem,
+  hostName: string,
+  opts: { appDataDir: string; platform: NodeJS.Platform; timeoutMs: number; fetchImpl: typeof fetch }
+): Promise<void> {
+  if (!hostAsset.browser_download_url || !hostAsset.name) return;
+  const tmpDir = join(opts.appDataDir, "CriativoStudio", "provider-runtimes", "codex", "_tmp", `host-${randomUUID().slice(0, 8)}`);
+  const extractDir = join(tmpDir, "extract");
+  try {
+    mkdirSync(extractDir, { recursive: true });
+    const res = await opts.fetchImpl(hostAsset.browser_download_url, {
+      redirect: "follow",
+      signal: AbortSignal.timeout(Math.min(90_000, opts.timeoutMs)),
+    });
+    if (!res.ok) return;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength === 0) return;
+    const shaMatch = typeof hostAsset.digest === "string" ? /^sha256:([a-f0-9]{64})$/i.exec(hostAsset.digest.trim()) : null;
+    if (shaMatch && createHash("sha256").update(buf).digest("hex").toLowerCase() !== shaMatch[1].toLowerCase()) return;
+    const archivePath = join(tmpDir, hostAsset.name);
+    writeFileSync(archivePath, buf);
+    const lower = hostAsset.name.toLowerCase();
+    let found: string | null = archivePath;
+    if (lower.endsWith(".zip") || lower.endsWith(".tar.gz") || lower.endsWith(".tgz")) {
+      await extractArchiveNative(archivePath, extractDir, lower.endsWith(".zip") ? "zip" : "tar.gz", opts.timeoutMs);
+      const baseNoArchive = hostAsset.name.replace(/\.(?:zip|tar\.gz|tgz)$/i, "");
+      found = findFileRecursive(extractDir, hostName) ?? findFileRecursive(extractDir, baseNoArchive);
+    }
+    if (!found || !existsSync(found)) return;
+    const targetPath = join(destBinDir, hostName);
+    copyFileSync(found, targetPath);
+    if (opts.platform !== "win32") {
+      chmodSync(targetPath, 0o755);
+      if (opts.platform === "darwin" && process.platform === "darwin") {
+        await runProcessQuiet("xattr", ["-d", "com.apple.quarantine", targetPath], 5_000).catch(() => {});
+      }
+    }
+  } catch {
+    // fallback complementar não bloqueia a instalação principal
+  } finally {
+    try { rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignora */ }
+  }
 }
 
 /**
@@ -97,19 +191,20 @@ export async function installCodexStandaloneBinary(options?: {
   extractImpl?: (archivePath: string, destDir: string, archiveKind: "zip" | "tar.gz") => Promise<void>;
 }): Promise<ResolvedProviderRuntime & { installedNow: boolean; error?: string }> {
   const resolvedAppData = getDefaultAppDataDir(options?.appDataDir);
+  const targetPlatform = options?.platform ?? process.platform;
+  const targetArch = options?.arch ?? process.arch;
   if (!options?.forceInstall) {
     const existing = resolveManagedProviderRuntime("codex", {
       appDataDir: resolvedAppData,
       includeSystemPaths: false,
     });
-    if (existing.executable) {
+    // Instalação standalone sem `codex-code-mode-host` segue para reinstalação completa.
+    if (existing.executable && isCodexStandaloneRuntimeComplete(existing.executable, targetPlatform)) {
       return { ...existing, installedNow: false };
     }
   }
 
-  const targetPlatform = options?.platform ?? process.platform;
-  const targetArch = options?.arch ?? process.arch;
-  const archFolder = getPreferredArchFolders()[0] ?? `${targetPlatform}-${targetArch}`;
+  const archFolder = resolveCodexArchFolder(targetPlatform, targetArch);
   const flightKey = `${resolvedAppData}:${archFolder}:codex`;
   const pending = inFlightCodexInstalls.get(flightKey);
   if (pending) return pending;
@@ -165,7 +260,7 @@ export async function installCodexStandaloneBinary(options?: {
         ? /^sha256:([a-f0-9]{64})$/i.exec(selected.asset.digest.trim())
         : null;
 
-    return await downloadAndStageStandaloneArchive({
+    const res = await downloadAndStageStandaloneArchive({
       label: "Codex CLI",
       folder: "codex",
       appDataDir: resolvedAppData,
@@ -174,6 +269,7 @@ export async function installCodexStandaloneBinary(options?: {
       downloadUrl: selected.asset.browser_download_url,
       explicitVersion,
       expectedSha256: sha256Match?.[1] ?? null,
+      preservePackageTree: true,
       assetName: selected.asset.name,
       archFolder,
       binName: selected.binName,
@@ -182,6 +278,23 @@ export async function installCodexStandaloneBinary(options?: {
       fetchImpl: fetcher,
       extractImpl: options?.extractImpl,
     });
+
+    // Fallback complementar: release sem pacote em árvore precisa do host baixado à parte.
+    if (res.executable && !options?.extractImpl) {
+      const hostName = targetPlatform === "win32" ? "codex-code-mode-host.exe" : "codex-code-mode-host";
+      const hostAsset = existsSync(join(dirname(res.executable), hostName))
+        ? null
+        : selectCodexCodeModeHostAsset(assets, targetPlatform, targetArch);
+      if (hostAsset?.browser_download_url && hostAsset.name) {
+        await installCodeModeHostInto(dirname(res.executable), hostAsset, hostName, {
+          appDataDir: resolvedAppData,
+          platform: targetPlatform,
+          timeoutMs,
+          fetchImpl: fetcher,
+        });
+      }
+    }
+    return res;
   };
 
   const promise = runInstall().finally(() => {
