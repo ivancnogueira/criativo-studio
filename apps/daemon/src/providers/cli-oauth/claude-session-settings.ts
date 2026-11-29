@@ -1,4 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
+import { resolve } from "node:path";
+import type { FolderGovernanceContext } from "../../server/tools/phase15-governance.ts";
+import { serializeFolderGovernanceDigest } from "./codex-folder-governance.ts";
 
 /**
  * Ferramentas nativas de host do Claude Code que duplicam recursos do CriativoOS
@@ -41,6 +44,7 @@ export function computeClaudeFingerprint(input: {
   systemPrompt?: string;
   mcpConfig?: Record<string, unknown> | null;
   turnMode?: "light" | "action";
+  folderGovernance?: FolderGovernanceContext | null;
 }): string {
   const hash = createHash("sha256");
   hash.update(String(input.modelId ?? "").trim());
@@ -50,6 +54,8 @@ export function computeClaudeFingerprint(input: {
   hash.update(String(input.systemPrompt ?? ""));
   hash.update("\0");
   hash.update(JSON.stringify(input.turnMode === "light" ? null : (input.mcpConfig ?? null)));
+  hash.update("\0");
+  hash.update(serializeFolderGovernanceDigest(input.turnMode === "light" ? null : input.folderGovernance));
   return hash.digest("hex").slice(0, 16);
 }
 
@@ -63,17 +69,46 @@ export function buildClaudeCliArgs(input: {
   effort?: "low" | "medium" | "high" | "xhigh";
   minimalCompat?: boolean;
   includeAllowedMcpTools?: boolean;
+  folderGovernance?: FolderGovernanceContext | null;
 }): string[] {
+  const gov = input.folderGovernance ?? null;
+  const hasFolderAccess =
+    input.turnMode !== "light" &&
+    gov !== null &&
+    (gov.allowedFolders.length > 0 ||
+      gov.permissionLevel === "full" ||
+      gov.permissionLevel === "ask");
+
+  const hasWriteAccess =
+    hasFolderAccess &&
+    gov !== null &&
+    (gov.permissionLevel === "full" || gov.allowedFolders.some((f) => f.mode === "read_write"));
+
+  const nativeTools = hasFolderAccess
+    ? hasWriteAccess
+      ? "Read,Glob,Grep,LS,Edit,Write,MultiEdit,Bash"
+      : "Read,Glob,Grep,LS"
+    : "";
+
   const args: string[] = [
     "-p",
     "--output-format",
     "json",
     "--strict-mcp-config",
     "--tools",
-    "",
+    nativeTools,
     "--disallowedTools",
     CLAUDE_DISALLOWED_HOST_TOOLS.join(","),
   ];
+
+  if (hasFolderAccess && gov) {
+    const dirs = Array.from(
+      new Set([resolve(gov.workspaceRoot), ...gov.allowedFolders.map((f) => resolve(f.path))]),
+    );
+    for (const dir of dirs) {
+      args.push("--add-dir", dir);
+    }
+  }
 
   const mappedEffort = input.effort === "xhigh" ? "max" : input.effort;
   if (!input.minimalCompat) {
@@ -94,10 +129,19 @@ export function buildClaudeCliArgs(input: {
     }
   }
 
-  if (input.turnMode !== "light" && input.mcpConfigFile) {
-    args.push("--mcp-config", input.mcpConfigFile);
-    if (input.includeAllowedMcpTools !== false) {
-      args.push("--allowedTools", "mcp__criativo_studio__*");
+  if (input.turnMode !== "light") {
+    if (input.mcpConfigFile) {
+      args.push("--mcp-config", input.mcpConfigFile);
+    }
+    const allowedList: string[] = [];
+    if (input.mcpConfigFile && input.includeAllowedMcpTools !== false) {
+      allowedList.push("mcp__criativo_studio__*");
+    }
+    if (nativeTools) {
+      allowedList.push(nativeTools);
+    }
+    if (allowedList.length > 0) {
+      args.push("--allowedTools", allowedList.join(","));
     }
   }
 

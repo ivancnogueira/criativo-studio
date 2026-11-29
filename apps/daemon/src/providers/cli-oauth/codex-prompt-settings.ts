@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
+import type { FolderGovernanceContext } from "../../server/tools/phase15-governance.ts";
+import {
+  evaluateCodexFolderApprovalRequest,
+  resolveCodexSandboxPolicy,
+  serializeFolderGovernanceDigest,
+} from "./codex-folder-governance.ts";
 
 /**
  * Habilidades internas do Codex CLI sem utilidade no CriativoOS (padrão OpenBot).
@@ -98,6 +104,7 @@ export function buildCodexThreadStartParams(input: {
   systemPrompt?: string;
   turnMode?: "light" | "action";
   effort?: string | null;
+  folderGovernance?: FolderGovernanceContext | null;
 }): Record<string, unknown> {
   const skillsConfig = CODEX_UNFIT_SKILLS.map((name) => ({ name, enabled: false }));
   const developerPart = input.systemPrompt ? { developerInstructions: input.systemPrompt } : {};
@@ -129,10 +136,19 @@ export function buildCodexThreadStartParams(input: {
     };
   }
 
+  const policy = resolveCodexSandboxPolicy(input.folderGovernance, input.turnMode ?? "action");
+  const writableConfig =
+    policy.sandbox === "workspace-write" && policy.writableRoots.length > 0
+      ? {
+          "sandbox_workspace_write.writable_roots": policy.writableRoots,
+          "sandbox_workspace_write.network_access": false,
+        }
+      : {};
+
   return {
     model: input.modelId,
     cwd: input.cwd,
-    sandbox: "read-only",
+    sandbox: policy.sandbox,
     approvalPolicy: "on-request",
     ...(input.effort ? { effort: input.effort } : {}),
     baseInstructions: CODEX_ACTION_BASE_INSTRUCTIONS,
@@ -149,6 +165,7 @@ export function buildCodexThreadStartParams(input: {
       "features.code_mode_host": false,
       "tools.experimental_request_user_input.enabled": false,
       "skills.config": skillsConfig,
+      ...writableConfig,
       ...CODEX_ACTION_DISABLED_PLUGINS,
     },
   };
@@ -265,6 +282,7 @@ export function computeCodexSessionFingerprint(input: {
   systemPrompt?: string;
   mcpConfig?: Record<string, unknown> | null;
   turnMode?: "light" | "action";
+  folderGovernance?: FolderGovernanceContext | null;
 }): string {
   const hash = createHash("sha256");
   hash.update(String(input.modelId ?? "").trim());
@@ -274,6 +292,8 @@ export function computeCodexSessionFingerprint(input: {
   hash.update(String(input.systemPrompt ?? ""));
   hash.update("\0");
   hash.update(JSON.stringify(input.turnMode === "light" ? null : (input.mcpConfig ?? null)));
+  hash.update("\0");
+  hash.update(serializeFolderGovernanceDigest(input.turnMode === "light" ? null : input.folderGovernance));
   return hash.digest("hex").slice(0, 16);
 }
 
@@ -284,6 +304,7 @@ const SAFE_CODEX_STUDIO_TOOLS = new Set<string>([
   "crop_margem_segura",
   "inspecionar_ativos_marca",
   "read_image",
+  "read_video",
   "load_skill",
   "tool_search",
   "tool_describe",
@@ -295,16 +316,22 @@ const SAFE_CODEX_STUDIO_TOOLS = new Set<string>([
   "criativo_browser",
   "send_message",
   "list_agents",
+  "fs_list",
+  "fs_read",
+  "fs_mkdir",
+  "fs_move",
+  "fs_delete",
 ]);
 
 /**
  * Responde solicitações iniciadas pelo servidor do Codex App Server:
  * aceita automaticamente ferramentas seguras do servidor interno `criativo_studio`
- * e recusa execução arbitrária de shell/edição de disco.
+ * e avalia solicitações de disco/shell contra as Pastas Autorizadas do agente.
  */
 export function resolveCodexServerApprovalResponse(
   method: string,
-  params: Record<string, unknown>
+  params: Record<string, unknown>,
+  folderGovernance?: FolderGovernanceContext | null,
 ): Record<string, unknown> | null {
   if (method === "currentTime/read") {
     return { currentTimeAt: Math.floor(Date.now() / 1_000) };
@@ -315,7 +342,7 @@ export function resolveCodexServerApprovalResponse(
     method === "execCommandApproval" ||
     method === "applyPatchApproval"
   ) {
-    return { decision: "decline" };
+    return evaluateCodexFolderApprovalRequest(method, params, folderGovernance);
   }
   if (method === "mcpServer/elicitation/request") {
     const serverName = String(params.serverName ?? params.server ?? params.mcpServerName ?? "").toLowerCase();
@@ -448,4 +475,55 @@ export function extractCodexToolErrorDetails(item: Record<string, unknown>): str
     }
   }
   return undefined;
+}
+
+export function isUnsupportedAppServerError(text: string): boolean {
+  const lower = text.toLowerCase();
+  return (
+    lower.includes("unknown subcommand") ||
+    lower.includes("unrecognized subcommand") ||
+    lower.includes("invalid subcommand") ||
+    (lower.includes("unexpected argument") && lower.includes("listen")) ||
+    (lower.includes("app-server") && lower.includes("not supported"))
+  );
+}
+
+export function isThreadNotFoundError(text: string): boolean {
+  const lower = text.toLowerCase();
+  return (
+    lower.includes("thread not found") ||
+    lower.includes("unknown thread") ||
+    lower.includes("no such thread") ||
+    lower.includes("invalid thread")
+  );
+}
+
+export function extractTextFromDeltaOrItem(obj: Record<string, unknown>): string {
+  if (typeof obj.delta === "string") return obj.delta;
+  if (typeof obj.text === "string") return obj.text;
+  if (typeof obj.textDelta === "string") return obj.textDelta;
+  if (Array.isArray(obj.content)) {
+    return obj.content
+      .map((part) => (part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string"
+        ? String((part as { text: string }).text)
+        : ""))
+      .join("");
+  }
+  return "";
+}
+
+export function parseUsageObject(raw: unknown): { uncachedInput: number; cachedInput: number; output: number } | null {
+  if (!raw || typeof raw !== "object") return null;
+  const u = raw as Record<string, unknown>;
+  const nested = (u.total && typeof u.total === "object" ? (u.total as Record<string, unknown>) : u);
+  const rawIn = Number(nested.input_tokens ?? nested.inputTokens ?? 0);
+  const cached = Number(nested.cached_input_tokens ?? nested.cachedInputTokens ?? 0);
+  const out = Number(nested.output_tokens ?? nested.outputTokens ?? 0);
+  if (!Number.isFinite(rawIn) && !Number.isFinite(out)) return null;
+  const uncached = Math.max(0, (Number.isFinite(rawIn) ? rawIn : 0) - (Number.isFinite(cached) ? cached : 0));
+  return {
+    uncachedInput: uncached,
+    cachedInput: Number.isFinite(cached) ? cached : 0,
+    output: Number.isFinite(out) ? out : 0,
+  };
 }

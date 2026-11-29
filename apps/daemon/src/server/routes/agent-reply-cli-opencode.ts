@@ -51,6 +51,7 @@ import {
 } from "../../engine/runner/backup-models-resolver.ts";
 import { compactRecentHistory, runTextModelWorkflowToolLoop } from "./chat-routing-helpers.ts";
 import { resolveUniversalTurnPolicy } from "../../providers/universal-turn-policy.ts";
+import { buildFolderGovernanceContext } from "../tools/phase15-governance.ts";
 import type { ModelAttemptContext } from "./agent-reply-types.ts";
 
 export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise<string | null> {
@@ -84,6 +85,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
     sessionId,
   } = setup;
   const { anexosGerados } = visual;
+  const folderGov = buildFolderGovernanceContext(setup.governance, workspaceRoot);
 
     // 1. Execução via Claude OAuth / ChatGPT (Codex) OAuth conectados no navegador
     if (
@@ -152,6 +154,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
           effort: cliPolicy.effectiveEffort,
           preferredAccountId: effAccountId,
           mcpConfig: effectiveCliMcpConfig,
+          folderGovernance: folderGov,
           ...(codexImagePaths.length > 0 ? { imagePaths: codexImagePaths } : {}),
           signal: options?.signal,
           onDelta: (delta) => {
@@ -202,6 +205,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
               effort: cliPolicy.effectiveEffort,
               preferredAccountId: effAccountId,
               mcpConfig: effectiveCliMcpConfig,
+              folderGovernance: folderGov,
               signal: options?.signal,
             });
             return next.text;

@@ -19,6 +19,7 @@ import type {
   PoolContasConfig,
   ProviderName,
 } from "@criativo/contracts";
+import type { FolderGovernanceContext } from "../../server/tools/phase15-governance.ts";
 import {
   ensureProviderRuntimeInstalled,
   resolveManagedProviderRuntime,
@@ -52,6 +53,7 @@ export interface CliExecutionInput {
   effort?: string | null;
   preferredAccountId?: string | null;
   mcpConfig?: Record<string, unknown> | null;
+  folderGovernance?: FolderGovernanceContext | null;
   imagePaths?: string[];
   timeoutMs?: number;
   signal?: AbortSignal;

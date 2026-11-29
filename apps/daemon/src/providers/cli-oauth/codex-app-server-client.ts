@@ -1,7 +1,8 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
+import type { FolderGovernanceContext } from "../../server/tools/phase15-governance.ts";
 import { NdjsonBufferedLineReader } from "../acp-stream-framing.ts";
 import { spawnProviderProcess } from "../provider-runtime-locate.ts";
-import { buildCodexThreadStartParams, buildCodexTurnInput, extractCodexToolDisplayName, extractCodexToolErrorDetails, isCodexToolItemType, resolveCodexServerApprovalResponse } from "./codex-prompt-settings.ts";
+import { buildCodexThreadStartParams, buildCodexTurnInput, extractCodexToolDisplayName, extractCodexToolErrorDetails, extractTextFromDeltaOrItem, isCodexToolItemType, isThreadNotFoundError, isUnsupportedAppServerError, parseUsageObject, resolveCodexServerApprovalResponse } from "./codex-prompt-settings.ts";
 import { createTurnStallWatchdog, DEFAULT_CLI_TOOL_STALL_MS, DEFAULT_CLI_TURN_STALL_MS, getLastMcpActivityAt, hasActiveMcpToolForAgent, type TurnStallWatchdogHandle } from "../turn-stall-watchdog.ts";
 
 const DEFAULT_IDLE_TTL_MS = 5 * 60_000;
@@ -30,6 +31,7 @@ export interface CodexAppServerTurnInput {
   imagePaths?: string[];
   overrideArgs: string[];
   configFingerprint: string;
+  folderGovernance?: FolderGovernanceContext | null;
   timeoutMs?: number;
   idleTtlMs?: number;
   signal?: AbortSignal;
@@ -83,57 +85,6 @@ interface ThreadBinding {
   bindingKey: string;
 }
 
-function isUnsupportedAppServerError(text: string): boolean {
-  const lower = text.toLowerCase();
-  return (
-    lower.includes("unknown subcommand") ||
-    lower.includes("unrecognized subcommand") ||
-    lower.includes("invalid subcommand") ||
-    (lower.includes("unexpected argument") && lower.includes("listen")) ||
-    (lower.includes("app-server") && lower.includes("not supported"))
-  );
-}
-
-function isThreadNotFoundError(text: string): boolean {
-  const lower = text.toLowerCase();
-  return (
-    lower.includes("thread not found") ||
-    lower.includes("unknown thread") ||
-    lower.includes("no such thread") ||
-    lower.includes("invalid thread")
-  );
-}
-
-function extractTextFromDeltaOrItem(obj: Record<string, unknown>): string {
-  if (typeof obj.delta === "string") return obj.delta;
-  if (typeof obj.text === "string") return obj.text;
-  if (typeof obj.textDelta === "string") return obj.textDelta;
-  if (Array.isArray(obj.content)) {
-    return obj.content
-      .map((part) => (part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string"
-        ? String((part as { text: string }).text)
-        : ""))
-      .join("");
-  }
-  return "";
-}
-
-function parseUsageObject(raw: unknown): { uncachedInput: number; cachedInput: number; output: number } | null {
-  if (!raw || typeof raw !== "object") return null;
-  const u = raw as Record<string, unknown>;
-  const nested = (u.total && typeof u.total === "object" ? (u.total as Record<string, unknown>) : u);
-  const rawIn = Number(nested.input_tokens ?? nested.inputTokens ?? 0);
-  const cached = Number(nested.cached_input_tokens ?? nested.cachedInputTokens ?? 0);
-  const out = Number(nested.output_tokens ?? nested.outputTokens ?? 0);
-  if (!Number.isFinite(rawIn) && !Number.isFinite(out)) return null;
-  const uncached = Math.max(0, (Number.isFinite(rawIn) ? rawIn : 0) - (Number.isFinite(cached) ? cached : 0));
-  return {
-    uncachedInput: uncached,
-    cachedInput: Number.isFinite(cached) ? cached : 0,
-    output: Number.isFinite(out) ? out : 0,
-  };
-}
-
 class CodexAppServerWorker {
   public readonly workerKey: string;
   public readonly accountId: string;
@@ -145,6 +96,7 @@ class CodexAppServerWorker {
   private readonly pendingRequests = new Map<number, PendingRpcRequest>();
   private readonly activeTurns = new Map<string, ActiveTurnState>();
   private readonly idleTtlMs: number;
+  private readonly folderGovernance?: FolderGovernanceContext | null;
   private readonly onDispose: () => void;
 
   private nextId = 1;
@@ -162,6 +114,7 @@ class CodexAppServerWorker {
       cwd: string;
       codexHome: string;
       overrideArgs: string[];
+      folderGovernance?: FolderGovernanceContext | null;
       idleTtlMs?: number;
     },
     onDispose: () => void
@@ -170,6 +123,7 @@ class CodexAppServerWorker {
     this.accountId = opts.accountId;
     this.executable = opts.executable;
     this.idleTtlMs = opts.idleTtlMs ?? DEFAULT_IDLE_TTL_MS;
+    this.folderGovernance = opts.folderGovernance;
     this.onDispose = onDispose;
 
     this.child = spawnProviderProcess(
@@ -437,7 +391,7 @@ class CodexAppServerWorker {
     if (typeof msg.method !== "string") return;
     const params = (msg.params && typeof msg.params === "object" ? msg.params : {}) as Record<string, unknown>;
     if (msg.id !== undefined) {
-      const reply = resolveCodexServerApprovalResponse(msg.method, params);
+      const reply = resolveCodexServerApprovalResponse(msg.method, params, this.folderGovernance);
       this.child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: msg.id, ...(reply ? { result: reply } : { error: { code: -32601, message: `Unsupported request ${msg.method}` } }) })}\n`);
       return;
     }
@@ -597,6 +551,7 @@ export class CodexAppServerPool {
         cwd: input.cwd,
         codexHome: input.codexHome,
         overrideArgs: input.overrideArgs,
+        folderGovernance: input.folderGovernance,
         idleTtlMs: input.idleTtlMs,
       },
       () => {
@@ -649,6 +604,7 @@ export class CodexAppServerPool {
       systemPrompt: input.systemPrompt,
       turnMode: input.turnMode,
       effort: input.effort,
+      folderGovernance: input.folderGovernance,
     });
     let startRes: { thread?: { id?: string }; threadId?: string };
     try {

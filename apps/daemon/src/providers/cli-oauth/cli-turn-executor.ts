@@ -19,6 +19,7 @@ import {
   buildCodexConfigOverrideArgs,
   computeCodexSessionFingerprint,
 } from "./codex-prompt-settings.ts";
+import { buildCodexExecSandboxCliArgs } from "./codex-folder-governance.ts";
 import {
   CodexAppServerUnsupportedError,
   codexAppServerPool,
@@ -114,6 +115,7 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
         systemPrompt: input.systemPrompt,
         mcpConfig: effectiveMcpConfig,
         turnMode: input.turnMode,
+        folderGovernance: input.folderGovernance,
       });
       const sessionKey = claudeSessionCache.buildKey(rec.id, input.agentId, input.threadId);
       const lastUserMessage = input.messages[input.messages.length - 1]?.text ?? "";
@@ -145,6 +147,7 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
           turnMode: input.turnMode,
           effort: claudeEffort,
           minimalCompat,
+          folderGovernance: input.folderGovernance,
         });
 
         try {
@@ -257,6 +260,7 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
       systemPrompt: input.systemPrompt,
       mcpConfig: mcpConfigObj,
       turnMode: input.turnMode,
+      folderGovernance: input.folderGovernance,
     });
     const lastUserMessage = input.messages[input.messages.length - 1]?.text ?? "";
     const coldCodexPromptParts: string[] = [];
@@ -293,6 +297,7 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
         incrementalPrompt: lastUserMessage,
         overrideArgs: codexOverrideArgs,
         configFingerprint,
+        folderGovernance: input.folderGovernance,
         imagePaths: input.imagePaths,
         timeoutMs: input.timeoutMs ?? EXEC_TIMEOUT_MS,
         signal: input.signal,
@@ -334,8 +339,7 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
           "exec",
           "--json",
           "--skip-git-repo-check",
-          "--sandbox",
-          "read-only",
+          ...buildCodexExecSandboxCliArgs(input.folderGovernance, input.turnMode),
           ...codexOverrideArgs,
           "--model",
           targetModel,
