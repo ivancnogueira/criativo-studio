@@ -5,12 +5,14 @@ import {
   ANTIGRAVITY_OFFICIAL_MANIFEST_BASE,
   resolveAntigravityManifestPlatform,
 } from "./provider-runtime-archive.ts";
+import { resolveClaudeNpmPlatformPackage } from "./claude-standalone-installer.ts";
 import { ensureProviderRuntimeInstalled, migrateLegacyNpmRuntimes } from "./provider-runtime-installer.ts";
 import {
   type ManagedRuntimeFolder,
   type ResolvedProviderRuntime,
   RUNTIME_NPM_PACKAGES,
   getDefaultAppDataDir,
+  isCodexStandaloneRuntimeComplete,
   resolveManagedProviderRuntime,
 } from "./provider-runtime-locate.ts";
 
@@ -85,6 +87,23 @@ export async function fetchLatestVersionForRuntime(
 ): Promise<string | null> {
   try {
     if (folder === "codex" || folder === "claude") {
+      if (folder === "claude") {
+        const platSpec = resolveClaudeNpmPlatformPackage();
+        if (platSpec) {
+          const platRes = await fetchImpl(
+            `https://registry.npmjs.org/${encodeURIComponent(platSpec.packageName)}/latest`,
+            {
+              headers: { Accept: "application/json" },
+              signal: AbortSignal.timeout(8_000),
+            }
+          ).catch(() => null);
+          if (platRes?.ok) {
+            const json = (await platRes.json().catch(() => null)) as { version?: unknown } | null;
+            const ver = cleanVersionTag(json?.version);
+            if (ver) return ver;
+          }
+        }
+      }
       const pkg = RUNTIME_NPM_PACKAGES[folder];
       if (pkg) {
         const res = await fetchImpl(`https://registry.npmjs.org/${encodeURIComponent(pkg)}/latest`, {
@@ -369,7 +388,7 @@ export async function checkAndUpdateManagedRuntimes(options?: {
 
   if (!isMocked) {
     const migration = await migrateLegacyNpmRuntimes({ appDataDir: resolvedAppData }).catch(() => ({
-      migrated: [] as Array<"codex" | "opencode">,
+      migrated: [] as Array<"codex" | "opencode" | "claude">,
       skipped: true,
     }));
     for (const mFolder of migration.migrated) {
@@ -380,13 +399,23 @@ export async function checkAndUpdateManagedRuntimes(options?: {
   }
 
   for (const folder of folders) {
+    const activeRuntime = resolveManagedProviderRuntime(folder, { appDataDir: resolvedAppData });
+    const isIncompleteCodex =
+      folder === "codex" &&
+      Boolean(activeRuntime.executable) &&
+      !isCodexStandaloneRuntimeComplete(activeRuntime.executable);
+
     const lastIso = state.checkedAt?.[folder];
     const lastMs = lastIso ? Date.parse(lastIso) : Number.NaN;
-    if (!options?.forceCheck && Number.isFinite(lastMs) && nowMs - lastMs < RUNTIME_UPDATE_CHECK_TTL_MS) {
+    if (
+      !isIncompleteCodex &&
+      !options?.forceCheck &&
+      Number.isFinite(lastMs) &&
+      nowMs - lastMs < RUNTIME_UPDATE_CHECK_TTL_MS
+    ) {
       continue;
     }
 
-    const activeRuntime = resolveManagedProviderRuntime(folder, { appDataDir: resolvedAppData });
     if (!activeRuntime.executable) {
       continue;
     }
@@ -394,21 +423,22 @@ export async function checkAndUpdateManagedRuntimes(options?: {
     checked.push(folder);
     const latestVersion = await fetchLatestVersionForRuntime(folder, options?.fetchImpl);
     writeUpdateCheckTimestamp(checkFile, folder, new Date().toISOString());
-    if (!latestVersion) continue;
+    if (!latestVersion && !isIncompleteCodex) continue;
 
-    let needsUpgrade = false;
-    const installed = readInstalledManagedVersion(folder, resolvedAppData);
-    if (folder === "codex" || folder === "claude") {
-      if (installed.version) {
-        needsUpgrade = compareSemverStrings(latestVersion, installed.version) > 0;
-      } else {
-        const semverLike = activeRuntime.version && /^[0-9]+\.[0-9]+\.[0-9]+/.test(activeRuntime.version)
-          ? activeRuntime.version
-          : null;
-        needsUpgrade = semverLike ? compareSemverStrings(latestVersion, semverLike) > 0 : true;
-      }
-    } else {
-      if (installed.executable && installed.version && installed.version !== "latest") {
+    let needsUpgrade = isIncompleteCodex;
+    if (!needsUpgrade && latestVersion) {
+      const installed = readInstalledManagedVersion(folder, resolvedAppData);
+      if (folder === "codex" || folder === "claude") {
+        if (installed.version) {
+          needsUpgrade = compareSemverStrings(latestVersion, installed.version) > 0;
+        } else {
+          const semverLike =
+            activeRuntime.version && /^[0-9]+\.[0-9]+\.[0-9]+/.test(activeRuntime.version)
+              ? activeRuntime.version
+              : null;
+          needsUpgrade = semverLike ? compareSemverStrings(latestVersion, semverLike) > 0 : true;
+        }
+      } else if (installed.executable && installed.version && installed.version !== "latest") {
         needsUpgrade = compareSemverStrings(latestVersion, installed.version) > 0;
       }
     }
@@ -419,7 +449,9 @@ export async function checkAndUpdateManagedRuntimes(options?: {
       ? await options.upgradeImpl(folder).catch(() => null)
       : await forceUpgradeProviderRuntime(folder, { appDataDir: resolvedAppData }).catch(() => null);
     if (upgradeRes?.executable) {
-      runtimeStatusCache.set(folder, { checkedAt: Date.now(), latestVersion });
+      if (latestVersion) {
+        runtimeStatusCache.set(folder, { checkedAt: Date.now(), latestVersion });
+      }
       updated.push(folder);
     }
   }

@@ -131,6 +131,55 @@ export function scanProviderRuntimesBase(
         return { executable: unwrapNpmNativeBinary(npmBin) ?? npmBin, version: npmVer };
       }
     }
+
+    // 3. Fallback direto para pacote nativo do Claude Code em npm/node_modules sem wrapper .bin
+    const looksLikeClaude =
+      binNames.some((b) => /^claude(?:\.exe|\.cmd)?$/i.test(b)) ||
+      baseRuntimeDir.replace(/\\/g, "/").toLowerCase().endsWith("/claude");
+    if (looksLikeClaude) {
+      const nmRoot = join(baseRuntimeDir, "npm", "node_modules");
+      const claudeBin = isWin ? "claude.exe" : "claude";
+      const platSuffixes = [
+        "win32-x64",
+        "win32-arm64",
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "linux-x64-musl",
+        "linux-arm64-musl",
+      ];
+      const candidates: Array<{ exe: string; pkgJson: string }> = [];
+      for (const suffix of platSuffixes) {
+        const pkgDir = join(nmRoot, "@anthropic-ai", `claude-code-${suffix}`);
+        candidates.push(
+          { exe: join(pkgDir, claudeBin), pkgJson: join(pkgDir, "package.json") },
+          { exe: join(pkgDir, "bin", claudeBin), pkgJson: join(pkgDir, "package.json") }
+        );
+      }
+      const rootPkgDir = join(nmRoot, "@anthropic-ai", "claude-code");
+      candidates.push(
+        { exe: join(rootPkgDir, "bin", claudeBin), pkgJson: join(rootPkgDir, "package.json") },
+        { exe: join(rootPkgDir, claudeBin), pkgJson: join(rootPkgDir, "package.json") }
+      );
+      for (const c of candidates) {
+        if (!existsSync(c.exe)) continue;
+        let npmVer = "managed-npm";
+        for (const pJson of [c.pkgJson, join(rootPkgDir, "package.json")]) {
+          if (!existsSync(pJson)) continue;
+          try {
+            const parsed = JSON.parse(readFileSync(pJson, "utf8")) as { version?: unknown };
+            if (typeof parsed.version === "string" && parsed.version.trim()) {
+              npmVer = parsed.version.trim();
+              break;
+            }
+          } catch {
+            // ignora package.json inválido
+          }
+        }
+        return { executable: c.exe, version: npmVer };
+      }
+    }
   } catch {
     // ignora erros de permissão/leitura
   }

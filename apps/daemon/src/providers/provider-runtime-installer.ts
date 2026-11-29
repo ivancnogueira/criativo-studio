@@ -9,6 +9,7 @@ import { type ResolvedProviderRuntime, RUNTIME_NPM_PACKAGES, getDefaultAppDataDi
 import { isLegacyNpmRuntime } from "./provider-native-binary-resolver.ts";
 import { OPENCODE_LATEST_RELEASE_BASE_URL, resolveOpenCodeReleaseAssetName, inFlightOpenCodeInstalls, inFlightAntigravityInstalls, ANTIGRAVITY_LATEST_RELEASE_API, ANTIGRAVITY_LATEST_DOWNLOAD_BASE, ANTIGRAVITY_OFFICIAL_MANIFEST_BASE, resolveAntigravityManifestPlatform, resolveAntigravityReleaseAssetName, downloadAndStageStandaloneArchive } from "./provider-runtime-archive.ts";
 import { installCodexStandaloneBinary } from "./codex-standalone-installer.ts";
+import { installClaudeStandaloneBinary } from "./claude-standalone-installer.ts";
 
 export async function installOpenCodeStandaloneBinary(options?: {
   appDataDir?: string;
@@ -324,6 +325,18 @@ export async function ensureProviderRuntimeInstalled(
     standaloneError = standalone.error;
   }
 
+  if (folder === "claude") {
+    const standalone = await installClaudeStandaloneBinary({
+      appDataDir: options?.appDataDir,
+      timeoutMs: options?.timeoutMs,
+      forceInstall: options?.forceInstall,
+    });
+    if (standalone.executable) {
+      return standalone;
+    }
+    standaloneError = standalone.error;
+  }
+
   const pkg = RUNTIME_NPM_PACKAGES[folder];
   if (!pkg) {
     return {
@@ -434,8 +447,8 @@ export async function ensureProviderRuntimeInstalled(
 export async function migrateLegacyNpmRuntimes(options?: {
   appDataDir?: string;
   timeoutMs?: number;
-  folders?: Array<"codex" | "opencode">;
-}): Promise<{ migrated: Array<"codex" | "opencode">; skipped: boolean }> {
+  folders?: Array<"codex" | "opencode" | "claude">;
+}): Promise<{ migrated: Array<"codex" | "opencode" | "claude">; skipped: boolean }> {
   if (
     process.env.CRIATIVO_SKIP_LOCAL_PROBE === "1" ||
     process.env.CRIATIVO_DISABLE_AUTO_INSTALL === "1"
@@ -444,8 +457,8 @@ export async function migrateLegacyNpmRuntimes(options?: {
   }
 
   const resolvedAppData = getDefaultAppDataDir(options?.appDataDir);
-  const targets = options?.folders ?? ["codex", "opencode"];
-  const migrated: Array<"codex" | "opencode"> = [];
+  const targets = options?.folders ?? ["codex", "opencode", "claude"];
+  const migrated: Array<"codex" | "opencode" | "claude"> = [];
 
   for (const folder of targets) {
     const baseDir = join(resolvedAppData, "CriativoStudio", "provider-runtimes", folder);
@@ -475,6 +488,15 @@ export async function migrateLegacyNpmRuntimes(options?: {
       }).catch(() => null);
       if (upgraded?.executable) {
         migrated.push("opencode");
+      }
+    } else if (folder === "claude") {
+      const upgraded = await installClaudeStandaloneBinary({
+        appDataDir: resolvedAppData,
+        timeoutMs: options?.timeoutMs ?? 120_000,
+        forceInstall: true,
+      }).catch(() => null);
+      if (upgraded?.executable) {
+        migrated.push("claude");
       }
     }
   }
