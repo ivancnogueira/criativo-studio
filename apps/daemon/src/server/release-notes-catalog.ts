@@ -18,6 +18,25 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.1.8",
+    data: "2026-11-29",
+    added: [
+      "Instalador Claude Code 100% standalone sem exigir Node ou npm, baixando o pacote oficial por plataforma com validação criptográfica e detecção direta em node_modules.",
+      "Ferramentas seguras de sistema de arquivos (fs_list, fs_read, fs_mkdir, fs_move, fs_delete) expostas condicionalmente apenas para agentes com Pasta Autorizada ou acesso ampliado, com proteção anti-symlink e confirmação humana obrigatória antes de exclusões.",
+      "Paridade nativa de Pastas Autorizadas nos provedores CLI (Codex com workspace-write e writable_roots, Claude Code com --add-dir e ferramentas filtradas por leitura/escrita, e OpenCode/Antigravity ACP com additionalDirectories e validação granular de permissões).",
+      "Índice compacto de catálogo (Catalogo:) no tool_search com busca BM25 lexical e expansão de sinônimos em português e inglês sem aumentar o uso de contexto padrão.",
+    ],
+    changed: [
+      "Pré-instalação e auto-reparo sequencial silencioso em segundo plano no boot para os runtimes OpenCode, Antigravity, Codex e Claude sem bloquear a abertura do Cockpit Web nem exibir janelas no Windows.",
+      "Compactação automática de subdescrições de ferramentas extensas (criativo_browser) no catálogo MCP padrão para preservar folga no orçamento de contexto.",
+    ],
+    fixed: [
+      "Pacote standalone completo do Codex CLI (codex-package preservando codex-code-mode-host.exe, rg.exe e recursos irmãos) com auto-reparo de instalações parciais e desligamento explícito de code_mode e code_mode_host também no modo de ação.",
+      "Suporte no read_video para caminhos locais autorizados, file:// e URLs internas /api/arquivos/raw?path=, mantendo a proteção anti-SSRF intacta para endereços externos.",
+      "Remoção de nomes de ferramentas inexistentes do núcleo lazy e visibilidade explícita das Pastas Autorizadas no contexto completo de turno e no executor de rotinas.",
+    ],
+  },
+  {
     versao: "1.1.7",
     data: "2026-11-28",
     added: [
