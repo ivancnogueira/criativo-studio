@@ -16,6 +16,7 @@ import { hydrateFallbackAccountsWithCachedQuotas } from "./antigravity/quota-hel
 import {
   checkAndUpdateManagedRuntimes,
   ensureProviderRuntimeInstalled,
+  isCodexStandaloneRuntimeComplete,
   resolveManagedProviderRuntime,
   type ManagedRuntimeFolder,
 } from "./provider-runtime-resolver.ts";
@@ -346,6 +347,12 @@ export async function connectProviderViaBrowserOp(deps: ProviderConnectionDeps, 
     label?: string,
     onAuthUrl?: (url: string) => void): Promise<{ conta: ContaProvedorInfo; provedores: ProvedorStatusInfo[] }> {
   try {
+    if (provedor === "openai") {
+      const cur = resolveManagedProviderRuntime("codex");
+      if (cur.executable && !isCodexStandaloneRuntimeComplete(cur.executable)) {
+        await ensureProviderRuntimeInstalled("codex", { forceInstall: true }).catch(() => null);
+      }
+    }
     const conta =
       provedor === "gemini"
         ? await deps.antigravityLive.connectGoogleViaBrowser(label, onAuthUrl)

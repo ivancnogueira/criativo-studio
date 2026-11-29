@@ -30,6 +30,10 @@ import { createWhatsAppAuthorizedTurnHandler } from "./daemon-whatsapp-handler.t
 import { createDaemonLaneScheduler } from "./daemon-lane-scheduler.ts";
 import { mapErrorToCatalog } from "./error-catalog-mapper.ts";
 import { reconcileAgentsDefaultModels } from "../providers/default-model-resolver.ts";
+import {
+  runSequentialRuntimeBootPreinstall,
+  shouldSkipProviderBootPreinstall,
+} from "../providers/provider-boot-preinstaller.ts";
 
 export {
   type TaskExecutorHook,
@@ -480,13 +484,7 @@ export async function createDaemonServer(
     }, options.workerPollMs ?? 500);
     workerTimer.unref?.();
 
-    const skipBgAutoInstall =
-      process.env.NODE_ENV === "test" ||
-      process.env.CRIATIVO_SKIP_LOCAL_PROBE === "1" ||
-      process.env.CRIATIVO_DISABLE_AUTO_INSTALL === "1" ||
-      process.execArgv.includes("--test") ||
-      process.argv.includes("--test");
-    if (!skipBgAutoInstall) {
+    if (!shouldSkipProviderBootPreinstall()) {
       autoUpdateService.startPeriodicCheck();
       void providerConnection
         .getProvidersStatus(false)
@@ -497,76 +495,14 @@ export async function createDaemonServer(
           }
         })
         .catch(() => null);
-      void providerConnection
-        .ensureOpenCodeRuntimeInBackground()
-        .then(async (res) => {
-          if (res.installed && res.connected) {
-            wsHub.broadcast("provider:updated", {
-              provedor: "opencode",
-              conectado: true,
-              modo: "cli",
-            });
-            const list = await providerConnection.getProvidersStatus(false).catch(() => []);
-            const rec = reconcileAgentsDefaultModels(db, list);
-            if (rec.updatedIds.length > 0) {
-              wsHub.broadcast("sidebar:updated", { revision: Date.now() });
-            }
-          }
-        })
-        .catch((err) => {
-          console.warn("[Daemon] Auto-instalação em background do OpenCode ignorada:", err);
-        });
-      void providerConnection
-        .ensureAntigravityRuntimeInBackground()
-        .then(async (res) => {
-          if (res.installed && res.available) {
-            const list = await providerConnection.getProvidersStatus(false).catch(() => []);
-            const geminiStatus = list.find((p) => p.provedor === "gemini");
-            wsHub.broadcast("provider:updated", {
-              provedor: "gemini",
-              conectado: geminiStatus?.conectado ?? false,
-              modo: geminiStatus?.modo_conexao ?? "nenhum",
-            });
-            const rec = reconcileAgentsDefaultModels(db, list);
-            if (rec.updatedIds.length > 0) {
-              wsHub.broadcast("sidebar:updated", { revision: Date.now() });
-            }
-          }
-        })
-        .catch((err) => {
-          console.warn("[Daemon] Auto-instalação em background do Antigravity CLI ignorada:", err);
-        });
-      void providerConnection
-        .checkAndUpdateManagedRuntimesInBackground()
-        .then(async (res) => {
-          if (res.updated.length > 0) {
-            const list = await providerConnection.getProvidersStatus(true).catch(() => []);
-            const folderToProvider: Record<string, string> = {
-              antigravity: "gemini",
-              opencode: "opencode",
-              codex: "openai",
-              claude: "claude",
-            };
-            for (const folder of res.updated) {
-              const provId = folderToProvider[folder];
-              const st = list.find((p) => p.provedor === provId);
-              if (st) {
-                wsHub.broadcast("provider:updated", {
-                  provedor: st.provedor,
-                  conectado: st.conectado,
-                  modo: st.modo_conexao,
-                });
-              }
-            }
-            const rec = reconcileAgentsDefaultModels(db, list);
-            if (rec.updatedIds.length > 0) {
-              wsHub.broadcast("sidebar:updated", { revision: Date.now() });
-            }
-          }
-        })
-        .catch((err) => {
-          console.warn("[Daemon] Verificação periódica de atualização de CLIs ignorada:", err);
-        });
+      void runSequentialRuntimeBootPreinstall({
+        db,
+        wsHub,
+        providerConnection,
+        includeUpdateCheck: true,
+      }).catch((err) => {
+        console.warn("[Daemon] Pré-instalação/atualização de runtimes ignorada:", err);
+      });
     }
   }
 

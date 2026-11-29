@@ -2,6 +2,10 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createDaemonServer } from "../server/daemon-server.ts";
+import {
+  runSequentialRuntimeBootPreinstall,
+  shouldSkipProviderBootPreinstall,
+} from "../providers/provider-boot-preinstaller.ts";
 
 export const LOCAL_SERVER_READY_PREFIX = "CRIATIVO_LOCAL_SERVER_READY ";
 
@@ -81,13 +85,11 @@ async function bootLocalChild(): Promise<void> {
   // Cada servidor local filho preserva o onboarding próprio da sua marca/workspace;
   // apenas a licença Ed25519 e os upgrades são sincronizados automaticamente do servidor principal.
 
-  if (
-    process.env.NODE_ENV !== "test" &&
-    process.env.CRIATIVO_SKIP_LOCAL_PROBE !== "1" &&
-    process.env.CRIATIVO_DISABLE_AUTO_INSTALL !== "1"
-  ) {
-    void runtime.providerConnection.ensureOpenCodeRuntimeInBackground().catch(() => {});
-    void runtime.providerConnection.ensureAntigravityRuntimeInBackground().catch(() => {});
+  if (!shouldSkipProviderBootPreinstall()) {
+    void runSequentialRuntimeBootPreinstall({
+      providerConnection: runtime.providerConnection,
+      includeUpdateCheck: false,
+    }).catch(() => {});
   }
 
   const readyPayload = {
