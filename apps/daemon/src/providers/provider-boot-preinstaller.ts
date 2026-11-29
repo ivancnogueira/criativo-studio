@@ -77,9 +77,8 @@ export async function ensureClaudeRuntimeReady(options?: {
 }
 
 /**
- * Orquestra em segundo plano, de forma estritamente sequencial e não-bloqueante,
- * a pré-instalação, o auto-reparo e a verificação periódica de atualização dos 4 runtimes
- * gerenciados (`opencode` -> `antigravity` -> `codex` -> `claude`).
+ * Orquestra em segundo plano, sequencialmente e sem bloquear boot,
+ * a pré-instalação, o auto-reparo e a verificação 24h dos 4 runtimes gerenciados.
  */
 export async function runSequentialRuntimeBootPreinstall(deps: {
   db?: CriativoDatabase;
@@ -88,9 +87,7 @@ export async function runSequentialRuntimeBootPreinstall(deps: {
   includeUpdateCheck?: boolean;
   appDataDir?: string;
 }): Promise<{ prepared: ManagedRuntimeFolder[]; repaired: ManagedRuntimeFolder[] }> {
-  if (shouldSkipProviderBootPreinstall()) {
-    return { prepared: [], repaired: [] };
-  }
+  if (shouldSkipProviderBootPreinstall()) return { prepared: [], repaired: [] };
 
   const prepared: ManagedRuntimeFolder[] = [];
   const repaired: ManagedRuntimeFolder[] = [];
@@ -103,70 +100,45 @@ export async function runSequentialRuntimeBootPreinstall(deps: {
     const list = await deps.providerConnection.getProvidersStatus(forceProbe).catch(() => []);
     if (deps.wsHub) {
       for (const folder of folders) {
-        const provId = FOLDER_TO_PROVIDER[folder];
-        const st = list.find((p) => p.provedor === provId);
+        const st = list.find((p) => p.provedor === FOLDER_TO_PROVIDER[folder]);
         if (st) {
-          deps.wsHub.broadcast("provider:updated", {
-            provedor: st.provedor,
-            conectado: st.conectado,
-            modo: st.modo_conexao,
-          });
+          deps.wsHub.broadcast("provider:updated", { provedor: st.provedor, conectado: st.conectado, modo: st.modo_conexao });
         } else if (folder === "opencode") {
-          deps.wsHub.broadcast("provider:updated", {
-            provedor: "opencode",
-            conectado: true,
-            modo: "cli",
-          });
+          deps.wsHub.broadcast("provider:updated", { provedor: "opencode", conectado: true, modo: "cli" });
         }
       }
     }
     if (deps.db) {
       const rec = reconcileAgentsDefaultModels(deps.db, list);
-      if (rec.updatedIds.length > 0) {
-        deps.wsHub?.broadcast("sidebar:updated", { revision: Date.now() });
-      }
+      if (rec.updatedIds.length > 0) deps.wsHub?.broadcast("sidebar:updated", { revision: Date.now() });
     }
   };
 
   try {
     const oc = await deps.providerConnection.ensureOpenCodeRuntimeInBackground();
-    if (oc.installed && oc.connected) {
-      prepared.push("opencode");
-      await notifyUpdated(["opencode"]);
-    }
+    if (oc.installed && oc.connected) { prepared.push("opencode"); await notifyUpdated(["opencode"]); }
   } catch (err) {
     console.warn("[Daemon] Auto-instalação em background do OpenCode ignorada:", err);
   }
 
   try {
     const ag = await deps.providerConnection.ensureAntigravityRuntimeInBackground();
-    if (ag.installed && ag.available) {
-      prepared.push("antigravity");
-      await notifyUpdated(["antigravity"]);
-    }
+    if (ag.installed && ag.available) { prepared.push("antigravity"); await notifyUpdated(["antigravity"]); }
   } catch (err) {
     console.warn("[Daemon] Auto-instalação em background do Antigravity CLI ignorada:", err);
   }
 
   try {
     const cx = await ensureCodexRuntimeReady({ appDataDir: deps.appDataDir });
-    if (cx.repaired) {
-      repaired.push("codex");
-      await notifyUpdated(["codex"]);
-    } else if (cx.installed) {
-      prepared.push("codex");
-      await notifyUpdated(["codex"]);
-    }
+    if (cx.repaired) { repaired.push("codex"); await notifyUpdated(["codex"]); }
+    else if (cx.installed) { prepared.push("codex"); await notifyUpdated(["codex"]); }
   } catch (err) {
     console.warn("[Daemon] Pré-instalação/reparo em background do Codex CLI ignorado:", err);
   }
 
   try {
     const cl = await ensureClaudeRuntimeReady({ appDataDir: deps.appDataDir });
-    if (cl.installed) {
-      prepared.push("claude");
-      await notifyUpdated(["claude"]);
-    }
+    if (cl.installed) { prepared.push("claude"); await notifyUpdated(["claude"]); }
   } catch (err) {
     console.warn("[Daemon] Pré-instalação em background do Claude Code ignorada:", err);
   }
@@ -174,9 +146,7 @@ export async function runSequentialRuntimeBootPreinstall(deps: {
   if (deps.includeUpdateCheck !== false) {
     try {
       const upd = await deps.providerConnection.checkAndUpdateManagedRuntimesInBackground();
-      if (upd.updated.length > 0) {
-        await notifyUpdated(upd.updated, true);
-      }
+      if (upd.updated.length > 0) await notifyUpdated(upd.updated, true);
     } catch (err) {
       console.warn("[Daemon] Verificação periódica de atualização de CLIs ignorada:", err);
     }
