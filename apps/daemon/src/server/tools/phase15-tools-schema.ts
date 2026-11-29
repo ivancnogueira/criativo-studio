@@ -328,11 +328,15 @@ export const PHASE15_TOOLS_SCHEMA: ToolDefinition[] = [
   {
     name: "read_video",
     description:
-      "Lê vídeo público (Reels, TikTok, YouTube ou MP4 direto) extraindo metadados, legendas/transcrição e até 12 frames-chave JPEG.",
+      "Lê vídeo público (Reels, TikTok, YouTube, MP4 direto) ou clipe local autorizado extraindo metadados, legendas/transcrição e até 12 frames-chave JPEG.",
     parameters: {
       type: "object",
       properties: {
-        url: { type: "string", description: "URL pública http(s) do vídeo." },
+        url: {
+          type: "string",
+          description:
+            "URL pública http(s), caminho local/relativo autorizado ou link interno /api/arquivos/raw?path=... do vídeo.",
+        },
         frames: { type: "number", description: "Quantidade de frames-chave JPEG (0 a 12, padrão 6)." },
         timeoutMs: { type: "number" },
       },

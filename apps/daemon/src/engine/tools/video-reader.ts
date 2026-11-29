@@ -4,20 +4,146 @@
  * e até 12 frames-chave JPEG via ffmpeg usando `spawn(..., { shell: false })` e limpeza garantida em `finally`.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ReadVideoResult } from "@criativo/contracts";
 import type { TranscriptionService } from "../../voice/transcription-service.ts";
 import { assertSafeNavigationUrl } from "./browser-snapshot.ts";
 
 export const MAX_VIDEO_DOWNLOAD_BYTES = 150 * 1024 * 1024; // 150 MB
+export const MAX_LOCAL_VIDEO_BYTES = 500 * 1024 * 1024; // 500 MB
 export const MAX_VIDEO_FRAMES = 12;
 
 export interface ReadVideoDeps {
   transcription?: TranscriptionService;
   spawnImpl?: typeof spawn;
   fetchImpl?: typeof fetch;
+  /** Raiz do workspace para resolver caminhos locais e `/api/arquivos/raw`. */
+  workspaceRoot?: string;
+  /** Governança de pastas do agente; deve lançar erro quando o caminho não for permitido. */
+  assertLocalPathAllowed?: (candidatePath: string) => void;
+}
+
+export type ResolvedVideoSource =
+  | { kind: "local"; filePath: string; sourceLabel: string }
+  | { kind: "remote"; url: URL };
+
+const RAW_ROUTE = "/api/arquivos/raw";
+const MEDIA_SUBDIRS = ["recursos", "conteudos", "saidas", "previas"] as const;
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+
+function isOutside(rel: string): boolean {
+  return rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || rel.startsWith("../") || isAbsolute(rel);
+}
+
+function denyLocal(): never {
+  throw new Error("Acesso negado: leitura de vídeo local exige workspace autorizado.");
+}
+
+/** Valida caminho local já resolvido: governança do agente ou contenção na raiz do workspace. */
+function finalizeLocalPath(candidate: string, deps: ReadVideoDeps | undefined, label: string): ResolvedVideoSource {
+  const absCandidate = resolve(candidate);
+  if (deps?.assertLocalPathAllowed) {
+    deps.assertLocalPathAllowed(absCandidate);
+  } else if (deps?.workspaceRoot) {
+    if (isOutside(relative(resolve(deps.workspaceRoot), absCandidate))) denyLocal();
+  } else {
+    denyLocal();
+  }
+  if (!existsSync(absCandidate)) throw new Error(`Vídeo local não encontrado: ${label}`);
+  const realPath = realpathSync(absCandidate);
+  if (deps?.assertLocalPathAllowed) {
+    if (realPath !== absCandidate) deps.assertLocalPathAllowed(realPath);
+  } else if (deps?.workspaceRoot) {
+    const rootReal = realpathSync(resolve(deps.workspaceRoot));
+    if (isOutside(relative(rootReal, realPath))) denyLocal();
+  }
+  return { kind: "local", filePath: realPath, sourceLabel: label };
+}
+
+function resolveRawRoute(pathname: string, search: URLSearchParams, deps: ReadVideoDeps | undefined, label: string): ResolvedVideoSource {
+  let relPath = search.get("path") ?? "";
+  if (!relPath && pathname.startsWith(`${RAW_ROUTE}/`)) {
+    try {
+      relPath = decodeURIComponent(pathname.slice(RAW_ROUTE.length + 1));
+    } catch {
+      throw new Error("Caminho inválido em /api/arquivos/raw.");
+    }
+  }
+  relPath = relPath.trim();
+  if (
+    !relPath ||
+    relPath.includes("\0") ||
+    relPath.split(/[\\/]+/).includes("..") ||
+    relPath.startsWith("/") ||
+    relPath.startsWith("\\") ||
+    /^[a-zA-Z]:/.test(relPath)
+  ) {
+    throw new Error("Caminho inválido em /api/arquivos/raw.");
+  }
+  if (!deps?.workspaceRoot && !deps?.assertLocalPathAllowed) denyLocal();
+  const root = resolve(deps?.workspaceRoot ?? process.cwd());
+  const target = resolve(root, relPath);
+  const subdir = MEDIA_SUBDIRS.find((d) => !isOutside(relative(resolve(root, d), target)));
+  if (!subdir) throw new Error("Acesso negado: /api/arquivos/raw só serve recursos, conteudos, saidas ou previas.");
+  if (!existsSync(target)) throw new Error(`Vídeo local não encontrado: ${relPath}`);
+  // Revalida a contenção no diretório real para impedir fuga via symlink.
+  const realTarget = realpathSync(target);
+  const realSubdir = realpathSync(resolve(root, subdir));
+  if (isOutside(relative(realSubdir, realTarget))) denyLocal();
+  deps?.assertLocalPathAllowed?.(realTarget);
+  return { kind: "local", filePath: realTarget, sourceLabel: label };
+}
+
+/**
+ * Classifica a entrada de `read_video`: rota interna `/api/arquivos/raw`, `file://`, caminho local
+ * ou URL remota (esta sempre validada por `assertSafeNavigationUrl`, sem relaxar o anti-SSRF).
+ */
+export function resolveLocalVideoSource(rawInput: string, deps?: ReadVideoDeps): ResolvedVideoSource {
+  const trimmed = (rawInput ?? "").trim();
+  if (!trimmed) throw new Error("URL do vídeo é obrigatória.");
+  if (trimmed.startsWith(RAW_ROUTE)) {
+    const parsed = new URL(trimmed, "http://127.0.0.1");
+    if (parsed.pathname === RAW_ROUTE || parsed.pathname.startsWith(`${RAW_ROUTE}/`)) {
+      return resolveRawRoute(parsed.pathname, parsed.searchParams, deps, trimmed);
+    }
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    const parsed = new URL(trimmed);
+    const isRaw = parsed.pathname === RAW_ROUTE || parsed.pathname.startsWith(`${RAW_ROUTE}/`);
+    if (LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase()) && isRaw) {
+      return resolveRawRoute(parsed.pathname, parsed.searchParams, deps, trimmed);
+    }
+    return { kind: "remote", url: assertSafeNavigationUrl(trimmed) };
+  }
+  if (/^file:\/\//i.test(trimmed)) {
+    if (!deps?.workspaceRoot && !deps?.assertLocalPathAllowed) denyLocal();
+    return finalizeLocalPath(fileURLToPath(trimmed), deps, trimmed);
+  }
+  // Esquemas com 2+ letras (javascript:, data:, ftp:...) seguem para a trava padrão; `C:\` é caminho.
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]+:/.test(trimmed)) {
+    return { kind: "remote", url: assertSafeNavigationUrl(trimmed) };
+  }
+  if (!deps?.workspaceRoot && !deps?.assertLocalPathAllowed) denyLocal();
+  const candidate = resolve(deps?.workspaceRoot ?? process.cwd(), trimmed);
+  return finalizeLocalPath(candidate, deps, trimmed);
+}
+
+function parseFfmpegDuration(stderr: string): number | null {
+  const m = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  return Math.round((Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3])) * 10) / 10;
 }
 
 interface SpawnCaptureResult {
@@ -231,7 +357,13 @@ export async function readVideoTool(
   params: { url: string; frames?: number; timeoutMs?: number },
   deps?: ReadVideoDeps,
 ): Promise<ReadVideoResult> {
-  const safeUrl = assertSafeNavigationUrl(params.url);
+  const resolved = resolveLocalVideoSource(params.url, deps);
+  const safeUrl = resolved.kind === "remote" ? resolved.url : null;
+  if (resolved.kind === "local") {
+    const st = statSync(resolved.filePath);
+    if (!st.isFile()) throw new Error(`O caminho informado não é um arquivo de vídeo: ${resolved.sourceLabel}`);
+    if (st.size > MAX_LOCAL_VIDEO_BYTES) throw new Error("Vídeo local excede o limite de 500 MB para leitura.");
+  }
   const requestedFrames = Math.min(
     Math.max(0, Math.round(params.frames ?? 6)),
     MAX_VIDEO_FRAMES,
@@ -243,14 +375,17 @@ export async function readVideoTool(
   const tmpDir = mkdtempSync(join(tmpdir(), "criativo-video-"));
 
   try {
-    const ytdlpCheck = await runSpawnSafe(spawnFn, "yt-dlp", ["--version"], 6_000);
+    // Fontes locais nunca acionam yt-dlp: leitura direta via FFmpeg.
+    const ytdlpCheck = safeUrl
+      ? await runSpawnSafe(spawnFn, "yt-dlp", ["--version"], 6_000)
+      : null;
     const ffmpegCheck = await runSpawnSafe(spawnFn, "ffmpeg", ["-version"], 6_000);
-    const hasYtDlp = !ytdlpCheck.notFound && ytdlpCheck.code === 0;
+    const hasYtDlp = Boolean(ytdlpCheck && !ytdlpCheck.notFound && ytdlpCheck.code === 0);
     const hasFfmpeg = !ffmpegCheck.notFound && ffmpegCheck.code === 0;
 
-    let title = safeUrl.hostname;
+    let title = safeUrl ? safeUrl.hostname : basename(resolved.kind === "local" ? resolved.filePath : "");
     let uploader: string | null = null;
-    let webpageUrl: string | null = safeUrl.toString();
+    let webpageUrl: string | null = safeUrl ? safeUrl.toString() : (resolved.kind === "local" ? resolved.sourceLabel : null);
     let durationSeconds: number | null = null;
     let uploadDate: string | null = null;
     let viewCount: number | null = null;
@@ -262,7 +397,7 @@ export async function readVideoTool(
     let transcriptNote: string | undefined;
     let framesNote: string | undefined;
 
-    if (hasYtDlp) {
+    if (safeUrl && hasYtDlp) {
       const subPrefix = join(tmpDir, "meta");
       const metaRun = await runSpawnSafe(
         spawnFn,
@@ -307,7 +442,7 @@ export async function readVideoTool(
         const subRaw = readFileSync(join(tmpDir, subFile), "utf8");
         transcript = parseSubtitleContent(subRaw);
       }
-    } else {
+    } else if (safeUrl) {
       const fb = await fetchOpenGraphAndOEmbedFallback(safeUrl, fetchFn);
       title = fb.title;
       uploader = fb.uploader;
@@ -316,13 +451,31 @@ export async function readVideoTool(
         "Binário 'yt-dlp' não detectado no host; metadados extraídos via oEmbed/OpenGraph.";
     }
 
-    const isDirectVideoUrl = /\.(mp4|webm|mov)(?:$|\?)/i.test(safeUrl.pathname);
+    let localVideoPath: string | null = resolved.kind === "local" ? resolved.filePath : null;
+    if (localVideoPath && hasFfmpeg) {
+      // Duração sem yt-dlp: ffprobe primeiro; fallback `ffmpeg -i` (sai com código 1, Duration no stderr).
+      const probe = await runSpawnSafe(
+        spawnFn,
+        "ffprobe",
+        ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", localVideoPath],
+        8_000,
+      );
+      const probed = Number(probe.stdout.trim());
+      if (!probe.notFound && probe.code === 0 && Number.isFinite(probed) && probed > 0) {
+        durationSeconds = Math.round(probed * 10) / 10;
+      } else {
+        const ffInfo = await runSpawnSafe(spawnFn, "ffmpeg", ["-i", localVideoPath], 8_000);
+        if (!ffInfo.notFound && !ffInfo.stderr.endsWith("timeout")) {
+          durationSeconds = parseFfmpegDuration(ffInfo.stderr);
+        }
+      }
+    }
+
+    const isDirectVideoUrl = safeUrl ? /\.(mp4|webm|mov)(?:$|\?)/i.test(safeUrl.pathname) : false;
     const needVideoDownload =
       requestedFrames > 0 || (transcript.length === 0 && Boolean(deps?.transcription));
 
-    let localVideoPath: string | null = null;
-
-    if (needVideoDownload && (hasYtDlp || isDirectVideoUrl)) {
+    if (safeUrl && needVideoDownload && (hasYtDlp || isDirectVideoUrl)) {
       const targetVideoFile = join(tmpDir, "video.mp4");
       if (isDirectVideoUrl) {
         try {
@@ -445,7 +598,7 @@ export async function readVideoTool(
     }
 
     return {
-      url: safeUrl.toString(),
+      url: safeUrl ? safeUrl.toString() : (resolved.kind === "local" ? resolved.sourceLabel : params.url),
       title,
       uploader,
       webpage_url: webpageUrl,

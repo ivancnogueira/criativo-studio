@@ -199,7 +199,20 @@ export async function executePhase15ToolCall(
     const timeoutMs = typeof args.timeoutMs === "number" ? args.timeoutMs : undefined;
     return await readVideoTool(
       { url, frames, timeoutMs },
-      { transcription: services.transcription },
+      {
+        transcription: services.transcription,
+        workspaceRoot: services.workspaceRoot,
+        // Fontes locais passam pela mesma governança de pastas usada em read_image.
+        assertLocalPathAllowed: (candidatePath) =>
+          assertAgentPermissionForPath({
+            rawPath: candidatePath,
+            workspaceRoot: services.workspaceRoot,
+            permissionLevel,
+            agenteId: ctx.agenteId,
+            operation: "read",
+            allowedFolders: governance.allowedFolders,
+          }),
+      },
     );
   }
 
