@@ -161,8 +161,6 @@ export function buildCodexThreadStartParams(input: {
       "features.recommended_plugins": false,
       "features.goals": false,
       "features.request_permissions_tool": false,
-      "features.code_mode": false,
-      "features.code_mode_host": false,
       "tools.experimental_request_user_input.enabled": false,
       "skills.config": skillsConfig,
       ...writableConfig,
@@ -227,11 +225,7 @@ export function buildCodexConfigOverrideArgs(options: CodexOverridesOptions): st
     "-c",
     "features.goals=false",
     "-c",
-    "features.request_permissions_tool=false",
-    "-c",
-    "features.code_mode=false",
-    "-c",
-    "features.code_mode_host=false"
+    "features.request_permissions_tool=false"
   );
 
   const rawMcpServers =

@@ -89,7 +89,7 @@ async function callMcpHttp(
   return JSON.parse(rawBody) as Record<string, unknown>;
 }
 
-test("RT50-01: Codex package preserva arvore completa, auto-repara incompleto e desliga code_mode em action", async () => {
+test("RT50-01: Codex package preserva arvore completa, auto-repara incompleto e mantem code_mode em action (desligado em light)", async () => {
   const tmpAppData = mkdtempSync(join(tmpdir(), "crv-rt50-01-"));
   try {
     const winAssets = [
@@ -195,19 +195,22 @@ test("RT50-01: Codex package preserva arvore completa, auto-repara incompleto e 
     assert.deepEqual(upgradedFolders, ["codex"]);
     assert.deepEqual(updRes.updated, ["codex"]);
 
-    // code_mode e code_mode_host explicitamente desligados em action (thread/start e overrides CLI)
-    const threadParams = buildCodexThreadStartParams({
-      modelId: "gpt-5.4",
-      cwd: tmpAppData,
-      turnMode: "action",
-    });
+    // Em action, code_mode e code_mode_host ficam liberados para MCP (desligados apenas em light)
+    const threadParams = buildCodexThreadStartParams({ modelId: "gpt-5.4", cwd: tmpAppData, turnMode: "action" });
     const cfg = threadParams.config as Record<string, unknown>;
-    assert.equal(cfg["features.code_mode"], false);
-    assert.equal(cfg["features.code_mode_host"], false);
-
+    assert.equal(cfg["features.code_mode"], undefined);
+    assert.equal(cfg["features.code_mode_host"], undefined);
     const cliArgs = buildCodexConfigOverrideArgs({ turnMode: "action" });
-    assert.ok(cliArgs.includes("features.code_mode=false"));
-    assert.ok(cliArgs.includes("features.code_mode_host=false"));
+    assert.equal(cliArgs.includes("features.code_mode=false"), false);
+    assert.equal(cliArgs.includes("features.code_mode_host=false"), false);
+
+    const lightParams = buildCodexThreadStartParams({ modelId: "gpt-5.4", cwd: tmpAppData, turnMode: "light" });
+    const lightFeatures = ((lightParams.config as Record<string, unknown>).features ?? {}) as Record<string, unknown>;
+    assert.equal(lightFeatures.code_mode, false);
+    assert.equal(lightFeatures.code_mode_host, false);
+    const lightArgs = buildCodexConfigOverrideArgs({ turnMode: "light" });
+    assert.ok(lightArgs.includes("features.code_mode=false"));
+    assert.ok(lightArgs.includes("features.code_mode_host=false"));
   } finally {
     rmSync(tmpAppData, { recursive: true, force: true });
   }

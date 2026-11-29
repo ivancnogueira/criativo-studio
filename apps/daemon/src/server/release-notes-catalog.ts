@@ -31,7 +31,7 @@ export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
       "Compactação automática de subdescrições de ferramentas extensas (criativo_browser) no catálogo MCP padrão para preservar folga no orçamento de contexto.",
     ],
     fixed: [
-      "Pacote standalone completo do Codex CLI (codex-package preservando codex-code-mode-host.exe, rg.exe e recursos irmãos) com auto-reparo de instalações parciais e desligamento explícito de code_mode e code_mode_host também no modo de ação.",
+      "Pacote standalone completo do Codex CLI (codex-package preservando codex-code-mode-host.exe, rg.exe e recursos irmãos) com auto-reparo de instalações parciais, mantendo code_mode_host ativo em turnos de ação para as ferramentas MCP dos modelos GPT e desligado em respostas leves.",
       "Suporte no read_video para caminhos locais autorizados, file:// e URLs internas /api/arquivos/raw?path=, mantendo a proteção anti-SSRF intacta para endereços externos.",
       "Remoção de nomes de ferramentas inexistentes do núcleo lazy e visibilidade explícita das Pastas Autorizadas no contexto completo de turno e no executor de rotinas.",
     ],
