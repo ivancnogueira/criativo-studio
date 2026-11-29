@@ -16,6 +16,11 @@ import {
   executeAgentCreatorTool,
   isAgentCreatorToolName,
 } from "../../engine/tools/agent-creator-tools.ts";
+import {
+  executeFilesystemTool,
+  FILESYSTEM_TOOL_NAMES,
+  isFilesystemToolName,
+} from "../../engine/tools/filesystem-tools.ts";
 import { executePhase10CreativeMetaTool } from "./phase10-creative-meta-exec.ts";
 import { executePhase10MessagingMcpSkillTool } from "./phase10-messaging-skills-exec.ts";
 import type { StudioExtensionToolDeps } from "./phase10-tools-schema.ts";
@@ -38,10 +43,19 @@ export async function executeStudioExtensionTool(
       nativeStore: nativeStore ?? undefined,
     })
   ) {
+    if (FILESYSTEM_TOOL_NAMES.has(toolName)) {
+      throw new Error(
+        `Acesso bloqueado: o agente '${deps.agenteId ?? "atual"}' não possui Pasta Autorizada configurada nem permissão ampliada para usar '${toolName}'. Peça autorização ao usuário ou configure em Controle do Agente.`,
+      );
+    }
     const appLabel = INSTAGRAM_TOOL_NAMES.has(toolName) ? "Instagram / Meta" : "WhatsApp Studio";
     throw new Error(
       `Acesso bloqueado: o agente '${deps.agenteId ?? "atual"}' não tem permissão ao aplicativo nativo '${appLabel}' na Loja.`
     );
+  }
+
+  if (isFilesystemToolName(toolName)) {
+    return await executeFilesystemTool(toolName, args, deps);
   }
 
   const msgRes = await executePhase10MessagingMcpSkillTool(toolName, args, deps, { workspaceRoot });

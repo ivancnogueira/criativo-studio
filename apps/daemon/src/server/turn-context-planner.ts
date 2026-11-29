@@ -73,6 +73,11 @@ const CORE_TOOLS = new Set([
   "list_background_jobs",
   "get_background_job",
   "cancel_background_job",
+  "fs_list",
+  "fs_read",
+  "fs_mkdir",
+  "fs_move",
+  "fs_delete",
 ]);
 
 const BROWSER_TOOLS = new Set([

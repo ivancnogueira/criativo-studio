@@ -1,9 +1,16 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { AgentAllowedFolder, BackupModelsConfig, PermissionLevel } from "@criativo/contracts";
 import type { CriativoDatabase } from "../../database/client.ts";
 import { parseBackupModelsJson } from "../../engine/runner/backup-models-resolver.ts";
+
+export interface FolderGovernanceContext {
+  permissionLevel: PermissionLevel;
+  allowedFolders: AgentAllowedFolder[];
+  workspaceRoot: string;
+}
+
 export interface AgentGovernanceState {
   agenteId: string;
   permissionLevel: PermissionLevel;
@@ -47,6 +54,43 @@ function isDriveOrRoot(p: string): boolean {
   return false;
 }
 
+function checkDangerousSystemOrCredentialPath(normalized: string): string | null {
+  if (isDriveOrRoot(normalized)) {
+    return "Por segurança, não é permitido autorizar a unidade/raiz inteira do sistema (ex.: C:\\ ou /).";
+  }
+
+  const lower = normalized.toLowerCase();
+  const home = homedir();
+  const sensitiveUserDirs = [
+    join(home, ".ssh"),
+    join(home, ".gnupg"),
+    join(home, ".aws"),
+  ].map((d) => normalizePathForCompare(d));
+
+  for (const sensitive of sensitiveUserDirs) {
+    if (lower === sensitive || lower.startsWith(sensitive + sep) || lower.startsWith(sensitive + "/")) {
+      return "Por segurança, pastas sensíveis de credenciais (.ssh, .gnupg, .aws) não podem ser autorizadas.";
+    }
+  }
+
+  if (/[\\/]\.(?:ssh|gnupg|aws)(?:[\\/]|$)/i.test(normalized)) {
+    return "Por segurança, pastas sensíveis de credenciais (.ssh, .gnupg, .aws) não podem ser autorizadas.";
+  }
+
+  for (const blocked of BLOCKED_SYSTEM_PATHS_LOWER) {
+    const bNorm = blocked.replace(/[\\/]+$/, "");
+    if (
+      lower === bNorm ||
+      lower.startsWith(bNorm + "\\") ||
+      lower.startsWith(bNorm + "/")
+    ) {
+      return `Por segurança, diretórios críticos do sistema (${normalized}) não podem ser autorizados.`;
+    }
+  }
+
+  return null;
+}
+
 export function validateAllowedFolderPath(rawPath: string):
   | { ok: true; normalized: string }
   | { ok: false; error: string } {
@@ -63,49 +107,9 @@ export function validateAllowedFolderPath(rawPath: string):
   const normalized = resolve(trimmed).replace(/([\\/]+)$/, (m) =>
     isDriveOrRoot(resolve(trimmed)) ? m[0]! : "",
   );
-  if (isDriveOrRoot(normalized)) {
-    return {
-      ok: false,
-      error: "Por segurança, não é permitido autorizar a unidade/raiz inteira do sistema (ex.: C:\\ ou /).",
-    };
-  }
-
-  const lower = normalized.toLowerCase();
-  const home = homedir();
-  const sensitiveUserDirs = [
-    join(home, ".ssh"),
-    join(home, ".gnupg"),
-    join(home, ".aws"),
-  ].map((d) => normalizePathForCompare(d));
-
-  for (const sensitive of sensitiveUserDirs) {
-    if (lower === sensitive || lower.startsWith(sensitive + sep) || lower.startsWith(sensitive + "/")) {
-      return {
-        ok: false,
-        error: "Por segurança, pastas sensíveis de credenciais (.ssh, .gnupg, .aws) não podem ser autorizadas.",
-      };
-    }
-  }
-
-  if (/[\\/]\.(?:ssh|gnupg|aws)(?:[\\/]|$)/i.test(normalized)) {
-    return {
-      ok: false,
-      error: "Por segurança, pastas sensíveis de credenciais (.ssh, .gnupg, .aws) não podem ser autorizadas.",
-    };
-  }
-
-  for (const blocked of BLOCKED_SYSTEM_PATHS_LOWER) {
-    const bNorm = blocked.replace(/[\\/]+$/, "");
-    if (
-      lower === bNorm ||
-      lower.startsWith(bNorm + "\\") ||
-      lower.startsWith(bNorm + "/")
-    ) {
-      return {
-        ok: false,
-        error: `Por segurança, diretórios críticos do sistema (${normalized}) não podem ser autorizados.`,
-      };
-    }
+  const dangerErr = checkDangerousSystemOrCredentialPath(normalized);
+  if (dangerErr) {
+    return { ok: false, error: dangerErr };
   }
 
   return { ok: true, normalized };
@@ -337,4 +341,154 @@ export function assertAgentPermissionForPath(params: {
       );
     }
   }
+}
+
+export function buildFolderGovernanceContext(
+  gov: AgentGovernanceState,
+  workspaceRoot: string,
+): FolderGovernanceContext {
+  return {
+    permissionLevel: gov.permissionLevel,
+    allowedFolders: gov.allowedFolders,
+    workspaceRoot: resolve(workspaceRoot),
+  };
+}
+
+export function resolveExistingRealPath(targetAbs: string): string {
+  const resolved = resolve(targetAbs);
+  if (existsSync(resolved)) {
+    try {
+      return realpathSync(resolved);
+    } catch {
+      return resolved;
+    }
+  }
+  const pendingSegments: string[] = [];
+  let cursor = resolved;
+  while (true) {
+    const parent = dirname(cursor);
+    if (parent === cursor) {
+      return resolved;
+    }
+    pendingSegments.push(basename(cursor));
+    cursor = parent;
+    if (existsSync(cursor)) {
+      try {
+        const realAncestor = realpathSync(cursor);
+        return join(realAncestor, ...pendingSegments.reverse());
+      } catch {
+        return resolved;
+      }
+    }
+  }
+}
+
+export function resolveRealContainedPath(params: {
+  rawPath: string;
+  workspaceRoot: string;
+  permissionLevel: PermissionLevel;
+  agenteId: string;
+  operation: "read" | "write" | "publish";
+  allowedFolders?: readonly AgentAllowedFolder[];
+}): { nominalPath: string; realPath: string } {
+  const trimmed = String(params.rawPath ?? "").trim();
+  if (!trimmed || trimmed.includes("\0")) {
+    throw new Error("Caminho de arquivo inválido.");
+  }
+
+  const rootAbs = resolve(params.workspaceRoot);
+  const nominalPath = isAbsolute(trimmed) ? resolve(trimmed) : resolve(rootAbs, trimmed);
+
+  if (
+    params.operation !== "read" &&
+    params.allowedFolders &&
+    params.allowedFolders.length > 0 &&
+    !isPathInsideAllowedFolders(nominalPath, params.allowedFolders, params.operation) &&
+    isPathInsideAllowedFolders(nominalPath, params.allowedFolders, "read")
+  ) {
+    throw new Error(
+      `Acesso bloqueado: Pasta autorizada em modo somente leitura (${trimmed}). Altere o modo para 'leitura e escrita' em Controle se desejar modificar arquivos.`,
+    );
+  }
+
+  assertAgentPermissionForPath(params);
+
+  const realPath = resolveExistingRealPath(nominalPath);
+  const dangerErr = checkDangerousSystemOrCredentialPath(realPath);
+  if (dangerErr) {
+    throw new Error(`Acesso bloqueado por segurança (caminho real resolvido): ${dangerErr}`);
+  }
+
+  const realWorkspaceRoot = resolveExistingRealPath(rootAbs);
+  const realAllowedFolders = params.allowedFolders?.map((f) => ({
+    ...f,
+    path: resolveExistingRealPath(resolve(f.path)),
+  }));
+
+  if (
+    params.operation !== "read" &&
+    realAllowedFolders &&
+    realAllowedFolders.length > 0 &&
+    !isPathInsideAllowedFolders(realPath, realAllowedFolders, params.operation) &&
+    isPathInsideAllowedFolders(realPath, realAllowedFolders, "read")
+  ) {
+    throw new Error(
+      `Acesso bloqueado: Pasta autorizada em modo somente leitura (${trimmed}). Altere o modo para 'leitura e escrita' em Controle se desejar modificar arquivos.`,
+    );
+  }
+
+  assertAgentPermissionForPath({
+    ...params,
+    rawPath: realPath,
+    workspaceRoot: realWorkspaceRoot,
+    allowedFolders: realAllowedFolders,
+  });
+
+  return { nominalPath, realPath };
+}
+
+export function isProtectedGovernanceRoot(
+  realPath: string,
+  workspaceRoot: string,
+  allowedFolders: readonly AgentAllowedFolder[],
+): boolean {
+  const normTarget = normalizePathForCompare(resolveExistingRealPath(realPath));
+  const rootAbs = resolve(workspaceRoot);
+  const protectedCandidates = [
+    rootAbs,
+    resolve(rootAbs, "recursos"),
+    resolve(rootAbs, "saidas"),
+    resolve(rootAbs, "previas"),
+    resolve(rootAbs, "conteudos"),
+    resolve(rootAbs, "dados"),
+    ...allowedFolders.map((f) => resolve(f.path)),
+  ];
+  for (const candidate of protectedCandidates) {
+    if (normalizePathForCompare(candidate) === normTarget) return true;
+    if (normalizePathForCompare(resolveExistingRealPath(candidate)) === normTarget) return true;
+  }
+  return false;
+}
+
+export function formatAllowedFoldersPromptSection(gov: AgentGovernanceState): string {
+  if (gov.allowedFolders.length > 0) {
+    const list = gov.allowedFolders
+      .map((f) => `\`${f.path}\` (${f.mode === "read" ? "somente leitura" : "leitura e escrita"})`)
+      .join(", ");
+    return (
+      `- Pastas Autorizadas do Agente: ${list}. ` +
+      `Use \`fs_list\`, \`fs_read\`, \`fs_mkdir\`, \`fs_move\` e \`fs_delete\` (ou ferramentas nativas equivalentes) respeitando estritamente essas raízes e modos; ` +
+      `\`fs_delete\` exige confirmação humana explícita via \`ask_ui\` (\`confirmed_by_human: true\`).`
+    );
+  }
+  if (gov.permissionLevel === "full" || gov.permissionLevel === "ask") {
+    return (
+      `- Nível de permissão do agente: \`${gov.permissionLevel}\`. Ferramentas \`fs_*\` estão disponíveis via \`tool_search\`/\`tool_call\`; ` +
+      `\`fs_delete\` exige confirmação humana obrigatória (\`confirmed_by_human: true\`).`
+    );
+  }
+  return (
+    `- Pastas Autorizadas externas: nenhuma configurada. Se o usuário pedir acesso a pastas como Downloads/Documentos, ` +
+    `peça autorização via \`ask_ui\` ou em Controle do Agente.`
+  );
 }

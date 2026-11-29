@@ -5,6 +5,8 @@ import type { LicenseClientService } from "../../license/license-service.ts";
 import type { CatalogService } from "../../marketplace/catalog-service.ts";
 import { NativeAppConnectionsStore } from "../../marketplace/native-app-connections-store.ts";
 import type { VaultService } from "../../vault/vault-service.ts";
+import { FILESYSTEM_TOOL_NAMES } from "../../engine/tools/filesystem-tools.ts";
+import { readAgentGovernance } from "./phase15-governance.ts";
 export const INSTAGRAM_TOOL_NAMES = new Set([
   "validar_integracao_meta",
   "consultar_metricas_meta",
@@ -67,6 +69,15 @@ export function isAgentAuthorizedForStudioTool(
     ) {
       return false;
     }
+  }
+  if (FILESYSTEM_TOOL_NAMES.has(toolName)) {
+    if (!agenteId) return false;
+    const gov = readAgentGovernance(deps.db, agenteId);
+    return (
+      gov.allowedFolders.length > 0 ||
+      gov.permissionLevel === "full" ||
+      gov.permissionLevel === "ask"
+    );
   }
   const store = resolveNativeAppConnectionsStore(deps);
   if (!store) return true;

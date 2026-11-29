@@ -6,7 +6,10 @@ import { resolveMetaCredentials } from "../../engine/tools/meta-insights.ts";
 import type { ProviderConnectionService } from "../../providers/provider-connection-service.ts";
 import type { VaultService } from "../../vault/vault-service.ts";
 import { listAgentsWithAliases } from "../agent-resolver.ts";
-import { readAgentGovernance } from "./phase15-governance.ts";
+import {
+  formatAllowedFoldersPromptSection,
+  readAgentGovernance,
+} from "./phase15-governance.ts";
 import { syncWorkspaceFilesToDatabase } from "./studio-media-scanner.ts";
 function readBrandSnippetIfRich(filePath: string, maxChars: number): string {
   if (!existsSync(filePath)) return "";
@@ -118,12 +121,7 @@ export function buildStudioLiveContext(deps: {
 
   if (deps.agenteId) {
     const gov = readAgentGovernance(deps.db, deps.agenteId);
-    if (gov.allowedFolders.length > 0) {
-      const folderDesc = gov.allowedFolders
-        .map((f) => `\`${f.path}\` (${f.mode === "read" ? "somente leitura" : "leitura e escrita"})`)
-        .join(", ");
-      lines.push(`- Pastas Autorizadas do Agente fora do workspace: ${folderDesc}.`);
-    }
+    lines.push(formatAllowedFoldersPromptSection(gov));
   }
 
   if (files.length > 0) {
