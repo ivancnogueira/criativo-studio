@@ -233,19 +233,23 @@ function compactListedToolDefinition(
 ): ToolDefinition {
   const serializedSize = Buffer.byteLength(JSON.stringify(tool), "utf8");
   const isHeavyTool = serializedSize > 420;
+  const isMegaTool = serializedSize > 2500;
   if (!options.compactAntigravity && !isHeavyTool) {
     return tool;
   }
+  // Nunca trunca `tool_search` para preservar o índice dinâmico `Catalogo:`.
   const desc =
-    tool.description.length > 75
-      ? `${tool.description.slice(0, 72)}...`
-      : tool.description;
+    tool.name === "tool_search"
+      ? tool.description
+      : tool.description.length > 75
+        ? `${tool.description.slice(0, 72)}...`
+        : tool.description;
   return {
     name: tool.name,
     description: desc,
     parameters: compactSchemaNode(
       (tool.parameters ?? { type: "object", properties: {} }) as Record<string, unknown>,
-      options.compactAntigravity
+      options.compactAntigravity || isMegaTool
     ),
   };
 }
@@ -270,9 +274,28 @@ export function buildLazyMcpToolCatalog(
     enabled: options?.lazyEnabled !== false,
   });
 
-  let exposedTools = router.selectExposedTools();
+  let exposedTools = router.selectExposedTools({ includeCatalogInSearch: false });
   if (router.isLazyActive()) {
+    const catalogIndex = router.formatCatalogIndex(compactAntigravity ? 1150 : 2400);
     exposedTools = exposedTools.map((t) => {
+      if (t.name === "tool_search") {
+        if (compactAntigravity) {
+          const compactSearch = ANTIGRAVITY_COMPACT_META_TOOLS.find((m) => m.name === "tool_search")!;
+          return {
+            ...compactSearch,
+            description: catalogIndex
+              ? `${compactSearch.description} Catalogo: ${catalogIndex}`
+              : compactSearch.description,
+          };
+        }
+        return compactListedToolDefinition(
+          {
+            ...t,
+            description: catalogIndex ? `${t.description} Catalogo: ${catalogIndex}` : t.description,
+          },
+          { compactAntigravity }
+        );
+      }
       if (compactAntigravity) {
         const compactMeta = ANTIGRAVITY_COMPACT_META_TOOLS.find((m) => m.name === t.name);
         if (compactMeta) return compactMeta;
@@ -298,6 +321,8 @@ const READ_ONLY_STUDIO_TOOLS = new Set<string>([
   "inspecionar_ativos_marca",
   "list_shared_tables",
   "query_shared_table",
+  "fs_list",
+  "fs_read",
 ]);
 
 const INTERNAL_STUDIO_TOOLS = new Set<string>([
@@ -317,6 +342,11 @@ const INTERNAL_STUDIO_TOOLS = new Set<string>([
   "inspecionar_ativos_marca",
   "list_shared_tables",
   "query_shared_table",
+  "fs_list",
+  "fs_read",
+  "fs_mkdir",
+  "fs_move",
+  "fs_delete",
   "tool_search",
   "tool_describe",
   "tool_call",
@@ -328,6 +358,7 @@ const DESTRUCTIVE_STUDIO_TOOLS = new Set<string>([
   "publish_instagram_story",
   "publish_instagram_reel",
   "delete_instagram_media",
+  "fs_delete",
 ]);
 
 export function buildMcpToolAnnotations(toolName: string): {
