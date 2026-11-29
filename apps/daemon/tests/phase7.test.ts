@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { SCHEMA_TABLE_NAMES } from "../src/database/schema.ts";
+import { isHiddenSystemAssistant, ROSTER_15_AGENTES } from "../src/engine/runner/roster-defaults.ts";
 import { createDaemonServer, type DaemonRuntime } from "../src/server/daemon-server.ts";
 
 describe("Fase 7 — Paridade CriativoOS Backend (Onboarding, Provedores, Chat, Canais, Workflows & Uploads)", () => {
@@ -51,7 +52,9 @@ describe("Fase 7 — Paridade CriativoOS Backend (Onboarding, Provedores, Chat, 
         config: { avatar_shape?: string; avatar_color?: string; effort?: string };
       }>;
     };
-    assert.equal(json.agentes.length, 15);
+    const permanentAgents = json.agentes.filter((a) => !isHiddenSystemAssistant(a.agente_id));
+    assert.equal(permanentAgents.length, ROSTER_15_AGENTES.length);
+    assert.equal(ROSTER_15_AGENTES.length, 16);
     assert.ok(json.agentes[0].config.avatar_shape);
     assert.ok(json.agentes[0].config.avatar_color);
     assert.ok(json.agentes[0].config.effort);

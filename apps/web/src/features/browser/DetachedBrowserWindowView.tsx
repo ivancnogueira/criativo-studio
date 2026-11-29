@@ -103,6 +103,9 @@ export const DetachedBrowserWindowView: React.FC = () => {
         setTakeoverTabs((prev) => ({ ...prev, [evt.tabId]: false }));
         setTabs((prev) => prev.map((t) => (t.tabId === evt.tabId ? { ...t, userControl: false } : t)));
       }),
+      ws.on("browser:file_chooser", (evt) => {
+        window.dispatchEvent(new CustomEvent("criativo:browser-file-chooser", { detail: evt }));
+      }),
     ];
 
     return () => {

@@ -207,7 +207,8 @@ export function useStudioState() {
       }
     >
   >({});
-  const [sendingChat, setSendingChat] = useState(false);
+  const [sendingChatByKey, setSendingChatByKey] = useState<Record<string, boolean>>({});
+  const chatAbortControllersRef = useRef<Record<string, AbortController>>({});
   const [pendingAuthLink, setPendingAuthLink] = useState<{
     provedor: "gemini" | "claude" | "openai";
     url: string;
@@ -488,8 +489,9 @@ export function useStudioState() {
     setChatByKey,
     liveRunByChat,
     setLiveRunByChat,
-    sendingChat,
-    setSendingChat,
+    sendingChatByKey,
+    setSendingChatByKey,
+    chatAbortControllersRef,
     pendingAuthLink,
     setPendingAuthLink,
     openTabs,

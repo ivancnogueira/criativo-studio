@@ -169,6 +169,20 @@ export const browserApi = {
     );
   },
 
+  async uploadBrowserFileChooser(
+    tabId: string,
+    files: Array<{ name: string; dataBase64: string }>
+  ): Promise<{ ok: boolean; count: number }> {
+    return await requestJson<{ ok: boolean; count: number }>(
+      `/api/navegador/sessoes/${encodeURIComponent(tabId)}/file-chooser`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ files }),
+      }
+    );
+  },
+
   async submitBrowserSecret(
     tabId: string,
     payload: {

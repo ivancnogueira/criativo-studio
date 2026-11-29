@@ -360,6 +360,11 @@ export type WebSocketEventMap = {
     reason: string;
     detectedAt: string;
   };
+  "browser:file_chooser": {
+    tabId: string;
+    mode: "selectSingle" | "selectMultiple";
+    multiple: boolean;
+  };
   "browser:autofill_requested": BrowserAutofillConsentRequest;
   "screen:capture_requested": CaptureScreenConsentRequest;
   "sidebar:updated": {

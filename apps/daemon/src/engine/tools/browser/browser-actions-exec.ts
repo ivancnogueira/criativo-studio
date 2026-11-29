@@ -423,8 +423,33 @@ input: BrowserExecuteActionInput): Promise<unknown> {
           entry.snapshotRefs,
           entry.revision,
         );
-        await resolved.locator?.setInputFiles(safeFiles, { timeout: 10_000 });
+        let appliedDirect = false;
+        if (resolved.locator) {
+          try {
+            await resolved.locator.setInputFiles(safeFiles, { timeout: 3_500 });
+            appliedDirect = true;
+          } catch {
+            // Alvo provavelmente é botão dinâmico (ex.: "Fazer upload...") que dispara FileChooser CDP
+          }
+        }
+        if (!appliedDirect) {
+          const chooserPromise = ctx.sessionManager.fileChooser.waitForFileChooser(entry.tabId, 4_500);
+          if (resolved.point) {
+            await entry.page!.mouse.click(resolved.point.x, resolved.point.y);
+          } else if (resolved.locator) {
+            await resolved.locator.click({ timeout: 8_000 });
+          } else {
+            throw new Error("upload_files requer elemento ou coordenada clicável.");
+          }
+          await chooserPromise;
+          await ctx.sessionManager.fileChooser.applyFilesToPendingChooser(
+            entry.tabId,
+            entry.cdpSession,
+            safeFiles,
+          );
+        }
         entry.revision += 1;
+        ctx.broadcastTabsAndFrame(entry);
         return await ctx.captureTabSnapshot(entry, false);
       }
 

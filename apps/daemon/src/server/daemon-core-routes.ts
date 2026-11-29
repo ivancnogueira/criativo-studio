@@ -98,6 +98,11 @@ export async function tryHandleDaemonCoreRoute(
 
         if (acao === "cancelar") {
           const updated = queue.cancelTask(tarefaId);
+          wsHub.broadcast("task:failed", {
+            tarefa_id: updated.tarefa_id,
+            erro: "Tarefa encerrada manualmente.",
+            pode_retentar: false,
+          });
           sendJson(res, 200, { tarefa: updated });
           return true;
         }

@@ -12,6 +12,7 @@ import {
   generateVideoTool,
   MAX_VIDEO_REFERENCE_IMAGES,
 } from "../../engine/tools/generate-video.ts";
+import { queryVideoTechniques } from "../../engine/tools/video-techniques-catalog.ts";
 import {
   fetchMetaAccountAndMediaInsights,
   validateMetaIntegration,
@@ -406,10 +407,12 @@ export async function executePhase10CreativeMetaTool(
 
         throw lastErr instanceof Error ? lastErr : new Error("Falha na geração visual.");
       } catch (err) {
+        const errMsg = err instanceof Error ? err.message : String(err);
         deps.onImageProgress?.({
           status: "erro",
           formato,
-          mensagem: err instanceof Error ? err.message.slice(0, 90) : "Falha na geração visual.",
+          mensagem: `Falha na geração visual: ${errMsg.slice(0, 120)}`,
+          detalhes: errMsg.slice(0, 400),
           stepId: imgStepId,
         });
         throw err;
@@ -560,14 +563,22 @@ export async function executePhase10CreativeMetaTool(
           interaction_id: vidRes.interaction_id,
         };
       } catch (err) {
+        const errMsg = err instanceof Error ? err.message : String(err);
         deps.onImageProgress?.({
           status: "erro",
           formato,
-          mensagem: err instanceof Error ? err.message.slice(0, 90) : "Falha na geração de vídeo.",
+          mensagem: `Falha ao gerar vídeo: ${errMsg.slice(0, 120)}`,
+          detalhes: errMsg.slice(0, 400),
           stepId: vidStepId,
         });
         throw err;
       }
+    }
+
+    case "list_video_techniques": {
+      const categoria = readStringArg(args, "categoria");
+      const busca = readStringArg(args, "busca", "query");
+      return queryVideoTechniques({ categoria, busca });
     }
 
     default:

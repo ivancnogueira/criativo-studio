@@ -159,8 +159,8 @@ export async function executeAntigravityCodeAssistGenerate(
 
       const normalizeRestCandidates = (requested: string, defModel: string | null): string[] => {
         const list = isInternalAcpModel
-          ? ["gemini-2.5-pro", "gemini-2.5-flash", defModel || "gemini-3.8-flash-high"]
-          : [requested, defModel || "gemini-3.8-flash-high", "gemini-2.5-pro", "gemini-2.5-flash"];
+          ? ["gemini-3.8-flash", "gemini-3.5-flash-lite", defModel || "gemini-3.8-flash-high"]
+          : [requested, defModel || "gemini-3.8-flash-high", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
         return [...new Set(list.filter(Boolean))];
       };
 

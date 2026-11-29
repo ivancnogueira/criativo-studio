@@ -21,6 +21,7 @@ import {
   Send,
   Square,
   X,
+  XCircle,
 } from "lucide-react";
 import {
   MascoteAvatar,
@@ -52,6 +53,7 @@ export interface TasksSidePanelProps {
   onApproveTask?: (tarefaId: string) => Promise<void>;
   onRequestRevision?: (tarefa: TarefaRegistro) => Promise<void>;
   onRetryTask?: (tarefaId: string) => void;
+  onCancelTask?: (tarefaId: string) => void;
   onQueueSteer?: (entregaId: string) => Promise<void>;
   onQueueCancel?: (entregaId: string) => Promise<void>;
   onQueueReorder?: (ids: string[]) => Promise<void>;
@@ -83,6 +85,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
   onApproveTask,
   onRequestRevision,
   onRetryTask,
+  onCancelTask,
   onQueueSteer,
   onQueueCancel,
   onQueueReorder,
@@ -385,6 +388,23 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
                 <span>Reprocessar tarefa</span>
               </button>
             )}
+            {(tarefa.status === "falha" ||
+              tarefa.status === "aguardando_aprovacao" ||
+              tarefa.status === "pendente" ||
+              tarefa.status === "executando") &&
+              onCancelTask && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCancelTask(tarefa.tarefa_id);
+                    onClose();
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#FD2F3B]/45 bg-[#FD2F3B]/10 px-4 py-2 text-[12px] font-semibold text-[#FF7675] transition hover:bg-[#FD2F3B]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                >
+                  <XCircle className="h-4 w-4" />
+                  <span>Encerrar tarefa</span>
+                </button>
+              )}
           </div>
         )}
       </div>

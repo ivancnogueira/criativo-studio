@@ -3,7 +3,10 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { CriativoDatabase } from "../src/database/client.ts";
 import { HistorySearchService } from "../src/engine/runner/history-search-service.ts";
-import { inspectBrowserChallenge } from "../src/engine/tools/browser-challenge-detector.ts";
+import {
+  detectPageChallenge,
+  inspectBrowserChallenge,
+} from "../src/engine/tools/browser-challenge-detector.ts";
 import { BrowserPolicyGuard } from "../src/engine/tools/browser-policy-guard.ts";
 
 test("HistorySearchService.searchGlobalStudio retorna agentes/workflows/arquivos e aplica redacao de segredos", () => {
@@ -88,6 +91,102 @@ test("BrowserChallengeDetector identifica Turnstile, reCAPTCHA, hCaptcha e 2FA p
   });
   assert.equal(clean.detected, false);
   assert.equal(clean.action, "continue");
+});
+
+test("detectPageChallenge ignora reCAPTCHA Enterprise invisível/oculto e pausa apenas quando desafio visual está visível", async () => {
+  type MockDomEl = {
+    tagName: string;
+    attrs: Record<string, string>;
+    closestBadge?: boolean;
+    parentElement?: MockDomEl | null;
+    style: { display: string; visibility: string; opacity: string };
+    rect: { width: number; height: number; top: number; left: number; right: number; bottom: number };
+    hasAttribute: (n: string) => boolean;
+    getAttribute: (n: string) => string | null;
+    closest: (sel: string) => unknown;
+    getBoundingClientRect: () => MockDomEl["rect"];
+  };
+
+  const makeEl = (opts: Partial<MockDomEl>): MockDomEl => {
+    const attrs = opts.attrs ?? {};
+    const style = opts.style ?? { display: "block", visibility: "visible", opacity: "1" };
+    const rect = opts.rect ?? { width: 320, height: 480, top: 100, left: 100, right: 420, bottom: 580 };
+    return {
+      tagName: opts.tagName ?? "IFRAME",
+      attrs,
+      closestBadge: opts.closestBadge ?? false,
+      parentElement: opts.parentElement ?? null,
+      style,
+      rect,
+      hasAttribute: (n) => n in attrs,
+      getAttribute: (n) => attrs[n] ?? null,
+      closest: (sel) => (sel === ".grecaptcha-badge" && opts.closestBadge ? {} : null),
+      getBoundingClientRect: () => rect,
+    };
+  };
+
+  const runWithElements = async (elements: MockDomEl[]) => {
+    const g = globalThis as unknown as {
+      document?: unknown;
+      innerWidth?: number;
+      innerHeight?: number;
+      getComputedStyle?: (el: MockDomEl) => MockDomEl["style"];
+    };
+    const prevDoc = g.document;
+    const prevW = g.innerWidth;
+    const prevH = g.innerHeight;
+    const prevStyle = g.getComputedStyle;
+    g.innerWidth = 1280;
+    g.innerHeight = 800;
+    g.getComputedStyle = (el: MockDomEl) => el.style;
+    g.document = {
+      body: { innerText: "Projeto pronto" },
+      documentElement: { clientWidth: 1280, clientHeight: 800 },
+      querySelectorAll: (sel: string) =>
+        sel === 'iframe[src*="recaptcha"]' ? elements : [],
+    };
+    try {
+      return await detectPageChallenge({
+        url: "https://flow.example/project/demo",
+        title: () => Promise.resolve("Studio Flow"),
+        evaluate: async <T>(fn: (sels: string[]) => T, arg: string[]) => fn(arg),
+      });
+    } finally {
+      g.document = prevDoc;
+      g.innerWidth = prevW;
+      g.innerHeight = prevH;
+      g.getComputedStyle = prevStyle;
+    }
+  };
+
+  const hiddenParent = makeEl({
+    tagName: "DIV",
+    style: { display: "block", visibility: "hidden", opacity: "1" },
+  });
+  const anchorPassive = makeEl({
+    attrs: { src: "https://www.google.com/recaptcha/enterprise/anchor?k=abc&size=invisible&badge=bottomright" },
+    closestBadge: true,
+    rect: { width: 256, height: 60, top: 720, left: 1000, right: 1256, bottom: 780 },
+  });
+  const bframeHidden = makeEl({
+    attrs: { src: "https://www.google.com/recaptcha/enterprise/bframe?k=abc" },
+    parentElement: hiddenParent,
+    rect: { width: 400, height: 580, top: -10000, left: 0, right: 400, bottom: -9420 },
+  });
+
+  const passiveRes = await runWithElements([anchorPassive, bframeHidden]);
+  assert.equal(passiveRes.detected, false);
+  assert.equal(passiveRes.action, "continue");
+
+  const visibleChallenge = makeEl({
+    attrs: { src: "https://www.google.com/recaptcha/api2/bframe?k=abc" },
+    rect: { width: 400, height: 580, top: 100, left: 200, right: 600, bottom: 680 },
+  });
+  const visibleRes = await runWithElements([anchorPassive, visibleChallenge]);
+  assert.equal(visibleRes.detected, true);
+  assert.equal(visibleRes.kind, "recaptcha");
+  assert.equal(visibleRes.action, "pause_for_human");
+  assert.equal(visibleRes.bypassAttempted, false);
 });
 
 test("BrowserPolicyGuard bloqueia dominios fora da allowlist, dominios bloqueados e acoes de pagamento", () => {

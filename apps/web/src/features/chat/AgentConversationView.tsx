@@ -42,6 +42,7 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
     onJumpToLatest,
     onAskSideQuestion,
     compactActions = false,
+    emptyStateFooter,
   } = props;
 
   const {
@@ -107,7 +108,11 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
           )}
 
           {mensagens.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto">
+            <div
+              className={`h-full flex flex-col items-center justify-center text-center mx-auto ${
+                emptyStateFooter ? "max-w-2xl w-full" : "max-w-md"
+              }`}
+            >
               {mode === "channel" ? (
                 <ChannelMascoteCluster members={channelMembers} size={64} />
               ) : (
@@ -122,11 +127,12 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
                 />
               )}
               <h3 className="text-[17px] font-semibold text-white mt-4">{titleName}</h3>
-              <p className="text-[12.5px] text-[#979797] mt-1">
+              <p className="text-[12.5px] text-[#979797] mt-1 max-w-md">
                 {mode === "channel"
                   ? "Envie um briefing para coordenar todos os especialistas deste canal simultaneamente."
                   : `${agente?.papel}. Envie um tema ou anexe referências ImagePaths em + abaixo.`}
               </p>
+              {emptyStateFooter}
             </div>
           ) : (
             mensagens.map((msg) => (

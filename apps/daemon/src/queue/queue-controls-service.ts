@@ -509,12 +509,38 @@ export class QueueControlsService {
     let interrupted = false;
     let turnoId: string | null = activeTurn?.turnoId ?? null;
 
-    if (activeTurn && !activeTurn.abortController.signal.aborted) {
-      activeTurn.abortController.abort(new Error("Interrompido manualmente pelo usuário."));
+    if (activeTurn) {
+      if (!activeTurn.abortController.signal.aborted) {
+        activeTurn.abortController.abort(new Error("Interrompido manualmente pelo usuário."));
+      }
       interrupted = true;
       for (const id of activeTurn.entregaIds) {
         this.queueStore.markFinished(id, "interrompida", "Turno interrompido pelo usuário.");
       }
+      // Libera a lane imediatamente para o usuário não ficar preso aguardando teardown lento
+      this.activeTurnsByLane.delete(key);
+    }
+
+    const residualRows = (
+      normalizedThread
+        ? this.db.connection
+            .prepare(
+              `SELECT entrega_id, turno_id FROM projecao_fila_chat
+               WHERE agente_id = ? AND thread_id = ? AND status IN ('executando', 'pendente');`,
+            )
+            .all(agenteId, normalizedThread)
+        : this.db.connection
+            .prepare(
+              `SELECT entrega_id, turno_id FROM projecao_fila_chat
+               WHERE agente_id = ? AND thread_id IS NULL AND status IN ('executando', 'pendente');`,
+            )
+            .all(agenteId)
+    ) as Array<{ entrega_id: string; turno_id?: string | null }>;
+
+    for (const row of residualRows) {
+      this.queueStore.markFinished(row.entrega_id, "interrompida", "Turno interrompido pelo usuário.");
+      interrupted = true;
+      if (!turnoId && row.turno_id) turnoId = row.turno_id;
     }
 
     const threadKey = normalizedThread ?? `main:${agenteId}`;

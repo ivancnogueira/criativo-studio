@@ -192,6 +192,7 @@ export interface ToolCallRequest {
   id: string;
   name: string;
   arguments: Record<string, unknown>;
+  thoughtSignature?: string;
 }
 
 export interface ToolCallResult {
@@ -216,6 +217,7 @@ export interface AgentTurnContext {
   tools?: ToolDefinition[];
   temperature?: number;
   maxTokens?: number;
+  signal?: AbortSignal;
 }
 
 export interface AgentStepEvent {

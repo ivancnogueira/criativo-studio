@@ -27,31 +27,35 @@ export function isVideoStudioToolName(toolName: string): boolean {
 function registerGeneratedVideoAttachment(
   deps: StudioExtensionToolDeps,
   workspaceRoot: string,
-  absPath: string
+  absPath: string,
+  opts?: { mimeType?: string; tipoUso?: "video" | "gerado" }
 ): AnexoChat {
+  const mimeType = opts?.mimeType ?? "video/mp4";
+  const tipoUso = opts?.tipoUso ?? "video";
   const rel = relative(resolve(workspaceRoot), absPath).replace(/\\/g, "/");
+  const fallbackDir = tipoUso === "gerado" ? "saidas/artes" : "saidas/videos";
   const relPath =
-    rel && !rel.startsWith("..") && !isAbsolute(rel) ? rel : `saidas/videos/${basename(absPath)}`;
+    rel && !rel.startsWith("..") && !isAbsolute(rel) ? rel : `${fallbackDir}/${basename(absPath)}`;
   const fileName = basename(absPath);
   const sizeBytes = statSync(absPath).size;
-  const arquivoId = `vid-${randomUUID().slice(0, 8)}`;
+  const arquivoId = `${tipoUso === "gerado" ? "arte" : "vid"}-${randomUUID().slice(0, 8)}`;
   const urlRaw = `/api/arquivos/raw?path=${encodeURIComponent(relPath)}`;
 
   deps.db.connection
     .prepare(
       `INSERT INTO projecao_arquivos (arquivo_id, nome_original, caminho_relativo, mime_type, tamanho_bytes, tipo_uso, agente_id, tarefa_id, criado_em)
-       VALUES (?, ?, ?, 'video/mp4', ?, 'video', ?, NULL, ?);`
+       VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?);`
     )
-    .run(arquivoId, fileName, relPath, sizeBytes, deps.agenteId ?? null, new Date().toISOString());
+    .run(arquivoId, fileName, relPath, mimeType, sizeBytes, tipoUso, deps.agenteId ?? null, new Date().toISOString());
 
   return {
     arquivo_id: arquivoId,
     nome: fileName,
     caminho_relativo: relPath,
     url: urlRaw,
-    mime_type: "video/mp4",
+    mime_type: mimeType,
     tamanho_bytes: sizeBytes,
-    tipo_uso: "video",
+    tipo_uso: tipoUso,
   };
 }
 
@@ -99,6 +103,10 @@ export async function executeVideoStudioTool(
   if (toolName === "exec_ffmpeg_edit") {
     const inputPath = readStringArg(args, "input_path");
     if (!inputPath) throw new Error("Parâmetro 'input_path' é obrigatório.");
+    const operation =
+      readStringArg(args, "operation") === "extract_last_frame"
+        ? "extract_last_frame"
+        : "edit_video";
     const rawSegs = Array.isArray(args.keep_segments) ? args.keep_segments : [];
     const keepSegments = rawSegs
       .filter((s): s is { start: number; end: number } =>
@@ -114,8 +122,12 @@ export async function executeVideoStudioTool(
     const subtitlesPath = readStringArg(args, "subtitles_path");
     const backgroundMusicPath = readStringArg(args, "background_music_path");
     const musicVolume = typeof args.music_volume === "number" ? args.music_volume : undefined;
+    const attachmentOpts =
+      operation === "extract_last_frame"
+        ? { mimeType: "image/png", tipoUso: "gerado" as const }
+        : { mimeType: "video/mp4", tipoUso: "video" as const };
 
-    if (args.background === true && deps.backgroundJobService) {
+    if (args.background === true && operation !== "extract_last_frame" && deps.backgroundJobService) {
       const targetOutLabel = outputFilename ?? basename(inputPath);
       const onCompleteInstruction =
         readStringArg(args, "on_complete_instruction", "onCompleteInstruction") ??
@@ -136,6 +148,7 @@ export async function executeVideoStudioTool(
           run: async () => {
             const editRes = await execFfmpegEdit(
               {
+                operation,
                 input_path: inputPath,
                 output_filename: outputFilename,
                 keep_segments: keepSegments,
@@ -146,7 +159,12 @@ export async function executeVideoStudioTool(
               },
               toolCtx
             );
-            const anexo = registerGeneratedVideoAttachment(deps, workspaceRoot, editRes.output_path);
+            const anexo = registerGeneratedVideoAttachment(
+              deps,
+              workspaceRoot,
+              editRes.output_path,
+              attachmentOpts
+            );
             return { ...editRes, ok: true, anexo };
           },
         }
@@ -164,6 +182,7 @@ export async function executeVideoStudioTool(
 
     const editRes = await execFfmpegEdit(
       {
+        operation,
         input_path: inputPath,
         output_filename: outputFilename,
         keep_segments: keepSegments,
@@ -174,7 +193,12 @@ export async function executeVideoStudioTool(
       },
       toolCtx
     );
-    const anexo = registerGeneratedVideoAttachment(deps, workspaceRoot, editRes.output_path);
+    const anexo = registerGeneratedVideoAttachment(
+      deps,
+      workspaceRoot,
+      editRes.output_path,
+      attachmentOpts
+    );
     return { ...editRes, anexo };
   }
 

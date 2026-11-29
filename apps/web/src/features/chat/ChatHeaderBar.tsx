@@ -42,6 +42,7 @@ export function ChatHeaderBar({
     onOpenSharedTables,
     compactActions = false,
     onClearHistory,
+    hideInspectorToggle = false,
   } = props;
 
   const {
@@ -241,19 +242,21 @@ export function ChatHeaderBar({
               )
             )}
 
-            <button
-              type="button"
-              onClick={onToggleInspector}
-              title={inspectorOpen ? "Recolher painel direito" : "Abrir inspetor lateral"}
-              aria-label="Alternar inspetor lateral"
-              className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${
-                inspectorOpen
-                  ? "bg-[#2A2A2A] text-white"
-                  : "text-[#979797] hover:bg-[#212121] hover:text-white"
-              }`}
-            >
-              <PanelRight className="h-4 w-4" />
-            </button>
+            {!hideInspectorToggle && (
+              <button
+                type="button"
+                onClick={onToggleInspector}
+                title={inspectorOpen ? "Recolher painel direito" : "Abrir inspetor lateral"}
+                aria-label="Alternar inspetor lateral"
+                className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${
+                  inspectorOpen
+                    ? "bg-[#2A2A2A] text-white"
+                    : "text-[#979797] hover:bg-[#212121] hover:text-white"
+                }`}
+              >
+                <PanelRight className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
   );

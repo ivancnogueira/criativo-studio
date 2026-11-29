@@ -18,6 +18,32 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.1.7",
+    data: "2026-11-28",
+    added: [
+      "Criador de Criativos & Equipes (`arquiteto_criativos`): assistente sob demanda na aba '+ Novo Criativo' (modo padrão 'Criar com IA' ao lado de 'Formulário Manual') capaz de criar Criativos individuais ou equipes inteiras com pastas, habilidades e canais compartilhados usando trava anti-escalonamento e confirmação humana.",
+      "Produtor de Cenas IA (`produtor_cenas_ia`) no pacote Estúdio de Vídeo com catálogo nativo de 39 técnicas cinematográficas (`list_video_techniques`), protocolo duplo Gemini API (`generate_video`) e Google Flow (`criativo_browser`), continuidade pelo último frame e handoff integrado com `editor_video` e roteiristas.",
+      "Tela de Atualizações redesenhada no estilo editorial do site oficial, com filtros por categoria (Tudo, Novidades, Melhorias, Correções), busca rápida e chips de navegação por versão.",
+      "Botão explícito 'Encerrar' (nos cards da Fila e no painel lateral) para forçar o encerramento e descarte de tarefas presas ou com falha, sincronizando o contador do topo em tempo real.",
+      "Novo card de prévia visual animada ao vivo durante a geração de vídeos no chat (generate_video, Remotion e FFmpeg) e exibição explícita do motivo da falha nas etapas de ferramentas.",
+      "Painel de Prévia de arquivos com renderização interativa de documentos .html (alternância Prévia | Código e Recarregar) e etapas de execução ao vivo em modo compacto expansível.",
+    ],
+    changed: [
+      "Lançador de auto-update no Windows migrado para execução desacoplada via WScript/VBS invisível (com fallback cmd /d /c start), mantendo a versão instalada real enquanto o instalador nativo não é aplicado.",
+      "Priorização automática da conta Google/Antigravity conectada para modelos exclusivos da família Antigravity antes da chave de API paga, timeouts de 4s no setup de contexto e remoção do limite de 180s nas chamadas de chat HTTP.",
+      "Exibição explícita do motivo da falha diretamente abaixo das etapas de ferramenta com erro e migração de transcrição de áudio/vídeo e fallbacks Gemini 2.5 para gemini-3.8-flash e gemini-3-pro-image.",
+      "Transmissão interativa do navegador integrado acelerada (~20 FPS) com atualização imediata após cliques e teclas, além de servidor HTTP de mídia (/api/arquivos/raw) com suporte a HTTP 206 Partial Content (Range) e preload=metadata para vídeos MP4 no chat.",
+      "Diretor & Editor de Vídeo aprimorado com regras de direção cinematográfica em 3 atos, continuidade por último frame e animações Remotion suavizadas com pan e easing cúbico.",
+    ],
+    fixed: [
+      "Falso positivo de reCAPTCHA Enterprise invisível no navegador integrado ao inspecionar visibilidade real na viewport e ignorar selos passivos (.grecaptcha-badge / size=invisible).",
+      "Vazamento do indicador 'Executando...' entre chats diferentes (estado sending isolado por conversa), botão 'Interromper turno' com aborto instantâneo (incluindo cancelamento de background jobs da conversa) e falhas silenciosas substituídas por erro visível.",
+      "Preservação de thoughtSignature no GeminiProvider para chamadas de ferramenta em streaming e multi-turn via API Key.",
+      "Parser, polling e imagens de referência do generate_video (Gemini Omni 1.2 Flash) corrigidos para extrair steps[].content[].uri e enviar imagens no array multimodal input[] sem erro Unknown parameter 'image_inputs'.",
+      "Ativação automática da ferramenta criativo_browser em pedidos envolvendo Google Flow, labs.google e navegação web, suporte a upload via FileChooser CDP tanto pelo agente quanto pelo usuário, estabilidade keepAliveTimeout (120s) na ponte MCP contra Transport send error e tela cheia liberada para vídeos no App Desktop.",
+    ],
+  },
+  {
     versao: "1.1.6",
     data: "2026-11-28",
     added: [

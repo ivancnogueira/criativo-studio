@@ -1,4 +1,5 @@
-import { Check, Loader2, X } from "lucide-react";
+import { useState } from "react";
+import { Check, ChevronDown, ChevronRight, Film, Loader2, X } from "lucide-react";
 import {
   computeBubbleColors,
   isStandaloneHrChunk,
@@ -64,6 +65,8 @@ export function ChatLiveActivityAndCards({
     setDismissedUsageAskIds,
   } = ctrl;
 
+  const [stepsExpanded, setStepsExpanded] = useState(false);
+
   return (
     <>
         {/* Cartão inline OAuth MCP e sugestões de apps da Loja */}
@@ -119,9 +122,29 @@ export function ChatLiveActivityAndCards({
           const liveMascotAvatar = liveSenderAgent
             ? resolveAgentAvatarConfig(liveSenderAgent, liveSenderAgent.agente_id)
             : agentAvatar;
-          const activeImageStep = liveRun?.steps.find(
-            (st) => st.ferramenta?.includes("generate_image") && st.status === "executando"
-          );
+          const activeImageStep = [...(liveRun?.steps ?? [])]
+            .reverse()
+            .find((st) => st.ferramenta?.includes("generate_image") && st.status === "executando");
+          const activeVideoStep =
+            [...(liveRun?.steps ?? [])]
+              .reverse()
+              .find(
+                (st) =>
+                  (st.ferramenta?.includes("generate_video") ||
+                    st.ferramenta?.includes("exec_remotion_render") ||
+                    st.ferramenta?.includes("exec_ffmpeg_edit")) &&
+                  st.status === "executando" &&
+                  Boolean(st.formato)
+              ) ??
+            [...(liveRun?.steps ?? [])]
+              .reverse()
+              .find(
+                (st) =>
+                  (st.ferramenta?.includes("generate_video") ||
+                    st.ferramenta?.includes("exec_remotion_render") ||
+                    st.ferramenta?.includes("exec_ffmpeg_edit")) &&
+                  st.status === "executando"
+              );
           const previewAspectClass =
             activeImageStep?.formato === "9:16"
               ? "aspect-[9/16] max-w-[210px]"
@@ -130,6 +153,12 @@ export function ChatLiveActivityAndCards({
                 : activeImageStep?.formato === "16:9"
                   ? "aspect-video max-w-[340px]"
                   : "aspect-[3/4] max-w-[250px]";
+          const videoPreviewAspectClass =
+            activeVideoStep?.formato === "16:9"
+              ? "aspect-video max-w-[340px]"
+              : activeVideoStep?.formato === "1:1"
+                ? "aspect-square max-w-[260px]"
+                : "aspect-[9/16] max-w-[210px]";
           return (
           <div className="flex gap-3 max-w-[820px] mr-auto pt-1" role="status" aria-live="polite">
             <div className="pt-0.5 shrink-0 flex flex-col items-center">
@@ -173,6 +202,30 @@ export function ChatLiveActivityAndCards({
                     </div>
                     <p className="text-[11px] text-[#979797] truncate">
                       {activeImageStep.titulo || "Compondo iluminação e referências"}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {activeVideoStep && (
+                <div
+                  data-testid="video-generating-preview"
+                  className={`studio-video-generating-card w-full ${videoPreviewAspectClass} rounded-2xl border border-[#42A0FF]/25 flex flex-col items-center justify-between p-4`}
+                >
+                  <div className="relative z-10 w-full flex items-center justify-between text-[11px] text-[#DCDCDC]/90">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black/45 border border-white/10 px-2 py-0.5 font-medium">
+                      <Film className="h-3 w-3 text-[#B9FC01]" />
+                      <span>{activeVideoStep.formato || "9:16"} · MP4</span>
+                    </span>
+                    <span className="h-2 w-2 rounded-full bg-[#B9FC01] animate-pulse" />
+                  </div>
+                  <div className="relative z-10 w-full rounded-xl bg-[#141414]/85 backdrop-blur-md border border-white/10 px-3 py-2 text-center space-y-1">
+                    <div className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-white">
+                      <Loader2 className="h-3.5 w-3.5 text-[#B9FC01] animate-spin" />
+                      <span>Gerando vídeo{activeVideoStep.formato ? ` (${activeVideoStep.formato})` : ""}...</span>
+                    </div>
+                    <p className="text-[11px] text-[#A8A8A8] truncate">
+                      {activeVideoStep.titulo || "Renderizando cenas e áudio sincronizado"}
                     </p>
                   </div>
                 </div>
@@ -240,32 +293,78 @@ export function ChatLiveActivityAndCards({
                 );
               })()}
 
-              {showAgentSteps && liveRun && liveRun.steps.length > 0 && (
+              {showAgentSteps && liveRun && liveRun.steps.length > 0 && (() => {
+                const runningSteps = liveRun.steps.filter((s) => s.status === "executando");
+                const doneCount = liveRun.steps.filter((s) => s.status === "concluido").length;
+                const errorCount = liveRun.steps.filter((s) => s.status === "erro").length;
+                const highlightedSteps =
+                  runningSteps.length > 0 ? runningSteps.slice(-2) : liveRun.steps.slice(-1);
+                const hiddenCount = Math.max(0, liveRun.steps.length - highlightedSteps.length);
+                const stepsToRender = stepsExpanded ? liveRun.steps : highlightedSteps;
+
+                return (
                 <div className="rounded-xl bg-[#212121] border border-white/[0.06] px-3 py-2 space-y-1.5">
-                  {liveRun.steps.map((st) => (
-                    <div
-                      key={st.id}
-                      className="flex items-center justify-between gap-2 text-[11.5px] text-[#DCDCDC]"
+                  {(hiddenCount > 0 || stepsExpanded || errorCount > 0) && (
+                    <button
+                      type="button"
+                      onClick={() => setStepsExpanded((prev) => !prev)}
+                      className="w-full flex items-center justify-between gap-2 text-[11px] text-[#979797] hover:text-white pb-1 border-b border-white/[0.05]"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {st.status === "executando" ? (
-                          <Loader2 className="h-3 w-3 text-[#42A0FF] animate-spin shrink-0" />
-                        ) : st.status === "erro" ? (
-                          <X className="h-3 w-3 text-[#FF7675] shrink-0" />
+                      <span className="truncate">
+                        {doneCount > 0 ? `${doneCount} concluída(s)` : "Etapas"}
+                        {errorCount > 0 ? (
+                          <span className="text-[#FF9B9A]"> · {errorCount} com falha</span>
+                        ) : null}
+                        {!stepsExpanded && hiddenCount > 0
+                          ? ` · Ver todas (${liveRun.steps.length})`
+                          : ""}
+                      </span>
+                      <span className="inline-flex items-center gap-1 shrink-0 text-[#DCDCDC]">
+                        {stepsExpanded ? (
+                          <>
+                            <span>Recolher</span>
+                            <ChevronDown className="h-3 w-3" />
+                          </>
                         ) : (
-                          <Check className="h-3 w-3 text-[#31CF76] shrink-0" />
+                          <ChevronRight className="h-3 w-3" />
                         )}
-                        <span className="truncate">{st.titulo}</span>
+                      </span>
+                    </button>
+                  )}
+
+                  <div className={stepsExpanded ? "max-h-[260px] overflow-y-auto space-y-1.5 pr-1" : "space-y-1.5"}>
+                    {stepsToRender.map((st) => (
+                      <div key={st.id} className="space-y-0.5 text-[11.5px] text-[#DCDCDC]">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {st.status === "executando" ? (
+                              <Loader2 className="h-3 w-3 text-[#42A0FF] animate-spin shrink-0" />
+                            ) : st.status === "erro" ? (
+                              <X className="h-3 w-3 text-[#FF7675] shrink-0" />
+                            ) : (
+                              <Check className="h-3 w-3 text-[#31CF76] shrink-0" />
+                            )}
+                            <span className={`truncate ${st.status === "erro" ? "text-[#FFB3B2]" : ""}`}>
+                              {st.titulo}
+                            </span>
+                          </div>
+                          {st.duracao_ms ? (
+                            <span className="text-[10.5px] text-[#6A6A6A] shrink-0 tabular-nums">
+                              {st.duracao_ms}ms
+                            </span>
+                          ) : null}
+                        </div>
+                        {st.status === "erro" && st.detalhes && (
+                          <p className="pl-5 text-[11px] text-[#FF9B9A] leading-snug break-words">
+                            {st.detalhes}
+                          </p>
+                        )}
                       </div>
-                      {st.duracao_ms ? (
-                        <span className="text-[10.5px] text-[#6A6A6A] shrink-0 tabular-nums">
-                          {st.duracao_ms}ms
-                        </span>
-                      ) : null}
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              )}
+                );
+              })()}
             </div>
           </div>
           );

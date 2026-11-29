@@ -1,5 +1,5 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, extname, relative, resolve, sep } from "node:path";
 import {
   resolveMetaGraphApiVersion,
@@ -408,7 +408,7 @@ export async function tryHandleFilesRoutes(ctx: StudioRouteContext): Promise<boo
     return true;
   }
 
-  if (method === "GET" && (path === "/api/arquivos/raw" || path.startsWith("/api/arquivos/raw/"))) {
+  if ((method === "GET" || method === "HEAD") && (path === "/api/arquivos/raw" || path.startsWith("/api/arquivos/raw/"))) {
     const requestedRel = path.startsWith("/api/arquivos/raw/")
       ? decodeURIComponent(path.slice("/api/arquivos/raw/".length))
       : (url.searchParams.get("path") ?? "");
@@ -421,18 +421,62 @@ export async function tryHandleFilesRoutes(ctx: StudioRouteContext): Promise<boo
       return true;
     }
 
-    if (!existsSync(resolvedTarget) || !statSync(resolvedTarget).isFile()) {
+    if (!existsSync(resolvedTarget)) {
+      sendJson(res, 404, { erro: "Arquivo não encontrado." });
+      return true;
+    }
+    const st = statSync(resolvedTarget);
+    if (!st.isFile()) {
       sendJson(res, 404, { erro: "Arquivo não encontrado." });
       return true;
     }
 
+    const fileSize = st.size;
     const mime = RAW_MIME_MAP[extname(resolvedTarget).toLowerCase()] ?? "application/octet-stream";
-    res.writeHead(200, {
+    const baseHeaders: Record<string, string> = {
       "Content-Type": mime,
+      "Accept-Ranges": "bytes",
       "Access-Control-Allow-Origin": "*",
       "Cache-Control": "private, max-age=300",
-    });
-    res.end(readFileSync(resolvedTarget));
+    };
+
+    if (method === "HEAD") {
+      res.writeHead(200, { ...baseHeaders, "Content-Length": String(fileSize) });
+      res.end();
+      return true;
+    }
+
+    const rangeHeader = typeof req.headers.range === "string" ? req.headers.range.trim() : "";
+    if (rangeHeader.startsWith("bytes=") && fileSize > 0) {
+      const [rawStart, rawEnd] = rangeHeader.slice(6).split("-", 2);
+      let start = rawStart ? Number.parseInt(rawStart, 10) : 0;
+      let end = rawEnd ? Number.parseInt(rawEnd, 10) : fileSize - 1;
+      if (!rawStart && rawEnd) {
+        const suffixLen = Number.parseInt(rawEnd, 10);
+        start = Math.max(0, fileSize - suffixLen);
+        end = fileSize - 1;
+      }
+      end = Math.min(end, fileSize - 1);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= fileSize || start > end) {
+        res.writeHead(416, { "Content-Range": `bytes */${fileSize}` });
+        res.end();
+        return true;
+      }
+      res.writeHead(206, {
+        ...baseHeaders,
+        "Content-Range": `bytes ${start}-${end}/${fileSize}`,
+        "Content-Length": String(end - start + 1),
+      });
+      createReadStream(resolvedTarget, { start, end }).pipe(res);
+      return true;
+    }
+
+    res.writeHead(200, { ...baseHeaders, "Content-Length": String(fileSize) });
+    if (fileSize === 0) {
+      res.end(Buffer.alloc(0));
+    } else {
+      createReadStream(resolvedTarget).pipe(res);
+    }
     return true;
   }
 

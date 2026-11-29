@@ -404,6 +404,10 @@ export async function createDaemonServer(
     }
   });
 
+  httpServer.keepAliveTimeout = 120_000;
+  httpServer.headersTimeout = 125_000;
+  httpServer.requestTimeout = 0;
+
   httpServer.on("upgrade", (req, socket, head) => {
     const reqUrl = new URL(req.url ?? "/", "http://localhost");
     if (configuredAccessToken && !isAuthorizedByAccessToken(req, reqUrl)) {

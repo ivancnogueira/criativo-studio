@@ -143,17 +143,104 @@ export async function detectPageChallenge(page: {
   if (typeof page.evaluate === "function") {
     try {
       const domProbe = await page.evaluate((sels: string[]) => {
-        const doc = (globalThis as unknown as {
-          document?: {
-            body?: { innerText?: string };
-            querySelector?: (q: string) => unknown;
-          };
-        }).document;
+        interface DomRectLike {
+          width: number;
+          height: number;
+          top: number;
+          left: number;
+          right: number;
+          bottom: number;
+        }
+        interface DomStyleLike {
+          display?: string;
+          visibility?: string;
+          opacity?: string;
+        }
+        interface DomElementLike {
+          tagName?: string;
+          parentElement?: DomElementLike | null;
+          hasAttribute?: (name: string) => boolean;
+          getAttribute?: (name: string) => string | null;
+          closest?: (selector: string) => unknown;
+          getBoundingClientRect?: () => DomRectLike;
+        }
+        interface DomDocLike {
+          body?: { innerText?: string };
+          documentElement?: { clientWidth?: number; clientHeight?: number };
+          querySelector?: (q: string) => DomElementLike | null;
+          querySelectorAll?: (q: string) => ArrayLike<DomElementLike>;
+        }
+        const g = globalThis as unknown as {
+          document?: DomDocLike;
+          innerWidth?: number;
+          innerHeight?: number;
+          getComputedStyle?: (el: DomElementLike) => DomStyleLike;
+        };
+        const doc = g.document;
         if (!doc) return { text: "", hits: [] as string[] };
+
+        const isPassiveInvisibleRecaptcha = (node: DomElementLike): boolean => {
+          if (node.closest?.(".grecaptcha-badge")) return true;
+          const dataSize = String(node.getAttribute?.("data-size") || "").toLowerCase();
+          if (dataSize === "invisible") return true;
+          if (String(node.tagName || "").toUpperCase() === "IFRAME") {
+            const src = String(node.getAttribute?.("src") || "").toLowerCase();
+            if (src.includes("recaptcha")) {
+              if (src.includes("size=invisible")) return true;
+              if (src.includes("/anchor") && src.includes("badge=") && !src.includes("/bframe")) {
+                return true;
+              }
+            }
+          }
+          return false;
+        };
+
+        const isVisibleInViewport = (node: DomElementLike): boolean => {
+          const getStyle = typeof g.getComputedStyle === "function" ? g.getComputedStyle : null;
+          if (getStyle) {
+            let cur: DomElementLike | null | undefined = node;
+            while (cur) {
+              if (cur.hasAttribute?.("hidden") || cur.getAttribute?.("aria-hidden") === "true") {
+                return false;
+              }
+              const st = getStyle(cur);
+              if (
+                st?.display === "none" ||
+                st?.visibility === "hidden" ||
+                st?.visibility === "collapse" ||
+                Number.parseFloat(st?.opacity || "1") <= 0.01
+              ) {
+                return false;
+              }
+              cur = cur.parentElement ?? null;
+            }
+          }
+          if (typeof node.getBoundingClientRect === "function") {
+            const rect = node.getBoundingClientRect();
+            if (!rect || rect.width < 8 || rect.height < 8) return false;
+            const vw = g.innerWidth || doc.documentElement?.clientWidth || 1280;
+            const vh = g.innerHeight || doc.documentElement?.clientHeight || 800;
+            if (rect.bottom <= 0 || rect.right <= 0 || rect.top >= vh || rect.left >= vw) {
+              return false;
+            }
+          }
+          return true;
+        };
+
         const hits: string[] = [];
         for (const s of sels) {
           try {
-            if (doc.querySelector?.(s)) hits.push(s);
+            const list: DomElementLike[] =
+              typeof doc.querySelectorAll === "function"
+                ? Array.from(doc.querySelectorAll(s))
+                : (() => {
+                    const single = doc.querySelector?.(s);
+                    return single ? [single] : [];
+                  })();
+            const matched = list.some(
+              (el) => Boolean(el) && !isPassiveInvisibleRecaptcha(el) && isVisibleInViewport(el)
+            );
+            if (matched) hits.push(s);
           } catch {
             // seletor inválido ignorado
           }

@@ -190,7 +190,7 @@ export class InstanceTransferService {
               String(ag.agente_id),
               String(ag.nome),
               String(ag.papel ?? "Especialista"),
-              String(ag.modelo_padrao ?? "gemini-2.5-pro"),
+              String(ag.modelo_padrao ?? "gemini-3.8-flash"),
               String(ag.status ?? "ocioso"),
               String(ag.config_json ?? "{}"),
               Number(ag.ordem_exibicao ?? 99),

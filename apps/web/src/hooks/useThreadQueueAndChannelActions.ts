@@ -95,9 +95,13 @@ export function useThreadQueueAndChannelActions(
     newChannelMembers,
     newChannelLeader,
     setChatByKey,
+    setLiveRunByChat,
+    setSendingChatByKey,
+    chatAbortControllersRef,
     setPendingAuthLink,
     setOpenTabs,
     setThreadChatById,
+    setLiveRunByThread,
     threadPaginationById,
     setThreadPaginationById,
     setQueueByLane,
@@ -109,36 +113,53 @@ export function useThreadQueueAndChannelActions(
     desktopAssistedProviderRef,
   } = state;
   const { refreshAgentThreadsState } = boot;
-  const { activeAgent, activeThreadKey, activeLaneThreadId, activeLaneKeyStr } = derived;
+  const { activeAgent, activeChannel, activeThreadKey, activeLaneThreadId, activeLaneKeyStr } = derived;
   const { handleSelectAgent, handleSelectChannel, handleSelectThreadInAgent } = nav;
 
-  const handleLoadOlderMessages = async () => {
-    if (!activeAgent || !activeThreadKey) return;
-    const currentPag = threadPaginationById[activeThreadKey];
+  const resolveTargetAgent = (overrideAgentId?: string) =>
+    overrideAgentId ? agentes.find((a) => a.agente_id === overrideAgentId) ?? null : activeAgent;
+
+  const resolveLaneFor = (targetAgent: AgenteRegistro | null, overrideAgentId?: string) => {
+    const useThread = !overrideAgentId && centerMode.type === "thread";
+    const laneThreadId = useThread ? centerMode.threadId : null;
+    const threadKey = useThread
+      ? centerMode.threadId
+      : targetAgent
+        ? `main:${targetAgent.agente_id}`
+        : "";
+    const laneKeyStr = targetAgent ? getThreadLaneKey(targetAgent.agente_id, laneThreadId) : "";
+    return { laneThreadId, threadKey, laneKeyStr };
+  };
+
+  const handleLoadOlderMessages = async (overrideAgentId?: string) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const { threadKey } = resolveLaneFor(targetAgent, overrideAgentId);
+    if (!targetAgent || !threadKey) return;
+    const currentPag = threadPaginationById[threadKey];
     if (!currentPag?.has_older || !currentPag.older_cursor) return;
 
     setThreadPaginationById((prev) => ({
       ...prev,
-      [activeThreadKey]: { ...currentPag, loading_older: true },
+      [threadKey]: { ...currentPag, loading_older: true },
     }));
     try {
-      const older =
-        centerMode.type === "thread"
-          ? await daemonApi.readThreadMessages(centerMode.threadId, {
-              limit: 50,
-              beforeCursor: currentPag.older_cursor,
-            })
-          : await daemonApi.readAgentMessagesPage(activeAgent.agente_id, {
-              limit: 50,
-              beforeCursor: currentPag.older_cursor,
-            });
-      if (centerMode.type === "thread") {
+      const isThread = !overrideAgentId && centerMode.type === "thread";
+      const older = isThread
+        ? await daemonApi.readThreadMessages(centerMode.threadId, {
+            limit: 50,
+            beforeCursor: currentPag.older_cursor,
+          })
+        : await daemonApi.readAgentMessagesPage(targetAgent.agente_id, {
+            limit: 50,
+            beforeCursor: currentPag.older_cursor,
+          });
+      if (isThread) {
         setThreadChatById((prev) => ({
           ...prev,
           [centerMode.threadId]: mergeUniqueMessages(older.mensagens, prev[centerMode.threadId] ?? []),
         }));
       } else {
-        const key = `agente:${activeAgent.agente_id}`;
+        const key = `agente:${targetAgent.agente_id}`;
         setChatByKey((prev) => ({
           ...prev,
           [key]: mergeUniqueMessages(older.mensagens, prev[key] ?? []),
@@ -146,42 +167,51 @@ export function useThreadQueueAndChannelActions(
       }
       setThreadPaginationById((prev) => ({
         ...prev,
-        [activeThreadKey]: { ...older, loading_older: false },
+        [threadKey]: { ...older, loading_older: false },
       }));
     } catch {
       setThreadPaginationById((prev) => ({
         ...prev,
-        [activeThreadKey]: { ...currentPag, loading_older: false },
+        [threadKey]: { ...currentPag, loading_older: false },
       }));
     }
   };
 
-  const handleJumpToLatest = async () => {
-    if (!activeAgent || !activeThreadKey) return;
-    if (centerMode.type === "thread") {
+  const handleJumpToLatest = async (overrideAgentId?: string) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const { threadKey } = resolveLaneFor(targetAgent, overrideAgentId);
+    if (!targetAgent || !threadKey) return;
+    if (!overrideAgentId && centerMode.type === "thread") {
       const pagina = await daemonApi.readThreadMessages(centerMode.threadId, { limit: 50 });
       setThreadChatById((prev) => ({ ...prev, [centerMode.threadId]: pagina.mensagens }));
       setThreadPaginationById((prev) => ({ ...prev, [centerMode.threadId]: pagina }));
     } else {
-      const pagina = await daemonApi.readAgentMessagesPage(activeAgent.agente_id, { limit: 50 });
-      const key = `agente:${activeAgent.agente_id}`;
+      const pagina = await daemonApi.readAgentMessagesPage(targetAgent.agente_id, { limit: 50 });
+      const key = `agente:${targetAgent.agente_id}`;
       setChatByKey((prev) => ({ ...prev, [key]: pagina.mensagens }));
-      setThreadPaginationById((prev) => ({ ...prev, [activeThreadKey]: pagina }));
+      setThreadPaginationById((prev) => ({ ...prev, [threadKey]: pagina }));
     }
     setHighlightedMessageId(null);
   };
 
-  const handleJumpToMessage = async (targetThreadId: string, mensagemId: string) => {
-    if (!activeAgent) return;
+  const handleJumpToMessage = async (
+    targetThreadId: string,
+    mensagemId: string,
+    overrideAgentId?: string
+  ) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    if (!targetAgent) return;
     const isMain = targetThreadId.startsWith("main:");
     if (isMain) {
-      const pagina = await daemonApi.readAgentMessagesPage(activeAgent.agente_id, {
+      const pagina = await daemonApi.readAgentMessagesPage(targetAgent.agente_id, {
         limit: 50,
         aroundMessageId: mensagemId,
       });
-      setChatByKey((prev) => ({ ...prev, [`agente:${activeAgent.agente_id}`]: pagina.mensagens }));
+      setChatByKey((prev) => ({ ...prev, [`agente:${targetAgent.agente_id}`]: pagina.mensagens }));
       setThreadPaginationById((prev) => ({ ...prev, [targetThreadId]: pagina }));
-      handleSelectAgent(activeAgent.agente_id);
+      if (!overrideAgentId) {
+        handleSelectAgent(targetAgent.agente_id);
+      }
     } else {
       const pagina = await daemonApi.readThreadMessages(targetThreadId, {
         limit: 50,
@@ -189,7 +219,9 @@ export function useThreadQueueAndChannelActions(
       });
       setThreadChatById((prev) => ({ ...prev, [targetThreadId]: pagina.mensagens }));
       setThreadPaginationById((prev) => ({ ...prev, [targetThreadId]: pagina }));
-      handleSelectThreadInAgent(activeAgent.agente_id, targetThreadId);
+      if (!overrideAgentId) {
+        handleSelectThreadInAgent(targetAgent.agente_id, targetThreadId);
+      }
     }
     setHighlightedMessageId(mensagemId);
   };
@@ -210,138 +242,215 @@ export function useThreadQueueAndChannelActions(
     handleSelectThreadInAgent(activeAgent.agente_id, created.thread_id);
   };
 
-  const handleTogglePinMessage = async (mensagem: MensagemChat, pinned: boolean) => {
-    if (!activeAgent) return;
-    const threadId = mensagem.thread_id ?? activeThreadKey ?? `main:${activeAgent.agente_id}`;
-    const updatedPins = await daemonApi.setMessagePinned(activeAgent.agente_id, {
+  const handleTogglePinMessage = async (
+    mensagem: MensagemChat,
+    pinned: boolean,
+    overrideAgentId?: string
+  ) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const { threadKey } = resolveLaneFor(targetAgent, overrideAgentId);
+    if (!targetAgent) return;
+    const threadId = mensagem.thread_id ?? (threadKey || `main:${targetAgent.agente_id}`);
+    const updatedPins = await daemonApi.setMessagePinned(targetAgent.agente_id, {
       thread_id: threadId,
       mensagem_id: mensagem.mensagem_id,
       pinned,
     });
-    setPinsByAgent((prev) => ({ ...prev, [activeAgent.agente_id]: updatedPins }));
+    setPinsByAgent((prev) => ({ ...prev, [targetAgent.agente_id]: updatedPins }));
   };
 
   const handleAskSideQuestion = async (
     pergunta: string,
-    historico: Array<{ pergunta: string; resposta: string }>
+    historico: Array<{ pergunta: string; resposta: string }>,
+    overrideAgentId?: string
   ): Promise<string> => {
-    if (!activeAgent) return "Nenhum agente selecionado.";
-    const res = await daemonApi.askSideQuestion(activeAgent.agente_id, {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    if (!targetAgent) return "Nenhum agente selecionado.";
+    const res = await daemonApi.askSideQuestion(targetAgent.agente_id, {
       pergunta,
       historico_lateral: historico,
-      thread_id: centerMode.type === "thread" ? centerMode.threadId : null,
+      thread_id: !overrideAgentId && centerMode.type === "thread" ? centerMode.threadId : null,
     });
     return res.resposta;
   };
 
-  const handleStartNewChat = async () => {
-    if (!activeAgent) return;
-    const res = await daemonApi.startNewChat(activeAgent.agente_id);
-    const key = `agente:${activeAgent.agente_id}`;
+  const handleStartNewChat = async (overrideAgentId?: string) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    if (!targetAgent) return;
+    const res = await daemonApi.startNewChat(targetAgent.agente_id);
+    const key = `agente:${targetAgent.agente_id}`;
     setChatByKey((prev) => ({
       ...prev,
       [key]: mergeUniqueMessages(prev[key] ?? [], [res.mensagem_divisor]),
     }));
   };
 
-  const handleCloseWait = async (esperaId: string) => {
-    if (!activeAgent) return;
-    await daemonApi.cancelWait(activeAgent.agente_id, esperaId);
-    await refreshAgentThreadsState(activeAgent.agente_id, activeLaneThreadId);
+  const handleCloseWait = async (esperaId: string, overrideAgentId?: string) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const { laneThreadId } = resolveLaneFor(targetAgent, overrideAgentId);
+    if (!targetAgent) return;
+    await daemonApi.cancelWait(targetAgent.agente_id, esperaId);
+    await refreshAgentThreadsState(targetAgent.agente_id, laneThreadId);
   };
 
-  const handleBeginEditQueueItem = async (entrega: FilaChatEntrega) => {
-    if (!activeAgent) return;
+  const handleBeginEditQueueItem = async (entrega: FilaChatEntrega, overrideAgentId?: string) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const { laneThreadId, laneKeyStr } = resolveLaneFor(targetAgent, overrideAgentId);
+    if (!targetAgent) return;
     const editId = `edit-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
-    const snapshot = await daemonApi.editChatQueue(activeAgent.agente_id, {
-      thread_id: activeLaneThreadId,
+    const snapshot = await daemonApi.editChatQueue(targetAgent.agente_id, {
+      thread_id: laneThreadId,
       entrega_id: entrega.entrega_id,
       acao: "begin",
       edit_id: editId,
     });
-    setQueueByLane((prev) => ({ ...prev, [activeLaneKeyStr]: snapshot }));
-    setEditingQueueByLane((prev) => ({ ...prev, [activeLaneKeyStr]: { entrega, editId } }));
+    setQueueByLane((prev) => ({ ...prev, [laneKeyStr]: snapshot }));
+    setEditingQueueByLane((prev) => ({ ...prev, [laneKeyStr]: { entrega, editId } }));
   };
 
   const handleSaveEditQueueItem = async (
     entregaId: string,
     conteudo: string,
-    anexos: AnexoChat[]
+    anexos: AnexoChat[],
+    overrideAgentId?: string
   ) => {
-    if (!activeAgent) return;
-    const editId = editingQueueByLane[activeLaneKeyStr]?.editId ?? "";
-    const snapshot = await daemonApi.editChatQueue(activeAgent.agente_id, {
-      thread_id: activeLaneThreadId,
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const { laneThreadId, laneKeyStr } = resolveLaneFor(targetAgent, overrideAgentId);
+    if (!targetAgent) return;
+    const editId = editingQueueByLane[laneKeyStr]?.editId ?? "";
+    const snapshot = await daemonApi.editChatQueue(targetAgent.agente_id, {
+      thread_id: laneThreadId,
       entrega_id: entregaId,
       acao: "save",
       edit_id: editId,
       conteudo,
       anexos,
     });
-    setQueueByLane((prev) => ({ ...prev, [activeLaneKeyStr]: snapshot }));
-    setEditingQueueByLane((prev) => ({ ...prev, [activeLaneKeyStr]: null }));
+    setQueueByLane((prev) => ({ ...prev, [laneKeyStr]: snapshot }));
+    setEditingQueueByLane((prev) => ({ ...prev, [laneKeyStr]: null }));
   };
 
-  const handleDiscardEditQueueItem = async (entregaId: string) => {
-    if (!activeAgent) return;
-    const editId = editingQueueByLane[activeLaneKeyStr]?.editId ?? "";
+  const handleDiscardEditQueueItem = async (entregaId: string, overrideAgentId?: string) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const { laneThreadId, laneKeyStr } = resolveLaneFor(targetAgent, overrideAgentId);
+    if (!targetAgent) return;
+    const editId = editingQueueByLane[laneKeyStr]?.editId ?? "";
     try {
-      const snapshot = await daemonApi.editChatQueue(activeAgent.agente_id, {
-        thread_id: activeLaneThreadId,
+      const snapshot = await daemonApi.editChatQueue(targetAgent.agente_id, {
+        thread_id: laneThreadId,
         entrega_id: entregaId,
         acao: "cancel",
         edit_id: editId,
       });
-      setQueueByLane((prev) => ({ ...prev, [activeLaneKeyStr]: snapshot }));
+      setQueueByLane((prev) => ({ ...prev, [laneKeyStr]: snapshot }));
     } finally {
-      setEditingQueueByLane((prev) => ({ ...prev, [activeLaneKeyStr]: null }));
+      setEditingQueueByLane((prev) => ({ ...prev, [laneKeyStr]: null }));
     }
   };
 
-  const handleCancelOrDeleteQueueItem = async (entregaId: string, deleteAfter = false) => {
-    if (!activeAgent) return;
-    const snapshot = await daemonApi.cancelChatQueue(activeAgent.agente_id, {
-      thread_id: activeLaneThreadId,
+  const handleCancelOrDeleteQueueItem = async (
+    entregaId: string,
+    deleteAfter = false,
+    overrideAgentId?: string
+  ) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const { laneThreadId, laneKeyStr } = resolveLaneFor(targetAgent, overrideAgentId);
+    if (!targetAgent) return;
+    const snapshot = await daemonApi.cancelChatQueue(targetAgent.agente_id, {
+      thread_id: laneThreadId,
       entrega_id: entregaId,
       delete_after: deleteAfter,
     });
-    setQueueByLane((prev) => ({ ...prev, [activeLaneKeyStr]: snapshot }));
+    setQueueByLane((prev) => ({ ...prev, [laneKeyStr]: snapshot }));
   };
 
-  const handleReorderQueue = async (ids: string[]) => {
-    if (!activeAgent) return;
-    const snapshot = await daemonApi.reorderChatQueue(activeAgent.agente_id, {
-      thread_id: activeLaneThreadId,
+  const handleReorderQueue = async (ids: string[], overrideAgentId?: string) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const { laneThreadId, laneKeyStr } = resolveLaneFor(targetAgent, overrideAgentId);
+    if (!targetAgent) return;
+    const snapshot = await daemonApi.reorderChatQueue(targetAgent.agente_id, {
+      thread_id: laneThreadId,
       entrega_ids: ids,
     });
-    setQueueByLane((prev) => ({ ...prev, [activeLaneKeyStr]: snapshot }));
+    setQueueByLane((prev) => ({ ...prev, [laneKeyStr]: snapshot }));
   };
 
-  const handleSteerQueueItem = async (entregaId: string) => {
-    if (!activeAgent) return;
-    const res = await daemonApi.steerChatQueue(activeAgent.agente_id, {
-      thread_id: activeLaneThreadId,
+  const handleSteerQueueItem = async (entregaId: string, overrideAgentId?: string) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const { laneThreadId, laneKeyStr } = resolveLaneFor(targetAgent, overrideAgentId);
+    if (!targetAgent) return;
+    const res = await daemonApi.steerChatQueue(targetAgent.agente_id, {
+      thread_id: laneThreadId,
       entrega_id: entregaId,
     });
-    setQueueByLane((prev) => ({ ...prev, [activeLaneKeyStr]: res.snapshot }));
+    setQueueByLane((prev) => ({ ...prev, [laneKeyStr]: res.snapshot }));
   };
 
-  const handleMoveQueueItemToTask = async (entregaId: string) => {
-    if (!activeAgent) return;
-    const res = await daemonApi.runQueuedAsTask(activeAgent.agente_id, {
-      thread_id: activeLaneThreadId,
+  const handleMoveQueueItemToTask = async (entregaId: string, overrideAgentId?: string) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const { laneThreadId, laneKeyStr } = resolveLaneFor(targetAgent, overrideAgentId);
+    if (!targetAgent) return;
+    const res = await daemonApi.runQueuedAsTask(targetAgent.agente_id, {
+      thread_id: laneThreadId,
       entrega_id: entregaId,
     });
-    setQueueByLane((prev) => ({ ...prev, [activeLaneKeyStr]: res.snapshot }));
-    await refreshAgentThreadsState(activeAgent.agente_id, activeLaneThreadId);
+    setQueueByLane((prev) => ({ ...prev, [laneKeyStr]: res.snapshot }));
+    await refreshAgentThreadsState(targetAgent.agente_id, laneThreadId);
   };
 
-  const handleInterruptTurn = async () => {
-    if (!activeAgent) return;
-    if (centerMode.type === "thread") {
-      await daemonApi.stopThread(centerMode.threadId);
-    } else {
-      await daemonApi.interruptTurn(activeAgent.agente_id, null);
+  const handleInterruptTurn = async (overrideAgentId?: string) => {
+    const targetAgent = resolveTargetAgent(overrideAgentId);
+    const isThread = !overrideAgentId && centerMode.type === "thread";
+    const isChannel = !overrideAgentId && centerMode.type === "channel" && Boolean(activeChannel);
+    const targetKey = isThread
+      ? `thread:${centerMode.threadId}`
+      : isChannel && activeChannel
+        ? activeChannel.canal_id
+        : targetAgent
+          ? `agente:${targetAgent.agente_id}`
+          : "";
+
+    if (targetKey) {
+      const controller = chatAbortControllersRef.current[targetKey];
+      if (controller) {
+        controller.abort();
+        delete chatAbortControllersRef.current[targetKey];
+      }
+      setSendingChatByKey((prev) => {
+        if (!prev[targetKey]) return prev;
+        const copy = { ...prev };
+        delete copy[targetKey];
+        return copy;
+      });
+    }
+
+    if (isThread) {
+      const thId = centerMode.threadId;
+      setLiveRunByThread((prev) => {
+        if (!prev[thId]) return prev;
+        const copy = { ...prev };
+        delete copy[thId];
+        return copy;
+      });
+      await daemonApi.stopThread(thId).catch(() => {});
+      if (activeAgent) {
+        await refreshAgentThreadsState(activeAgent.agente_id, thId).catch(() => {});
+      }
+      return;
+    }
+
+    if (targetKey) {
+      setLiveRunByChat((prev) => {
+        if (!prev[targetKey]) return prev;
+        const copy = { ...prev };
+        delete copy[targetKey];
+        return copy;
+      });
+    }
+
+    if (targetAgent) {
+      await daemonApi.interruptTurn(targetAgent.agente_id, null).catch(() => {});
+      await refreshAgentThreadsState(targetAgent.agente_id, null).catch(() => {});
     }
   };
 

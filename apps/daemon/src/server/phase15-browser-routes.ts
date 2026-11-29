@@ -5,7 +5,9 @@
  * Configurações & Armazenamento, Conectores (Slack/Discord/GitHub) e Showcase Local.
  */
 import { randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { basename, resolve } from "node:path";
 import type {
   BrowserProfileProxyPayload,
   BrowserTakeoverReason,
@@ -468,6 +470,53 @@ export async function handlePhase15BrowserRoutes(
     return true;
   }
 
+  const fileChooserMatch = path.match(/^\/api\/navegador\/sessoes\/([^/]+)\/file-chooser$/);
+  if (method === "POST" && fileChooserMatch) {
+    try {
+      const tabId = decodeURIComponent(fileChooserMatch[1]!);
+      const body = await readJsonBody(req);
+      const savedPaths: string[] = [];
+      if (Array.isArray(body.files) && body.files.length > 0) {
+        const safeTabFolder = tabId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) || "tab";
+        const uploadDir = resolve(workspaceRoot, "dados", "browser-uploads", safeTabFolder);
+        mkdirSync(uploadDir, { recursive: true });
+        for (const item of body.files.slice(0, 10)) {
+          if (!item || typeof item !== "object") continue;
+          const rec = item as { name?: unknown; dataBase64?: unknown };
+          const rawName = typeof rec.name === "string" ? basename(rec.name) : "arquivo.bin";
+          const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, "_") || "arquivo.bin";
+          const b64 = typeof rec.dataBase64 === "string" ? rec.dataBase64.replace(/^data:[^;]+;base64,/, "") : "";
+          const buf = Buffer.from(b64, "base64");
+          if (buf.byteLength === 0 || buf.byteLength > 50 * 1024 * 1024) {
+            throw new Error(`Arquivo '${safeName}' inválido ou excede o limite de 50 MB.`);
+          }
+          const destPath = resolve(uploadDir, `${randomUUID().slice(0, 8)}-${safeName}`);
+          writeFileSync(destPath, buf);
+          savedPaths.push(destPath);
+        }
+      } else if (Array.isArray(body.paths) && body.paths.length > 0) {
+        for (const rawPath of body.paths.slice(0, 10)) {
+          if (typeof rawPath !== "string" || !rawPath.trim()) continue;
+          const abs = resolve(workspaceRoot, rawPath.trim());
+          if (!abs.startsWith(resolve(workspaceRoot))) {
+            throw new Error("Caminho de arquivo fora do workspace não é permitido.");
+          }
+          savedPaths.push(abs);
+        }
+      }
+      if (savedPaths.length === 0) {
+        sendJson(res, 400, { erro: "Informe 'files' ou 'paths' para concluir o upload." });
+        return true;
+      }
+      const result = await browserService.fulfillHumanFileChooser(tabId, savedPaths);
+      sendJson(res, 200, result);
+    } catch (err) {
+      sendJson(res, mapHttpErrorStatus(err), {
+        erro: err instanceof Error ? err.message : String(err),
+      });
+    }
+    return true;
+  }
 
   return false;
 }

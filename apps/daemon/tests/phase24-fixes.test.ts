@@ -7,6 +7,7 @@ import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { CriativoDatabase } from "../src/database/client.ts";
 import { MemoryManager } from "../src/engine/runner/memory-manager.ts";
+import { isHiddenSystemAssistant, ROSTER_15_AGENTES } from "../src/engine/runner/roster-defaults.ts";
 import { AntigravityLiveService } from "../src/providers/antigravity-live-service.ts";
 import { RemoteClaimService } from "../src/servers/remote-claim-service.ts";
 import { RemoteOAuthBridgeService } from "../src/servers/remote-oauth-bridge.ts";
@@ -379,7 +380,7 @@ describe("Fase 24 — Hotfixes RemoteClaim HTML Fallback, Auto-Refresh de Cotas 
       const onbJson = (await onbRes.json()) as { onboarding: { onboarding_concluido: boolean } };
       assert.equal(onbJson.onboarding.onboarding_concluido, false);
 
-      // 2. Consulta /api/agentes na VPS -> Desktop sincroniza o certificado e VPS desbloqueia os 15 agentes
+      // 2. Consulta /api/agentes na VPS -> Desktop sincroniza o certificado e VPS desbloqueia os 16 agentes permanentes
       const agRes = await fetch(`http://127.0.0.1:${desktopRt.port}/api/agentes?apenas_desbloqueados=1`, {
         headers: { "X-Criativo-Server-Id": vpsRec.server_id },
       });
@@ -388,8 +389,11 @@ describe("Fase 24 — Hotfixes RemoteClaim HTML Fallback, Auto-Refresh de Cotas 
         agentes: Array<{ agente_id: string }>;
         unlocked_agents_count: number;
       };
-      assert.equal(agJson.unlocked_agents_count, 15);
-      assert.equal(agJson.agentes.length, 15);
+      assert.equal(agJson.unlocked_agents_count, ROSTER_15_AGENTES.length);
+      assert.equal(
+        agJson.agentes.filter((a) => !isHiddenSystemAssistant(a.agente_id)).length,
+        ROSTER_15_AGENTES.length,
+      );
 
       // 3. Catálogo completo da Loja acessível na VPS
       const lojaRes = await fetch(`http://127.0.0.1:${desktopRt.port}/api/loja/catalogo`, {
@@ -609,7 +613,7 @@ describe("Fase 24 — Hotfixes RemoteClaim HTML Fallback, Auto-Refresh de Cotas 
     }> = [
       { licKey: baseOnly.license_key, email: "base-skills@exemplo.invalid", expectedCount: 9, expectBonus: false, expectVideo: false },
       { licKey: bonusOnly.license_key, email: "bonus-skills@exemplo.invalid", expectedCount: 12, expectBonus: true, expectVideo: false },
-      { licKey: fullLic.license_key, email: "full-skills@exemplo.invalid", expectedCount: 15, expectBonus: true, expectVideo: true },
+      { licKey: fullLic.license_key, email: "full-skills@exemplo.invalid", expectedCount: 16, expectBonus: true, expectVideo: true },
     ];
 
     try {
@@ -650,6 +654,7 @@ describe("Fase 24 — Hotfixes RemoteClaim HTML Fallback, Auto-Refresh de Cotas 
           assert.equal(ids.has("criar-video-reels"), tc.expectVideo);
           assert.equal(ids.has("roteirista-faceless"), tc.expectVideo);
           assert.equal(ids.has("roteirista-talking-head"), tc.expectVideo);
+          assert.equal(ids.has("produzir-cenas-ia"), tc.expectVideo);
 
           const bonusPrompt = loadSkillPromptBySlug("consistencia-personagem", undefined, repoRoot, {
             db: rt.db,

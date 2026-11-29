@@ -98,6 +98,46 @@ import type { ChatProgressReport } from "./agent-enrichment-helpers.ts";
 import { isGreetingOrCapabilityQuestion } from "./chat-routing-helpers.ts";
 import type { AgentReplyOptions, AgentReplyTarget, PreparedAgentReplySetup } from "./agent-reply-types.ts";
 
+function withSetupTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  fallback: T,
+  signal?: AbortSignal
+): Promise<T> {
+  if (signal?.aborted) {
+    const abortErr = new Error("Turno interrompido via AbortSignal.");
+    abortErr.name = "AbortError";
+    return Promise.reject(abortErr);
+  }
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const finishResolve = (val: T) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(val);
+    };
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      const abortErr = new Error("Turno interrompido via AbortSignal.");
+      abortErr.name = "AbortError";
+      reject(abortErr);
+    };
+    const timer = setTimeout(() => {
+      finishResolve(fallback);
+    }, timeoutMs);
+    timer.unref?.();
+    const cleanup = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    promise.then(finishResolve, () => finishResolve(fallback));
+  });
+}
+
 export async function prepareAgentReplySetup(
   deps: StudioRoutesDeps,
   agente: AgentReplyTarget,
@@ -108,6 +148,14 @@ export async function prepareAgentReplySetup(
   options?: AgentReplyOptions
 ): Promise<PreparedAgentReplySetup> {
   const turnStartedIso = new Date().toISOString();
+  const assertNotAborted = (): void => {
+    if (options?.signal?.aborted) {
+      const abortErr = new Error("Turno interrompido via AbortSignal.");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
+  };
+  assertNotAborted();
   onProgress?.({
     fase: "iniciado",
     mensagem_status: `Preparando contexto para ${agente.nome}...`,
@@ -119,9 +167,15 @@ export async function prepareAgentReplySetup(
   const intentSourcePrompt = options?.originalUserPrompt ?? userPrompt;
   const greetingOrCapability = isGreetingOrCapabilityQuestion(intentSourcePrompt);
 
-  const mcpTools = deps.mcpGateway
-    ? await deps.mcpGateway.getToolsForAgent(agente.agente_id).catch(() => [])
-    : [];
+  const mcpTools =
+    deps.mcpGateway && !(greetingOrCapability && anexos.length === 0)
+      ? await withSetupTimeout(
+          deps.mcpGateway.getToolsForAgent(agente.agente_id),
+          4_000,
+          [] as ToolDefinition[],
+          options?.signal
+        )
+      : [];
   const hasOpenBrowserTabs =
     (deps.browserService?.sessionManager?.listTabSummaries(agente.agente_id)?.length ?? 0) > 0;
   const hasActiveWakeups = Boolean(deps.phase13?.wakeupService?.hasActiveWakeups(agente.agente_id));
@@ -361,10 +415,22 @@ export async function prepareAgentReplySetup(
 
   const governance = readAgentGovernance(deps.db, agente.agente_id);
   const agService = deps.providerConnection.getAntigravityService();
+  type ProvidersStatusList = Awaited<ReturnType<typeof deps.providerConnection.getProvidersStatus>>;
   const [statusList, agSnapshot] = await Promise.all([
-    deps.providerConnection.getProvidersStatus(false),
-    agService.getLiveSnapshot(false),
+    withSetupTimeout(
+      deps.providerConnection.getProvidersStatus(false),
+      4_000,
+      [] as ProvidersStatusList,
+      options?.signal
+    ),
+    withSetupTimeout(
+      agService.getLiveSnapshot(false),
+      4_000,
+      agService.getLocalFallbackSnapshot(),
+      options?.signal
+    ),
   ]);
+  assertNotAborted();
 
   let resolvedAgentModel = agente.modelo_padrao;
   if (
@@ -488,13 +554,6 @@ export async function prepareAgentReplySetup(
   });
 
   const turnId = options?.turnoId ?? `turn-${randomUUID().slice(0, 8)}`;
-  const assertNotAborted = (): void => {
-    if (options?.signal?.aborted) {
-      const abortErr = new Error("Turno interrompido via AbortSignal.");
-      abortErr.name = "AbortError";
-      throw abortErr;
-    }
-  };
   assertNotAborted();
   const sessionId = `chat:${agente.agente_id}`;
 

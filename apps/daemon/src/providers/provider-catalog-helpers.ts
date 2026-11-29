@@ -53,7 +53,7 @@ export const PROVIDER_CATALOG: readonly ProviderCatalogMeta[] = [
     vaultKeys: ["gemini_api_key", "google_api_key"],
     fallbackModelos: [
       { id: "gemini-3.8-flash-high", rotulo: "Gemini 3.8 Flash", padrao: true, suporta_imagem: true, esforcos_suportados: ["baixo", "medio", "alto"] },
-      { id: "gemini-2.5-pro", rotulo: "Gemini 2.5 Pro", suporta_imagem: true, esforcos_suportados: ["baixo", "medio", "alto"] },
+      { id: "gemini-4-neon", rotulo: "Gemini 4 Neon", suporta_imagem: true, esforcos_suportados: ["baixo", "medio", "alto"] },
       { id: "gemini-nano-banana-2.1", rotulo: "Gemini Nano Banana 2.1 (Imagem)", suporta_imagem: true },
       { id: "gemini-omni-1.2-flash", rotulo: "Gemini Omni 1.2 Flash (Vídeo + Áudio)", suporta_imagem: true },
       { id: "gemini-3.1-flash-image", rotulo: "Gemini 3.1 Flash Image (Nano Banana)", suporta_imagem: true },

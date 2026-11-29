@@ -314,7 +314,8 @@ export const agentsChatApi = {
     agenteId: string,
     conteudo: string,
     anexos: AnexoChat[],
-    clientMessageId?: string
+    clientMessageId?: string,
+    signal?: AbortSignal
   ): Promise<{
     enfileirada?: boolean;
     steered?: boolean;
@@ -326,6 +327,8 @@ export const agentsChatApi = {
     const res = await apiFetch(`/api/agentes/${encodeURIComponent(agenteId)}/mensagens`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      timeoutMs: null,
+      ...(signal ? { signal } : {}),
       body: JSON.stringify({
         conteudo,
         anexos,
@@ -554,11 +557,14 @@ export const agentsChatApi = {
   async sendChannelMessage(
     canalId: string,
     conteudo: string,
-    anexos: AnexoChat[]
+    anexos: AnexoChat[],
+    signal?: AbortSignal
   ): Promise<{ mensagem_usuario: MensagemChat; mensagens_equipe: MensagemChat[] }> {
     const res = await apiFetch(`/api/canais/${encodeURIComponent(canalId)}/mensagens`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      timeoutMs: null,
+      ...(signal ? { signal } : {}),
       body: JSON.stringify({ conteudo, anexos }),
     });
     return (await res.json()) as {

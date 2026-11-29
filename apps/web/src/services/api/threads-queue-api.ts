@@ -98,7 +98,8 @@ export const threadsQueueUiApi = {
     threadId: string,
     conteudo: string,
     anexos: AnexoChat[],
-    clientMessageId?: string
+    clientMessageId?: string,
+    signal?: AbortSignal
   ): Promise<{
     enfileirada?: boolean;
     steered?: boolean;
@@ -110,6 +111,8 @@ export const threadsQueueUiApi = {
     return await requestJson(`/api/threads/${encodeURIComponent(threadId)}/mensagens`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      timeoutMs: null,
+      ...(signal ? { signal } : {}),
       body: JSON.stringify({
         conteudo,
         anexos,

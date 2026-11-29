@@ -62,6 +62,7 @@ export interface CliExecutionInput {
     title: string;
     status: "executando" | "concluido" | "erro";
     duracaoMs?: number;
+    details?: string;
   }) => void;
 }
 

@@ -11,6 +11,9 @@ import {
   type LicenseClientService,
 } from "../license/license-service.ts";
 import {
+  isHiddenSystemAssistant,
+} from "../engine/runner/system-assistant-defs.ts";
+import {
   isUpgradeUnlocked,
 } from "./studio-tools-bridge.ts";
 import { getBrandIdentity } from "./brand-identity-service.ts";
@@ -39,7 +42,7 @@ export function computeUnlockedAgentsSummary(
   let customCount = 0;
 
   for (const row of rows) {
-    if (row.agente_id === "assistente_setup" || row.agente_id === "assistente_servidor_vps") continue;
+    if (isHiddenSystemAssistant(row.agente_id)) continue;
     totalPermanent += 1;
     let cfg: Record<string, unknown> = {};
     try {

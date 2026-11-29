@@ -2,9 +2,12 @@ import React, { useEffect, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  Code2,
   Download,
+  Eye,
   Maximize2,
   Minimize2,
+  RotateCw,
   X,
   ZoomIn,
   ZoomOut,
@@ -206,7 +209,13 @@ export function MediaFilePreview({
   return (
     <div className="w-full rounded-[14px] bg-[#101010] border border-[rgba(255,255,255,0.12)] p-4 flex flex-col gap-4">
       {isVideo ? (
-        <video controls src={resolvedUrl} className="w-full max-h-[420px] rounded-lg bg-[#0D0D0D]">
+        <video
+          controls
+          preload="metadata"
+          playsInline
+          src={resolvedUrl}
+          className="w-full max-h-[420px] rounded-lg bg-[#0D0D0D]"
+        >
           Formato de vídeo não suportado diretamente pelo navegador.
         </video>
       ) : (
@@ -259,6 +268,8 @@ export function FilePreviewPanel({
   const [loadingText, setLoadingText] = useState<boolean>(false);
   const [expandedModal, setExpandedModal] = useState<boolean>(false);
   const [panelWidth, setPanelWidth] = useState<number>(480);
+  const [htmlViewMode, setHtmlViewMode] = useState<"preview" | "code">("preview");
+  const [htmlFrameKey, setHtmlFrameKey] = useState<number>(0);
 
   const fileName = file ? getFileDisplayName(file) : "";
   const ext = fileName.split(".").pop()?.toLowerCase() ?? "";
@@ -272,6 +283,7 @@ export function FilePreviewPanel({
   const isCsv = mime.includes("csv") || mime.includes("tab-separated") || ext === "csv" || ext === "tsv";
   const isMermaid = ext === "mmd" || ext === "mermaid";
   const isMarkdown = mime.includes("markdown") || ext === "md";
+  const isHtml = ext === "html" || ext === "htm" || mime.includes("text/html");
   const isDocx =
     ext === "docx" ||
     mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -281,16 +293,22 @@ export function FilePreviewPanel({
     !isCsv &&
     !isMermaid &&
     !isMarkdown &&
+    !isHtml &&
     !isDocx &&
     (mime.startsWith("text/") ||
       mime.includes("json") ||
       mime.includes("javascript") ||
       mime.includes("yaml") ||
-      /^(ts|tsx|js|json|css|html|sql|yml|yaml|txt|sh|py|srt)$/.test(ext));
+      /^(ts|tsx|js|json|css|sql|yml|yaml|txt|sh|py|srt)$/.test(ext));
 
   const needsTextFetch = Boolean(
-    file && initialTextContent === undefined && (isCsv || isMermaid || isMarkdown || isCodeOrText),
+    file && initialTextContent === undefined && (isCsv || isMermaid || isMarkdown || isHtml || isCodeOrText),
   );
+
+  useEffect(() => {
+    setHtmlViewMode("preview");
+    setHtmlFrameKey((k) => k + 1);
+  }, [file?.url]);
 
   useEffect(() => {
     if (!file || !needsTextFetch) return;
@@ -378,6 +396,65 @@ export function FilePreviewPanel({
     }
     if (isDocx) {
       return <DocxFilePreview url={file.url} fileName={fileName} />;
+    }
+    if (isHtml) {
+      return (
+        <div className="flex flex-col gap-3 h-full">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-[#212121] border border-white/[0.08] px-3 py-2">
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setHtmlViewMode("preview")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-semibold transition ${
+                  htmlViewMode === "preview"
+                    ? "bg-[#F0F0F0] text-[#141414]"
+                    : "text-[#A1A1A1] hover:text-white"
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                Prévia
+              </button>
+              <button
+                type="button"
+                onClick={() => setHtmlViewMode("code")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-semibold transition ${
+                  htmlViewMode === "code"
+                    ? "bg-[#F0F0F0] text-[#141414]"
+                    : "text-[#A1A1A1] hover:text-white"
+                }`}
+              >
+                <Code2 className="w-3.5 h-3.5" />
+                Código
+              </button>
+            </div>
+            {htmlViewMode === "preview" && (
+              <button
+                type="button"
+                onClick={() => setHtmlFrameKey((k) => k + 1)}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#2A2A2A] hover:bg-[#333333] px-2.5 py-1 text-[11.5px] font-medium text-[#DCDCDC]"
+              >
+                <RotateCw className="w-3 h-3" />
+                Recarregar
+              </button>
+            )}
+          </div>
+          {htmlViewMode === "preview" ? (
+            <iframe
+              key={htmlFrameKey}
+              title={fileName}
+              srcDoc={textContent}
+              sandbox="allow-scripts allow-popups"
+              className={
+                expandedModal
+                  ? "w-full h-[calc(100vh-190px)] rounded-xl border border-white/10 bg-[#0D0D0D]"
+                  : "w-full h-[540px] rounded-xl border border-white/10 bg-[#0D0D0D]"
+              }
+            />
+          ) : (
+            <CodePreview code={textContent} fileName={fileName} />
+          )}
+        </div>
+      );
     }
     if (isCodeOrText) {
       return <CodePreview code={textContent} fileName={fileName} />;

@@ -1,10 +1,11 @@
 import React from "react";
-import { Img, Video, interpolate, useCurrentFrame } from "remotion";
+import { Easing, Img, Video, interpolate, useCurrentFrame } from "remotion";
 
 export interface SceneProps {
   mediaUrl: string;
   isVideo?: boolean;
   zoomDirection?: "in" | "out";
+  panDirection?: "left" | "right" | "up" | "none";
   durationInFrames: number;
 }
 
@@ -12,13 +13,29 @@ export const KenBurnsScene: React.FC<SceneProps> = ({
   mediaUrl,
   isVideo = false,
   zoomDirection = "in",
+  panDirection = "none",
   durationInFrames,
 }) => {
   const frame = useCurrentFrame();
-  const startScale = zoomDirection === "in" ? 1.0 : 1.15;
-  const endScale = zoomDirection === "in" ? 1.18 : 1.0;
+  const total = Math.max(2, durationInFrames);
+  const progress = interpolate(frame, [0, total], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.inOut(Easing.cubic),
+  });
+  const startScale = zoomDirection === "in" ? 1.03 : 1.18;
+  const endScale = zoomDirection === "in" ? 1.18 : 1.03;
+  const scale = startScale + (endScale - startScale) * progress;
 
-  const scale = interpolate(frame, [0, Math.max(1, durationInFrames)], [startScale, endScale], {
+  const panX =
+    panDirection === "left"
+      ? 18 - 36 * progress
+      : panDirection === "right"
+        ? -18 + 36 * progress
+        : 0;
+  const panY = panDirection === "up" ? 16 - 32 * progress : 0;
+
+  const entryOpacity = interpolate(frame, [0, Math.min(6, Math.max(2, Math.floor(total / 4)))], [0.72, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -33,15 +50,15 @@ export const KenBurnsScene: React.FC<SceneProps> = ({
         height: "100%",
         overflow: "hidden",
         backgroundColor: "#05070D",
+        opacity: entryOpacity,
       }}
     >
       <div
         style={{
           width: "100%",
           height: "100%",
-          transform: `scale(${scale})`,
+          transform: `translate3d(${panX.toFixed(2)}px, ${panY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`,
           transformOrigin: "center center",
-          transition: "transform 0.05s linear",
         }}
       >
         {isVideo ? (

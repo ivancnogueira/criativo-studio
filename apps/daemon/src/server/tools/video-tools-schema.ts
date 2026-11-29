@@ -86,17 +86,24 @@ export const VIDEO_STUDIO_TOOLS_SCHEMA: ToolDefinition[] = [
   {
     name: "exec_ffmpeg_edit",
     description:
-      "Edita e renderiza vídeo MP4 via FFmpeg local sem shell injection: corta pausas/erros (keep_segments), aplica aspecto (9:16/16:9/1:1), queima legendas (.ass/.srt) e mixa trilha sonora com ducking.",
+      "Edita e renderiza vídeo MP4 via FFmpeg local sem shell injection (corta pausas, aplica aspecto, queima legendas e mixa trilha) ou extrai o último frame em PNG (operation='extract_last_frame' com -sseof -0.1) para continuidade entre cenas.",
     parameters: {
       type: "object",
       properties: {
+        operation: {
+          type: "string",
+          enum: ["edit_video", "extract_last_frame"],
+          description:
+            "Operação desejada: 'edit_video' (padrão, renderiza MP4) ou 'extract_last_frame' (extrai o último frame PNG em saidas/artes/ usando -sseof -0.1).",
+        },
         input_path: {
           type: "string",
           description: "Caminho do vídeo bruto (workspace ou Pasta Autorizada).",
         },
         output_filename: {
           type: "string",
-          description: "Nome do arquivo MP4 final salvo em saidas/videos/.",
+          description:
+            "Nome opcional do arquivo de saída (.mp4 em saidas/videos/ ou .png em saidas/artes/ quando operation='extract_last_frame').",
         },
         keep_segments: {
           type: "array",
@@ -137,6 +144,25 @@ export const VIDEO_STUDIO_TOOLS_SCHEMA: ToolDefinition[] = [
         },
       },
       required: ["input_path"],
+    },
+  },
+  {
+    name: "list_video_techniques",
+    description:
+      "Consulta o catálogo nativo com 39 técnicas cinematográficas ('camera', 'product', 'transition', 'image') e retorna uso recomendado, requisitos e prompt_tecnica em inglês para aplicar 1 técnica por cena.",
+    parameters: {
+      type: "object",
+      properties: {
+        categoria: {
+          type: "string",
+          enum: ["camera", "product", "transition", "image"],
+          description: "Categoria opcional para filtrar técnicas cinematográficas.",
+        },
+        busca: {
+          type: "string",
+          description: "Termo opcional para buscar por id, nome ou caso de uso.",
+        },
+      },
     },
   },
 ];

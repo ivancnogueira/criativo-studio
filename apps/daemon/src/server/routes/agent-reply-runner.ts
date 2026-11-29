@@ -186,11 +186,19 @@ export async function generateAgentChatReply(
     const cliRes = await tryCliOrOpenCodeAttempt(attemptCtx);
     if (cliRes !== null) return cliRes;
 
+    const agOwnsModel = targetAntigravity && agSnapshot.modelos.some((m) => m.id === targetModel);
+    if (agOwnsModel) {
+      const agResFirst = await tryAntigravityAttempt(attemptCtx);
+      if (agResFirst !== null) return agResFirst;
+    }
+
     const apiRes = await tryApiKeyOrOllamaAttempt(attemptCtx);
     if (apiRes !== null) return apiRes;
 
-    const agRes = await tryAntigravityAttempt(attemptCtx);
-    if (agRes !== null) return agRes;
+    if (!agOwnsModel) {
+      const agRes = await tryAntigravityAttempt(attemptCtx);
+      if (agRes !== null) return agRes;
+    }
 
     return null;
   };

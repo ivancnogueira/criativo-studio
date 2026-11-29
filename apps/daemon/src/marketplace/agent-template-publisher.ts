@@ -247,7 +247,7 @@ export class AgentTemplatePublisher {
         .run(
           validated.name,
           validated.role,
-          validated.config_sanitized.modelo_padrao ?? "gemini-2.5-flash",
+          validated.config_sanitized.modelo_padrao ?? "gemini-3.8-flash",
           JSON.stringify(validated.skills),
           JSON.stringify(configToSave),
           now,
@@ -265,7 +265,7 @@ export class AgentTemplatePublisher {
           rawId,
           validated.name,
           validated.role,
-          validated.config_sanitized.modelo_padrao ?? "gemini-2.5-flash",
+          validated.config_sanitized.modelo_padrao ?? "gemini-3.8-flash",
           JSON.stringify(validated.skills),
           (countRow?.total ?? 0) + 1,
           JSON.stringify(configToSave),

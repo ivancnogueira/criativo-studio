@@ -14,6 +14,7 @@ import type { BackgroundJobService } from "../../waits/background-job-service.ts
 import type { Phase47RuntimeHandle } from "../../social/phase47-runtime.ts";
 import type { ShowcaseSiteService } from "../showcase-service.ts";
 import type { WebSocketHub } from "../websocket-hub.ts";
+import { AGENT_CREATOR_TOOLS_SCHEMA } from "../../engine/tools/agent-creator-tools.ts";
 import { META_2026_TOOLS_SCHEMA } from "./meta-2026-tools-schema.ts";
 import { VIDEO_STUDIO_TOOLS_SCHEMA } from "./video-tools-schema.ts";
 export interface StudioExtensionToolDeps {
@@ -46,6 +47,7 @@ export interface StudioExtensionToolDeps {
     formato: string;
     mensagem: string;
     stepId: string;
+    detalhes?: string;
   }) => void;
 }
 
@@ -557,6 +559,7 @@ export const PHASE10_TOOL_DEFINITIONS: ToolDefinition[] = [
       required: ["prompt"],
     },
   },
+  ...AGENT_CREATOR_TOOLS_SCHEMA,
   ...VIDEO_STUDIO_TOOLS_SCHEMA,
   ...META_2026_TOOLS_SCHEMA,
 ];

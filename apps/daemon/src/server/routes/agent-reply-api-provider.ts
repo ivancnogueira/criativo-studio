@@ -135,6 +135,7 @@ export async function tryApiKeyOrOllamaAttempt(ctx: ModelAttemptContext): Promis
             systemPrompt: systemPromptChat,
             messages: turnMessages,
             tools: effectiveApiTools,
+            signal: options?.signal,
             ...(apiPolicy.maxOutputTokens ? { maxTokens: apiPolicy.maxOutputTokens } : {}),
           });
           assertNotAborted();

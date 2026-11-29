@@ -236,7 +236,13 @@ export async function dispatchBrowserTakeoverInput(
     }
 
     await ctx.sessionManager.dispatchHumanInput(tabId, event);
-    if (event.type === "mousePressed" || event.type === "wheel" || event.type === "insertText") {
+    if (
+      event.type === "mousePressed" ||
+      event.type === "mouseReleased" ||
+      event.type === "wheel" ||
+      event.type === "insertText" ||
+      event.type === "keyUp"
+    ) {
       ctx.ensureTabPreviewStream(tab);
     }
 

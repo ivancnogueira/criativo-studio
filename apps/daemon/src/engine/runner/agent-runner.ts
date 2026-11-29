@@ -235,7 +235,7 @@ export class AgentRunner {
     const row = this.db.connection
       .prepare(`SELECT modelo_padrao FROM projecao_agentes WHERE agente_id = ?;`)
       .get(agenteId) as { modelo_padrao: string } | undefined;
-    return row?.modelo_padrao ?? "gemini-2.5-pro";
+    return row?.modelo_padrao ?? "gemini-3.8-flash";
   }
 
   private getDeps(): AgentRunnerDeps {

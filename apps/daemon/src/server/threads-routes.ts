@@ -479,7 +479,26 @@ export async function tryHandleThreadsRoute(
     const agenteId = decodeURIComponent(interruptMatch[1]);
     const body = await readJsonBody(req);
     const threadId = typeof body.thread_id === "string" ? body.thread_id : null;
-    sendJson(res, 200, queueControls.interruptActiveTurnFromUi(agenteId, threadId));
+    const result = queueControls.interruptActiveTurnFromUi(agenteId, threadId);
+    const cleanThreadId = threadId && !threadId.startsWith("main:") ? threadId : null;
+    const expectedJobThread = cleanThreadId ?? `main:${agenteId}`;
+    let cancelledBackgroundJobs = 0;
+    if (deps.backgroundJobService) {
+      for (const job of deps.backgroundJobService.listJobs(agenteId, false)) {
+        if (!job.threadId || job.threadId === expectedJobThread || (cleanThreadId === null && job.threadId.startsWith("main:"))) {
+          const canceled = deps.backgroundJobService.cancelJob(job.jobId, agenteId);
+          if (canceled.ok) cancelledBackgroundJobs += 1;
+        }
+      }
+    }
+    wsHub.broadcast("chat:progress", {
+      canal_id: cleanThreadId ? `thread:${cleanThreadId}` : `agente:${agenteId}`,
+      agente_id: agenteId,
+      turno_id: result.turnoId ?? `interrupt-${Date.now()}`,
+      fase: "erro",
+      mensagem_status: "Turno interrompido pelo usuário.",
+    });
+    sendJson(res, 200, { ...result, cancelledBackgroundJobs });
     return true;
   }
 

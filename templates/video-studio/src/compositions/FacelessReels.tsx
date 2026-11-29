@@ -12,6 +12,7 @@ export interface SceneItem {
   startInSeconds: number;
   durationInSeconds: number;
   zoomDirection?: "in" | "out";
+  panDirection?: "left" | "right" | "up" | "none";
 }
 
 export interface InfographicItem {
@@ -42,6 +43,7 @@ export type FacelessReelsProps = {
   brandHighlightColor?: string;
   colorGradePreset?: ColorGradePreset;
   sfxTracks?: SfxItem[];
+  cinemaBars?: boolean;
 };
 
 export const FacelessReels: React.FC<FacelessReelsProps> = ({
@@ -55,6 +57,7 @@ export const FacelessReels: React.FC<FacelessReelsProps> = ({
   brandHighlightColor = "#B9FC01",
   colorGradePreset = "dark-moody",
   sfxTracks = [],
+  cinemaBars = false,
 }: FacelessReelsProps) => {
   const { fps } = useVideoConfig();
   const resolvedAudio = voiceAudioUrl || audioPath || "";
@@ -86,7 +89,7 @@ export const FacelessReels: React.FC<FacelessReelsProps> = ({
       })}
 
       <ColorGrade preset={colorGradePreset} brandGlowColor={brandHighlightColor}>
-        {scenes.map((scene) => {
+        {scenes.map((scene, idx) => {
           const fromFrame = Math.round(scene.startInSeconds * fps);
           const durationFrames = Math.max(1, Math.round(scene.durationInSeconds * fps));
 
@@ -95,13 +98,21 @@ export const FacelessReels: React.FC<FacelessReelsProps> = ({
               <KenBurnsScene
                 mediaUrl={scene.mediaUrl}
                 isVideo={scene.isVideo}
-                zoomDirection={scene.zoomDirection || "in"}
+                zoomDirection={scene.zoomDirection || (idx % 2 === 0 ? "in" : "out")}
+                panDirection={scene.panDirection || (idx % 2 === 0 ? "left" : "right")}
                 durationInFrames={durationFrames}
               />
             </Sequence>
           );
         })}
       </ColorGrade>
+
+      {cinemaBars && (
+        <>
+          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "52px", backgroundColor: "#000", zIndex: 90, pointerEvents: "none" }} />
+          <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: "52px", backgroundColor: "#000", zIndex: 90, pointerEvents: "none" }} />
+        </>
+      )}
 
       {infographics.map((info) => {
         const fromFrame = Math.round(info.startInSeconds * fps);

@@ -143,6 +143,24 @@ html[data-studio-backdrop="warm_amber"] main {
   background: radial-gradient(circle at 30% 25%, rgba(185, 252, 1, 0.14), #141416 70%);
 }
 
+.studio-video-generating-card {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 24% 20%, rgba(185, 252, 1, 0.16), transparent 56%),
+    radial-gradient(circle at 80% 78%, rgba(66, 160, 255, 0.18), #141416 72%);
+}
+
+.studio-video-generating-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(90deg, transparent, rgba(185, 252, 1, 0.14), rgba(66, 160, 255, 0.16), transparent);
+  animation: studioImageShimmer 2.1s ease-in-out infinite;
+  pointer-events: none;
+}
+
 .mascote-idle {
   animation: mascoteFloat 4.2s ease-in-out infinite;
 }
@@ -155,7 +173,8 @@ html[data-studio-backdrop="warm_amber"] main {
   .mascote-idle,
   .mascote-working,
   .studio-splash-hop,
-  .studio-splash-ring-pop {
+  .studio-splash-ring-pop,
+  .studio-video-generating-card::after {
     animation: none;
   }
 }

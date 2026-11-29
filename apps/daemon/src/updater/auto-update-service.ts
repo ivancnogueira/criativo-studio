@@ -121,6 +121,7 @@ export class AutoUpdateService {
   readonly #onRestartRequested?: (ctx?: UpdateRestartContext) => Promise<void> | void;
 
   #currentVersion: string;
+  #stagedVersion: string | null = null;
   #latestManifest: ReleaseManifest | null = null;
   #state: UpdatePhaseState = "idle";
   #progressPercent = 0;
@@ -280,7 +281,7 @@ export class AutoUpdateService {
     const ctx: UpdateRestartContext = {
       mode,
       stagedArtifactPath: this.#stagedArtifactPath,
-      version: this.#currentVersion,
+      version: this.#stagedVersion ?? this.#latestManifest?.version ?? this.#currentVersion,
     };
     if (this.#onRestartRequested) {
       await this.#onRestartRequested(ctx);
@@ -355,7 +356,16 @@ export class AutoUpdateService {
       this.#latestManifest = manifest;
 
       if (compareSemver(manifest.version, this.#currentVersion) > 0) {
-        this.#state = "available";
+        if (
+          this.#stagedVersion === manifest.version &&
+          this.#stagedArtifactPath &&
+          existsSync(this.#stagedArtifactPath)
+        ) {
+          this.#state = "ready_to_restart";
+          this.#progressPercent = 100;
+        } else {
+          this.#state = "available";
+        }
       } else {
         this.#state = "up_to_date";
       }
@@ -635,6 +645,7 @@ export class AutoUpdateService {
         }
       }
 
+      this.#stagedVersion = manifest.version;
       this.#stagedArtifactPath = stagedPath;
       this.#stagedArtifactName = safeFileName;
       this.#installMode =
@@ -642,7 +653,10 @@ export class AutoUpdateService {
           ? "hot_bundle"
           : "native_installer";
 
-      this.#currentVersion = manifest.version;
+      // Em native_installer a versão em execução só muda depois de reiniciar e instalar o binário.
+      if (this.#installMode === "hot_bundle") {
+        this.#currentVersion = manifest.version;
+      }
       this.#state = "ready_to_restart";
       this.#progressPercent = 100;
       this.#errorMessage = null;

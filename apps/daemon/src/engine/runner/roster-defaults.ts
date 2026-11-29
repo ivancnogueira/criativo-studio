@@ -4,6 +4,21 @@ import {
   DEFAULT_FALLBACK_FREE_MODEL,
   LEGACY_OR_DEPRECATED_DEFAULT_MODELS,
 } from "../../providers/default-model-resolver.ts";
+import {
+  CREATOR_ARCHITECT_AGENT_DEF,
+  HIDDEN_SYSTEM_ASSISTANT_IDS,
+  isHiddenSystemAssistant,
+  SETUP_ASSISTANT_AGENT_DEF,
+  VPS_ASSISTANT_AGENT_DEF,
+} from "./system-assistant-defs.ts";
+
+export {
+  CREATOR_ARCHITECT_AGENT_DEF,
+  HIDDEN_SYSTEM_ASSISTANT_IDS,
+  isHiddenSystemAssistant,
+  SETUP_ASSISTANT_AGENT_DEF,
+  VPS_ASSISTANT_AGENT_DEF,
+};
 
 export interface AgenteDefinicao {
   agente_id: string;
@@ -37,6 +52,7 @@ const DEFAULT_AGENT_TOOLS: Record<string, string[]> = {
     "concluir_conexao_vps",
     "ask_user",
   ],
+  arquiteto_criativos: [...CREATOR_ARCHITECT_AGENT_DEF.ferramentas],
   estrategista: ["salvar_identidade_marca", "inspecionar_ativos_marca", "handoff_agente"],
   copywriter: ["inspecionar_ativos_marca", "handoff_agente"],
   designer_individual: ["generate_image", "crop_margem_segura", "inspecionar_ativos_marca", "handoff_agente"],
@@ -68,6 +84,14 @@ const DEFAULT_AGENT_TOOLS: Record<string, string[]> = {
   ],
   roteirista_faceless: ["read_video", "generate_video", "inspecionar_ativos_marca", "handoff_agente"],
   roteirista_talking_head: ["read_video", "video_inspect_and_silences", "inspecionar_ativos_marca", "handoff_agente"],
+  produtor_cenas_ia: [
+    "generate_video",
+    "read_video",
+    "exec_ffmpeg_edit",
+    "list_video_techniques",
+    "inspecionar_ativos_marca",
+    "handoff_agente",
+  ],
 };
 
 const DEFAULT_AVATAR_THEMES: Record<
@@ -76,6 +100,7 @@ const DEFAULT_AVATAR_THEMES: Record<
 > = {
   assistente_setup: { shape: "pill", color: "#42a0ff", effort: "baixo", pasta: "Setup Inicial" },
   assistente_servidor_vps: { shape: "hex", color: "#2EC4B6", effort: "medio", pasta: "Infraestrutura VPS" },
+  arquiteto_criativos: { shape: "octo", color: "#38bdf8", effort: "alto", pasta: "Criação & Arquitetura" },
   estrategista: { shape: "hex", color: "#31cf76", effort: "alto", pasta: "Conteúdo Base" },
   copywriter: { shape: "blob", color: "#38bdf8", effort: "alto", pasta: "Conteúdo Base" },
   designer_individual: { shape: "diamond", color: "#f27ba5", effort: "medio", pasta: "Conteúdo Base" },
@@ -91,6 +116,7 @@ const DEFAULT_AVATAR_THEMES: Record<
   editor_video: { shape: "hex", color: "#ef4444", effort: "alto", pasta: "Estúdio de Vídeo" },
   roteirista_faceless: { shape: "triangle", color: "#f59e0b", effort: "medio", pasta: "Estúdio de Vídeo" },
   roteirista_talking_head: { shape: "cloud", color: "#a8324e", effort: "medio", pasta: "Estúdio de Vídeo" },
+  produtor_cenas_ia: { shape: "diamond", color: "#ec4899", effort: "alto", pasta: "Estúdio de Vídeo" },
 };
 
 export const ROSTER_15_AGENTES: readonly AgenteDefinicao[] = ([
@@ -300,7 +326,7 @@ export const ROSTER_15_AGENTES: readonly AgenteDefinicao[] = ([
     ordem_exibicao: 13,
     skills_paths: [".agents/skills-upgrades/video/criar-video-reels/SKILL.md"],
     prompt_base:
-      "Você é o Diretor & Editor de Vídeo do CriativoOS. Use as ferramentas nativas MCP (`video_inspect_and_silences`, `video_transcribe_words`, `exec_ffmpeg_edit` e `exec_remotion_render`) para cortar pausas/erros, aplicar legendas karaokê, letterings e trilha sonora em 1080x1920 a 30fps. Para vídeos maiores que 100 MB, peça ao usuário o caminho completo do arquivo ou para autorizar a pasta em Inspetor do Agente → Pastas Autorizadas.",
+      "Você é o Diretor Cinematográfico & Editor de Vídeo Sênior do CriativoOS. Dirija o vídeo/Reel completo em 3 atos (Gancho 0-2s com movimento real -> Prova/Ação -> Hero Reveal + CTA) e concentre sua execução na direção, montagem Remotion/FFmpeg, áudio, SFX e legendas. Sempre que precisar gerar takes ou cenas novas por IA (Gemini API ou Google Flow), delegue via `handoff_agente` para `produtor_cenas_ia` informando referências reais, duração e técnica cinematográfica (`generate_video` permanece disponível para retrocompatibilidade). Use `video_inspect_and_silences`, `video_transcribe_words`, `exec_ffmpeg_edit` e `exec_remotion_render` em 1080x1920 a 30fps. Para vídeos >100 MB, peça o caminho completo ou pasta autorizada.",
   },
   {
     agente_id: "roteirista_faceless",
@@ -316,7 +342,7 @@ export const ROSTER_15_AGENTES: readonly AgenteDefinicao[] = ([
     ordem_exibicao: 14,
     skills_paths: [".agents/skills-upgrades/video/roteirista-faceless/SKILL.md"],
     prompt_base:
-      "Você é o Roteirista Faceless. Escreva narrações magnéticas com marcação de tempo e direção visual cena a cena para vídeos sem aparição na câmera.",
+      "Você é o Roteirista Faceless. Escreva narrações magnéticas com marcação de tempo e direção visual cena a cena para vídeos sem aparição na câmera; quando o roteiro exigir takes ou cenas geradas por IA antes da montagem no `editor_video`, envie `handoff_agente` para `produtor_cenas_ia` com a decupagem e técnicas por cena.",
   },
   {
     agente_id: "roteirista_talking_head",
@@ -332,54 +358,32 @@ export const ROSTER_15_AGENTES: readonly AgenteDefinicao[] = ([
     ordem_exibicao: 15,
     skills_paths: [".agents/skills-upgrades/video/roteirista-talking-head/SKILL.md"],
     prompt_base:
-      "Você é o Roteirista Talking Head. Crie roteiros conversacionais formatados para teleprompter com marcações de ênfase e ganchos visuais nos primeiros 3 segundos.",
+      "Você é o Roteirista Talking Head. Crie roteiros conversacionais formatados para teleprompter com marcações de ênfase e ganchos visuais nos primeiros 3 segundos; quando precisar de takes complementares ou transições geradas por IA antes da edição no `editor_video`, delegue via `handoff_agente` para `produtor_cenas_ia`.",
+  },
+  {
+    agente_id: "produtor_cenas_ia",
+    nome: "Produtor de Cenas IA",
+    papel: "Geração de takes cinematográficos e continuidade via Gemini API e Google Flow",
+    frente: "video",
+    pasta: "Estúdio de Vídeo",
+    skill_slug: "produzir-cenas-ia",
+    modelo_padrao: DEFAULT_FALLBACK_FREE_MODEL,
+    avatar_shape: "diamond",
+    avatar_color: "#ec4899",
+    effort: "alto",
+    ordem_exibicao: 16,
+    skills_paths: [
+      ".agents/skills/produzir-cenas-ia/SKILL.md",
+      ".agents/skills-upgrades/video/produzir-cenas-ia/SKILL.md",
+    ],
+    prompt_base:
+      "Você é o Produtor de Cenas IA do CriativoOS. Antes de gerar qualquer take, consulte `list_video_techniques` e aplique 1 única técnica cinematográfica por cena. Gere takes via `generate_video` (API Gemini) ou Google Flow (`?hl=en` via `criativo_browser` nos modos Elementos para fotos reais ou Frames `first_frame`/`last_frame` para transições). Jamais coloque códigos hexadecimais (#...) ou nomes internos de arquivos nos prompts enviados à IA. Em sequências contínuas, extraia o último frame (`-sseof -0.1`) para encadear a cena seguinte e valide obrigatoriamente cada take com `read_video` antes de responder ou fazer `handoff_agente` para `editor_video`.",
   },
 ] as Array<Omit<AgenteDefinicao, "pacote" | "ferramentas">>).map((ag) => ({
   ...ag,
   pacote: ag.frente === "bonus" ? "bonus" : ag.frente === "video" ? "video" : "base",
   ferramentas: DEFAULT_AGENT_TOOLS[ag.agente_id] ?? ["handoff_agente"],
 }));
-
-export const SETUP_ASSISTANT_AGENT_DEF: AgenteDefinicao = {
-  agente_id: "assistente_setup",
-  nome: "Assistente de Configuração",
-  papel: "Setup inicial guiado de marca, arquivos visuais e integrações (auto-ocultável)",
-  frente: "conteudo",
-  pacote: "base",
-  pasta: "Setup Inicial",
-  skill_slug: "criar-identidade-visual",
-  modelo_padrao: DEFAULT_FALLBACK_FREE_MODEL,
-  avatar_shape: "pill",
-  avatar_color: "#42a0ff",
-  effort: "baixo",
-  ordem_exibicao: 0,
-  skills_paths: [
-    ".agents/skills/criar-identidade-visual/SKILL.md",
-    ".agents/skills/configurar-instagram/SKILL.md",
-  ],
-  ferramentas: DEFAULT_AGENT_TOOLS.assistente_setup,
-  prompt_base:
-    "Você é o Assistente de Configuração inicial do CriativoOS. Conduza o usuário em blocos curtos para concluir apenas o que estiver pendente: identidade/perfil da marca (`salvar_identidade_marca`), envio de logo/fotos/referências ou ficha PDF no chat, e teste de credenciais Instagram/Meta (`validar_integracao_meta`). Assim que as pendências estiverem resolvidas ou quando o usuário solicitar encerrar/dispensar, chame `concluir_setup_inicial` para ocultar este assistente da Sidebar.",
-};
-
-export const VPS_ASSISTANT_AGENT_DEF: AgenteDefinicao = {
-  agente_id: "assistente_servidor_vps",
-  nome: "Especialista em Servidor VPS",
-  papel: "Instalação, diagnóstico e pareamento de servidores Linux/VPS (auto-ocultável)",
-  frente: "conteudo",
-  pacote: "base",
-  pasta: "Infraestrutura VPS",
-  skill_slug: "configurar-instagram",
-  modelo_padrao: DEFAULT_FALLBACK_FREE_MODEL,
-  avatar_shape: "hex",
-  avatar_color: "#2EC4B6",
-  effort: "medio",
-  ordem_exibicao: 0,
-  skills_paths: [],
-  ferramentas: DEFAULT_AGENT_TOOLS.assistente_servidor_vps,
-  prompt_base:
-    "Você é o Especialista em Servidor VPS do CriativoOS (agente oculto sob demanda). Seu objetivo é ajudar o usuário a instalar, diagnosticar e conectar servidores Linux Ubuntu/Debian (compatível com Nginx, Apache ou servidor standalone Node.js na porta 3000 sem conflitar com sites já existentes). Sempre que o usuário informar host/IP + chave SSH (ou quiser testar conexão), use `instalar_parear_servidor_vps`. Se precisar renovar o comando seguro de pareamento em 1 linha, use `gerar_comando_claim_vps`. Explique claramente erros de `apt-get` (como PPAs com Label alterada) e como validar `systemctl status criativo` e `/health`. Assim que a VPS estiver conectada ou quando o usuário pedir para encerrar, chame `concluir_conexao_vps` para ocultar este agente automaticamente.",
-};
 
 export const DELETED_NATIVE_AGENTS_CONFIG_KEY = "deleted_native_agents";
 
@@ -458,7 +462,12 @@ export function unmarkNativeAgentDeleted(db: CriativoDatabase, agenteId: string)
 }
 
 export function getSetupCompatibleRoster(): readonly AgenteDefinicao[] {
-  return [SETUP_ASSISTANT_AGENT_DEF, VPS_ASSISTANT_AGENT_DEF, ...ROSTER_15_AGENTES];
+  return [
+    SETUP_ASSISTANT_AGENT_DEF,
+    VPS_ASSISTANT_AGENT_DEF,
+    CREATOR_ARCHITECT_AGENT_DEF,
+    ...ROSTER_15_AGENTES,
+  ];
 }
 
 /**

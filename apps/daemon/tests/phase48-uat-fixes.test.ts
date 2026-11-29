@@ -54,10 +54,17 @@ import {
   buildCodexTurnInput,
   CODEX_UNFIT_SKILLS,
   extractCodexToolDisplayName,
+  extractCodexToolErrorDetails,
   isCodexToolItemType,
   resolveCodexServerApprovalResponse,
 } from "../src/providers/cli-oauth/codex-prompt-settings.ts";
 import { createDaemonServer } from "../src/server/daemon-server.ts";
+import {
+  extractVideoRefFromInteractionPayload,
+  generateVideoTool,
+} from "../src/engine/tools/generate-video.ts";
+import { BrowserFileChooserManager } from "../src/engine/tools/browser/browser-file-chooser.ts";
+import { TranscriptionService } from "../src/voice/transcription-service.ts";
 import {
   captureStrayGeneratedImagesFromMarkdown,
   isSafeIntermediateSpeech,
@@ -71,7 +78,7 @@ import {
   hasExplicitVisualGenerationIntent,
   isGreetingOrCapabilityQuestion,
 } from "../src/server/routes/chat-routing-helpers.ts";
-import { resolveModelContextBudget } from "../src/server/turn-context-planner.ts";
+import { planTurnContext, resolveModelContextBudget } from "../src/server/turn-context-planner.ts";
 import { OpenCodeLiveService } from "../src/providers/opencode-live-service.ts";
 import {
   isLegacyNpmRuntime,
@@ -84,8 +91,13 @@ import {
   resolveUniversalTurnPolicy,
 } from "../src/providers/universal-turn-policy.ts";
 import { AutoUpdateService } from "../src/updater/auto-update-service.ts";
+import { GeminiProvider } from "../src/engine/providers/gemini-provider.ts";
+import type { VaultService } from "../src/vault/vault-service.ts";
 import type { WebSocketHub } from "../src/server/websocket-hub.ts";
-import { buildWindowsUpdateRelaunchScript } from "../../desktop/src/update-relauncher.ts";
+import {
+  buildWindowsUpdateRelaunchScript,
+  buildWindowsVbsHiddenLauncher,
+} from "../../desktop/src/update-relauncher.ts";
 
 function createMockLicense(): LicenseClientService {
   return {
@@ -1687,4 +1699,431 @@ test("EX48-08d tool_call aceita objetos abertos (additionalProperties: true e ar
     "editor_video deve receber generate_video diretamente"
   );
   assert.ok(videoCatalog.exposedTools.length <= 15);
+});
+
+test("EX48-09 AutoUpdate nativo preserva current_version até reiniciar, VBS launcher é gerado e GeminiProvider preserva thoughtSignature", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "crv-ex4809-"));
+  try {
+    const productRoot = join(dir, "product");
+    mkdirSync(productRoot, { recursive: true });
+    writeFileSync(join(productRoot, "produto.json"), JSON.stringify({ versao: "1.1.6" }), "utf8");
+
+    const installerPayload = Buffer.from("MZ-installer-dummy-1.1.7", "utf8");
+    const sha256 = createHash("sha256").update(installerPayload).digest("hex");
+    let restartVersion: string | null = null;
+    const svc = new AutoUpdateService({
+      licenseService: createMockLicense(),
+      paths: resolveStudioPaths({ productRoot, dataRoot: join(dir, "dados") }),
+      currentVersion: "1.1.6",
+      autoDownload: false,
+      onRestartRequested: (ctx) => {
+        restartVersion = ctx?.version ?? null;
+      },
+      fetchImpl: (async (url: string | URL) => {
+        if (String(url).includes("/api/releases/latest")) {
+          return new Response(
+            JSON.stringify({
+              version: "1.1.7",
+              published_at: new Date().toISOString(),
+              channel: "stable",
+              artifacts: [
+                {
+                  platform: "win32",
+                  filename: "CriativoOS-Setup-1.1.7.exe",
+                  download_path: "/api/releases/download/v1.1.7/CriativoOS-Setup-1.1.7.exe",
+                  sha256,
+                  size_bytes: installerPayload.length,
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(installerPayload, { status: 200 });
+      }) as unknown as typeof fetch,
+    });
+
+    const snap = await svc.downloadAndApplyUpdate({ platform: "win32" });
+    assert.equal(snap.state, "ready_to_restart");
+    assert.equal(snap.install_mode, "native_installer");
+    assert.equal(snap.current_version, "1.1.6", "Versão atual não muda até rodar o instalador");
+    assert.equal(snap.latest_version, "1.1.7");
+
+    // Revalidar update em seguida preserva estado ready_to_restart quando o .exe já está em updatesDir
+    const rechecked = await svc.checkForUpdates();
+    assert.equal(rechecked.state, "ready_to_restart");
+
+    const restartOut = await svc.triggerRestart({ force: true });
+    assert.equal(restartOut.version, "1.1.7");
+    assert.equal(restartVersion, "1.1.7");
+
+    const vbs = buildWindowsVbsHiddenLauncher(
+      'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+      'C:\\Dados\\apply-update-123.ps1'
+    );
+    assert.match(vbs, /CreateObject\("WScript\.Shell"\)/);
+    assert.match(vbs, /-InputFormat None/);
+    assert.match(vbs, /apply-update-123\.ps1/);
+    assert.match(vbs, /, 0, False/);
+
+    const psScript = buildWindowsUpdateRelaunchScript();
+    assert.match(psScript, /CRIATIVO_UPDATER_LAUNCHER/);
+
+    // GeminiProvider round-trip com thoughtSignature
+    const fakeVault = {
+      getSecret: (key: string) => (key === "GEMINI_API_KEY" ? "fake-key-123" : null),
+    } as unknown as VaultService;
+    const ssePayload = [
+      `data: ${JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  functionCall: { name: "tool_search", args: { query: "video" } },
+                  thoughtSignature: "sig-abc-999",
+                },
+              ],
+            },
+          },
+        ],
+      })}\n\n`,
+      "data: [DONE]\n\n",
+    ].join("");
+    const provider = new GeminiProvider({
+      vault: fakeVault,
+      fetchImpl: (async () =>
+        new Response(ssePayload, {
+          status: 200,
+          headers: { "Content-Type": "text/event-stream" },
+        })) as unknown as typeof fetch,
+    });
+    const streamRes = await provider.streamTurn(
+      {
+        model: "gemini-2.5-flash",
+        systemPrompt: "Sys",
+        messages: [{ role: "user", content: "Teste" }],
+      },
+      () => {}
+    );
+    assert.equal(streamRes.toolCalls.length, 1);
+    assert.equal(streamRes.toolCalls[0]!.thoughtSignature, "sig-abc-999");
+
+    const reqBody = provider.buildRequestBody({
+      model: "gemini-2.5-flash",
+      systemPrompt: "Sys",
+      messages: [
+        { role: "user", content: "Teste" },
+        { role: "assistant", content: "", toolCalls: streamRes.toolCalls },
+        { role: "tool", toolName: "tool_search", content: JSON.stringify({ tools: [] }) },
+      ],
+    });
+    const contents = reqBody.contents as Array<{ role: string; parts: Array<Record<string, unknown>> }>;
+    assert.equal(contents[1]!.parts[0]!.thoughtSignature, "sig-abc-999");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("EX48-10 generate_video lê steps[].content[].uri sem timeout falso, planner ativa browser para Flow e Codex extrai erro explícito", async () => {
+  // 1. Parser real Gemini Omni 1.2 Flash (steps[].content[].uri)
+  const samplePayload = {
+    id: "v1_interaction_ok",
+    status: "completed",
+    model: "gemini-omni-1.2-flash",
+    steps: [
+      { type: "user_input", content: [{ type: "text", text: "Prompt" }] },
+      { type: "thought", signature: "abc" },
+      {
+        type: "model_output",
+        content: [
+          {
+            type: "video",
+            mime_type: "video/mp4",
+            uri: "https://generativelanguage.googleapis.com/v1beta/files/vid123ok:download?alt=media",
+          },
+        ],
+      },
+    ],
+  };
+  const extracted = extractVideoRefFromInteractionPayload(samplePayload);
+  assert.equal(extracted.interactionId, "v1_interaction_ok");
+  assert.equal(extracted.status, "completed");
+  assert.equal(
+    extracted.fileUri,
+    "https://generativelanguage.googleapis.com/v1beta/files/vid123ok:download?alt=media"
+  );
+
+  const dir = mkdtempSync(join(tmpdir(), "crv-ex4810-"));
+  try {
+    const fakeVault = {
+      getSecret: (key: string) => (key === "GEMINI_API_KEY" ? "fake-key-video" : null),
+    } as unknown as VaultService;
+    const progressMsgs: string[] = [];
+    const outPath = join(dir, "video-ok.mp4");
+    const vidResult = await generateVideoTool(
+      { prompt: "Café minimalista", duration_seconds: 15, aspect_ratio: "9:16", output_path: outPath, poll_interval_ms: 10 },
+      {
+        vault: fakeVault,
+        onProgress: (m) => progressMsgs.push(m),
+        fetchImpl: (async (url: string | URL) => {
+          const u = String(url);
+          if (u.includes("/v1beta/interactions")) {
+            return new Response(JSON.stringify(samplePayload), { status: 200 });
+          }
+          if (u.includes("/v1beta/files/vid123ok?key=")) {
+            return new Response(JSON.stringify({ name: "files/vid123ok", state: "ACTIVE" }), { status: 200 });
+          }
+          if (u.includes("/v1beta/files/vid123ok:download")) {
+            return new Response(Buffer.from("ftypmp42-fake-video-bytes"), { status: 200 });
+          }
+          throw new Error(`URL inesperada no teste: ${u}`);
+        }) as unknown as typeof fetch,
+      }
+    );
+    assert.equal(vidResult.interaction_id, "v1_interaction_ok");
+    assert.equal(vidResult.duration_seconds, 15);
+    assert.ok(existsSync(outPath));
+    assert.ok(progressMsgs.some((m) => m.includes("Baixando vídeo MP4")));
+
+    // 2. completed sem vídeo deve falhar imediatamente em vez de entrar em loop até timeout
+    await assert.rejects(
+      () =>
+        generateVideoTool(
+          { prompt: "Teste sem mídia", output_path: join(dir, "fail.mp4"), poll_interval_ms: 10, timeout_ms: 5000 },
+          {
+            vault: fakeVault,
+            fetchImpl: (async () =>
+              new Response(
+                JSON.stringify({
+                  id: "v1_no_video",
+                  status: "completed",
+                  steps: [{ type: "model_output", content: [{ type: "text", text: "Prompt bloqueado por política" }] }],
+                }),
+                { status: 200 }
+              )) as unknown as typeof fetch,
+          }
+        ),
+      /concluiu com status=completed sem retornar URI|Prompt bloqueado por política/
+    );
+
+    // 3. Planner ativa escopo browser para Google Flow / labs.google
+    const flowPlan = planTurnContext({
+      agenteId: "editor_video",
+      userPrompt: "tente agora usando o flow",
+      anexosCount: 0,
+      hasOpenBrowserTabs: false,
+      hasActiveWakeups: false,
+      hasActiveBackgroundJobs: false,
+      hasWokenWaits: false,
+      isGreetingOrCapability: false,
+    });
+    assert.equal(flowPlan.mode, "action");
+    assert.ok(flowPlan.mcpScopes.includes("browser"));
+
+    // 4. Extrator de detalhes de erro em item/completed do Codex
+    assert.equal(
+      extractCodexToolErrorDetails({
+        type: "mcpToolCall",
+        tool: "generate_video",
+        status: "failed",
+        result: { content: [{ type: "text", text: JSON.stringify({ erro: "timed out awaiting tools/call after 300s" }) }] },
+      }),
+      "timed out awaiting tools/call after 300s"
+    );
+    assert.equal(
+      extractCodexToolErrorDetails({
+        type: "mcpToolCall",
+        status: "failed",
+        error: { message: "Erro Gemini HTTP 400: Quota exceeded" },
+      }),
+      "Erro Gemini HTTP 400: Quota exceeded"
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("EX48-11 generate_video multimodal input, TranscriptionService 3.8-flash, BrowserFileChooser CDP, fullscreen Desktop e cancelamento de jobs", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "crv-ex4811-"));
+  try {
+    const fakeVault = {
+      getSecret: (key: string) => (key === "GEMINI_API_KEY" ? "fake-key-11" : null),
+    } as unknown as VaultService;
+
+    // 1. generateVideoTool com imagem de referência envia input array multimodal (sem image_inputs)
+    const refImgPath = join(dir, "ref.png");
+    writeFileSync(refImgPath, Buffer.from("png-bytes-123"));
+    let capturedBody: Record<string, unknown> | null = null;
+    await generateVideoTool(
+      {
+        prompt: "Cena com produto",
+        duration_seconds: 5,
+        aspect_ratio: "9:16",
+        image_paths: [refImgPath],
+        output_path: join(dir, "out-ref.mp4"),
+        poll_interval_ms: 10,
+      },
+      {
+        vault: fakeVault,
+        fetchImpl: (async (url: string | URL, init?: RequestInit) => {
+          const u = String(url);
+          if (u.includes("/v1beta/interactions")) {
+            capturedBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+            return new Response(
+              JSON.stringify({
+                id: "v1_multimodal",
+                status: "completed",
+                steps: [
+                  {
+                    type: "model_output",
+                    content: [{ type: "video", mime_type: "video/mp4", uri: "https://generativelanguage.googleapis.com/v1beta/files/vidref11:download?alt=media" }],
+                  },
+                ],
+              }),
+              { status: 200 }
+            );
+          }
+          if (u.includes("/v1beta/files/vidref11?key=")) {
+            return new Response(JSON.stringify({ state: "ACTIVE" }), { status: 200 });
+          }
+          if (u.includes("/v1beta/files/vidref11:download")) {
+            return new Response(Buffer.from("ftypmp42-ref"), { status: 200 });
+          }
+          throw new Error(`URL inesperada: ${u}`);
+        }) as unknown as typeof fetch,
+      }
+    );
+    assert.ok(capturedBody, "Request body deve ser capturado");
+    assert.equal("image_inputs" in capturedBody!, false, "Não deve enviar image_inputs obsoleto");
+    assert.ok(Array.isArray(capturedBody!.input), "input deve ser array multimodal");
+    const inputParts = capturedBody!.input as Array<Record<string, unknown>>;
+    assert.equal(inputParts[0]?.type, "text");
+    assert.equal(inputParts[1]?.type, "image");
+    assert.equal(inputParts[1]?.mime_type, "image/png");
+    assert.equal(inputParts[1]?.data, Buffer.from("png-bytes-123").toString("base64"));
+
+    // 2. TranscriptionService chama models/gemini-3.8-flash:generateContent
+    let transcriptionUrl = "";
+    const transcriptionSvc = new TranscriptionService({
+      vault: fakeVault,
+      fetchImpl: (async (url: string | URL) => {
+        transcriptionUrl = String(url);
+        return new Response(
+          JSON.stringify({ candidates: [{ content: { parts: [{ text: "Olá mundo" }] } }] }),
+          { status: 200 }
+        );
+      }) as unknown as typeof fetch,
+    });
+    const transcript = await transcriptionSvc.transcribeAudio(Buffer.from("fake-ogg"), "audio/ogg");
+    assert.equal(transcript, "Olá mundo");
+    assert.match(transcriptionUrl, /models\/gemini-3\.8-flash:generateContent/);
+    assert.doesNotMatch(transcriptionUrl, /gemini-2\.5-flash/);
+
+    // 3. BrowserFileChooserManager intercepta Page.fileChooserOpened, notifica UI e injeta DOM.setFileInputFiles
+    const listeners = new Map<string, Array<(payload: Record<string, unknown>) => void>>();
+    const cdpCalls: Array<{ method: string; params?: Record<string, unknown> }> = [];
+    const fakeCdp = {
+      async send<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T> {
+        cdpCalls.push({ method, params });
+        return {} as T;
+      },
+      on(event: string, listener: (payload: Record<string, unknown>) => void) {
+        const arr = listeners.get(event) ?? [];
+        arr.push(listener);
+        listeners.set(event, arr);
+      },
+    };
+    const chooserMgr = new BrowserFileChooserManager();
+    const humanEvents: Array<{ tabId: string; mode: string; multiple: boolean }> = [];
+    chooserMgr.attachSession("tab-flow", fakeCdp, (evt) => humanEvents.push(evt));
+    assert.ok(cdpCalls.some((c) => c.method === "Page.setInterceptFileChooserDialog" && c.params?.enabled === true));
+
+    // Evento humano quando não há waiter do agente
+    for (const fn of listeners.get("Page.fileChooserOpened") ?? []) {
+      fn({ backendNodeId: 777, mode: "selectSingle", frameId: "f1" });
+    }
+    assert.equal(humanEvents.length, 1);
+    assert.equal(humanEvents[0]?.tabId, "tab-flow");
+    await chooserMgr.applyFilesToPendingChooser("tab-flow", fakeCdp, [refImgPath]);
+    assert.ok(cdpCalls.some((c) => c.method === "DOM.setFileInputFiles" && c.params?.backendNodeId === 777));
+
+    // Evento de agente quando waitForFileChooser está aguardando
+    const waiterPromise = chooserMgr.waitForFileChooser("tab-flow", 2000);
+    for (const fn of listeners.get("Page.fileChooserOpened") ?? []) {
+      fn({ backendNodeId: 888, mode: "selectMultiple", frameId: "f1" });
+    }
+    const waited = await waiterPromise;
+    assert.equal(waited.backendNodeId, 888);
+    assert.equal(humanEvents.length, 1, "Não deve abrir prompt humano enquanto agente aguarda");
+
+    // 4. Desktop main.ts libera fullscreen e threads-routes cancela background jobs no Stop
+    const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
+    const desktopMainSrc = readFileSync(join(repoRoot, "apps", "desktop", "src", "main.ts"), "utf8");
+    assert.match(desktopMainSrc, /fullscreenable:\s*true/);
+    assert.match(desktopMainSrc, /"fullscreen"/);
+    const threadsRoutesSrc = readFileSync(join(repoRoot, "apps", "daemon", "src", "server", "threads-routes.ts"), "utf8");
+    assert.match(threadsRoutesSrc, /deps\.backgroundJobService[\s\S]*?cancelJob/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("EX48-12 /api/arquivos/raw suporta HTTP 206 Range + HEAD, daemon configura keepAliveTimeout 120s e UI inclui preview HTML", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "crv-ex4812-"));
+  const prevSkip = process.env.CRIATIVO_SKIP_LOCAL_PROBE;
+  process.env.CRIATIVO_SKIP_LOCAL_PROBE = "1";
+  const rt = await createDaemonServer({
+    port: 0,
+    dbPath: join(dir, "range.sqlite"),
+    workspaceRoot: dir,
+    autoStartLoops: false,
+    controlSocketPath: null,
+  });
+  try {
+    assert.ok(rt.httpServer.keepAliveTimeout >= 120_000);
+    assert.ok(rt.httpServer.headersTimeout >= 120_000);
+
+    const outDir = join(dir, "saidas", "videos");
+    mkdirSync(outDir, { recursive: true });
+    const sampleBytes = Buffer.from("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    writeFileSync(join(outDir, "sample.mp4"), sampleBytes);
+
+    const baseUrl = `http://127.0.0.1:${rt.port}/api/arquivos/raw?path=${encodeURIComponent("saidas/videos/sample.mp4")}`;
+
+    const headRes = await fetch(baseUrl, { method: "HEAD" });
+    assert.equal(headRes.status, 200);
+    assert.equal(headRes.headers.get("accept-ranges"), "bytes");
+    assert.equal(headRes.headers.get("content-length"), String(sampleBytes.length));
+
+    const rangeRes = await fetch(baseUrl, {
+      method: "GET",
+      headers: { Range: "bytes=0-9" },
+    });
+    assert.equal(rangeRes.status, 206);
+    assert.equal(rangeRes.headers.get("accept-ranges"), "bytes");
+    assert.equal(rangeRes.headers.get("content-range"), `bytes 0-9/${sampleBytes.length}`);
+    assert.equal(rangeRes.headers.get("content-length"), "10");
+    const partialBuf = Buffer.from(await rangeRes.arrayBuffer());
+    assert.equal(partialBuf.toString("utf8"), "0123456789");
+
+    const invalidRangeRes = await fetch(baseUrl, {
+      method: "GET",
+      headers: { Range: "bytes=999-1000" },
+    });
+    assert.equal(invalidRangeRes.status, 416);
+
+    const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
+    const previewPanelSrc = readFileSync(
+      join(repoRoot, "apps", "web", "src", "features", "chat", "FilePreviewPanel.tsx"),
+      "utf8"
+    );
+    assert.match(previewPanelSrc, /isHtml/);
+    assert.match(previewPanelSrc, /srcDoc=\{textContent\}/);
+  } finally {
+    await rt.close();
+    if (prevSkip === undefined) delete process.env.CRIATIVO_SKIP_LOCAL_PROBE;
+    else process.env.CRIATIVO_SKIP_LOCAL_PROBE = prevSkip;
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

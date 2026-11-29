@@ -358,6 +358,12 @@ export function registerSystemWsHandlers(
       setBrowserPanelMode((cur) => (cur === "closed" ? "sidebar" : cur));
     });
 
+    const unsubBrowserFileChooser = ws.on("browser:file_chooser", (evt) => {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("criativo:browser-file-chooser", { detail: evt }));
+      }
+    });
+
     const unsubTakeoverRes = ws.on("browser:takeover_resolved", (evt) => {
       setTakeoverByAgent((prev) => {
         const next: Record<string, BrowserTakeoverSession> = {};
@@ -505,6 +511,7 @@ export function registerSystemWsHandlers(
     unsubBrowserTabs();
     unsubBrowserTabUnloaded();
     unsubTakeoverReq();
+    unsubBrowserFileChooser();
     unsubTakeoverRes();
     unsubChallengeDetected();
     unsubTeachStatus();

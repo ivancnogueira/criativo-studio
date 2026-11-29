@@ -1,6 +1,25 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+
+function resolveWindowsSystemExecutable(relativeSegments: string[], fallbackName: string): string {
+  const sysRoot = process.env.SystemRoot || process.env.windir || "C:\\Windows";
+  const candidate = join(sysRoot, ...relativeSegments);
+  return existsSync(candidate) ? candidate : fallbackName;
+}
+
+/**
+ * Gera script VBScript mínimo para iniciar o PowerShell de forma desacoplada e 100% invisível no Windows,
+ * garantindo sobrevivência do updater após `app.exit(0)` imediato do processo Electron.
+ */
+export function buildWindowsVbsHiddenLauncher(psExePath: string, ps1Path: string): string {
+  const esc = (v: string) => v.replace(/"/g, '""');
+  const cmdLine = `"${esc(psExePath)}" -NoProfile -NonInteractive -InputFormat None -ExecutionPolicy Bypass -WindowStyle Hidden -File "${esc(ps1Path)}"`;
+  return [
+    'Set sh = CreateObject("WScript.Shell")',
+    `sh.Run "${cmdLine}", 0, False`,
+  ].join("\r\n");
+}
 
 export interface NativeUpdateRelaunchParams {
   platform: NodeJS.Platform;
@@ -151,6 +170,9 @@ export function buildWindowsUpdateRelaunchScript(): string {
     "  if ($PSCommandPath -and (Test-Path -LiteralPath $PSCommandPath)) {",
     "    Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue",
     "  }",
+    "  if ($env:CRIATIVO_UPDATER_LAUNCHER -and (Test-Path -LiteralPath $env:CRIATIVO_UPDATER_LAUNCHER)) {",
+    "    Remove-Item -LiteralPath $env:CRIATIVO_UPDATER_LAUNCHER -Force -ErrorAction SilentlyContinue",
+    "  }",
     "}",
   ].join("\r\n");
 }
@@ -161,6 +183,8 @@ export function buildWindowsUpdateRelaunchScript(): string {
 export function launchNativeUpdateAndRelaunch(params: NativeUpdateRelaunchParams): {
   launched: boolean;
   strategy: "win32_powershell_relaunch" | "darwin_app_relaunch" | "linux_appimage_relaunch" | "shell_open_fallback";
+  pid?: number | null;
+  launcherMode?: "wscript_vbs" | "cmd_start" | "direct";
 } {
   const lowerArtifact = params.artifactPath.toLowerCase();
 
@@ -168,27 +192,82 @@ export function launchNativeUpdateAndRelaunch(params: NativeUpdateRelaunchParams
     const script = buildWindowsUpdateRelaunchScript();
     const scriptTargetDir = params.scriptDir?.trim() || dirname(params.artifactPath);
     mkdirSync(scriptTargetDir, { recursive: true });
-    const ps1Path = join(scriptTargetDir, `apply-update-${Date.now()}.ps1`);
+    const ts = Date.now();
+    const ps1Path = join(scriptTargetDir, `apply-update-${ts}.ps1`);
     writeFileSync(ps1Path, `\uFEFF${script}`, "utf8");
-    const helper = spawn(
+
+    const psExe = resolveWindowsSystemExecutable(
+      ["System32", "WindowsPowerShell", "v1.0", "powershell.exe"],
       "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps1Path],
+    );
+    const wscriptExe = resolveWindowsSystemExecutable(["System32", "wscript.exe"], "wscript.exe");
+    const cmdExe = resolveWindowsSystemExecutable(["System32", "cmd.exe"], "cmd.exe");
+    const baseEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      CRIATIVO_UPDATER_PID: String(params.currentPid),
+      CRIATIVO_UPDATER_INSTALLER: params.artifactPath,
+      CRIATIVO_UPDATER_EXE: params.currentExePath,
+      CRIATIVO_UPDATER_VERSION: params.version?.trim() ?? "",
+      ...(params.logFilePath ? { CRIATIVO_UPDATER_LOG: params.logFilePath } : {}),
+    };
+
+    try {
+      const vbsPath = join(scriptTargetDir, `apply-update-${ts}.vbs`);
+      writeFileSync(vbsPath, buildWindowsVbsHiddenLauncher(psExe, ps1Path), "utf8");
+      const helper = spawn(wscriptExe, ["//B", "//Nologo", vbsPath], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+        env: { ...baseEnv, CRIATIVO_UPDATER_LAUNCHER: vbsPath },
+      });
+      helper.unref();
+      if (typeof helper.pid === "number" && helper.pid > 0) {
+        return {
+          launched: true,
+          strategy: "win32_powershell_relaunch",
+          pid: helper.pid,
+          launcherMode: "wscript_vbs",
+        };
+      }
+    } catch {
+      // fallback para cmd /c start /b /min abaixo
+    }
+
+    const helper = spawn(
+      cmdExe,
+      [
+        "/d",
+        "/c",
+        "start",
+        '""',
+        "/b",
+        "/min",
+        psExe,
+        "-NoProfile",
+        "-NonInteractive",
+        "-InputFormat",
+        "None",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-WindowStyle",
+        "Hidden",
+        "-File",
+        ps1Path,
+      ],
       {
         detached: true,
         stdio: "ignore",
         windowsHide: true,
-        env: {
-          ...process.env,
-          CRIATIVO_UPDATER_PID: String(params.currentPid),
-          CRIATIVO_UPDATER_INSTALLER: params.artifactPath,
-          CRIATIVO_UPDATER_EXE: params.currentExePath,
-          CRIATIVO_UPDATER_VERSION: params.version?.trim() ?? "",
-          ...(params.logFilePath ? { CRIATIVO_UPDATER_LOG: params.logFilePath } : {}),
-        },
+        env: baseEnv,
       },
     );
     helper.unref();
-    return { launched: true, strategy: "win32_powershell_relaunch" };
+    return {
+      launched: true,
+      strategy: "win32_powershell_relaunch",
+      pid: helper.pid ?? null,
+      launcherMode: "cmd_start",
+    };
   }
 
   if (params.platform === "darwin" && lowerArtifact.endsWith(".zip")) {

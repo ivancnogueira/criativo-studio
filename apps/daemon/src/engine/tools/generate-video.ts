@@ -35,6 +35,8 @@ export interface ExtractedVideoPayloadRef {
   status: string | null;
   fileUri: string | null;
   inlineBase64: string | null;
+  errorMessage: string | null;
+  textSummary: string | null;
 }
 
 function asRecord(val: unknown): Record<string, unknown> | null {
@@ -54,67 +56,153 @@ function pickString(rec: Record<string, unknown> | null, ...keys: string[]): str
   return null;
 }
 
+function formatApiErrorDetail(payload: unknown, httpStatus: number, fallbackContext: string): string {
+  const root = asRecord(payload);
+  const errObj = asRecord(root?.error);
+  const msg =
+    pickString(errObj, "message", "detail", "status") ??
+    pickString(root, "message", "detail", "error");
+  const code = errObj?.code !== undefined ? String(errObj.code) : pickString(errObj, "status");
+  if (msg) {
+    return `${fallbackContext} (HTTP ${httpStatus}${code ? ` · ${code}` : ""}): ${msg}`;
+  }
+  return `${fallbackContext}: HTTP ${httpStatus}`;
+}
+
+async function readJsonSafely(res: Response): Promise<{ json: Record<string, unknown>; rawText: string }> {
+  const rawText = await res.text();
+  try {
+    const parsed = JSON.parse(rawText) as unknown;
+    return { json: asRecord(parsed) ?? {}, rawText };
+  } catch {
+    return { json: {}, rawText };
+  }
+}
+
 /**
- * Extrai de forma defensiva URI do Files API, base64 inline ou estado de polling
- * da resposta retornada pelo endpoint Gemini Interactions.
+ * Extrai de forma defensiva URI do Files API, base64 inline, estado de polling ou erro
+ * da resposta retornada pelo endpoint Gemini Interactions (incluindo `steps[].content[]`).
  */
 export function extractVideoRefFromInteractionPayload(
   payload: unknown
 ): ExtractedVideoPayloadRef {
   const root = asRecord(payload);
   if (!root) {
-    return { interactionId: null, status: null, fileUri: null, inlineBase64: null };
+    return {
+      interactionId: null,
+      status: null,
+      fileUri: null,
+      inlineBase64: null,
+      errorMessage: null,
+      textSummary: null,
+    };
   }
 
   const interactionId = pickString(root, "id", "name", "interaction_id");
   const status = pickString(root, "status", "state");
 
-  const outputVideo = asRecord(root.output_video);
-  const outputObj = asRecord(root.output);
-  const fileObj = asRecord(root.file);
+  const rootErrorObj = asRecord(root.error);
+  let errorMessage =
+    pickString(rootErrorObj, "message", "detail") ??
+    (typeof root.error === "string" && root.error.trim().length > 0 ? root.error.trim() : null);
 
-  let inlineBase64 =
-    pickString(outputVideo, "data") ??
-    pickString(outputObj, "data");
+  let inlineBase64: string | null = null;
+  let fileUri: string | null = null;
+  const textSnippets: string[] = [];
 
-  let fileUri =
-    pickString(outputVideo, "uri", "file_uri", "url") ??
-    pickString(outputObj, "file_uri", "uri", "url") ??
-    pickString(fileObj, "uri", "url") ??
-    pickString(root, "uri", "file_uri", "video_uri");
-
-  const inspectList = (arrRaw: unknown) => {
-    if (!Array.isArray(arrRaw)) return;
-    for (const item of arrRaw) {
-      const rec = asRecord(item);
-      if (!rec) continue;
-      if (!inlineBase64) {
-        const mime = pickString(rec, "mime_type", "mimeType");
-        if (mime && mime.startsWith("video/")) {
-          inlineBase64 = pickString(rec, "data");
-        }
+  const inspectNode = (rawNode: unknown, depth: number): void => {
+    if (depth > 5 || !rawNode) return;
+    if (Array.isArray(rawNode)) {
+      for (const entry of rawNode) {
+        inspectNode(entry, depth + 1);
       }
+      return;
+    }
+    const rec = asRecord(rawNode);
+    if (!rec) return;
+
+    if (!errorMessage) {
+      const nestedErr = asRecord(rec.error);
+      const errType = pickString(rec, "type");
+      if (nestedErr) {
+        errorMessage = pickString(nestedErr, "message", "detail", "status");
+      } else if (errType && /error|fail/i.test(errType)) {
+        errorMessage = pickString(rec, "message", "text", "reason");
+      }
+    }
+
+    const mime = pickString(rec, "mime_type", "mimeType");
+    const nodeType = pickString(rec, "type");
+    const isVideoNode =
+      Boolean(mime && mime.toLowerCase().startsWith("video/")) ||
+      nodeType === "video" ||
+      nodeType === "output_video";
+
+    if (isVideoNode) {
       if (!fileUri) {
-        const nestedOutVid = asRecord(rec.output_video);
-        const nestedVid = asRecord(rec.video);
-        const nestedFile = asRecord(rec.file);
-        fileUri =
-          pickString(nestedOutVid, "uri", "file_uri", "url") ??
-          pickString(nestedVid, "uri", "file_uri", "url") ??
-          pickString(nestedFile, "uri", "url") ??
-          pickString(rec, "file_uri", "uri", "url");
+        fileUri = pickString(rec, "downloadUri", "download_uri", "file_uri", "fileUri", "uri", "url");
+      }
+      if (!inlineBase64) {
+        inlineBase64 = pickString(rec, "data");
+      }
+    }
+
+    if (nodeType === "text" || (!isVideoNode && nodeType !== "thought" && nodeType !== "user_input")) {
+      const txt = pickString(rec, "text");
+      if (txt && nodeType !== "user_input" && rec.type !== "thought") {
+        textSnippets.push(txt);
+      }
+    }
+
+    const nestedContainers = [
+      rec.output_video,
+      rec.output,
+      rec.video,
+      rec.file,
+      rec.inline_data,
+      rec.inlineData,
+      rec.file_data,
+      rec.fileData,
+    ];
+    for (const container of nestedContainers) {
+      const cRec = asRecord(container);
+      if (cRec) {
+        if (!fileUri) {
+          fileUri = pickString(cRec, "downloadUri", "download_uri", "file_uri", "fileUri", "uri", "url");
+        }
+        if (!inlineBase64) {
+          const cMime = pickString(cRec, "mime_type", "mimeType");
+          if (!cMime || cMime.toLowerCase().startsWith("video/")) {
+            inlineBase64 = pickString(cRec, "data");
+          }
+        }
+        inspectNode(cRec, depth + 1);
+      }
+    }
+
+    if (!fileUri && (rec === root || "video_uri" in rec || "file_uri" in rec)) {
+      fileUri = pickString(rec, "video_uri", "file_uri");
+    }
+
+    const childArrays = [rec.outputs, rec.steps, rec.content, rec.parts, rec.candidates, rec.items];
+    for (const arr of childArrays) {
+      if (Array.isArray(arr)) {
+        for (const item of arr) {
+          inspectNode(item, depth + 1);
+        }
       }
     }
   };
 
-  inspectList(root.outputs);
-  inspectList(root.steps);
+  inspectNode(root, 0);
 
   return {
     interactionId,
     status,
     fileUri,
     inlineBase64,
+    errorMessage,
+    textSummary: textSnippets.length > 0 ? textSnippets.join(" ").slice(0, 320) : null,
   };
 }
 
@@ -175,11 +263,23 @@ export async function generateVideoTool(
   const finalPrompt = buildVideoPrompt(params.prompt, references.length);
 
   mkdirSync(dirname(params.output_path), { recursive: true });
-  deps.onProgress?.(`Disparando geração de vídeo (${model}, ${durationSeconds}s, ${resolution})...`);
+  deps.onProgress?.(`Enviando pedido de vídeo (${model}, ${durationSeconds}s, ${resolution})...`);
+
+  const multimodalInput =
+    references.length > 0
+      ? [
+          { type: "text", text: finalPrompt },
+          ...references.map((ref) => ({
+            type: "image",
+            data: ref.base64,
+            mime_type: ref.mimeType,
+          })),
+        ]
+      : finalPrompt;
 
   const requestBody: Record<string, unknown> = {
     model,
-    input: finalPrompt,
+    input: multimodalInput,
     response_format: {
       type: "video",
       duration: `${durationSeconds}s`,
@@ -188,15 +288,6 @@ export async function generateVideoTool(
       delivery: "uri",
     },
   };
-
-  if (references.length > 0) {
-    requestBody.image_inputs = references.map((ref) => ({
-      inline_data: {
-        mime_type: ref.mimeType,
-        data: ref.base64,
-      },
-    }));
-  }
 
   const startRes = await fetchFn(
     `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(apiKey)}`,
@@ -207,62 +298,87 @@ export async function generateVideoTool(
     }
   );
 
-  const startJson = (await startRes.json()) as Record<string, unknown>;
+  const { json: startJson, rawText: startRawText } = await readJsonSafely(startRes);
   if (!startRes.ok) {
-    const errObj = asRecord(startJson.error);
-    const errMsg = pickString(errObj, "message") ?? `Erro Gemini Omni 1.2 Flash: HTTP ${startRes.status}`;
-    throw new Error(errMsg);
+    const baseErr = formatApiErrorDetail(startJson, startRes.status, `Erro Gemini ${model}`);
+    throw new Error(
+      Object.keys(startJson).length > 0 || !startRawText.trim()
+        ? baseErr
+        : `${baseErr}: ${startRawText.trim().slice(0, 220)}`
+    );
   }
 
   const deadline = Date.now() + timeoutMs;
   let extracted = extractVideoRefFromInteractionPayload(startJson);
   const interactionId = extracted.interactionId;
+  let lastPayloadKeys = Object.keys(startJson);
 
-  // Se a interação ainda não retornou URI nem base64 inline, faz polling na interação
-  while (!extracted.fileUri && !extracted.inlineBase64 && interactionId) {
-    if (extracted.status && /fail|error|cancel/i.test(extracted.status)) {
-      throw new Error(`Geração de vídeo falhou na API Gemini (${extracted.status}).`);
+  // Se a interação ainda não retornou URI nem base64 inline, faz polling até concluir ou falhar
+  while (!extracted.fileUri && !extracted.inlineBase64) {
+    if (extracted.errorMessage) {
+      throw new Error(`Geração de vídeo falhou na API Gemini (${extracted.status ?? "erro"}): ${extracted.errorMessage}`);
+    }
+    if (extracted.status && /fail|error|cancel|reject|block/i.test(extracted.status)) {
+      throw new Error(
+        `Geração de vídeo falhou na API Gemini (status=${extracted.status}${extracted.textSummary ? ` · ${extracted.textSummary}` : ""}).`
+      );
+    }
+    if (extracted.status && /^(completed|succeeded|done)$/i.test(extracted.status)) {
+      throw new Error(
+        `Interação Gemini (${model}) concluiu com status=${extracted.status} sem retornar URI nem payload de vídeo` +
+          `${extracted.textSummary ? ` (resposta: ${extracted.textSummary})` : ` (chaves: ${lastPayloadKeys.join(", ")})`}.`
+      );
+    }
+    if (!interactionId) {
+      break;
     }
     if (Date.now() >= deadline) {
-      throw new Error("Timeout aguardando URI de vídeo da interação Gemini Omni 1.2 Flash.");
+      throw new Error(
+        `Timeout (${Math.round(timeoutMs / 1000)}s) aguardando URI de vídeo da interação ${interactionId} (${model}, último status=${extracted.status ?? "desconhecido"}).`
+      );
     }
-    deps.onProgress?.("Aguardando interação do vídeo concluir na API Gemini...");
+    deps.onProgress?.(
+      `Aguardando renderização na API Gemini (status: ${extracted.status ?? "processando"})...`
+    );
     await sleepFn(pollIntervalMs);
 
     const pollRes = await fetchFn(
       `https://generativelanguage.googleapis.com/v1beta/interactions/${encodeURIComponent(interactionId)}?key=${encodeURIComponent(apiKey)}`,
       { method: "GET" }
     );
-    const pollJson = (await pollRes.json()) as Record<string, unknown>;
+    const { json: pollJson } = await readJsonSafely(pollRes);
     if (!pollRes.ok) {
-      const errObj = asRecord(pollJson.error);
       throw new Error(
-        pickString(errObj, "message") ?? `Erro ao consultar interação de vídeo: HTTP ${pollRes.status}`
+        formatApiErrorDetail(pollJson, pollRes.status, `Erro ao consultar interação de vídeo (${interactionId})`)
       );
     }
+    lastPayloadKeys = Object.keys(pollJson);
     extracted = extractVideoRefFromInteractionPayload(pollJson);
   }
 
   let videoBuf: Buffer;
 
   if (extracted.inlineBase64) {
+    deps.onProgress?.("Salvando vídeo MP4 retornado inline pela API Gemini...");
     videoBuf = Buffer.from(extracted.inlineBase64, "base64");
   } else if (extracted.fileUri) {
     const fileId = extractGeminiFileId(extracted.fileUri);
     if (fileId) {
       while (true) {
         if (Date.now() >= deadline) {
-          throw new Error("Timeout aguardando processamento do arquivo de vídeo no Gemini Files API.");
+          throw new Error(
+            `Timeout (${Math.round(timeoutMs / 1000)}s) aguardando processamento do arquivo ${fileId} no Gemini Files API.`
+          );
         }
+        deps.onProgress?.("Verificando arquivo MP4 no Gemini Files API...");
         const statusRes = await fetchFn(
           `https://generativelanguage.googleapis.com/v1beta/files/${encodeURIComponent(fileId)}?key=${encodeURIComponent(apiKey)}`,
           { method: "GET" }
         );
-        const statusJson = (await statusRes.json()) as Record<string, unknown>;
+        const { json: statusJson } = await readJsonSafely(statusRes);
         if (!statusRes.ok) {
-          const errObj = asRecord(statusJson.error);
           throw new Error(
-            pickString(errObj, "message") ?? `Erro ao consultar status do vídeo: HTTP ${statusRes.status}`
+            formatApiErrorDetail(statusJson, statusRes.status, `Erro ao consultar status do vídeo (${fileId})`)
           );
         }
         const state = pickString(statusJson, "state") ?? "ACTIVE";
@@ -270,21 +386,28 @@ export async function generateVideoTool(
           break;
         }
         if (state === "FAILED") {
-          throw new Error("Processamento de vídeo falhou no Gemini Files API (state=FAILED).");
+          throw new Error(
+            formatApiErrorDetail(statusJson, 500, `Processamento de vídeo falhou no Gemini Files API (file=${fileId}, state=FAILED)`)
+          );
         }
-        deps.onProgress?.(`Renderizando vídeo na API Gemini (estado: ${state})...`);
+        deps.onProgress?.(`Processando arquivo de vídeo no Gemini Files API (estado: ${state})...`);
         await sleepFn(pollIntervalMs);
       }
 
+      deps.onProgress?.("Baixando vídeo MP4 pronto da API Gemini...");
       const dlRes = await fetchFn(
         `https://generativelanguage.googleapis.com/v1beta/files/${encodeURIComponent(fileId)}:download?alt=media&key=${encodeURIComponent(apiKey)}`,
         { method: "GET" }
       );
       if (!dlRes.ok) {
-        throw new Error(`Falha ao baixar vídeo MP4 do Gemini Files API (HTTP ${dlRes.status}).`);
+        const { json: dlJson } = await readJsonSafely(dlRes);
+        throw new Error(
+          formatApiErrorDetail(dlJson, dlRes.status, `Falha ao baixar vídeo MP4 (${fileId}) do Gemini Files API`)
+        );
       }
       videoBuf = Buffer.from(await dlRes.arrayBuffer());
     } else {
+      deps.onProgress?.("Baixando vídeo MP4 pronto...");
       const dlUrl =
         extracted.fileUri.includes("generativelanguage.googleapis.com") &&
         !extracted.fileUri.includes("key=")
@@ -292,12 +415,16 @@ export async function generateVideoTool(
           : extracted.fileUri;
       const dlRes = await fetchFn(dlUrl, { method: "GET" });
       if (!dlRes.ok) {
-        throw new Error(`Falha ao baixar vídeo MP4 (HTTP ${dlRes.status}).`);
+        const { json: dlJson } = await readJsonSafely(dlRes);
+        throw new Error(formatApiErrorDetail(dlJson, dlRes.status, "Falha ao baixar vídeo MP4"));
       }
       videoBuf = Buffer.from(await dlRes.arrayBuffer());
     }
   } else {
-    throw new Error("Gemini Omni 1.2 Flash não retornou URI nem payload de vídeo.");
+    throw new Error(
+      `Gemini (${model}) não retornou URI nem payload de vídeo` +
+        `${extracted.textSummary ? ` (resposta: ${extracted.textSummary})` : ` (status=${extracted.status ?? "n/d"}, chaves: ${lastPayloadKeys.join(", ")})`}.`
+    );
   }
 
   if (videoBuf.byteLength === 0) {

@@ -434,6 +434,16 @@ export class CriativoStudioMcpBridge {
         whatsappManager: this.deps.whatsappManager,
         whatsappOrchestrator: this.deps.whatsappOrchestrator,
         fetchImpl: this.deps.fetchImpl,
+        onImageProgress: (evt) => {
+          this.deps.wsHub.broadcast("chat:progress", {
+            canal_id: canalId,
+            agente_id: resolvedAgentId,
+            turno_id: `mcp-${evt.stepId}`,
+            fase: "etapa",
+            mensagem_status: evt.mensagem,
+            step: { id: evt.stepId, ferramenta: toolName, titulo: evt.mensagem, formato: evt.formato, ...(evt.detalhes ? { detalhes: evt.detalhes } : {}), status: evt.status },
+          });
+        },
       });
     } else if (isRoutineToolName(toolName)) {
       const execId = callCtx?.execucaoId?.trim() || null;

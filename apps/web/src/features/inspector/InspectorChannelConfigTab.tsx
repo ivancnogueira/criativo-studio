@@ -6,6 +6,7 @@ import {
   X,
 } from "lucide-react";
 import { MascoteAvatar, resolveAgentAvatarConfig } from "../../components/MascoteAvatar";
+import { isHiddenSystemAssistant } from "../../components/sidebar/sidebar-types-helpers";
 import { CarbonSelect } from "../../components/ui/CarbonControls";
 import { CHANNEL_BROWSER_OPTIONS } from "./inspector-types";
 import type { RightInspectorPanelProps } from "./inspector-types";
@@ -328,8 +329,7 @@ export function InspectorChannelConfigTab({
                   {allAgentes
                     .filter(
                       (ag) =>
-                        ag.agente_id !== "assistente_setup" &&
-                        ag.agente_id !== "assistente_servidor_vps" &&
+                        !isHiddenSystemAssistant(ag.agente_id) &&
                         (ag.config as Record<string, unknown>)?.upgrade_desbloqueado !== false &&
                         !channelMembersDraft.includes(ag.agente_id)
                     )

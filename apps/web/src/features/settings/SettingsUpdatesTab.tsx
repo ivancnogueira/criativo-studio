@@ -88,23 +88,39 @@ export const SettingsUpdatesTab: React.FC<SettingsUpdatesTabProps> = ({
   };
 
   const currentVersion = updateStatus?.current_version ?? whatsNew?.versao_atual ?? "1.0.0";
+  const upcomingUpdate =
+    updateStatus?.latest_version &&
+    (hasUpdate || isReadyToRestart) &&
+    updateStatus.latest_version !== currentVersion
+      ? {
+          version: updateStatus.latest_version,
+          markdown: updateStatus.changelog_markdown ?? null,
+          readyToRestart: isReadyToRestart,
+        }
+      : null;
 
   return (
     <div className="space-y-5 text-[#E5E5E5]">
-      <div className="rounded-2xl bg-[#181818] border border-white/[0.08] p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
+      <div className="relative overflow-hidden rounded-2xl bg-[#0D0F17] border border-white/[0.08] p-5 space-y-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-[#B9FC01]/[0.08] blur-[75px]"
+        />
+        <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#31CF76]" />
+              <Sparkles className="h-4 w-4 text-[#B9FC01]" />
               <h3 className="text-[15px] font-semibold text-white">
                 Motor de Atualizações Automáticas
               </h3>
             </div>
-            <p className="text-[12.5px] text-[#9A9A9A] flex items-center gap-1.5">
-              <Server className="h-3.5 w-3.5 text-[#7D7D7D]" />
+            <p className="text-[12.5px] text-slate-400 flex items-center gap-1.5">
+              <Server className="h-3.5 w-3.5 text-slate-500" />
               <span>
                 Alvo conectado: <strong className="text-white">{activeServerName}</strong> · Versão instalada:{" "}
-                <code className="font-mono text-[#31CF76]">v{currentVersion}</code>
+                <code className="rounded-md border border-[#B9FC01]/35 bg-[#B9FC01]/10 px-1.5 py-0.5 font-mono text-[11.5px] font-bold text-[#B9FC01]">
+                  v{currentVersion}
+                </code>
               </span>
             </p>
           </div>
@@ -113,7 +129,7 @@ export const SettingsUpdatesTab: React.FC<SettingsUpdatesTabProps> = ({
             <button
               type="button"
               onClick={() => openExternalChangelogUrl(buildChangelogAnchorUrl(currentVersion))}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#B9FC01]/35 bg-[#B9FC01]/10 hover:bg-[#B9FC01]/20 px-3.5 py-2 text-[12.5px] font-semibold text-[#B9FC01]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#B9FC01]/35 bg-[#B9FC01]/10 hover:bg-[#B9FC01]/20 px-3.5 py-2 text-[12.5px] font-semibold text-[#B9FC01] transition"
             >
               <span>Changelog no site</span>
               <ExternalLink className="h-3.5 w-3.5" />
@@ -123,7 +139,7 @@ export const SettingsUpdatesTab: React.FC<SettingsUpdatesTabProps> = ({
               type="button"
               disabled={checking || isDownloadingOrApplying}
               onClick={() => void handleCheck()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.12] bg-[#222222] hover:bg-[#2A2A2A] px-3.5 py-2 text-[12.5px] font-medium text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.12] bg-[#131622] hover:bg-[#1B2030] px-3.5 py-2 text-[12.5px] font-medium text-white transition disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`} />
               <span>{checking ? "Verificando..." : "Verificar atualizações"}</span>
@@ -134,7 +150,7 @@ export const SettingsUpdatesTab: React.FC<SettingsUpdatesTabProps> = ({
                 type="button"
                 disabled={isDownloadingOrApplying}
                 onClick={() => void handleApply()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#31CF76] hover:bg-[#3EE086] px-4 py-2 text-[12.5px] font-semibold text-[#081A0F] disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#B9FC01] hover:bg-[#C9FF2E] px-4 py-2 text-[12.5px] font-bold text-[#07080C] shadow-[0_0_20px_rgba(185,252,1,0.22)] transition disabled:opacity-60"
               >
                 {isDownloadingOrApplying ? (
                   <>
@@ -159,7 +175,7 @@ export const SettingsUpdatesTab: React.FC<SettingsUpdatesTabProps> = ({
 
         {/* Estado e progresso */}
         {isLicenseBlocked ? (
-          <div className="rounded-xl bg-[#FF9412]/10 border border-[#FF9412]/30 p-3.5 flex items-start gap-2.5 text-[12.5px] text-[#FFD79E]">
+          <div className="relative z-10 rounded-xl bg-[#FF9412]/10 border border-[#FF9412]/30 p-3.5 flex items-start gap-2.5 text-[12.5px] text-[#FFD79E]">
             <AlertTriangle className="h-4 w-4 text-[#FF9412] shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-white">Atualizações bloqueadas pela licença</p>
@@ -170,7 +186,7 @@ export const SettingsUpdatesTab: React.FC<SettingsUpdatesTabProps> = ({
             </div>
           </div>
         ) : isReadyToRestart ? (
-          <div className="rounded-xl bg-[#31CF76]/10 border border-[#31CF76]/30 p-3.5 flex items-start gap-2.5 text-[12.5px] text-[#B8F3CF]">
+          <div className="relative z-10 rounded-xl bg-[#31CF76]/10 border border-[#31CF76]/30 p-3.5 flex items-start gap-2.5 text-[12.5px] text-[#B8F3CF]">
             <CheckCircle2 className="h-4 w-4 text-[#31CF76] shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-white">
@@ -182,17 +198,17 @@ export const SettingsUpdatesTab: React.FC<SettingsUpdatesTabProps> = ({
             </div>
           </div>
         ) : hasUpdate ? (
-          <div className="rounded-xl bg-[#141414] border border-white/[0.08] p-3.5 space-y-2">
+          <div className="relative z-10 rounded-xl bg-[#131622] border border-white/[0.08] p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2 text-[12.5px]">
               <span className="font-semibold text-white">
                 Atualização disponível: v{updateStatus?.latest_version}
               </span>
-              <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#31CF76]/15 text-[#31CF76] font-medium">
+              <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#B9FC01]/15 text-[#B9FC01] font-medium">
                 Verificação SHA-256 obrigatória
               </span>
             </div>
             {updateStatus?.changelog_markdown && (
-              <pre className="whitespace-pre-wrap text-[12px] text-[#BDBDBD] font-sans leading-relaxed">
+              <pre className="whitespace-pre-wrap text-[12px] text-slate-300 font-sans leading-relaxed">
                 {updateStatus.changelog_markdown}
               </pre>
             )}
@@ -200,7 +216,7 @@ export const SettingsUpdatesTab: React.FC<SettingsUpdatesTabProps> = ({
               <div className="pt-1">
                 <div className="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#31CF76] transition-all duration-300"
+                    className="h-full rounded-full bg-[#B9FC01] transition-all duration-300"
                     style={{ width: `${Math.min(100, Math.max(8, updateStatus?.progress_percent ?? 15))}%` }}
                   />
                 </div>
@@ -208,12 +224,12 @@ export const SettingsUpdatesTab: React.FC<SettingsUpdatesTabProps> = ({
             )}
           </div>
         ) : hasError ? (
-          <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-3.5 flex items-start gap-2.5 text-[12px] text-red-200">
+          <div className="relative z-10 rounded-xl bg-red-500/10 border border-red-500/30 p-3.5 flex items-start gap-2.5 text-[12px] text-red-200">
             <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
             <span>{erro || updateStatus?.error_message || "Falha ao consultar servidor de atualizações."}</span>
           </div>
         ) : (
-          <div className="rounded-xl bg-[#141414] border border-white/[0.06] p-3 text-[12.5px] text-[#A8A8A8] flex items-center gap-2">
+          <div className="relative z-10 rounded-xl bg-[#131622]/90 border border-white/[0.07] p-3 text-[12.5px] text-slate-300 flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-[#31CF76] shrink-0" />
             <span>
               Você já está usando a versão mais recente (v{currentVersion}).
@@ -221,15 +237,21 @@ export const SettingsUpdatesTab: React.FC<SettingsUpdatesTabProps> = ({
           </div>
         )}
 
-        <div className="rounded-xl bg-[#131313] border border-white/[0.06] p-3 text-[11.5px] text-[#8E8E8E] flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[#31CF76] shrink-0" />
+        <div className="relative z-10 rounded-xl bg-[#07080C]/80 border border-white/[0.06] p-3 text-[11.5px] text-slate-400 flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-[#B9FC01] shrink-0" />
           <span>
             Blindagem de dados: atualizações substituem apenas os binários do CriativoOS, preservando 100% dos arquivos da marca, `.env`, banco SQLite e servidores conectados.
           </span>
         </div>
       </div>
 
-      <WhatsNewPanel whatsNew={whatsNew} hideSummaryHeader onCheckUpdates={handleCheck} />
+      <WhatsNewPanel
+        whatsNew={whatsNew}
+        hideSummaryHeader
+        currentVersionOverride={currentVersion}
+        upcomingUpdate={upcomingUpdate}
+        onCheckUpdates={handleCheck}
+      />
     </div>
   );
 };

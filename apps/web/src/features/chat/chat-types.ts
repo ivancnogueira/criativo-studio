@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type {
   AgenteEspera,
   AgenteRegistro,
@@ -140,6 +141,8 @@ export interface AgentConversationViewProps {
     action: "switch" | "wait";
   }) => Promise<void> | void;
   onToggleLiveVoice?: () => void;
+  emptyStateFooter?: ReactNode;
+  hideInspectorToggle?: boolean;
 }
 
 export const EFFORT_LABELS: Record<NivelEsforco, string> = {

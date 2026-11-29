@@ -112,7 +112,7 @@ params: {
         model = viable.model;
         resolvedProvider = viable.provider ?? ctx.deps.providers.resolveProviderName(model);
       } else {
-        model = "gemini-2.5-pro";
+        model = "gemini-3.8-flash";
       }
     }
     if (!resolvedProvider) {

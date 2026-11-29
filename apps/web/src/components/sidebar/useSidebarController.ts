@@ -4,7 +4,7 @@ import type {
   CanalEquipe,
   SidebarSectionNode,
 } from "@criativo/contracts";
-import type { SidebarProps } from "./sidebar-types-helpers";
+import { isHiddenSystemAssistant, type SidebarProps } from "./sidebar-types-helpers";
 
 export type SidebarQuickFilter = "all" | "unread" | "folders";
 
@@ -91,7 +91,9 @@ export function useSidebarController(props: SidebarProps) {
 
   const filteredAgents = useMemo(() => {
     const unlocked = agentes.filter(
-      (a) => (a.config as Record<string, unknown>)?.upgrade_desbloqueado !== false
+      (a) =>
+        a.agente_id !== "arquiteto_criativos" &&
+        (a.config as Record<string, unknown>)?.upgrade_desbloqueado !== false
     );
     const q = search.trim().toLowerCase();
     if (!q) return unlocked;
@@ -110,6 +112,7 @@ export function useSidebarController(props: SidebarProps) {
   const totalUnreadCount = useMemo(() => {
     let count = 0;
     for (const ag of agentes) {
+      if (ag.agente_id === "arquiteto_criativos") continue;
       if ((ag.config as Record<string, unknown>)?.upgrade_desbloqueado === false) continue;
       if ((ag.nao_lidas ?? 0) > 0) count += ag.nao_lidas ?? 0;
       else if (Boolean((ag.config as Record<string, unknown> | undefined)?.marked_unread)) count += 1;
@@ -201,11 +204,19 @@ export function useSidebarController(props: SidebarProps) {
     const byId = new Map(visibleAgents.map((a) => [a.agente_id, a]));
     return pinOrder
       .map((id) => byId.get(id))
-      .filter((a): a is SidebarProps["agentes"][number] => Boolean(a));
+      .filter(
+        (a): a is SidebarProps["agentes"][number] =>
+          a !== undefined && !isHiddenSystemAssistant(a.agente_id)
+      );
   }, [pinOrder, visibleAgents, quickFilter]);
 
   const unreadAgents = useMemo(
-    () => (quickFilter === "folders" ? [] : visibleAgents.filter((a) => isAgentMarkedUnread(a))),
+    () =>
+      quickFilter === "folders"
+        ? []
+        : visibleAgents.filter(
+            (a) => !isHiddenSystemAssistant(a.agente_id) && isAgentMarkedUnread(a)
+          ),
     [visibleAgents, quickFilter]
   );
 
@@ -221,7 +232,7 @@ export function useSidebarController(props: SidebarProps) {
 
   const folders = useMemo(() => {
     const unassigned = visibleAgents.filter((a) => {
-      if (a.agente_id === "assistente_setup" || a.agente_id === "assistente_servidor_vps") return false;
+      if (isHiddenSystemAssistant(a.agente_id)) return false;
       const secId = agentAssignments[a.agente_id];
       const inCustomSection = Boolean(secId && sectionIdsSet.has(secId));
       return !inCustomSection && !pinSet.has(a.agente_id);

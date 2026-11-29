@@ -510,7 +510,7 @@ export class GithubImporter {
               ? m.recommendedModel
               : typeof m.modelo_padrao === "string"
                 ? m.modelo_padrao
-                : "gemini-2.5-pro",
+                : "gemini-3.8-flash",
           avatarShape: (typeof m.avatarShape === "string"
             ? m.avatarShape
             : "rounded_square") as AvatarShape,

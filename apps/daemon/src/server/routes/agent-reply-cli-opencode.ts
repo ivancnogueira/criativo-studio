@@ -167,6 +167,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
               ferramenta: toolStep.toolName,
               titulo: toolStep.title,
               status: toolStep.status,
+              ...(toolStep.details ? { detalhes: toolStep.details } : {}),
               ...(toolStep.duracaoMs ? { duracao_ms: toolStep.duracaoMs } : {}),
             };
             const idx = steps.findIndex((s) => s.id === passo.id);
@@ -318,6 +319,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
               ferramenta: toolStep.toolName,
               titulo: toolStep.title,
               status: toolStep.status,
+              ...(toolStep.details ? { detalhes: toolStep.details } : {}),
               ...(toolStep.duracaoMs ? { duracao_ms: toolStep.duracaoMs } : {}),
             };
             const idx = steps.findIndex((s) => s.id === passo.id);

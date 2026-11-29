@@ -160,7 +160,7 @@ export class TranscriptionService {
     apiKey: string
   ): Promise<string> {
     const cleanMime = mimeType.split(";")[0].trim() || "audio/ogg";
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     try {
       const response = await this.fetchFn(endpoint, {

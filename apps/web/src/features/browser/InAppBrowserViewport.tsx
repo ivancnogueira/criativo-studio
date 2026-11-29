@@ -1,6 +1,7 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { AvatarShape, BrowserTabSummary } from "@criativo/contracts";
-import { ArrowUp, Monitor, RotateCw } from "lucide-react";
+import { ArrowUp, Monitor, RotateCw, Upload } from "lucide-react";
+import { daemonApi } from "../../services/websocket-client";
 import {
   MascoteAvatar,
   type AgentAvatarVisual,
@@ -102,10 +103,65 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
 }) => {
   const [quickChatDraft, setQuickChatDraft] = useState("");
   const [sendingQuickChat, setSendingQuickChat] = useState(false);
+  const [pendingChooser, setPendingChooser] = useState<{ tabId: string; multiple: boolean } | null>(null);
+  const [uploadingChooser, setUploadingChooser] = useState(false);
+  const [chooserError, setChooserError] = useState<string | null>(null);
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const lastMoveAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    setPendingChooser((prev) => (prev && prev.tabId === resolvedTabId ? prev : null));
+    setChooserError(null);
+  }, [resolvedTabId]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onChooserEvt = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ tabId?: string; multiple?: boolean }>).detail;
+      if (!detail || !resolvedTabId || detail.tabId !== resolvedTabId) return;
+      setPendingChooser({ tabId: resolvedTabId, multiple: Boolean(detail.multiple) });
+      setChooserError(null);
+      try {
+        fileInputRef.current?.click();
+      } catch {
+        // Caso o navegador exija gesto direto, a barra flutuante oferece botão clicável imediato
+      }
+    };
+    window.addEventListener("criativo:browser-file-chooser", onChooserEvt);
+    return () => window.removeEventListener("criativo:browser-file-chooser", onChooserEvt);
+  }, [resolvedTabId]);
+
+  const handleChooserFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0 || !resolvedTabId) return;
+    setUploadingChooser(true);
+    setChooserError(null);
+    try {
+      const encoded: Array<{ name: string; dataBase64: string }> = [];
+      for (const f of Array.from(fileList).slice(0, 10)) {
+        const dataBase64 = await new Promise<string>((resolvePromise, rejectPromise) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const raw = typeof reader.result === "string" ? reader.result : "";
+            const commaIdx = raw.indexOf(",");
+            resolvePromise(commaIdx >= 0 ? raw.slice(commaIdx + 1) : raw);
+          };
+          reader.onerror = () => rejectPromise(new Error(`Falha ao ler '${f.name}'.`));
+          reader.readAsDataURL(f);
+        });
+        encoded.push({ name: f.name, dataBase64 });
+      }
+      await daemonApi.uploadBrowserFileChooser(resolvedTabId, encoded);
+      setPendingChooser(null);
+    } catch (err) {
+      setChooserError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setUploadingChooser(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   const frameWidth = liveFrame?.width || 1280;
   const frameHeight = liveFrame?.height || 800;
@@ -237,6 +293,48 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
         }}
         className="relative flex h-full w-full max-w-[1360px] items-center justify-center overflow-hidden rounded-xl border border-white/[0.08] bg-[#101012] outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
       >
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple={pendingChooser?.multiple ?? false}
+          className="hidden"
+          onChange={(e) => void handleChooserFiles(e.target.files)}
+        />
+        {pendingChooser && (
+          <div
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+            className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 rounded-full border border-[#42A0FF]/40 bg-[#1B1B20]/95 backdrop-blur-xl px-4 py-1.5 shadow-2xl text-[12px] text-white"
+          >
+            <Upload className="h-3.5 w-3.5 text-[#B9FC01] shrink-0" />
+            <span>
+              {uploadingChooser
+                ? "Enviando arquivo para a página..."
+                : chooserError
+                  ? chooserError
+                  : "A página abriu o seletor de arquivos"}
+            </span>
+            <button
+              type="button"
+              disabled={uploadingChooser}
+              onClick={() => fileInputRef.current?.click()}
+              className="rounded-full bg-[#B9FC01] hover:bg-[#c8ff3b] px-3 py-0.5 text-[11.5px] font-semibold text-[#111111] transition disabled:opacity-50"
+            >
+              Escolher arquivo
+            </button>
+            <button
+              type="button"
+              disabled={uploadingChooser}
+              onClick={() => {
+                setPendingChooser(null);
+                setChooserError(null);
+              }}
+              className="text-[#979797] hover:text-white text-[11px]"
+            >
+              Fechar
+            </button>
+          </div>
+        )}
         {liveFrame?.dataUrl ? (
           <img
             ref={imgRef}

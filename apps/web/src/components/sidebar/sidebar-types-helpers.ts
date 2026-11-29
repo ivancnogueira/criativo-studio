@@ -65,6 +65,16 @@ export interface SidebarProps {
   onDismissVpsAssistant?: () => Promise<void> | void;
 }
 
+export const HIDDEN_SYSTEM_ASSISTANT_IDS = new Set([
+  "assistente_setup",
+  "assistente_servidor_vps",
+  "arquiteto_criativos",
+]);
+
+export function isHiddenSystemAssistant(agenteId?: string | null): boolean {
+  return Boolean(agenteId && HIDDEN_SYSTEM_ASSISTANT_IDS.has(agenteId));
+}
+
 export function getAgentVisual(ag: AgenteRegistro) {
   return resolveAgentAvatarConfig(ag);
 }

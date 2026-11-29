@@ -104,6 +104,7 @@ const MEDIA_TOOLS = new Set([
   "generate_video",
   "read_video",
   "read_image",
+  "list_video_techniques",
   "crop_margem_segura",
   "exec_remotion_render",
   "video_inspect_and_silences",
@@ -156,6 +157,12 @@ const DATA_UI_TOOLS = new Set([
   "install_local_skill",
   "set_skill_enabled",
   "uninstall_skill",
+  "create_agent",
+  "read_agent",
+  "update_agent",
+  "update_agents",
+  "delete_agent",
+  "create_channel",
 ]);
 
 function isNativeMcpManagementTool(toolName: string): boolean {
@@ -239,7 +246,7 @@ export function toolBelongsToScopes(
 }
 
 const BROWSER_INTENT_RE =
-  /\b(navegador|browser|aba|abas|url|chrome|cdp|site|pagina|p[aá]gina|clicar|clique|preencher|formul[aá]rio|screenshot|captura|prints?|navegar|acessar\s+http|https?:\/\/|web\.whatsapp)\b/i;
+  /\b(navegador|browser|aba|abas|url|chrome|cdp|site|pagina|p[aá]gina|clicar|clique|preencher|formul[aá]rio|screenshot|captura|prints?|navegar|navega[cç][aã]o|acessar\s+http|https?:\/\/|web\.whatsapp|google\s+flow|flow|labs\.google|veo|abrir\s+(?:o\s+|no\s+)?(?:site|link|p[aá]gina|navegador|flow))\b/i;
 
 const SCHEDULE_INTENT_RE =
   /\b(timer|timers|wakeup|wakeups|rotina|rotinas|agenda|agendar|agende|agendamento|cron|a\s+cada|minuto|minutos|segundo|segundos|hora|horas|espera|esperas|acompanh|monitor|verificar|verifique|checar|cheque|retomar|retomada|subtarefa|sub-tarefa|subtarefas|tarefa|tarefas|fila|background|webhook)\b/i;
@@ -344,13 +351,17 @@ export function planTurnContext(input: TurnContextPlannerInput): TurnContextPlan
   if (
     input.anexosCount > 0 ||
     input.agenteId === "editor_video" ||
+    input.agenteId === "produtor_cenas_ia" ||
     input.agenteId === "roteirista_faceless" ||
     input.agenteId === "roteirista_talking_head" ||
     MEDIA_INTENT_RE.test(combinedText)
   ) {
     scopes.add("media");
   }
-  if (DATA_UI_INTENT_RE.test(combinedText)) {
+  if (
+    input.agenteId === "arquiteto_criativos" ||
+    DATA_UI_INTENT_RE.test(combinedText)
+  ) {
     scopes.add("data_ui");
   }
 

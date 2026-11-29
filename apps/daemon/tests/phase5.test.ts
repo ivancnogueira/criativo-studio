@@ -3,10 +3,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { isHiddenSystemAssistant, ROSTER_15_AGENTES } from "../src/engine/runner/roster-defaults.ts";
 import { createDaemonServer } from "../src/server/daemon-server.ts";
 
 describe("Fase 5 — Integração HTTP Cockpit Web <-> Daemon API", () => {
-  it("serve o bundle do Cockpit em '/' e expõe os 15 agentes via GET/PUT /api/agentes", async () => {
+  it("serve o bundle do Cockpit em '/' e expõe os agentes padrão via GET/PUT /api/agentes", async () => {
     const tempDir = mkdtempSync(join(tmpdir(), "criativo-phase5-"));
     const runtime = await createDaemonServer({
       port: 0,
@@ -26,7 +27,9 @@ describe("Fase 5 — Integração HTTP Cockpit Web <-> Daemon API", () => {
       const agentsJson = (await agentsRes.json()) as {
         agentes: Array<{ agente_id: string; modelo_padrao: string }>;
       };
-      assert.equal(agentsJson.agentes.length, 15);
+      const permanentAgents = agentsJson.agentes.filter((a) => !isHiddenSystemAssistant(a.agente_id));
+      assert.equal(permanentAgents.length, ROSTER_15_AGENTES.length);
+      assert.equal(ROSTER_15_AGENTES.length, 16);
 
       const updateRes = await fetch(
         `http://127.0.0.1:${runtime.port}/api/agentes/copywriter`,

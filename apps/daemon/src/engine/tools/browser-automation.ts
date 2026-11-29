@@ -112,6 +112,9 @@ export class BrowserAutomationService {
       });
       this.broadcastTabsAndFrame(null);
     });
+    this.sessionManager.setOnFileChooser((evt) => {
+      this.wsHub?.broadcast("browser:file_chooser", evt);
+    });
     this.browsingLog = new UserBrowsingLogService(db);
     this.sessionRecorder = new BrowserSessionRecorder(this.workspaceRoot);
   }
@@ -361,11 +364,12 @@ export class BrowserAutomationService {
       });
     };
 
-    if (!tab.screencastActive) {
+    if (!tab.screencastActive || tab.userControl) {
       void this.sessionManager
-        .startScreencast(tab.tabId, emitFrame, tab.userControl ? 125 : 320)
+        .startScreencast(tab.tabId, emitFrame, tab.userControl ? 50 : 220)
         .catch(() => {});
-    } else {
+    }
+    if (tab.screencastActive) {
       void this.sessionManager.captureAndEmitFrame(tab.tabId, emitFrame).catch(() => {});
     }
   }
@@ -433,6 +437,22 @@ export class BrowserAutomationService {
     options?: { autoAssume?: boolean }
   ) {
     return await dispatchBrowserTakeoverInput(this.getCtx(), tabId, event, options);
+  }
+
+  public async fulfillHumanFileChooser(tabId: string, files: string[]) {
+    const tab = this.sessionManager.getTab(tabId);
+    if (!tab) {
+      throw new Error(`Aba '${tabId}' não encontrada.`);
+    }
+    const result = await this.sessionManager.fileChooser.applyFilesToPendingChooser(
+      tabId,
+      tab.cdpSession,
+      files,
+    );
+    tab.revision += 1;
+    tab.lastActivityAt = Date.now();
+    this.broadcastTabsAndFrame(tab);
+    return result;
   }
 
   public async submitSecret(params: Parameters<typeof submitBrowserSecret>[1]) {

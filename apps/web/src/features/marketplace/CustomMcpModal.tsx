@@ -42,6 +42,7 @@ import {
   type CarbonSelectOption,
 } from "../../components/ui/CarbonControls";
 import { daemonApi } from "../../services/websocket-client";
+import { isHiddenSystemAssistant } from "../../components/sidebar/sidebar-types-helpers";
 import { slugifyLocal, type KeyValuePair, type MarketplaceYourAppEntry } from "./marketplace-helpers";
 
 export interface CustomMcpModalProps {
@@ -556,8 +557,7 @@ export function CustomMcpModal({
                 {agentes
                   .filter(
                     (ag) =>
-                      ag.agente_id !== "assistente_setup" &&
-                      ag.agente_id !== "assistente_servidor_vps" &&
+                      !isHiddenSystemAssistant(ag.agente_id) &&
                       (ag.config as Record<string, unknown>)?.upgrade_desbloqueado !== false
                   )
                   .map((ag) => {

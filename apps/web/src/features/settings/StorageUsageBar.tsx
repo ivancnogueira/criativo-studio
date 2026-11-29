@@ -6,13 +6,12 @@ import type {
   WhatsNewReleaseInfo,
 } from "@criativo/contracts";
 import {
-  CheckCircle2,
   FolderOpen,
   HardDrive,
   RefreshCw,
-  Sparkles,
   Trash2,
 } from "lucide-react";
+import { ChangelogFeedPanel } from "./ChangelogFeedPanel";
 
 const CATEGORY_DEFAULT_COLORS: Record<StorageUsageCategory, string> = {
   artes_geradas: "#007CF7",
@@ -346,130 +345,14 @@ export interface WhatsNewPanelProps {
   checking?: boolean;
   hideSummaryHeader?: boolean;
   onCheckUpdates?: () => Promise<void>;
+  currentVersionOverride?: string;
+  upcomingUpdate?: {
+    version: string;
+    markdown?: string | null;
+    readyToRestart?: boolean;
+  } | null;
 }
 
-export const WhatsNewPanel: React.FC<WhatsNewPanelProps> = ({
-  whatsNew,
-  checking = false,
-  hideSummaryHeader = false,
-  onCheckUpdates,
-}) => {
-  const [showAllHistory, setShowAllHistory] = useState(false);
-
-  const notes = whatsNew?.notas ?? [];
-  const visibleNotes = showAllHistory ? notes : notes.slice(0, 2);
-
-  return (
-    <div className="space-y-4">
-      {!hideSummaryHeader && (
-        <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#42A0FF]" />
-              <span className="text-[14px] font-semibold text-white">
-                Versão instalada
-              </span>
-              <span className="rounded-md bg-[#141414] border border-white/10 px-2 py-0.5 font-mono text-[12px] text-[#42A0FF]">
-                v{whatsNew?.versao_atual ?? "1.0.0"}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 text-[12px] text-[#979797]">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#31CF76]" />
-              <span>
-                {whatsNew?.atualizacao_disponivel
-                  ? "Nova versão local detectada nas notas de lançamento."
-                  : "Ambiente local atualizado conforme manifesto."}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {onCheckUpdates && (
-              <button
-                type="button"
-                disabled={checking}
-                onClick={() => void onCheckUpdates()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0F0F0] px-3 py-1.5 text-[12px] font-semibold text-[#141414] hover:bg-white disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`} />
-                <span>Verificar atualizações</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowAllHistory((v) => !v)}
-              className="rounded-lg border border-white/10 bg-[#141414] px-3 py-1.5 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#242424]"
-            >
-              {showAllHistory ? "Recolher histórico" : "Abrir histórico de versões"}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {visibleNotes.map((rel) => (
-        <div
-          key={rel.versao}
-          className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-3"
-        >
-          <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
-            <span className="font-mono text-[12px] font-semibold text-white">
-              v{rel.versao}
-            </span>
-            <span className="text-[11px] text-[#979797]">{rel.data}</span>
-          </div>
-
-          {rel.added.length > 0 && (
-            <div className="space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-[#31CF76]">
-                Novidades
-              </div>
-              <ul className="space-y-1 pl-3 text-[12.5px] text-[#DCDCDC]">
-                {rel.added.map((line, i) => (
-                  <li key={i}>• {line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {rel.changed.length > 0 && (
-            <div className="space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-[#42A0FF]">
-                Melhorias
-              </div>
-              <ul className="space-y-1 pl-3 text-[12.5px] text-[#DCDCDC]">
-                {rel.changed.map((line, i) => (
-                  <li key={i}>• {line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {rel.fixed.length > 0 && (
-            <div className="space-y-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-[#FF9412]">
-                Correções
-              </div>
-              <ul className="space-y-1 pl-3 text-[12.5px] text-[#DCDCDC]">
-                {rel.fixed.map((line, i) => (
-                  <li key={i}>• {line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      ))}
-
-      {hideSummaryHeader && notes.length > 2 && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => setShowAllHistory((v) => !v)}
-            className="rounded-lg border border-white/10 bg-[#141414] px-3 py-1.5 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#242424]"
-          >
-            {showAllHistory ? "Recolher histórico" : "Abrir histórico completo"}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-};
+export const WhatsNewPanel: React.FC<WhatsNewPanelProps> = (props) => (
+  <ChangelogFeedPanel {...props} />
+);

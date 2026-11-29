@@ -55,9 +55,10 @@ import type {
   WorkflowNo,
   WorkflowVisual,
 } from "@criativo/contracts";
-import { NewAgentScreen, type NewAgentPayload } from "../../features/agents/NewAgentScreen";
+import { NewAgentModeContainer } from "../../features/agents/NewAgentModeContainer";
 import {
   AgentConversationView,
+  type AgentConversationViewProps,
   type ChatLiveRunState,
   type McpSignInCardState,
 } from "../../features/chat/AgentConversationView";
@@ -93,8 +94,10 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
     setLojaInitialAppSlug,
     prefilledChatPrompt,
     setPrefilledChatPrompt,
+    chatByKey,
     setChatByKey,
-    sendingChat,
+    liveRunByChat,
+    sendingChatByKey,
     sidebarViewMode,
     setSidebarViewMode,
     flowRefreshNonce,
@@ -102,7 +105,11 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
     activeSideThreadId,
     setActiveSideThreadId,
     threadsByAgent,
+    threadPaginationById,
+    setThreadPaginationById,
     waitsByAgent,
+    queueByLane,
+    editingQueueByLane,
     pinsByAgent,
     highlightedMessageId,
     setSharedTablesOpen,
@@ -163,12 +170,338 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
     handleCreateCustomAgent,
   } = threadActions;
 
+  const activeChatSendKey =
+    centerMode.type === "thread"
+      ? `thread:${centerMode.threadId}`
+      : centerMode.type === "channel" && activeChannel
+        ? activeChannel.canal_id
+        : activeAgent
+          ? `agente:${activeAgent.agente_id}`
+          : "";
+  const isActiveChatSending = Boolean(activeChatSendKey && sendingChatByKey[activeChatSendKey]);
+
+  const buildConversationViewProps = (
+    targetAgent: AgenteRegistro | null,
+    overrideAgentId?: string
+  ): Omit<
+    AgentConversationViewProps,
+    "mode" | "agente" | "provedores" | "onOpenConnectors" | "emptyStateFooter" | "hideInspectorToggle"
+  > => {
+    const isOverride = Boolean(overrideAgentId);
+    const targetId = targetAgent?.agente_id ?? null;
+    const isChannel = !isOverride && centerMode.type === "channel";
+    const isThread = !isOverride && centerMode.type === "thread";
+    const chatKey = isOverride ? (targetId ? `agente:${targetId}` : "") : activeChatSendKey;
+    const messages = isOverride ? (chatKey ? chatByKey[chatKey] ?? [] : []) : activeMessages;
+    const liveRun = isOverride
+      ? (chatKey ? liveRunByChat[chatKey] ?? null : null)
+      : activeLiveRun;
+    const sending = Boolean(chatKey && sendingChatByKey[chatKey]);
+    const threadKey = isOverride ? (targetId ? `main:${targetId}` : "") : derived.activeThreadKey;
+    const pagState = isOverride
+      ? threadKey
+        ? threadPaginationById[threadKey]
+        : undefined
+      : activePaginationState;
+    const laneThreadId = isThread ? centerMode.threadId : null;
+    const laneKeyStr = targetId ? getThreadLaneKey(targetId, laneThreadId) : "";
+    const queueSnap = laneKeyStr ? queueByLane[laneKeyStr] ?? null : null;
+    const editingEntry = laneKeyStr ? editingQueueByLane[laneKeyStr] ?? null : null;
+
+    const sendToTarget = async (
+      conteudo: string,
+      anexos: AnexoChat[],
+      pageContext?: string | null
+    ) => {
+      if (!isOverride) setPrefilledChatPrompt(null);
+      await handleSendChatMessage(
+        conteudo,
+        anexos,
+        pageContext,
+        isOverride ? targetAgent : undefined
+      );
+    };
+
+    return {
+      canal: isOverride ? null : activeChannel,
+      allAgentes: agentes,
+      arquivos,
+      mensagens: messages,
+      sending,
+      liveRun,
+      inspectorOpen: isOverride ? false : inspectorOpen,
+      onToggleInspector: isOverride ? () => {} : () => setInspectorOpen((o) => !o),
+      onOpenChannelSettings: () => {
+        setInspectorOpen(true);
+        setRoutineInspectorSignal({ subView: "channel_config", nonce: Date.now() });
+      },
+      onSendMessage: sendToTarget,
+      onUploadFile: (file) => handleUploadFile(file, undefined, isOverride ? targetId : undefined),
+      onSubmitUiBlock: handleSubmitUiBlock,
+      onSaveSkillSuggestion: handleSaveSkillSuggestion,
+      onDismissSkillSuggestion: handleDismissSkillSuggestion,
+      onOpenSharedTables: () => setSharedTablesOpen(true),
+      onOpenFilePreview: (anexo) => setPreviewFile(anexo),
+      onOpenImageLightbox: (url, alt) => setLightboxImage({ url, alt }),
+      pendingMcpSignIn,
+      prefilledDraft: isOverride ? null : prefilledChatPrompt,
+      onAuthenticateMcp: async (mcpId) => {
+        setPendingMcpSignIn((prev) =>
+          prev ? { ...prev, status: "signing_in", errorMessage: null } : prev
+        );
+        try {
+          const res = await daemonApi.startMcpOAuth(mcpId);
+          if (typeof window !== "undefined") {
+            window.open(res.authorizeUrl, "_blank", "noopener,noreferrer");
+          }
+        } catch (err) {
+          setPendingMcpSignIn((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  status: "error",
+                  errorMessage: err instanceof Error ? err.message : "Falha ao iniciar OAuth.",
+                }
+              : prev
+          );
+        }
+      },
+      onOpenStoreApp: (slug) => {
+        setLojaInitialAppSlug(slug);
+        setActiveSection("loja");
+      },
+      onRetryMcpContinue: async () => {
+        setPendingMcpSignIn(null);
+        await sendToTarget("Pode continuar utilizando as ferramentas conectadas.", []);
+      },
+      onUpdateModelAndEffort: async (modelo: string, effort: NivelEsforco) => {
+        if (!targetId) return;
+        setAgentes((prev) =>
+          prev.map((a) =>
+            a.agente_id === targetId
+              ? { ...a, modelo_padrao: modelo, config: { ...(a.config ?? {}), effort } }
+              : a
+          )
+        );
+        const updated = await daemonApi.updateAgentSettings(targetId, {
+          modelo_padrao: modelo,
+          effort,
+        });
+        setAgentes((prev) => prev.map((a) => (a.agente_id === updated.agente_id ? updated : a)));
+      },
+      threads: targetId ? threadsByAgent[targetId]?.threads ?? [] : [],
+      activeThread: isOverride ? null : activeThread,
+      onSelectThread: (threadId) => {
+        if (!targetId || isOverride) return;
+        handleSelectThreadInAgent(targetId, threadId);
+      },
+      onCreateQuickThread: isOverride ? undefined : () => void handleCreateNewTopic(),
+      hideInlineThreadTabs: true,
+      onDismissThreadTab: (threadId) => {
+        if (!targetId || isOverride) return;
+        void handleDismissThreadTab(targetId, threadId);
+      },
+      pagination: pagState
+        ? {
+            has_older: pagState.has_older,
+            older_count: pagState.older_count,
+            has_newer: pagState.has_newer,
+            loading_older: pagState.loading_older,
+          }
+        : undefined,
+      highlightedMessageId,
+      onLoadOlderMessages: () => handleLoadOlderMessages(overrideAgentId),
+      onJumpToLatest: () => handleJumpToLatest(overrideAgentId),
+      onJumpToMessage: (thId, msgId) => handleJumpToMessage(thId, msgId, overrideAgentId),
+      onNavigateBranchOrigin: isOverride ? undefined : handleNavigateBranchOrigin,
+      esperas: targetId ? waitsByAgent[targetId] ?? [] : [],
+      filaSnapshot: queueSnap,
+      editingQueueItem: editingEntry?.entrega ?? null,
+      onCloseWait: (esperaId) => handleCloseWait(esperaId, overrideAgentId),
+      onBeginEditQueueItem: (entrega) => handleBeginEditQueueItem(entrega, overrideAgentId),
+      onSaveEditQueueItem: (id, txt, anx) => handleSaveEditQueueItem(id, txt, anx, overrideAgentId),
+      onDiscardEditQueueItem: (id) => handleDiscardEditQueueItem(id, overrideAgentId),
+      onCancelOrDeleteQueueItem: (id, del) =>
+        handleCancelOrDeleteQueueItem(id, del, overrideAgentId),
+      onReorderQueue: (ids) => handleReorderQueue(ids, overrideAgentId),
+      onSteerQueueItem: (id) => handleSteerQueueItem(id, overrideAgentId),
+      onMoveQueueItemToTask: (id) => handleMoveQueueItemToTask(id, overrideAgentId),
+      onInterruptTurn: () => handleInterruptTurn(overrideAgentId),
+      pins: targetId ? pinsByAgent[targetId] ?? [] : [],
+      onBranchFromMessage: isOverride ? undefined : handleBranchFromMessage,
+      onTogglePinMessage: (msg, pinned) => handleTogglePinMessage(msg, pinned, overrideAgentId),
+      onAskSideQuestion: (p, h) => handleAskSideQuestion(p, h, overrideAgentId),
+      onStartNewChat: () => handleStartNewChat(overrideAgentId),
+      takeoverSession: targetId ? takeoverByAgent[targetId] ?? null : null,
+      secretRequest: targetId ? secretRequestByAgent[targetId] ?? null : null,
+      captureRequest:
+        targetId && captureByAgent[targetId]
+          ? {
+              captureId: captureByAgent[targetId].captureId,
+              purpose: captureByAgent[targetId].purpose,
+              targetHint: captureByAgent[targetId].targetHint ?? undefined,
+            }
+          : null,
+      usageLimitAsk: targetId ? usageLimitAskByAgent[targetId] ?? null : null,
+      sendShortcut: userSettings.geral.atalho_envio,
+      compactActions: userSettings.geral.acoes_compactas,
+      showAgentSteps: userSettings.geral.exibir_passos_agente,
+      userBubbleColor: userSettings.aparencia.cor_balao_usuario,
+      solidBubbles: userSettings.aparencia.baloes_solidos !== false,
+      onClearHistory: async () => {
+        if (isChannel && activeChannel) {
+          await daemonApi.clearChannelHistory(activeChannel.canal_id);
+          setChatByKey((prev) => ({ ...prev, [activeChannel.canal_id]: [] }));
+          setCanais((prev) =>
+            prev.map((c) =>
+              c.canal_id === activeChannel.canal_id ? { ...c, ultima_mensagem: null } : c
+            )
+          );
+          return;
+        }
+        if (!targetId) return;
+        await daemonApi.clearAgentHistory(targetId);
+        setChatByKey((prev) => ({ ...prev, [`agente:${targetId}`]: [] }));
+        setAgentes((prev) =>
+          prev.map((a) =>
+            a.agente_id === targetId ? { ...a, nao_lidas: 0, ultima_mensagem: null } : a
+          )
+        );
+        await refreshAgentThreadsState(targetId, null).catch(() => {});
+      },
+      liveVoiceEnabled: userSettings.voz.live_voice_habilitada,
+      liveVoiceActive,
+      onOpenTakeover: (tabId) => {
+        setActiveBrowserTabId(tabId);
+        setBrowserPanelMode("expanded");
+        void daemonApi
+          .startBrowserTakeover(tabId, { agenteId: targetId, reason: "manual" })
+          .catch(() => {});
+      },
+      onCancelTakeover: async (tabId) => {
+        await daemonApi.respondBrowserTakeover(tabId, "cancel");
+        setTakeoverByAgent((prev) => {
+          const next: Record<string, BrowserTakeoverSession> = {};
+          for (const [k, s] of Object.entries(prev)) {
+            if (s.tabId !== tabId) next[k] = s;
+          }
+          return next;
+        });
+      },
+      onSubmitSecret: async (tabId, payload) => {
+        const req = targetId ? secretRequestByAgent[targetId] : undefined;
+        await daemonApi.submitBrowserSecret(tabId, {
+          method: req?.method ?? "password",
+          targets: req?.targets ?? [],
+          loginId: req?.loginId ?? null,
+          username: payload.username ?? req?.username ?? null,
+          secret: payload.secret,
+          saveToVault: payload.saveToVault,
+          loginLabel: payload.loginLabel,
+          submission: req?.submission ?? "enter",
+          submitTarget: req?.submitTarget ?? null,
+        });
+        if (targetId) {
+          setSecretRequestByAgent((prev) => {
+            const copy = { ...prev };
+            delete copy[targetId];
+            return copy;
+          });
+        }
+      },
+      onAuthorizeScreenCapture: async (captureId, payload) => {
+        await daemonApi.respondScreenCapture(captureId, {
+          decision: "granted",
+          dataUrl: payload.dataUrl,
+          width: payload.width,
+          height: payload.height,
+        });
+        setCaptureByAgent((prev) => {
+          const next: Record<string, CaptureScreenConsentRequest> = {};
+          for (const [k, c] of Object.entries(prev)) {
+            if (c.captureId !== captureId) next[k] = c;
+          }
+          return next;
+        });
+      },
+      onDeclineScreenCapture: async (captureId, reason) => {
+        await daemonApi.respondScreenCapture(captureId, { decision: "declined", reason });
+        setCaptureByAgent((prev) => {
+          const next: Record<string, CaptureScreenConsentRequest> = {};
+          for (const [k, c] of Object.entries(prev)) {
+            if (c.captureId !== captureId) next[k] = c;
+          }
+          return next;
+        });
+      },
+      onResolveUsageLimit: async (payload) => {
+        if (!targetId) return;
+        if (payload.action === "switch" && payload.choice) {
+          const res = await daemonApi.respondUsageLimit(targetId, {
+            askId: payload.askId,
+            choice: payload.choice,
+            remember: payload.remember,
+          });
+          if (res.mensagem) {
+            const k = `agente:${targetId}`;
+            setChatByKey((prev) => ({
+              ...prev,
+              [k]: mergeUniqueMessages(prev[k] ?? [], [res.mensagem as MensagemChat]),
+            }));
+          }
+        }
+        setUsageLimitAskByAgent((prev) => {
+          const copy = { ...prev };
+          delete copy[targetId];
+          return copy;
+        });
+      },
+      onToggleLiveVoice: () => setLiveVoiceActive((v) => !v),
+    };
+  };
+
   if (centerMode.type === "new_agent") {
+    const creatorAgent = agentes.find((a) => a.agente_id === "arquiteto_criativos") ?? null;
+    const ensureCreatorHistory = () => {
+      if (!creatorAgent) return;
+      const targetId = creatorAgent.agente_id;
+      const key = `agente:${targetId}`;
+      const mainKey = `main:${targetId}`;
+      void daemonApi
+        .readAgentMessagesPage(targetId)
+        .then((pagina) => {
+          setChatByKey((prev) => ({ ...prev, [key]: pagina.mensagens }));
+          setThreadPaginationById((prev) => ({ ...prev, [mainKey]: pagina }));
+        })
+        .catch(() => {
+          void daemonApi.listAgentMessages(targetId).then((msgs) => {
+            setChatByKey((prev) => ({ ...prev, [key]: msgs }));
+          });
+        });
+      void daemonApi
+        .markAgentRead(targetId)
+        .then(() => {
+          setAgentes((prev) =>
+            prev.map((a) => (a.agente_id === targetId ? { ...a, nao_lidas: 0 } : a))
+          );
+        })
+        .catch(() => {});
+      void refreshAgentThreadsState(targetId, null);
+    };
+
     return (
-      <NewAgentScreen
+      <NewAgentModeContainer
         provedores={provedores}
         onCreateAgent={handleCreateCustomAgent}
         onOpenConnectors={() => setActiveSection("conexoes")}
+        creatorAgent={creatorAgent}
+        conversationProps={
+          creatorAgent ? buildConversationViewProps(creatorAgent, creatorAgent.agente_id) : null
+        }
+        onEnsureCreatorHistory={ensureCreatorHistory}
+        onRetryLoadAgents={() => {
+          void daemonApi.listAgents().then(setAgentes).catch(() => {});
+        }}
       />
     );
   }
@@ -212,291 +545,17 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
                       <AgentConversationView
                         mode={centerMode.type === "channel" ? "channel" : "agent"}
                         agente={activeAgent}
-                        canal={activeChannel}
-                        allAgentes={agentes}
-                        arquivos={arquivos}
-                        mensagens={activeMessages}
                         provedores={provedores}
-                        sending={sendingChat}
-                        liveRun={activeLiveRun}
-                        inspectorOpen={inspectorOpen}
-                        onToggleInspector={() => setInspectorOpen((o) => !o)}
-                        onOpenChannelSettings={() => {
-                          setInspectorOpen(true);
-                          setRoutineInspectorSignal({
-                            subView: "channel_config",
-                            nonce: Date.now(),
-                          });
-                        }}
-                        onSendMessage={async (conteudo, anexos, pageContext) => {
-                          setPrefilledChatPrompt(null);
-                          await handleSendChatMessage(conteudo, anexos, pageContext);
-                        }}
-                        onUploadFile={handleUploadFile}
-                        onSubmitUiBlock={handleSubmitUiBlock}
-                        onSaveSkillSuggestion={handleSaveSkillSuggestion}
-                        onDismissSkillSuggestion={handleDismissSkillSuggestion}
-                        onOpenSharedTables={() => setSharedTablesOpen(true)}
-                        onOpenFilePreview={(anexo) => setPreviewFile(anexo)}
-                        onOpenImageLightbox={(url, alt) => setLightboxImage({ url, alt })}
-                        pendingMcpSignIn={pendingMcpSignIn}
-                        prefilledDraft={prefilledChatPrompt}
-                        onAuthenticateMcp={async (mcpId) => {
-                          setPendingMcpSignIn((prev) =>
-                            prev ? { ...prev, status: "signing_in", errorMessage: null } : prev
-                          );
-                          try {
-                            const res = await daemonApi.startMcpOAuth(mcpId);
-                            if (typeof window !== "undefined") {
-                              window.open(res.authorizeUrl, "_blank", "noopener,noreferrer");
-                            }
-                          } catch (err) {
-                            setPendingMcpSignIn((prev) =>
-                              prev
-                                ? {
-                                    ...prev,
-                                    status: "error",
-                                    errorMessage:
-                                      err instanceof Error ? err.message : "Falha ao iniciar OAuth.",
-                                  }
-                                : prev
-                            );
-                          }
-                        }}
-                        onOpenStoreApp={(slug) => {
-                          setLojaInitialAppSlug(slug);
-                          setActiveSection("loja");
-                        }}
-                        onRetryMcpContinue={async () => {
-                          setPendingMcpSignIn(null);
-                          await handleSendChatMessage("Pode continuar utilizando as ferramentas conectadas.", []);
-                        }}
-                        onUpdateModelAndEffort={async (modelo: string, effort: NivelEsforco) => {
-                          if (!activeAgent) return;
-                          const targetId = activeAgent.agente_id;
-                          setAgentes((prev) =>
-                            prev.map((a) =>
-                              a.agente_id === targetId
-                                ? {
-                                    ...a,
-                                    modelo_padrao: modelo,
-                                    config: { ...(a.config ?? {}), effort },
-                                  }
-                                : a
-                            )
-                          );
-                          const updated = await daemonApi.updateAgentSettings(targetId, {
-                            modelo_padrao: modelo,
-                            effort,
-                          });
-                          setAgentes((prev) =>
-                            prev.map((a) => (a.agente_id === updated.agente_id ? updated : a))
-                          );
-                        }}
                         onOpenConnectors={() => setActiveSection("conexoes")}
-                        threads={activeAgent ? threadsByAgent[activeAgent.agente_id]?.threads ?? [] : []}
-                        activeThread={activeThread}
-                        onSelectThread={(threadId) => {
-                          if (!activeAgent) return;
-                          handleSelectThreadInAgent(activeAgent.agente_id, threadId);
-                        }}
-                        onCreateQuickThread={() => void handleCreateNewTopic()}
+                        {...buildConversationViewProps(activeAgent)}
                         hideInlineThreadTabs={true}
-                        onDismissThreadTab={(threadId) => {
-                          if (!activeAgent) return;
-                          void handleDismissThreadTab(activeAgent.agente_id, threadId);
-                        }}
-                        pagination={
-                          activePaginationState
-                            ? {
-                                has_older: activePaginationState.has_older,
-                                older_count: activePaginationState.older_count,
-                                has_newer: activePaginationState.has_newer,
-                                loading_older: activePaginationState.loading_older,
-                              }
-                            : undefined
-                        }
-                        highlightedMessageId={highlightedMessageId}
-                        onLoadOlderMessages={handleLoadOlderMessages}
-                        onJumpToLatest={handleJumpToLatest}
-                        onJumpToMessage={handleJumpToMessage}
-                        onNavigateBranchOrigin={handleNavigateBranchOrigin}
-                        esperas={activeAgent ? waitsByAgent[activeAgent.agente_id] ?? [] : []}
-                        filaSnapshot={activeQueueSnapshot}
-                        editingQueueItem={activeEditingEntry?.entrega ?? null}
-                        onCloseWait={handleCloseWait}
-                        onBeginEditQueueItem={handleBeginEditQueueItem}
-                        onSaveEditQueueItem={handleSaveEditQueueItem}
-                        onDiscardEditQueueItem={handleDiscardEditQueueItem}
-                        onCancelOrDeleteQueueItem={handleCancelOrDeleteQueueItem}
-                        onReorderQueue={handleReorderQueue}
-                        onSteerQueueItem={handleSteerQueueItem}
-                        onMoveQueueItemToTask={handleMoveQueueItemToTask}
-                        onInterruptTurn={handleInterruptTurn}
-                        pins={activeAgent ? pinsByAgent[activeAgent.agente_id] ?? [] : []}
-                        onBranchFromMessage={handleBranchFromMessage}
-                        onTogglePinMessage={handleTogglePinMessage}
-                        onAskSideQuestion={handleAskSideQuestion}
-                        onStartNewChat={handleStartNewChat}
-                        takeoverSession={
-                          activeAgent ? takeoverByAgent[activeAgent.agente_id] ?? null : null
-                        }
-                        secretRequest={
-                          activeAgent ? secretRequestByAgent[activeAgent.agente_id] ?? null : null
-                        }
-                        captureRequest={
-                          activeAgent && captureByAgent[activeAgent.agente_id]
-                            ? {
-                                captureId: captureByAgent[activeAgent.agente_id].captureId,
-                                purpose: captureByAgent[activeAgent.agente_id].purpose,
-                                targetHint:
-                                  captureByAgent[activeAgent.agente_id].targetHint ?? undefined,
-                              }
-                            : null
-                        }
-                        usageLimitAsk={
-                          activeAgent ? usageLimitAskByAgent[activeAgent.agente_id] ?? null : null
-                        }
-                        sendShortcut={userSettings.geral.atalho_envio}
-                        compactActions={userSettings.geral.acoes_compactas}
-                        showAgentSteps={userSettings.geral.exibir_passos_agente}
-                        userBubbleColor={userSettings.aparencia.cor_balao_usuario}
-                        solidBubbles={userSettings.aparencia.baloes_solidos !== false}
-                        onClearHistory={async () => {
-                          if (centerMode.type === "channel" && activeChannel) {
-                            await daemonApi.clearChannelHistory(activeChannel.canal_id);
-                            setChatByKey((prev) => ({
-                              ...prev,
-                              [activeChannel.canal_id]: [],
-                            }));
-                            setCanais((prev) =>
-                              prev.map((c) =>
-                                c.canal_id === activeChannel.canal_id
-                                  ? { ...c, ultima_mensagem: null }
-                                  : c
-                              )
-                            );
-                            return;
-                          }
-                          if (!activeAgent) return;
-                          await daemonApi.clearAgentHistory(activeAgent.agente_id);
-                          setChatByKey((prev) => ({
-                            ...prev,
-                            [`agente:${activeAgent.agente_id}`]: [],
-                          }));
-                          setAgentes((prev) =>
-                            prev.map((a) =>
-                              a.agente_id === activeAgent.agente_id
-                                ? { ...a, nao_lidas: 0, ultima_mensagem: null }
-                                : a
-                            )
-                          );
-                          await refreshAgentThreadsState(activeAgent.agente_id, null).catch(() => {});
-                        }}
-                        liveVoiceEnabled={userSettings.voz.live_voice_habilitada}
-                        liveVoiceActive={liveVoiceActive}
-                        onOpenTakeover={(tabId) => {
-                          setActiveBrowserTabId(tabId);
-                          setBrowserPanelMode("expanded");
-                          void daemonApi
-                            .startBrowserTakeover(tabId, {
-                              agenteId: activeAgent?.agente_id ?? null,
-                              reason: "manual",
-                            })
-                            .catch(() => {});
-                        }}
-                        onCancelTakeover={async (tabId) => {
-                          await daemonApi.respondBrowserTakeover(tabId, "cancel");
-                          setTakeoverByAgent((prev) => {
-                            const next: Record<string, BrowserTakeoverSession> = {};
-                            for (const [k, s] of Object.entries(prev)) {
-                              if (s.tabId !== tabId) next[k] = s;
-                            }
-                            return next;
-                          });
-                        }}
-                        onSubmitSecret={async (tabId, payload) => {
-                          const req = activeAgent
-                            ? secretRequestByAgent[activeAgent.agente_id]
-                            : undefined;
-                          await daemonApi.submitBrowserSecret(tabId, {
-                            method: req?.method ?? "password",
-                            targets: req?.targets ?? [],
-                            loginId: req?.loginId ?? null,
-                            username: payload.username ?? req?.username ?? null,
-                            secret: payload.secret,
-                            saveToVault: payload.saveToVault,
-                            loginLabel: payload.loginLabel,
-                            submission: req?.submission ?? "enter",
-                            submitTarget: req?.submitTarget ?? null,
-                          });
-                          if (activeAgent) {
-                            setSecretRequestByAgent((prev) => {
-                              const copy = { ...prev };
-                              delete copy[activeAgent.agente_id];
-                              return copy;
-                            });
-                          }
-                        }}
-                        onAuthorizeScreenCapture={async (captureId, payload) => {
-                          await daemonApi.respondScreenCapture(captureId, {
-                            decision: "granted",
-                            dataUrl: payload.dataUrl,
-                            width: payload.width,
-                            height: payload.height,
-                          });
-                          setCaptureByAgent((prev) => {
-                            const next: Record<string, CaptureScreenConsentRequest> = {};
-                            for (const [k, c] of Object.entries(prev)) {
-                              if (c.captureId !== captureId) next[k] = c;
-                            }
-                            return next;
-                          });
-                        }}
-                        onDeclineScreenCapture={async (captureId, reason) => {
-                          await daemonApi.respondScreenCapture(captureId, {
-                            decision: "declined",
-                            reason,
-                          });
-                          setCaptureByAgent((prev) => {
-                            const next: Record<string, CaptureScreenConsentRequest> = {};
-                            for (const [k, c] of Object.entries(prev)) {
-                              if (c.captureId !== captureId) next[k] = c;
-                            }
-                            return next;
-                          });
-                        }}
-                        onResolveUsageLimit={async (payload) => {
-                          if (!activeAgent) return;
-                          if (payload.action === "switch" && payload.choice) {
-                            const res = await daemonApi.respondUsageLimit(activeAgent.agente_id, {
-                              askId: payload.askId,
-                              choice: payload.choice,
-                              remember: payload.remember,
-                            });
-                            if (res.mensagem) {
-                              const targetKey = `agente:${activeAgent.agente_id}`;
-                              setChatByKey((prev) => ({
-                                ...prev,
-                                [targetKey]: mergeUniqueMessages(prev[targetKey] ?? [], [
-                                  res.mensagem as MensagemChat,
-                                ]),
-                              }));
-                            }
-                          }
-                          setUsageLimitAskByAgent((prev) => {
-                            const copy = { ...prev };
-                            delete copy[activeAgent.agente_id];
-                            return copy;
-                          });
-                        }}
-                        onToggleLiveVoice={() => setLiveVoiceActive((v) => !v)}
+                        onCreateQuickThread={() => void handleCreateNewTopic()}
                       />
 
                       <LiveVoiceBar
                         active={liveVoiceActive}
                         agentName={activeAgent?.nome ?? activeChannel?.nome ?? "Criativo"}
-                        processing={sendingChat || Boolean(activeLiveRun)}
+                        processing={isActiveChatSending || Boolean(activeLiveRun)}
                         lastAssistantReply={
                           activeMessages
                             .slice()

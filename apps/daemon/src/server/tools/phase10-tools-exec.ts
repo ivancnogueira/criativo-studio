@@ -12,6 +12,10 @@ import {
   WORKFLOW_TOOL_DEFINITIONS,
 } from "../../workflows/workflow-tools.ts";
 import type { WebSocketHub } from "../websocket-hub.ts";
+import {
+  executeAgentCreatorTool,
+  isAgentCreatorToolName,
+} from "../../engine/tools/agent-creator-tools.ts";
 import { executePhase10CreativeMetaTool } from "./phase10-creative-meta-exec.ts";
 import { executePhase10MessagingMcpSkillTool } from "./phase10-messaging-skills-exec.ts";
 import type { StudioExtensionToolDeps } from "./phase10-tools-schema.ts";
@@ -43,6 +47,10 @@ export async function executeStudioExtensionTool(
   const msgRes = await executePhase10MessagingMcpSkillTool(toolName, args, deps, { workspaceRoot });
   if (msgRes.handled) {
     return msgRes.result;
+  }
+
+  if (isAgentCreatorToolName(toolName)) {
+    return await executeAgentCreatorTool(toolName, args, deps);
   }
 
   return await executePhase10CreativeMetaTool(toolName, args, deps, {

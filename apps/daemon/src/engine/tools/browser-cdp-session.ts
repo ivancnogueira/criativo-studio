@@ -21,9 +21,10 @@ import {
   rehydrateUnloadedTabEntry,
   runMemoryPressureUnloadSweep,
 } from "./browser/browser-tab-unload.ts";
+import { BrowserFileChooserManager, type BrowserFileChooserEvent } from "./browser/browser-file-chooser.ts";
 
 export const CONTEXT_IDLE_TTL_MS = 15 * 60_000;
-export const MIN_SCREENCAST_FRAME_INTERVAL_MS = 125; // <= 8 fps
+export const MIN_SCREENCAST_FRAME_INTERVAL_MS = 50; // ~20 fps para interação humana fluida
 
 export interface ChromiumDetectionResult {
   available: boolean;
@@ -55,6 +56,7 @@ export interface ManagedTabEntry {
   pendingDialogObj: Dialog | null;
   userControl: boolean;
   screencastActive: boolean;
+  screencastMinIntervalMs?: number;
   screencastTimer: ReturnType<typeof setInterval> | null;
   lastFrameSentAt: number;
   teachRecording: boolean;
@@ -165,6 +167,8 @@ export class BrowserCdpSessionManager {
     tab: ManagedTabEntry,
     pressureLevel: "elevated" | "critical" | "manual",
   ) => void;
+  public readonly fileChooser = new BrowserFileChooserManager();
+  private onFileChooserCb?: (evt: BrowserFileChooserEvent) => void;
 
   constructor(workspaceRoot: string) {
     this.workspaceRoot = resolve(workspaceRoot);
@@ -188,6 +192,8 @@ export class BrowserCdpSessionManager {
   ): void {
     this.onTabUnloadedCb = cb;
   }
+
+  public setOnFileChooser(cb: (evt: BrowserFileChooserEvent) => void): void { this.onFileChooserCb = cb; }
 
   public detectBinary(): ChromiumDetectionResult {
     return detectChromiumExecutable(this.workspaceRoot);
@@ -372,6 +378,7 @@ export class BrowserCdpSessionManager {
     };
 
     this.attachPageListeners(entry, page);
+    this.fileChooser.attachSession(tabId, cdpSession, (evt) => this.onFileChooserCb?.(evt));
     this.tabs.set(tabId, entry);
     await page.goto(params.url, { waitUntil: "domcontentloaded", timeout: 25_000 });
     entry.virtualUrl = page.url();
@@ -493,15 +500,17 @@ export class BrowserCdpSessionManager {
     fpsIntervalMs = MIN_SCREENCAST_FRAME_INTERVAL_MS,
   ): Promise<void> {
     const entry = this.tabs.get(tabId);
-    if (!entry || entry.screencastActive) return;
+    if (!entry) return;
+    entry.screencastMinIntervalMs = Math.max(MIN_SCREENCAST_FRAME_INTERVAL_MS, fpsIntervalMs);
+    if (entry.screencastActive) return;
 
     entry.screencastActive = true;
     entry.lastActivityAt = Date.now();
-    const minInterval = Math.max(MIN_SCREENCAST_FRAME_INTERVAL_MS, fpsIntervalMs);
 
     const emitThrottled = (base64Jpeg: string, width = 1280, height = 800): void => {
       const now = Date.now();
-      if (now - entry.lastFrameSentAt < minInterval) {
+      const activeInterval = entry.screencastMinIntervalMs ?? MIN_SCREENCAST_FRAME_INTERVAL_MS;
+      if (now - entry.lastFrameSentAt < activeInterval) {
         return; // Backpressure: descarta quadros intermediários acima do limite configurado
       }
       entry.lastFrameSentAt = now;
@@ -541,7 +550,7 @@ export class BrowserCdpSessionManager {
           quality: 72,
           maxWidth: 1280,
           maxHeight: 800,
-          everyNthFrame: 2,
+          everyNthFrame: 1,
         });
       } catch {
         // Segue com fallback de polling abaixo
@@ -550,7 +559,7 @@ export class BrowserCdpSessionManager {
       // Fallback periódico caso páginas estáticas em headless não emitam quadros contínuos
       entry.screencastTimer = setInterval(async () => {
         if (!entry.screencastActive || !entry.page) return;
-        if (Date.now() - entry.lastFrameSentAt < 420) return;
+        if (Date.now() - entry.lastFrameSentAt < 220) return;
         try {
           const buf = await entry.page.screenshot({ type: "jpeg", quality: 70 });
           const vp = entry.page.viewportSize() ?? { width: 1280, height: 800 };
@@ -559,7 +568,7 @@ export class BrowserCdpSessionManager {
         } catch {
           // Ignora falha transitória de captura
         }
-      }, 450);
+      }, 250);
       entry.screencastTimer.unref?.();
     }
   }
@@ -635,6 +644,7 @@ export class BrowserCdpSessionManager {
     const entry = this.tabs.get(tabId);
     if (!entry) return false;
     await this.stopScreencast(tabId);
+    this.fileChooser.clearTab(tabId);
     this.tabs.delete(tabId);
     if (entry.page) {
       await entry.page.close().catch(() => {});
@@ -715,6 +725,7 @@ export class BrowserCdpSessionManager {
         const context = await this.ensurePersistentContext(resolveLaunchOpts(entry));
         const page = await context.newPage();
         const cdpSession = await context.newCDPSession(page);
+        this.fileChooser.attachSession(tabId, cdpSession, (evt) => this.onFileChooserCb?.(evt));
         return { page, cdpSession };
       },
       (t, p) => this.attachPageListeners(t, p),

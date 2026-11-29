@@ -16,6 +16,7 @@ import {
   resolveAgentAvatarConfig,
   type AgentAvatarVisual,
 } from "../../components/MascoteAvatar";
+import { isHiddenSystemAssistant } from "../../components/sidebar/sidebar-types-helpers";
 
 export interface ComposerTriggerMatch {
   kind: "slash" | "mention";
@@ -205,7 +206,7 @@ export function buildComposerAutocompleteItems(params: {
   }
 
   const unlockedAgents = agentes.filter((ag) => {
-    if (ag.agente_id === "assistente_setup" || ag.agente_id === "assistente_servidor_vps") return false;
+    if (isHiddenSystemAssistant(ag.agente_id)) return false;
     const cfg = (ag.config ?? {}) as Record<string, unknown>;
     return cfg.upgrade_desbloqueado !== false;
   });

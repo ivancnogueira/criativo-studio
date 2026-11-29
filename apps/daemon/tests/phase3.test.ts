@@ -332,20 +332,20 @@ describe("Fase 3 — Multi-Provedor BYOK, MCP, Geração Multimodal & 15 Agentes
     assert.equal(pubOk.media_id, "post_999");
   });
 
-  it("carrega todos os 15 agentes especialistas e executa loop multi-turn com handoff no SQLite", async () => {
+  it("carrega todos os 16 agentes especialistas e executa loop multi-turn com handoff no SQLite", async () => {
     seedDefaultAgents(db);
-    assert.equal(ROSTER_15_AGENTES.length, 15);
+    assert.equal(ROSTER_15_AGENTES.length, 16);
 
     const permanentDbAgentsCount = (
       db.connection
         .prepare(
-          `SELECT COUNT(*) as total FROM projecao_agentes WHERE agente_id NOT IN ('assistente_setup', 'assistente_servidor_vps');`
+          `SELECT COUNT(*) as total FROM projecao_agentes WHERE agente_id NOT IN ('assistente_setup', 'assistente_servidor_vps', 'arquiteto_criativos');`
         )
         .get() as {
         total: number;
       }
     ).total;
-    assert.equal(permanentDbAgentsCount, 15);
+    assert.equal(permanentDbAgentsCount, ROSTER_15_AGENTES.length);
     const hasSetupAssistant = Boolean(
       db.connection
         .prepare(`SELECT agente_id FROM projecao_agentes WHERE agente_id = 'assistente_setup';`)

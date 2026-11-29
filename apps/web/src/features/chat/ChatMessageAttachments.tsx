@@ -46,7 +46,7 @@ export function ChatMessageAttachments({
               </button>
             )}
             {isVideo && (
-              <video src={resolvedUrl} controls className="max-h-[240px] w-full" />
+              <video src={resolvedUrl} controls preload="metadata" playsInline className="max-h-[240px] w-full" />
             )}
             <div className="px-3 py-2 flex items-center justify-between gap-2 text-[11.5px] text-[#DCDCDC]">
               <div className="flex items-center gap-1.5 min-w-0">

@@ -17,8 +17,37 @@ import { sanitizeJsonSchemaForGemini } from "../../mcp/gemini-schema-sanitizer.t
 interface GeminiPart {
   text?: string;
   thought?: boolean;
+  thoughtSignature?: string;
   functionCall?: { name: string; args?: Record<string, unknown> };
   functionResponse?: { name: string; response: { result: unknown } };
+}
+
+function createTurnAbortSignal(
+  externalSignal?: AbortSignal,
+  timeoutMs = 180_000
+): { signal: AbortSignal; cleanup: () => void } {
+  const controller = new AbortController();
+  const onExternalAbort = () => {
+    controller.abort(externalSignal?.reason ?? new Error("Turno interrompido pelo usuário."));
+  };
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      onExternalAbort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+  const timer = setTimeout(() => {
+    controller.abort(new Error(`Timeout de ${Math.round(timeoutMs / 1000)}s na chamada Gemini API.`));
+  }, timeoutMs);
+  timer.unref?.();
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer);
+      externalSignal?.removeEventListener("abort", onExternalAbort);
+    },
+  };
 }
 
 interface GeminiResponsePayload {
@@ -81,6 +110,7 @@ export class GeminiProvider implements AIProviderClient {
           for (const call of msg.toolCalls) {
             parts.push({
               functionCall: { name: call.name, args: call.arguments },
+              ...(call.thoughtSignature ? { thoughtSignature: call.thoughtSignature } : {}),
             });
           }
         }
@@ -134,6 +164,7 @@ export class GeminiProvider implements AIProviderClient {
           id: randomUUID(),
           name: part.functionCall.name,
           arguments: part.functionCall.args ?? {},
+          ...(part.thoughtSignature ? { thoughtSignature: part.thoughtSignature } : {}),
         });
       }
     }
@@ -153,7 +184,7 @@ export class GeminiProvider implements AIProviderClient {
 
   public async generateText(prompt: string, systemPrompt = ""): Promise<string> {
     const res = await this.executeTurn({
-      model: this.options.defaultModel ?? "gemini-2.5-flash",
+      model: this.options.defaultModel ?? "gemini-3.8-flash",
       systemPrompt,
       messages: [{ role: "user", content: prompt }],
     });
@@ -166,14 +197,16 @@ export class GeminiProvider implements AIProviderClient {
       ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
       "Gemini"
     );
-    const model = (turnContext.model || "gemini-2.5-flash").replace(/^gemini\//, "");
+    const model = (turnContext.model || "gemini-3.8-flash").replace(/^gemini\//, "");
     const endpoint = `${this.baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
+    const { signal, cleanup } = createTurnAbortSignal(turnContext.signal, 180_000);
     try {
       const response = await this.fetchFn(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(this.buildRequestBody(turnContext)),
+        signal,
       });
 
       const payload = (await response.json()) as GeminiResponsePayload;
@@ -184,8 +217,13 @@ export class GeminiProvider implements AIProviderClient {
       }
       return this.parseGeminiResponse(payload);
     } catch (error) {
+      if ((error instanceof Error && error.name === "AbortError") || turnContext.signal?.aborted) {
+        throw error;
+      }
       const msg = error instanceof Error ? error.message : String(error);
       throw new Error(sanitizeProviderError(msg, [apiKey]));
+    } finally {
+      cleanup();
     }
   }
 
@@ -198,14 +236,16 @@ export class GeminiProvider implements AIProviderClient {
       ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
       "Gemini"
     );
-    const model = (turnContext.model || "gemini-2.5-flash").replace(/^gemini\//, "");
+    const model = (turnContext.model || "gemini-3.8-flash").replace(/^gemini\//, "");
     const endpoint = `${this.baseUrl}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
 
+    const { signal, cleanup } = createTurnAbortSignal(turnContext.signal, 180_000);
     try {
       const response = await this.fetchFn(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(this.buildRequestBody(turnContext)),
+        signal,
       });
 
       if (!response.ok) {
@@ -254,6 +294,7 @@ export class GeminiProvider implements AIProviderClient {
                 id: randomUUID(),
                 name: part.functionCall.name,
                 arguments: part.functionCall.args ?? {},
+                ...(part.thoughtSignature ? { thoughtSignature: part.thoughtSignature } : {}),
               };
               allToolCalls.push(tc);
               onChunk({ type: "tool_call", toolCall: tc });
@@ -269,8 +310,13 @@ export class GeminiProvider implements AIProviderClient {
         finishReason: allToolCalls.length > 0 ? "tool_calls" : "stop",
       };
     } catch (error) {
+      if ((error instanceof Error && error.name === "AbortError") || turnContext.signal?.aborted) {
+        throw error;
+      }
       const msg = error instanceof Error ? error.message : String(error);
       throw new Error(sanitizeProviderError(msg, [apiKey]));
+    } finally {
+      cleanup();
     }
   }
 }

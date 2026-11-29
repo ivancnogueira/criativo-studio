@@ -1,7 +1,7 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { NdjsonBufferedLineReader } from "../acp-stream-framing.ts";
 import { spawnProviderProcess } from "../provider-runtime-locate.ts";
-import { buildCodexThreadStartParams, buildCodexTurnInput, extractCodexToolDisplayName, isCodexToolItemType, resolveCodexServerApprovalResponse } from "./codex-prompt-settings.ts";
+import { buildCodexThreadStartParams, buildCodexTurnInput, extractCodexToolDisplayName, extractCodexToolErrorDetails, isCodexToolItemType, resolveCodexServerApprovalResponse } from "./codex-prompt-settings.ts";
 import { createTurnStallWatchdog, DEFAULT_CLI_TOOL_STALL_MS, DEFAULT_CLI_TURN_STALL_MS, getLastMcpActivityAt, hasActiveMcpToolForAgent, type TurnStallWatchdogHandle } from "../turn-stall-watchdog.ts";
 
 const DEFAULT_IDLE_TTL_MS = 5 * 60_000;
@@ -40,6 +40,7 @@ export interface CodexAppServerTurnInput {
     title: string;
     status: "executando" | "concluido" | "erro";
     duracaoMs?: number;
+    details?: string;
   }) => void;
 }
 
@@ -226,7 +227,7 @@ class CodexAppServerWorker {
       await this.sendRequest("initialize", {
         clientInfo: {
           name: "criativo-studio",
-          version: process.env.CRIATIVO_APP_VERSION || "1.1.6",
+          version: process.env.CRIATIVO_APP_VERSION || "1.1.7",
         },
         capabilities: { experimentalApi: true },
       }, 15_000);
@@ -486,12 +487,14 @@ class CodexAppServerWorker {
         turn.openToolIds.delete(itemId);
         const started = turn.toolStartedAt.get(itemId); turn.toolStartedAt.delete(itemId);
         const failed = item.status === "failed" || item.status === "error";
+        const details = failed ? extractCodexToolErrorDetails(item) : undefined;
         turn.onToolStep?.({
           id: itemId,
           toolName,
           title: `${toolName} ${failed ? "falhou" : "concluído"}`,
           status: failed ? "erro" : "concluido",
           duracaoMs: started ? Date.now() - started : undefined,
+          ...(details ? { details } : {}),
         });
       }
       return;

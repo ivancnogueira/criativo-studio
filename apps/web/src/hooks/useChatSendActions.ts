@@ -86,7 +86,8 @@ export function useChatSendActions(
     setChatByKey,
     liveRunByChat,
     setLiveRunByChat,
-    setSendingChat,
+    setSendingChatByKey,
+    chatAbortControllersRef,
     openTabs,
     setOpenTabs,
     setThreadsByAgent,
@@ -100,13 +101,30 @@ export function useChatSendActions(
   const { refreshAgentThreadsState, refreshLibraryFolders } = boot;
   const { activeAgent, activeChannel, activeThread } = derived;
 
+  const setSendingForKey = (key: string, active: boolean) => {
+    setSendingChatByKey((prev) => {
+      if (active) {
+        return prev[key] ? prev : { ...prev, [key]: true };
+      }
+      if (!prev[key]) return prev;
+      const copy = { ...prev };
+      delete copy[key];
+      return copy;
+    });
+  };
+
   const handleUploadFile = async (
     file: File,
-    categoria?: "logo" | "foto" | "referencia" | "personagem" | "ficha_pdf" | "upload"
+    categoria?: "logo" | "foto" | "referencia" | "personagem" | "ficha_pdf" | "upload",
+    targetAgentIdOverride?: string | null
   ): Promise<AnexoChat> => {
+    const resolvedAgentId =
+      targetAgentIdOverride !== undefined
+        ? targetAgentIdOverride
+        : (activeAgent?.agente_id ?? null);
     const uploaded = categoria
-      ? (await daemonApi.uploadFileCategorized(file, categoria, activeAgent?.agente_id ?? null)).anexo
-      : await daemonApi.uploadFile(file, activeAgent?.agente_id ?? null);
+      ? (await daemonApi.uploadFileCategorized(file, categoria, resolvedAgentId)).anexo
+      : await daemonApi.uploadFile(file, resolvedAgentId);
     const [refreshedFiles, refreshedFolders] = await Promise.all([
       daemonApi.listFiles(),
       daemonApi.listLibraryFolders().catch(() => null),
@@ -195,8 +213,11 @@ export function useChatSendActions(
   const handleSendChatMessage = async (
     conteudo: string,
     anexos: AnexoChat[],
-    pageContext?: string | null
+    pageContext?: string | null,
+    targetAgentOverride?: AgenteRegistro | null
   ) => {
+    const effectiveAgent = targetAgentOverride ?? activeAgent;
+    const isExplicitAgentOverride = Boolean(targetAgentOverride);
     const payloadContent =
       pageContext && pageContext.trim().length > 0
         ? [conteudo.trim(), `[Contexto da página visual]\n${pageContext.trim()}`]
@@ -204,7 +225,7 @@ export function useChatSendActions(
             .join("\n\n")
         : conteudo;
 
-    if (centerMode.type === "thread" && activeAgent) {
+    if (!isExplicitAgentOverride && centerMode.type === "thread" && activeAgent) {
       const threadId = centerMode.threadId;
       const optimisticId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const optimisticMsg: MensagemChat = {
@@ -239,7 +260,14 @@ export function useChatSendActions(
           },
         }));
       }
-      setSendingChat(true);
+      const threadKey = `thread:${threadId}`;
+      const prevController = chatAbortControllersRef.current[threadKey];
+      if (prevController) {
+        prevController.abort();
+      }
+      const abortController = new AbortController();
+      chatAbortControllersRef.current[threadKey] = abortController;
+      setSendingForKey(threadKey, true);
       let keepLiveRun = hadExistingRun;
       const currentTopicTitle = activeThread?.titulo;
       const currentTabTitle = openTabs.find(
@@ -279,7 +307,13 @@ export function useChatSendActions(
         });
       }
       try {
-        const res = await daemonApi.sendThreadMessage(threadId, payloadContent, anexos);
+        const res = await daemonApi.sendThreadMessage(
+          threadId,
+          payloadContent,
+          anexos,
+          undefined,
+          abortController.signal
+        );
         if (res.enfileirada || res.steered) {
           keepLiveRun = true;
           setThreadChatById((prev) => ({
@@ -304,7 +338,48 @@ export function useChatSendActions(
             await refreshAgentThreadsState(activeAgent.agente_id, threadId);
           }
         }
+      } catch (err) {
+        const latestPage = await daemonApi.readThreadMessages(threadId, { limit: 30 }).catch(() => null);
+        if (latestPage && latestPage.mensagens.length > 0) {
+          setThreadChatById((prev) => ({
+            ...prev,
+            [threadId]: mergeUniqueMessages(
+              (prev[threadId] ?? []).filter((m) => m.mensagem_id !== optimisticId),
+              latestPage.mensagens
+            ),
+          }));
+        }
+        const wasAborted = abortController.signal.aborted;
+        const latestIsAgent =
+          latestPage?.mensagens[latestPage.mensagens.length - 1]?.autor === "agente";
+        if (!wasAborted && !latestIsAgent) {
+          const errMsgText =
+            err instanceof Error && err.message.trim().length > 0
+              ? err.message.trim()
+              : "Falha ao processar resposta na subconversa.";
+          const errBubble: MensagemChat = {
+            mensagem_id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            canal_id: `thread:${threadId}`,
+            thread_id: threadId,
+            agente_id: activeAgent.agente_id,
+            autor: "agente",
+            autor_nome: activeAgent.nome,
+            conteudo_markdown: `Não foi possível concluir a resposta nesta subconversa: \`${errMsgText}\`. Tente novamente.`,
+            anexos: [],
+            steps: [],
+            tarefa_id: null,
+            lida: true,
+            criado_em: new Date().toISOString(),
+          };
+          setThreadChatById((prev) => ({
+            ...prev,
+            [threadId]: mergeUniqueMessages(prev[threadId] ?? [], [errBubble]),
+          }));
+        }
       } finally {
+        if (chatAbortControllersRef.current[threadKey] === abortController) {
+          delete chatAbortControllersRef.current[threadKey];
+        }
         if (!keepLiveRun) {
           setLiveRunByThread((prev) => {
             if (!prev[threadId]) return prev;
@@ -313,16 +388,18 @@ export function useChatSendActions(
             return copy;
           });
         }
-        setSendingChat(false);
+        setSendingForKey(threadKey, false);
       }
       return;
     }
 
+    const isChannelMode =
+      !isExplicitAgentOverride && centerMode.type === "channel" && Boolean(activeChannel);
     const targetKey =
-      centerMode.type === "channel" && activeChannel
+      isChannelMode && activeChannel
         ? activeChannel.canal_id
-        : activeAgent
-          ? `agente:${activeAgent.agente_id}`
+        : effectiveAgent
+          ? `agente:${effectiveAgent.agente_id}`
           : "";
     if (!targetKey) return;
 
@@ -330,7 +407,7 @@ export function useChatSendActions(
     const optimisticMsg: MensagemChat = {
       mensagem_id: optimisticId,
       canal_id: targetKey,
-      agente_id: activeAgent?.agente_id ?? null,
+      agente_id: effectiveAgent?.agente_id ?? null,
       autor: "usuario",
       autor_nome: "Você",
       conteudo_markdown: conteudo || "Referências enviadas para produção.",
@@ -350,11 +427,11 @@ export function useChatSendActions(
       setLiveRunByChat((prev) => ({
         ...prev,
         [targetKey]: {
-          agenteId: activeAgent?.agente_id ?? null,
+          agenteId: effectiveAgent?.agente_id ?? null,
           agenteNome:
-            centerMode.type === "channel" && activeChannel
+            isChannelMode && activeChannel
               ? activeChannel.nome
-              : activeAgent?.nome ?? "Agente",
+              : effectiveAgent?.nome ?? "Agente",
           startedAt: Date.now(),
           statusText: "Enviando briefing e carregando contexto...",
           steps: [],
@@ -363,14 +440,21 @@ export function useChatSendActions(
       }));
     }
 
-    setSendingChat(true);
+    const prevController = chatAbortControllersRef.current[targetKey];
+    if (prevController) {
+      prevController.abort();
+    }
+    const abortController = new AbortController();
+    chatAbortControllersRef.current[targetKey] = abortController;
+    setSendingForKey(targetKey, true);
     let keepLiveRun = hadExistingRun;
     try {
-      if (centerMode.type === "channel" && activeChannel) {
+      if (isChannelMode && activeChannel) {
         const res = await daemonApi.sendChannelMessage(
           activeChannel.canal_id,
           payloadContent,
-          anexos
+          anexos,
+          abortController.signal
         );
         setChatByKey((prev) => {
           const withoutTemp = (prev[targetKey] ?? []).filter((m) => m.mensagem_id !== optimisticId);
@@ -382,11 +466,13 @@ export function useChatSendActions(
             ]),
           };
         });
-      } else if (activeAgent) {
+      } else if (effectiveAgent) {
         const res = await daemonApi.sendAgentMessage(
-          activeAgent.agente_id,
+          effectiveAgent.agente_id,
           payloadContent,
-          anexos
+          anexos,
+          undefined,
+          abortController.signal
         );
         if (res.enfileirada || res.steered) {
           keepLiveRun = true;
@@ -402,7 +488,7 @@ export function useChatSendActions(
               ),
             };
           });
-          await refreshAgentThreadsState(activeAgent.agente_id, null);
+          await refreshAgentThreadsState(effectiveAgent.agente_id, null);
         } else {
           setChatByKey((prev) => {
             const withoutTemp = (prev[targetKey] ?? []).filter(
@@ -423,7 +509,7 @@ export function useChatSendActions(
             const askPayload = agentReplyMeta.usage_limit_ask;
             setUsageLimitAskByAgent((prev) => ({
               ...prev,
-              [activeAgent.agente_id]: askPayload,
+              [effectiveAgent.agente_id]: askPayload,
             }));
           }
         }
@@ -438,7 +524,51 @@ export function useChatSendActions(
       setUso(nextUsage);
       setAnalyticsUso(nextAnalytics);
       setArquivos(nextFiles);
+    } catch (err) {
+      let latestList: MensagemChat[] = [];
+      if (isChannelMode && activeChannel) {
+        latestList = await daemonApi.listChannelMessages(activeChannel.canal_id, 40).catch(() => []);
+      } else if (effectiveAgent) {
+        latestList = await daemonApi.listAgentMessages(effectiveAgent.agente_id).catch(() => []);
+      }
+      if (latestList.length > 0) {
+        setChatByKey((prev) => ({
+          ...prev,
+          [targetKey]: mergeUniqueMessages(
+            (prev[targetKey] ?? []).filter((m) => m.mensagem_id !== optimisticId),
+            latestList
+          ),
+        }));
+      }
+      const wasAborted = abortController.signal.aborted;
+      const latestIsAgent = latestList[latestList.length - 1]?.autor === "agente";
+      if (!wasAborted && !latestIsAgent) {
+        const errMsgText =
+          err instanceof Error && err.message.trim().length > 0
+            ? err.message.trim()
+            : "Falha na comunicação com o motor local.";
+        const errBubble: MensagemChat = {
+          mensagem_id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          canal_id: targetKey,
+          agente_id: effectiveAgent?.agente_id ?? null,
+          autor: "agente",
+          autor_nome: effectiveAgent?.nome ?? "Criativo",
+          conteudo_markdown: `Não foi possível concluir a resposta: \`${errMsgText}\`. Tente novamente.`,
+          anexos: [],
+          steps: [],
+          tarefa_id: null,
+          lida: true,
+          criado_em: new Date().toISOString(),
+        };
+        setChatByKey((prev) => ({
+          ...prev,
+          [targetKey]: mergeUniqueMessages(prev[targetKey] ?? [], [errBubble]),
+        }));
+      }
     } finally {
+      if (chatAbortControllersRef.current[targetKey] === abortController) {
+        delete chatAbortControllersRef.current[targetKey];
+      }
       if (!keepLiveRun) {
         setLiveRunByChat((prev) => {
           if (!prev[targetKey]) return prev;
@@ -447,7 +577,7 @@ export function useChatSendActions(
           return copy;
         });
       }
-      setSendingChat(false);
+      setSendingForKey(targetKey, false);
     }
   };
 

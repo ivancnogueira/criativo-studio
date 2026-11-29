@@ -73,6 +73,7 @@ import {
   type PreviewableFileItem,
 } from "../../features/chat/FilePreviewPanel";
 import { SharedTablesModal } from "../../features/chat/SharedTablesModal";
+import { isHiddenSystemAssistant } from "../sidebar/sidebar-types-helpers";
 import { WhatsAppPairingModal } from "../../features/whatsapp/WhatsAppPairingModal";
 import {
   InAppBrowserPanel,
@@ -284,8 +285,7 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
                 {agentes
                   .filter(
                     (ag) =>
-                      ag.agente_id !== "assistente_setup" &&
-                      ag.agente_id !== "assistente_servidor_vps" &&
+                      !isHiddenSystemAssistant(ag.agente_id) &&
                       (ag.config as Record<string, unknown>)?.upgrade_desbloqueado !== false
                   )
                   .map((ag) => {

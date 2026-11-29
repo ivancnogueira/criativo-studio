@@ -161,6 +161,22 @@ export function resolveMcpCoreToolsForAgent(agentId?: string | null): Set<string
   if (clean === "editor_video") {
     return new Set<string>([...MCP_CORE_DIRECT_TOOLS, "generate_video"]);
   }
+  if (clean === "produtor_cenas_ia") {
+    return new Set<string>([
+      ...MCP_CORE_DIRECT_TOOLS,
+      "generate_video",
+      "list_video_techniques",
+    ]);
+  }
+  if (clean === "arquiteto_criativos") {
+    return new Set<string>([
+      ...MCP_CORE_DIRECT_TOOLS,
+      "create_agent",
+      "read_agent",
+      "update_agent",
+      "create_channel",
+    ]);
+  }
   return MCP_CORE_DIRECT_TOOLS;
 }
 

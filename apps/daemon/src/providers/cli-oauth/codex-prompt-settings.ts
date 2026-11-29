@@ -391,3 +391,48 @@ export function extractCodexToolDisplayName(
     : "";
   return innerRaw ? `tool_call:${innerRaw}` : "tool_call";
 }
+
+function readErrorTextFromRaw(val: unknown): string | null {
+  if (typeof val === "string") {
+    const clean = val.trim();
+    if (!clean) return null;
+    if (clean.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(clean) as Record<string, unknown>;
+        const inner = parsed.erro ?? parsed.error ?? parsed.message;
+        if (typeof inner === "string" && inner.trim()) return inner.trim();
+      } catch {
+        // usa texto bruto
+      }
+    }
+    return clean;
+  }
+  if (val && typeof val === "object" && !Array.isArray(val)) {
+    const rec = val as Record<string, unknown>;
+    const direct = readErrorTextFromRaw(rec.message ?? rec.erro ?? rec.error ?? rec.reason ?? rec.stderr);
+    if (direct) return direct;
+    if (Array.isArray(rec.content)) {
+      for (const c of rec.content) {
+        if (c && typeof c === "object") {
+          const nested = readErrorTextFromRaw((c as Record<string, unknown>).text);
+          if (nested) return nested;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Extrai mensagem explícita de erro de itens concluídos com falha no Codex App Server.
+ */
+export function extractCodexToolErrorDetails(item: Record<string, unknown>): string | undefined {
+  const candidates = [item.error, item.result, item.output, item.stderr, item.message];
+  for (const candidate of candidates) {
+    const text = readErrorTextFromRaw(candidate);
+    if (text) {
+      return text.replace(/\s+/g, " ").trim().slice(0, 320);
+    }
+  }
+  return undefined;
+}

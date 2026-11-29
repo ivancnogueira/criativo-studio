@@ -189,6 +189,7 @@ export interface AcpToolStepEvent {
   title: string;
   status: "executando" | "concluido" | "erro";
   duracaoMs?: number;
+  details?: string;
 }
 
 export function formatAcpToolStepTitle(raw: {
@@ -259,11 +260,16 @@ export function createAcpStreamPresentation() {
           toolStartedAt.delete(upd.toolCallId);
         }
         const { toolName, title } = formatAcpToolStepTitle(upd);
+        const errText =
+          stepStatus === "erro" && upd.content?.text
+            ? upd.content.text.replace(/\s+/g, " ").trim().slice(0, 320)
+            : undefined;
         onToolStep?.({
           id: `acp-tool-${upd.toolCallId}`,
           toolName,
           title,
           status: stepStatus,
+          ...(errText ? { details: errText } : {}),
           ...(duracaoMs ? { duracaoMs } : {}),
         });
       }

@@ -14,7 +14,11 @@ import {
 } from "lucide-react";
 import { MascoteAvatar } from "./MascoteAvatar";
 import { UpdateNotificationBanner } from "../features/updates/UpdateNotificationBanner";
-import { getAgentVisual, type SidebarProps } from "./sidebar/sidebar-types-helpers";
+import {
+  getAgentVisual,
+  isHiddenSystemAssistant,
+  type SidebarProps,
+} from "./sidebar/sidebar-types-helpers";
 import { useSidebarController } from "./sidebar/useSidebarController";
 import { SidebarPinnedTile, SidebarAgentRow } from "./sidebar/SidebarAgentItems";
 import { SidebarChannelsAndSections } from "./sidebar/SidebarChannelsAndSections";
@@ -81,7 +85,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
   } = ctrl;
 
   const permanentAgentsCount = agentes.filter(
-    (a) => a.agente_id !== "assistente_setup" && a.agente_id !== "assistente_servidor_vps"
+    (a) => !isHiddenSystemAssistant(a.agente_id)
   ).length;
 
   return (

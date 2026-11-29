@@ -159,6 +159,7 @@ function createWindow(daemonPort: number, iconPath?: string): BrowserWindow {
     height: Math.max(680, workArea?.height || 880),
     minWidth: 1024,
     minHeight: 680,
+    fullscreenable: true,
     title: "CriativoOS",
     backgroundColor: "#0D0D0D",
     ...(iconPath ? { icon: iconPath } : {}),
@@ -273,7 +274,7 @@ async function handleUpdateRestart(userDataDir: string, payload: UpdateRestartPa
   isQuitting = true;
 
   if (payload.mode === "native_installer" && safeArtifactPath) {
-    launchNativeUpdateAndRelaunch({
+    const launchRes = launchNativeUpdateAndRelaunch({
       platform: process.platform,
       currentPid: process.pid,
       currentExePath: process.execPath,
@@ -286,6 +287,10 @@ async function handleUpdateRestart(userDataDir: string, payload: UpdateRestartPa
         void shell.openPath(p);
       },
     });
+    writeDesktopLog(
+      `[AutoUpdate] Launcher disparado (strategy=${launchRes.strategy}, mode=${launchRes.launcherMode ?? "direct"}, pid=${launchRes.pid ?? "n/d"})`,
+    );
+    await new Promise((r) => setTimeout(r, 200));
     app.exit(0);
     return;
   }
@@ -320,11 +325,35 @@ function isAllowedLoopbackOrigin(originUrl: string): boolean {
 async function bootstrapDesktop(): Promise<void> {
   const userDataDir =
     process.env.CRIATIVO_USER_DATA_DIR || join(app.getPath("appData"), "CriativoOS");
+  const daemonOnlyMode = process.env.CRIATIVO_DESKTOP_DAEMON_ONLY === "1";
+  const parsedPort = Number(process.env.CRIATIVO_PREFERRED_PORT || "3000");
+  const preferredPort = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 3000;
+  const effectiveAppVersion = process.env.CRIATIVO_APP_VERSION?.trim() || app.getVersion();
   try {
     app.setName("CriativoOS");
     app.setPath("userData", userDataDir);
   } catch {
     // ignora caso já esteja bloqueado
+  }
+
+  if (daemonOnlyMode) {
+    await app.whenReady();
+    activeBootLogPath = join(userDataDir, "logs", "desktop-boot.log");
+    const vaultKey = loadOrCreateSafeVaultMasterKey(userDataDir, safeStorage, writeDesktopLog);
+    const productRoot = resolveDesktopProductRoot({
+      isPackaged: app.isPackaged,
+      resourcesPath: (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath,
+    });
+    daemonHandle = await startEmbeddedDaemon({
+      productRoot,
+      userDataDir,
+      preferredPort,
+      isPackaged: false,
+      appVersion: effectiveAppVersion,
+      vaultKey,
+    });
+    console.log(`[Criativo Daemon Local] Pronto em ${daemonHandle.baseUrl}`);
+    return;
   }
 
   const gotLock = app.requestSingleInstanceLock();
@@ -366,7 +395,7 @@ async function bootstrapDesktop(): Promise<void> {
 
   await app.whenReady();
 
-  const allowedPermissions = new Set(["media", "audioCapture", "microphone", "notifications", "clipboard-read"]);
+  const allowedPermissions = new Set(["media", "audioCapture", "microphone", "notifications", "clipboard-read", "fullscreen"]);
   session.defaultSession.setPermissionCheckHandler((_wc, permission, requestingOrigin) => {
     return isAllowedLoopbackOrigin(requestingOrigin) && allowedPermissions.has(permission);
   });
@@ -417,9 +446,9 @@ async function bootstrapDesktop(): Promise<void> {
   daemonHandle = await startEmbeddedDaemon({
     productRoot,
     userDataDir,
-    preferredPort: 3000,
+    preferredPort,
     isPackaged: app.isPackaged,
-    appVersion: app.getVersion(),
+    appVersion: effectiveAppVersion,
     vaultKey,
     onUpdateRestartRequested: (payload) => {
       void handleUpdateRestart(userDataDir, payload);

@@ -27,9 +27,9 @@ const DOMAIN_GUIDANCE_RULES: readonly DomainGuidanceRule[] = [
   },
   {
     id: "media_video",
-    matchNames: ["generate_video", "read_video", "exec_remotion_render", "video_inspect_and_silences", "video_transcribe_words", "exec_ffmpeg_edit"],
+    matchNames: ["generate_video", "read_video", "list_video_techniques", "exec_remotion_render", "video_inspect_and_silences", "video_transcribe_words", "exec_ffmpeg_edit"],
     guidance:
-      "[Guia Vídeo & Remotion] Para gerar vídeos MP4 com áudio use `generate_video`; para inspecionar use `read_video(url, frames?)`; para cortes/legendas/composição Remotion use as tools de vídeo e valide o arquivo de saída antes de enviar.",
+      "[Guia Vídeo & Remotion] Consulte `list_video_techniques` e aplique 1 técnica clara por cena sem misturar movimentos conflitantes. Para gerar MP4 com áudio use `generate_video` (sem códigos hex ou nomes de arquivos); inspecione com `read_video(url, frames?)`; para cortes/legendas/composição Remotion use as tools de vídeo.",
   },
   {
     id: "meta_instagram",
@@ -74,6 +74,19 @@ const DOMAIN_GUIDANCE_RULES: readonly DomainGuidanceRule[] = [
     matchPrefixes: ["messaging_"],
     guidance:
       "[Guia Mensageria WhatsApp] Respeite formato curto de celular, sem tabelas Markdown complexas, confirmando destinatário e contexto antes de disparos.",
+  },
+  {
+    id: "agent_creator",
+    matchNames: [
+      "create_agent",
+      "read_agent",
+      "update_agent",
+      "update_agents",
+      "delete_agent",
+      "create_channel",
+    ],
+    guidance:
+      "[Guia Criador de Agentes & Equipes] Use `create_agent` para criar Criativos (padrão seguro no workspace) e `update_agents` para ajustar equipes em lote; reuse `create_section`/`assign_agent_section` para pastas, `install_local_skill`/`create_skill` para habilidades, `create_routine` para rotinas e `create_channel` para canais. Jamais amplie permissões fora do workspace ou Computer Use sem aprovação humana explícita; exija `confirmed_by_human: true` após confirmar com o usuário antes de `delete_agent`.",
   },
 ];
 

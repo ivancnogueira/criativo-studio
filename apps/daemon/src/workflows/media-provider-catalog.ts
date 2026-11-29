@@ -67,7 +67,7 @@ export class MediaProviderCatalog {
         label: "Gemini Imagen / Nano (Nativo)",
         kind: "image",
         source: "native",
-        models: ["gemini-nano-banana-2.1", "gemini-3.1-flash-image", "gemini-2.5-flash-image"],
+        models: ["gemini-nano-banana-2.1", "gemini-3.1-flash-image", "gemini-3-pro-image"],
         requiresVaultKey: "gemini_api_key",
       },
       {

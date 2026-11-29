@@ -233,7 +233,24 @@ describe("Media Generation v2 — Nano Banana 2.1, GPT Image 2.6/2.5, Multi-Refe
               resolution: "720p",
               delivery: "uri",
             });
-            assert.equal((payload.image_inputs as unknown[]).length, 4);
+            assert.equal(payload.image_inputs, undefined);
+            const inputItems = payload.input as Array<{
+              type?: string;
+              text?: string;
+              data?: string;
+              mime_type?: string;
+            }>;
+            assert.equal(Array.isArray(inputItems), true);
+            assert.equal(inputItems.length, 5);
+            assert.equal(inputItems[0]?.type, "text");
+            assert.match(String(inputItems[0]?.text ?? ""), /Cena dinâmica vertical com narração em português/);
+            const imageItems = inputItems.filter((item) => item.type === "image");
+            assert.equal(imageItems.length, 4);
+            assert.deepEqual(
+              imageItems.map((item) => item.data),
+              [0, 1, 2, 3].map((i) => Buffer.from(`video-ref-${i + 1}`).toString("base64")),
+            );
+            assert.equal(imageItems.every((item) => item.mime_type === "image/jpeg"), true);
             return new Response(
               JSON.stringify({ id: "int-omni-1", output_video: { uri: "files/vid-omni-99" } }),
               { status: 200 }

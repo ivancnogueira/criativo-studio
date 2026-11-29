@@ -242,8 +242,49 @@ export async function videoTranscribeWords(
   }
 }
 
+export function buildFfmpegLastFrameArgs(absInput: string, outAbs: string): string[] {
+  return ["-y", "-sseof", "-0.1", "-i", absInput, "-frames:v", "1", outAbs];
+}
+
+export async function extractLastFrameFromVideo(
+  params: { input_path: string; output_filename?: string },
+  ctx: VideoEditingToolContext
+) {
+  const bins = resolveFfmpegBinaries({ appDataDir: ctx.appDataDir });
+  if (!bins.ffmpeg) {
+    throw new Error("FFmpeg não encontrado no sistema.");
+  }
+  const absInput = resolveAuthorizedVideoInputPath(params.input_path, ctx);
+  const outDir = resolve(ctx.workspaceRoot, "saidas", "artes");
+  mkdirSync(outDir, { recursive: true });
+  const rawName = basename(params.output_filename ?? `last-frame-${randomUUID().slice(0, 8)}.png`)
+    .replace(/[^a-zA-Z0-9._-]+/g, "-");
+  const baseSafe = rawName.replace(/\.[^.]+$/, "") || `last-frame-${randomUUID().slice(0, 8)}`;
+  const finalName = `${baseSafe}.png`;
+  const outAbs = join(outDir, finalName);
+  const startedAt = Date.now();
+
+  const frameRes = await runBin(bins.ffmpeg, buildFfmpegLastFrameArgs(absInput, outAbs), 60_000);
+  if (frameRes.code !== 0 || !existsSync(outAbs)) {
+    throw new Error(`FFmpeg falhou ao extrair último frame: ${frameRes.stderr.slice(-320)}`);
+  }
+
+  const relPath = `saidas/artes/${finalName}`;
+  return {
+    ok: true,
+    operation: "extract_last_frame" as const,
+    output_path: outAbs,
+    caminho_relativo: relPath,
+    url: `/api/arquivos/raw?path=${encodeURIComponent(relPath)}`,
+    mime_type: "image/png" as const,
+    tamanho_bytes: statSync(outAbs).size,
+    duration_ms: Date.now() - startedAt,
+  };
+}
+
 export async function execFfmpegEdit(
   params: {
+    operation?: "edit_video" | "extract_last_frame";
     input_path: string;
     output_filename?: string;
     keep_segments?: Array<{ start: number; end: number }>;
@@ -254,6 +295,12 @@ export async function execFfmpegEdit(
   },
   ctx: VideoEditingToolContext
 ) {
+  if (params.operation === "extract_last_frame") {
+    return await extractLastFrameFromVideo(
+      { input_path: params.input_path, output_filename: params.output_filename },
+      ctx
+    );
+  }
   const bins = resolveFfmpegBinaries({ appDataDir: ctx.appDataDir });
   if (!bins.ffmpeg) {
     throw new Error("FFmpeg não encontrado no sistema.");

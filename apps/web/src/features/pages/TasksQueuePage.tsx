@@ -8,7 +8,7 @@ import type {
   PaginaConversaThread,
   TarefaRegistro,
 } from "@criativo/contracts";
-import { Archive, ChevronDown, ChevronRight, Clock, Loader2, Sparkles } from "lucide-react";
+import { Archive, ChevronDown, ChevronRight, Clock, Loader2, Sparkles, XCircle } from "lucide-react";
 import {
   MascoteAvatar,
   resolveAgentAvatarConfig,
@@ -80,6 +80,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
   onOpenInChat,
   onUploadFile,
   onRetryTask,
+  onCancelTask,
   onApproveTask,
   onRequestRevision,
   onRefreshThreads,
@@ -491,16 +492,24 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
                           const isSelected =
                             (item.thread && item.thread.thread_id === activeThreadId) ||
                             (item.tarefa && item.tarefa.tarefa_id === selectedTaskId);
+                          const canCloseTask = Boolean(
+                            item.tarefa &&
+                              (item.section === "needs_you" ||
+                                item.section === "running" ||
+                                item.section === "waiting")
+                          );
                           return (
-                            <button
+                            <div
                               key={item.key}
-                              type="button"
-                              onClick={() => void handleOpenItem(item)}
-                              className={`flex w-full items-center justify-between gap-4 rounded-xl border bg-[#212121] p-4 text-left transition hover:bg-[#242424] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] ${
+                              className={`flex w-full items-center justify-between gap-4 rounded-xl border bg-[#212121] p-4 transition hover:bg-[#242424] ${
                                 isSelected ? "border-[#007CF7]" : "border-white/[0.06]"
                               }`}
                             >
-                              <div className="flex min-w-0 items-center gap-4">
+                              <button
+                                type="button"
+                                onClick={() => void handleOpenItem(item)}
+                                className="flex min-w-0 flex-1 items-center gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                              >
                                 <MascoteAvatar
                                   avatar={visual.avatar}
                                   agentKey={item.agenteId}
@@ -527,7 +536,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
                                     {item.progresso ? ` · ${item.progresso}` : ""}
                                   </div>
                                 </div>
-                              </div>
+                              </button>
 
                               <div className="flex shrink-0 items-center gap-2">
                                 {item.section === "running" && (
@@ -547,8 +556,22 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
                                     Na fila
                                   </span>
                                 )}
+                                {canCloseTask && item.tarefa && (
+                                  <button
+                                    type="button"
+                                    title="Encerrar e remover da fila"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onCancelTask(item.tarefa!.tarefa_id);
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-full border border-[#FD2F3B]/35 bg-[#FD2F3B]/10 px-2.5 py-1 text-[11.5px] font-semibold text-[#FF7675] transition hover:bg-[#FD2F3B]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                                  >
+                                    <XCircle className="h-3 w-3" />
+                                    <span>Encerrar</span>
+                                  </button>
+                                )}
                               </div>
-                            </button>
+                            </div>
                           );
                         })}
 
@@ -625,6 +648,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
         onApproveTask={onApproveTask}
         onRequestRevision={onRequestRevision}
         onRetryTask={onRetryTask}
+        onCancelTask={onCancelTask}
         onQueueSteer={async (entregaId) => {
           if (!selectedThread) return;
           await daemonApi.steerChatQueue(selectedThread.agente_id, {

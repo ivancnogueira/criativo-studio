@@ -43,32 +43,23 @@ import {
   unmarkNativeAgentDeleted,
 } from "../../engine/runner/roster-defaults.ts";
 import {
-  activateUpgradePackage,
   computeUnlockedAgentsSummary,
-  evaluateAndSyncSetupCompletion,
   getBrandIdentity,
-  hasConfiguredBrand,
-  importBrandPdfFromBuffer,
-  interpolateBrandPlaceholders,
   isSetupAssistantVisible,
   isVpsAssistantVisible,
-  listUpgradePackages,
-  saveBrandIdentity,
-  setSetupAssistantState,
-  setVpsAssistantState,
-  syncBrandPlaceholdersInDatabase,
 } from "../brand-onboarding-service.ts";
 import {
   generateImageTool,
   resolveVaultSecretCaseInsensitive,
 } from "../../engine/tools/generate-image.ts";
-import type { StudioRouteContext } from "./route-helpers.ts";
-import { sanitizeAvatarStyle, sanitizeFileName, safeJsonParse, type BrandSummary } from "./route-helpers.ts";
-import { enrichAgentRow } from "./agent-enrichment-helpers.ts";
 import {
-  DEFAULT_FALLBACK_FREE_MODEL,
-  pickBestAvailableModel,
-} from "../../providers/default-model-resolver.ts";
+  AgentCreatorValidationError,
+  createCustomAgentRecord,
+} from "../../engine/tools/agent-creator-service.ts";
+import { PermissionEscalationRequiredError } from "../tools/phase15-governance.ts";
+import type { StudioRouteContext } from "./route-helpers.ts";
+import { enrichAgentRow } from "./agent-enrichment-helpers.ts";
+import { pickBestAvailableModel } from "../../providers/default-model-resolver.ts";
 
 export async function tryHandleAgentsCrudRoutes(ctx: StudioRouteContext): Promise<boolean> {
   const { req, res, path, method, url, deps, db, wsHub, workspaceRoot } = ctx;
@@ -383,126 +374,52 @@ export async function tryHandleAgentsCrudRoutes(ctx: StudioRouteContext): Promis
 
   if (method === "POST" && path === "/api/agentes") {
     const body = await readJsonBody(req);
-    if (typeof body.nome !== "string" || body.nome.trim().length === 0) {
-      sendJson(res, 400, { erro: "Campo obrigatório: 'nome'." });
-      return true;
+    try {
+      const created = await createCustomAgentRecord(
+        { db, wsHub, providerConnection },
+        {
+          nome: typeof body.nome === "string" ? body.nome : "",
+          papel: typeof body.papel === "string" ? body.papel : undefined,
+          prompt_base: typeof body.prompt_base === "string" ? body.prompt_base : undefined,
+          modelo_padrao: typeof body.modelo_padrao === "string" ? body.modelo_padrao : undefined,
+          effort: typeof body.effort === "string" ? body.effort : undefined,
+          pasta: typeof body.pasta === "string" ? body.pasta : undefined,
+          section_id: typeof body.section_id === "string" ? body.section_id : undefined,
+          avatar_shape: typeof body.avatar_shape === "string" ? body.avatar_shape : undefined,
+          avatar_color: typeof body.avatar_color === "string" ? body.avatar_color : undefined,
+          avatar_style: typeof body.avatar_style === "string" ? body.avatar_style : undefined,
+          avatar_variant: typeof body.avatar_variant === "string" ? body.avatar_variant : undefined,
+          avatar_image_url:
+            body.avatar_image_url === null
+              ? null
+              : typeof body.avatar_image_url === "string"
+                ? body.avatar_image_url
+                : undefined,
+          config:
+            body.config && typeof body.config === "object"
+              ? (body.config as Record<string, unknown>)
+              : undefined,
+          source: "http",
+        },
+      );
+      sendJson(res, 201, {
+        agente: enrichAgentRow(
+          db,
+          created.row,
+          workspaceRoot,
+          deps.licenseService,
+          created.brand,
+        ),
+      });
+    } catch (err) {
+      if (err instanceof AgentCreatorValidationError) {
+        sendJson(res, 400, { erro: err.message });
+      } else if (err instanceof PermissionEscalationRequiredError) {
+        sendJson(res, 403, { erro: err.message });
+      } else {
+        throw err;
+      }
     }
-    const nome = body.nome.trim();
-    const slugBase = nome
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "");
-    const agenteId = `custom_${slugBase || "agente"}_${randomUUID().slice(0, 4)}`;
-    const maxOrderRow = db.connection
-      .prepare(`SELECT COALESCE(MAX(ordem_exibicao), 15) as max_ordem FROM projecao_agentes;`)
-      .get() as { max_ordem: number };
-    const agora = new Date().toISOString();
-
-    const currentBrand = getBrandIdentity(providerConnection);
-    const hasBrand = hasConfiguredBrand(currentBrand);
-    const rawPromptBase =
-      typeof body.prompt_base === "string" && body.prompt_base.trim().length > 0
-        ? body.prompt_base.trim()
-        : `Você é ${nome}, agente customizado do CriativoOS para [NOME_DA_MARCA].`;
-    const resolvedPromptBase = hasBrand
-      ? interpolateBrandPlaceholders(rawPromptBase, currentBrand)
-      : rawPromptBase;
-
-    const incomingBodyConfig =
-      body.config && typeof body.config === "object"
-        ? (body.config as Record<string, unknown>)
-        : {};
-    const resolvedAvatarStyle =
-      sanitizeAvatarStyle(body.avatar_style) ??
-      sanitizeAvatarStyle(incomingBodyConfig.avatar_style) ??
-      "classic";
-    const resolvedAvatarVariant =
-      typeof body.avatar_variant === "string" && body.avatar_variant.trim()
-        ? body.avatar_variant.trim()
-        : typeof incomingBodyConfig.avatar_variant === "string" && incomingBodyConfig.avatar_variant.trim()
-          ? incomingBodyConfig.avatar_variant.trim()
-          : undefined;
-    const resolvedAvatarImageUrl =
-      typeof body.avatar_image_url === "string" && body.avatar_image_url.trim()
-        ? body.avatar_image_url.trim()
-        : typeof incomingBodyConfig.avatar_image_url === "string" && incomingBodyConfig.avatar_image_url.trim()
-          ? incomingBodyConfig.avatar_image_url.trim()
-          : null;
-
-    const rawExplicitModel =
-      typeof body.modelo_padrao === "string" ? body.modelo_padrao.trim() : "";
-    const hasExplicitModel = rawExplicitModel.length > 0;
-    const resolvedDynamicModel = hasExplicitModel
-      ? rawExplicitModel
-      : pickBestAvailableModel(await providerConnection.getProvidersStatus(false).catch(() => []));
-    const shouldPinModel =
-      hasExplicitModel &&
-      incomingBodyConfig.modelo_fixado_usuario !== false &&
-      rawExplicitModel !== DEFAULT_FALLBACK_FREE_MODEL;
-
-    const config = {
-      frente: "custom",
-      pasta: typeof body.pasta === "string" ? body.pasta : "Agentes Customizados",
-      skill_slug: "custom-agent",
-      avatar_shape: typeof body.avatar_shape === "string" ? body.avatar_shape : "rounded_square",
-      avatar_color: typeof body.avatar_color === "string" ? body.avatar_color : "#38bdf8",
-      avatar_style: resolvedAvatarStyle,
-      ...(resolvedAvatarVariant ? { avatar_variant: resolvedAvatarVariant } : {}),
-      ...(resolvedAvatarImageUrl ? { avatar_image_url: resolvedAvatarImageUrl } : {}),
-      effort: typeof body.effort === "string" ? body.effort : "alto",
-      prompt_base: resolvedPromptBase,
-      customizado: true,
-      ...(shouldPinModel ? { modelo_fixado_usuario: true } : {}),
-    };
-
-    const rawPapel =
-      typeof body.papel === "string" && body.papel.trim().length > 0
-        ? body.papel.trim()
-        : resolvedPromptBase.slice(0, 120);
-    const papel = hasBrand ? interpolateBrandPlaceholders(rawPapel, currentBrand) : rawPapel;
-    const modeloPadrao = resolvedDynamicModel;
-
-    db.connection
-      .prepare(
-        `INSERT INTO projecao_agentes (
-          agente_id, nome, papel, modelo_padrao, status,
-          skills_paths_json, memoria_resumo, ordem_exibicao, config_json, atualizado_em
-        ) VALUES (?, ?, ?, ?, 'ocioso', '[]', NULL, ?, ?, ?);`
-      )
-      .run(
-        agenteId,
-        nome,
-        papel,
-        modeloPadrao,
-        Number(maxOrderRow.max_ordem) + 1,
-        JSON.stringify(config),
-        agora
-      );
-
-    // Mensagem inicial de apresentação na conversa
-    db.connection
-      .prepare(
-        `INSERT INTO projecao_conversas_chat (mensagem_id, canal_id, agente_id, autor, autor_nome, conteudo_markdown, anexos_json, steps_json, tarefa_id, lida, criado_em)
-         VALUES (?, ?, ?, 'agente', ?, ?, '[]', '[]', NULL, 0, ?);`
-      )
-      .run(
-        `msg-${randomUUID()}`,
-        `agente:${agenteId}`,
-        agenteId,
-        nome,
-        `Olá! Sou **${nome}**. ${config.prompt_base}\n\nEnvie sua instrução abaixo ou anexe imagens no botão **+**.`,
-        agora
-      );
-
-    const createdRow = db.connection
-      .prepare(`SELECT * FROM projecao_agentes WHERE agente_id = ?;`)
-      .get(agenteId) as Parameters<typeof enrichAgentRow>[1];
-
-    sendJson(res, 201, {
-      agente: enrichAgentRow(db, createdRow, workspaceRoot, deps.licenseService, currentBrand),
-    });
     return true;
   }
 

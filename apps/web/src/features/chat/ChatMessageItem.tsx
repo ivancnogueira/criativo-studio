@@ -13,6 +13,7 @@ import {
   Smartphone,
   Sparkles,
   Wrench,
+  X,
 } from "lucide-react";
 import {
   computeBubbleColors,
@@ -278,7 +279,9 @@ export function ChatMessageItem({
                   )}
 
                   {/* Passos de execução colapsáveis */}
-                  {!isUser && showAgentSteps && msg.steps && msg.steps.length > 0 && (
+                  {!isUser && showAgentSteps && msg.steps && msg.steps.length > 0 && (() => {
+                    const failedCount = msg.steps.filter((s) => s.status === "erro").length;
+                    return (
                     <div className="rounded-xl bg-[#212121] border border-white/[0.06] overflow-hidden">
                       <button
                         type="button"
@@ -291,8 +294,13 @@ export function ChatMessageItem({
                         className="w-full px-3 py-2 flex items-center justify-between text-[11.5px] text-[#979797] hover:text-white"
                       >
                         <span className="flex items-center gap-1.5">
-                          <Wrench className="h-3.5 w-3.5 text-[#31CF76]" />
-                          <span>{msg.steps.length} etapa(s) de ferramenta executada(s)</span>
+                          <Wrench className={`h-3.5 w-3.5 ${failedCount > 0 ? "text-[#FF7675]" : "text-[#31CF76]"}`} />
+                          <span>
+                            {msg.steps.length} etapa(s) de ferramenta executada(s)
+                            {failedCount > 0 ? (
+                              <span className="text-[#FF9B9A] font-medium"> · {failedCount} com falha</span>
+                            ) : null}
+                          </span>
                         </span>
                         {expandedSteps[msg.mensagem_id] ? (
                           <ChevronDown className="h-3.5 w-3.5" />
@@ -308,21 +316,36 @@ export function ChatMessageItem({
                               key={st.id}
                               className="flex items-start justify-between gap-2 text-[11.5px] text-[#DCDCDC]"
                             >
-                              <div className="min-w-0">
-                                <span className="font-terminal text-[#42A0FF] mr-1.5">
-                                  [{st.ferramenta}]
-                                </span>
-                                <span>{st.titulo}</span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  {st.status === "erro" ? (
+                                    <X className="h-3 w-3 text-[#FF7675] shrink-0" />
+                                  ) : (
+                                    <Check className="h-3 w-3 text-[#31CF76] shrink-0" />
+                                  )}
+                                  <span className="font-terminal text-[#42A0FF]">
+                                    [{st.ferramenta}]
+                                  </span>
+                                  <span className={st.status === "erro" ? "text-[#FFB3B2]" : ""}>
+                                    {st.titulo}
+                                  </span>
+                                </div>
+                                {st.status === "erro" && st.detalhes && (
+                                  <p className="mt-0.5 pl-[18px] text-[11px] text-[#FF9B9A] leading-snug break-words">
+                                    {st.detalhes}
+                                  </p>
+                                )}
                               </div>
-                              <span className="text-[10.5px] text-[#6A6A6A] shrink-0">
-                                {st.duracao_ms ? `${st.duracao_ms}ms` : "ok"}
+                              <span className="text-[10.5px] text-[#6A6A6A] shrink-0 tabular-nums">
+                                {st.duracao_ms ? `${st.duracao_ms}ms` : st.status === "erro" ? "erro" : "ok"}
                               </span>
                             </div>
                           ))}
                         </div>
                       )}
                     </div>
-                  )}
+                    );
+                  })()}
 
                   {/* Blocos de texto, códigos e tabelas Markdown com formatação inline */}
                   <div

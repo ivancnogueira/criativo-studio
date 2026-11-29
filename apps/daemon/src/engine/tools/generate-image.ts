@@ -8,7 +8,7 @@ export type ImageProviderEngine = "gemini" | "openai" | "flux";
 export const GEMINI_IMAGE_MODEL_FALLBACKS = [
   "gemini-nano-banana-2.1",
   "gemini-3.1-flash-image",
-  "gemini-2.5-flash-image",
+  "gemini-3-pro-image",
 ] as const;
 
 export const OPENAI_IMAGE_MODEL_FALLBACKS = [

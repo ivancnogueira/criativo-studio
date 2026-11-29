@@ -15,7 +15,7 @@ const PROVIDER_PREFERENCE_ORDER = [
 ] as const;
 
 const VAULT_DEFAULT_MODEL_BY_PROVIDER: Array<{ provider: string; model: string; label: string }> = [
-  { provider: "gemini", model: "gemini-2.5-pro", label: "Gemini · Gemini 2.5 Pro (Vault)" },
+  { provider: "gemini", model: "gemini-3.8-flash", label: "Gemini · Gemini 3.8 Flash (Vault)" },
   { provider: "claude", model: "claude-sonnet-4-5", label: "Claude · Sonnet 4.5 (Vault)" },
   { provider: "openai", model: "gpt-4o", label: "OpenAI · GPT-4o (Vault)" },
   { provider: "grok", model: "grok-3", label: "Grok · Grok 3 (Vault)" },

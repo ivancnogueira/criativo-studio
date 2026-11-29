@@ -235,6 +235,7 @@ export async function runTextModelWorkflowToolLoop(params: {
                   ferramenta: toolName,
                   titulo: evt.mensagem,
                   formato: evt.formato,
+                  ...(evt.detalhes ? { detalhes: evt.detalhes } : {}),
                   status: evt.status,
                 },
               });
@@ -319,11 +320,15 @@ export async function runTextModelWorkflowToolLoop(params: {
         out = { erro: err instanceof Error ? err.message : String(err) };
       }
 
+      const errDetail =
+        failed && out && typeof out === "object" && "erro" in out && typeof (out as { erro?: unknown }).erro === "string"
+          ? (out as { erro: string }).erro
+          : JSON.stringify(out);
       const step: PassoChat = {
         id: `step-${randomUUID().slice(0, 8)}`,
         ferramenta: call.name,
         titulo: failed ? `Falha em ${call.name}` : `Ferramenta ${call.name} executada`,
-        detalhes: JSON.stringify(out).slice(0, 800),
+        detalhes: errDetail.slice(0, 800),
         status: failed ? "erro" : "concluido",
         duracao_ms: Date.now() - t0,
       };
