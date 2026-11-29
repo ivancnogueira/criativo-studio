@@ -25,6 +25,7 @@ export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
       "Ferramentas seguras de sistema de arquivos (fs_list, fs_read, fs_mkdir, fs_move, fs_delete) expostas condicionalmente apenas para agentes com Pasta Autorizada ou acesso ampliado, com proteção anti-symlink e confirmação humana obrigatória antes de exclusões.",
       "Paridade nativa de Pastas Autorizadas nos provedores CLI (Codex com workspace-write e writable_roots, Claude Code com --add-dir e ferramentas filtradas por leitura/escrita, e OpenCode/Antigravity ACP com additionalDirectories e validação granular de permissões).",
       "Índice compacto de catálogo (Catalogo:) no tool_search com busca BM25 lexical e expansão de sinônimos em português e inglês sem aumentar o uso de contexto padrão.",
+      "Miniaturas com o primeiro frame real dos vídeos MP4 na lista lateral da Biblioteca e na galeria Arquivos, ImagePaths & Entregáveis, usando streaming por faixa (HTTP 206) com selo discreto de reprodução.",
     ],
     changed: [
       "Pré-instalação e auto-reparo sequencial silencioso em segundo plano no boot para os runtimes OpenCode, Antigravity, Codex e Claude sem bloquear a abertura do Cockpit Web nem exibir janelas no Windows.",
