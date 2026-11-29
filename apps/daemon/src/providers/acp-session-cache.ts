@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import type { FolderGovernanceContext } from "../server/tools/phase15-governance.ts";
+import { serializeAcpFolderGovernanceDigest } from "./acp-folder-governance.ts";
 
 export interface AcpCachedSessionEntry {
   key: string;
@@ -20,6 +22,7 @@ export function computeAcpConfigFingerprint(input: {
   turnMode?: "light" | "action";
   systemPrompt?: string;
   mcpServers?: unknown[];
+  folderGovernance?: FolderGovernanceContext | null;
 }): string {
   const hash = createHash("sha256");
   hash.update(String(input.modelId ?? "").trim());
@@ -31,6 +34,10 @@ export function computeAcpConfigFingerprint(input: {
   hash.update(String(input.systemPrompt ?? ""));
   hash.update("\0");
   hash.update(JSON.stringify(Array.isArray(input.mcpServers) ? input.mcpServers : []));
+  hash.update("\0");
+  hash.update(
+    serializeAcpFolderGovernanceDigest(input.turnMode === "light" ? null : input.folderGovernance),
+  );
   return hash.digest("hex").slice(0, 16);
 }
 

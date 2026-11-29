@@ -12,6 +12,7 @@ import {
   type AcpDiscoveredModel,
   type LabeledImageInput,
 } from "../antigravity-acp-service.ts";
+import type { FolderGovernanceContext } from "../../server/tools/phase15-governance.ts";
 import type { AcpToolStepEvent } from "../turn-stall-watchdog.ts";
 
 export const CODE_ASSIST_URL = "https://cloudcode-pa.googleapis.com/v1internal";
@@ -162,6 +163,7 @@ export interface CodeAssistGenerateInput {
   threadId?: string | null;
   signal?: AbortSignal;
   mcpServers?: unknown[];
+  folderGovernance?: FolderGovernanceContext | null;
   onDelta?: (chunk: string) => void;
   onToolStep?: (step: AcpToolStepEvent) => void;
 }

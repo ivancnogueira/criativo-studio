@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import type { ModeloProvedorInfo } from "@criativo/contracts";
 import type { VaultService } from "../vault/vault-service.ts";
+import type { FolderGovernanceContext } from "../server/tools/phase15-governance.ts";
 import { OpenCodeAcpConnection } from "./opencode-acp-connection.ts";
 import { acpSessionCache, computeAcpConfigFingerprint } from "./acp-session-cache.ts";
 import { type AcpToolStepEvent } from "./turn-stall-watchdog.ts";
@@ -325,6 +326,7 @@ export class OpenCodeLiveService {
     threadId?: string | null;
     channelOrigin?: "web" | "whatsapp";
     mcpServers?: unknown[];
+    folderGovernance?: FolderGovernanceContext | null;
     onDelta?: (chunk: string) => void;
     onToolStep?: (step: AcpToolStepEvent) => void;
   }): Promise<{
@@ -398,6 +400,7 @@ export class OpenCodeLiveService {
         turnMode: input.turnMode,
         systemPrompt: input.systemPrompt,
         mcpServers: resolvedMcpServers,
+        folderGovernance: input.folderGovernance,
       });
       const activeWorker = this.getOrCreateWorker(workerKey, executable, sandboxCwd, isLight, apiKey);
       activeWorker.activeCount += 1;
@@ -410,10 +413,12 @@ export class OpenCodeLiveService {
           configFingerprint,
           modelId: targetModel,
           effort: input.effort,
+          turnMode: input.turnMode,
           timeoutMs: input.timeoutMs ?? EXEC_TIMEOUT_MS,
           signal: input.signal,
           agentId: input.agentId,
           mcpServers: resolvedMcpServers,
+          folderGovernance: input.folderGovernance,
           onDelta: input.onDelta,
           onToolStep: input.onToolStep,
         })

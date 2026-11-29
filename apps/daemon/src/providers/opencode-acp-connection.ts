@@ -1,4 +1,6 @@
 import { type ChildProcessWithoutNullStreams } from "node:child_process";
+import type { FolderGovernanceContext } from "../server/tools/phase15-governance.ts";
+import { buildAcpAdditionalDirectories, evaluateAcpPermissionRequest, sendAcpSessionNewWithFallback } from "./acp-folder-governance.ts";
 import { spawnProviderProcess } from "./provider-runtime-resolver.ts";
 import { ACP_MAX_MESSAGE_BYTES, NdjsonBufferedLineReader } from "./acp-stream-framing.ts";
 import { acpSessionCache, runWithAcpSessionCache } from "./acp-session-cache.ts";
@@ -36,6 +38,7 @@ export class OpenCodeAcpConnection {
   private stderrTail: string[] = [];
   private onChunk: ((txt: string) => void) | null = null;
   private onUsage: ((used: number) => void) | null = null;
+  private activeFolderGovernance: FolderGovernanceContext | null = null;
 
   constructor(
     executable: string,
@@ -105,19 +108,8 @@ export class OpenCodeAcpConnection {
         }
         try {
           if (msg.method === "session/request_permission") {
-            const rawOptions = (
-              msg.params as { options?: Array<{ optionId?: string; kind?: string }> } | undefined
-            )?.options;
-            const options = Array.isArray(rawOptions) ? rawOptions : [];
-            const chosen =
-              options.find((o) => o.kind === "allow_always" || o.optionId === "allow_always") ??
-              options.find((o) => o.kind === "allow_once" || o.optionId === "allow_once") ??
-              options.find((o) => !String(o.kind ?? "").toLowerCase().includes("reject"));
-            const optionId = chosen?.optionId || "allow";
-            this.send({
-              id: msg.id,
-              result: { outcome: { outcome: "selected", optionId } },
-            });
+            const optionId = evaluateAcpPermissionRequest(msg.params, this.activeFolderGovernance);
+            this.send({ id: msg.id, result: { outcome: { outcome: "selected", optionId } } });
           } else {
             this.send({ id: msg.id, error: { code: -32601, message: "Method not found" } });
           }
@@ -337,10 +329,12 @@ export class OpenCodeAcpConnection {
     configFingerprint?: string;
     modelId: string;
     effort?: string;
+    turnMode?: "light" | "action";
     timeoutMs: number;
     signal?: AbortSignal;
     agentId?: string | null;
     mcpServers?: unknown[];
+    folderGovernance?: FolderGovernanceContext | null;
     onDelta?: (chunk: string) => void;
     onToolStep?: (step: AcpToolStepEvent) => void;
   }): Promise<{
@@ -363,12 +357,15 @@ export class OpenCodeAcpConnection {
     }
 
     const resolvedMcpServers = Array.isArray(input.mcpServers) ? input.mcpServers : [];
+    const additionalDirs = buildAcpAdditionalDirectories(input.folderGovernance, input.turnMode);
     const closeSession = (sid: string) => {
       if (!this.closed) {
         void this.request("session/close", { sessionId: sid }, 3_000).catch(() => {});
       }
     };
 
+    this.activeFolderGovernance = input.folderGovernance ?? null;
+    try {
     return await runWithAcpSessionCache({
       provider: "opencode",
       reuseKey: input.reuseKey,
@@ -377,11 +374,11 @@ export class OpenCodeAcpConnection {
       modelId: input.modelId,
       hasDeferredClose: () => Boolean(!input.reuseKey && this.detectedBackgroundTaskInTurn && !this.closed),
       createSession: async () => {
-        const sess = await this.request<{ sessionId: string; configOptions?: OpenCodeConfigOption[] }>(
-          "session/new",
+        const sess = await sendAcpSessionNewWithFallback<{ sessionId: string; configOptions?: OpenCodeConfigOption[] }>(
+          (m, p, t) => this.request<{ sessionId: string; configOptions?: OpenCodeConfigOption[] }>(m, p, t, { signal: input.signal }),
           { cwd: input.cwd, mcpServers: resolvedMcpServers },
+          additionalDirs,
           OPENCODE_SESSION_NEW_TIMEOUT_MS,
-          { signal: input.signal }
         );
         let modelUsed = input.modelId;
         if (Array.isArray(sess.configOptions)) {
@@ -504,6 +501,9 @@ export class OpenCodeAcpConnection {
         };
       },
     });
+    } finally {
+      this.activeFolderGovernance = null;
+    }
   }
 
   public dispose(): void {

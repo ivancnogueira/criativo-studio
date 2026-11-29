@@ -18,6 +18,7 @@ import {
 import { compactRecentHistory, runTextModelWorkflowToolLoop } from "./chat-routing-helpers.ts";
 import { resolveUniversalTurnPolicy } from "../../providers/universal-turn-policy.ts";
 import { captureStrayGeneratedImagesFromMarkdown } from "./agent-enrichment-helpers.ts";
+import { buildFolderGovernanceContext } from "../tools/phase15-governance.ts";
 import type { ModelAttemptContext } from "./agent-reply-types.ts";
 
 export async function tryAntigravityAttempt(ctx: ModelAttemptContext): Promise<string | null> {
@@ -83,6 +84,7 @@ export async function tryAntigravityAttempt(ctx: ModelAttemptContext): Promise<s
 
         const skipExtraImagesOnFollowUp = anexosGerados.length > 0;
         const effectiveMcpServers = turnPolicy.includeMcpServers ? turnAcpMcpServers : [];
+        const folderGov = buildFolderGovernanceContext(setup.governance, setup.workspaceRoot);
         const liveResult = await agService.executeCodeAssistGenerate({
           model: targetModel,
           effort: turnPolicy.effectiveEffort,
@@ -96,6 +98,7 @@ export async function tryAntigravityAttempt(ctx: ModelAttemptContext): Promise<s
           preferredAccountId: preferredAccId,
           signal: options?.signal,
           mcpServers: effectiveMcpServers,
+          folderGovernance: folderGov,
           onDelta: (delta) => {
             onProgress?.({
               fase: "chunk",
@@ -146,6 +149,7 @@ export async function tryAntigravityAttempt(ctx: ModelAttemptContext): Promise<s
                 preferredAccountId: preferredAccId,
                 signal: options?.signal,
                 mcpServers: effectiveMcpServers,
+                folderGovernance: folderGov,
               });
               return next.text;
             },

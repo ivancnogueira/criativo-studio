@@ -1,20 +1,9 @@
-import {
-  spawn,
-  type ChildProcessWithoutNullStreams,
-} from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-} from "node:fs";
-import {
-  join,
-  resolve,
-} from "node:path";
-import {
-  ACP_MAX_MESSAGE_BYTES,
-  NdjsonBufferedLineReader,
-} from "./acp-stream-framing.ts";
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import type { FolderGovernanceContext } from "../server/tools/phase15-governance.ts";
+import { buildAcpAdditionalDirectories, evaluateAcpPermissionRequest, sendAcpSessionNewWithFallback } from "./acp-folder-governance.ts";
+import { ACP_MAX_MESSAGE_BYTES, NdjsonBufferedLineReader } from "./acp-stream-framing.ts";
 import { acpSessionCache, runWithAcpSessionCache } from "./acp-session-cache.ts";
 import { ANTIGRAVITY_ACTION_DISABLED_TOOLS, ANTIGRAVITY_LIGHT_DISABLED_TOOLS, type AcpDiscoveredModel, type LabeledImageInput, formatLabeledImageInstruction, type AcpPromptExecutionOutput, type AcpSessionNewResult, resolveAcpModelSelection, inferMimeFromImagePath, normalizeJsonRpcError } from "./antigravity-acp-helpers.ts";
 import { createAcpStreamPresentation, createTurnStallWatchdog, detectAcpBackgroundTaskOutput, getLastMcpActivityAt, hasActiveMcpToolForAgent, type AcpToolStepEvent } from "./turn-stall-watchdog.ts";
@@ -43,6 +32,7 @@ export class AcpProcessConnection {
   private supportsImages = false;
   private onChunkListener: ((text: string) => void) | null = null;
   private onUsageListener: ((usedTokens: number) => void) | null = null;
+  private activeFolderGovernance: FolderGovernanceContext | null = null;
   private stderrTail: string[] = [];
   private readonly executable: string;
   private readonly geminiDir: string;
@@ -183,19 +173,8 @@ export class AcpProcessConnection {
       }
       try {
         if (msg.method === "session/request_permission") {
-          const rawOptions = (
-            msg.params as { options?: Array<{ optionId?: string; kind?: string }> } | undefined
-          )?.options;
-          const options = Array.isArray(rawOptions) ? rawOptions : [];
-          const chosen =
-            options.find((o) => o.kind === "allow_always" || o.optionId === "allow_always") ??
-            options.find((o) => o.kind === "allow_once" || o.optionId === "allow_once") ??
-            options.find((o) => !String(o.kind ?? "").toLowerCase().includes("reject"));
-          const optionId = chosen?.optionId || "allow";
-          this.sendRaw({
-            id: msg.id,
-            result: { outcome: { outcome: "selected", optionId } },
-          });
+          const optionId = evaluateAcpPermissionRequest(msg.params, this.activeFolderGovernance);
+          this.sendRaw({ id: msg.id, result: { outcome: { outcome: "selected", optionId } } });
         } else {
           this.sendRaw({
             id: msg.id,
@@ -507,12 +486,13 @@ export class AcpProcessConnection {
     signal?: AbortSignal;
     agentId?: string | null;
     mcpServers?: unknown[];
+    folderGovernance?: FolderGovernanceContext | null;
     onDelta?: (chunk: string) => void;
     onToolStep?: (step: AcpToolStepEvent) => void;
   }): Promise<AcpPromptExecutionOutput> {
     await this.ensureInitializedAndAuthenticated(30_000);
-
     const resolvedMcpServers = Array.isArray(input.mcpServers) ? input.mcpServers : [];
+    const additionalDirs = buildAcpAdditionalDirectories(input.folderGovernance, input.turnMode);
     const disabledTools =
       input.turnMode === "light"
         ? [...ANTIGRAVITY_LIGHT_DISABLED_TOOLS]
@@ -523,6 +503,8 @@ export class AcpProcessConnection {
       }
     };
 
+    this.activeFolderGovernance = input.folderGovernance ?? null;
+    try {
     return await runWithAcpSessionCache({
       provider: "antigravity",
       reuseKey: input.reuseKey,
@@ -531,19 +513,11 @@ export class AcpProcessConnection {
       modelId: input.modelId ?? "gemini-4-argon-medium",
       hasDeferredClose: () => Boolean(!input.reuseKey && this.detectedBackgroundTaskInTurn && !this.closed),
       createSession: async () => {
-        const sessionRes = await this.request<AcpSessionNewResult>(
-          "session/new",
-          {
-            cwd: input.cwd,
-            mcpServers: resolvedMcpServers,
-            _meta: {
-              antigravity: {
-                disabledTools,
-              },
-            },
-          },
+        const sessionRes = await sendAcpSessionNewWithFallback<AcpSessionNewResult>(
+          (m, p, t) => this.request<AcpSessionNewResult>(m, p, t, { signal: input.signal }),
+          { cwd: input.cwd, mcpServers: resolvedMcpServers, _meta: { antigravity: { disabledTools } } },
+          additionalDirs,
           60_000,
-          { signal: input.signal }
         );
 
         const sessionId = sessionRes.sessionId;
@@ -668,6 +642,9 @@ export class AcpProcessConnection {
         };
       },
     });
+    } finally {
+      this.activeFolderGovernance = null;
+    }
   }
 
   public dispose(): void {
@@ -693,8 +670,3 @@ export class AcpProcessConnection {
     }
   }
 }
-
-/**
- * Pool persistente de conexões ACP por conta Google isolada em `dados/contas/gemini/<id>`.
- * Permite autenticação Google abrindo o navegador do usuário e execução rápida de prompts sem travar stdin.
- */

@@ -268,6 +268,7 @@ export class AntigravityAcpService {
       turnMode: input.turnMode,
       systemPrompt: input.systemPrompt,
       mcpServers: resolvedMcpServers,
+      folderGovernance: input.folderGovernance,
     });
     return this.withAccountWorker(
       accountKey,
@@ -288,6 +289,7 @@ export class AntigravityAcpService {
           signal: input.signal,
           agentId: input.agentId,
           mcpServers: resolvedMcpServers,
+          folderGovernance: input.folderGovernance,
           onDelta: input.onDelta,
           onToolStep: input.onToolStep,
         }),

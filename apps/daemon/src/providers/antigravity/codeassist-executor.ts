@@ -323,6 +323,7 @@ export async function executeAntigravityCodeAssistGenerate(
             agentId: input.agentId,
             threadId: input.threadId,
             mcpServers: effectiveMcpServers,
+            folderGovernance: input.folderGovernance,
             onDelta:
               attempt === 0 && input.onDelta
                 ? (delta) => {

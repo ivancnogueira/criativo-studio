@@ -13,6 +13,7 @@ import {
 import {
   resolveManagedProviderRuntime,
 } from "./provider-runtime-resolver.ts";
+import type { FolderGovernanceContext } from "../server/tools/phase15-governance.ts";
 import type { AcpToolStepEvent } from "./turn-stall-watchdog.ts";
 
 /**
@@ -170,6 +171,7 @@ export interface AcpPromptExecutionInput {
   agentId?: string | null;
   threadId?: string | null;
   mcpServers?: unknown[];
+  folderGovernance?: FolderGovernanceContext | null;
   onDelta?: (chunk: string) => void;
   onToolStep?: (step: AcpToolStepEvent) => void;
 }

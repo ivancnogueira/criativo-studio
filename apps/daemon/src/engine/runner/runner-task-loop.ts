@@ -78,6 +78,10 @@ import {
   estimateTurnContextTokens,
   resolveModelContextBudget,
 } from "../../server/turn-context-planner.ts";
+import {
+  buildFolderGovernanceContext,
+  formatAllowedFoldersPromptSection,
+} from "../../server/tools/phase15-governance.ts";
 
 import {
   NATIVE_TOOLS_SCHEMA,
@@ -172,10 +176,15 @@ export async function executeAgentRunTask(
       const baseWithMemories = essentialSnap.contextBlock
         ? `${baseCompiledPrompt}\n\n${essentialSnap.contextBlock}`
         : baseCompiledPrompt;
-      const systemPrompt = deps.phase13Services || wokenWaitsBlock
+      const baseSystemPrompt = deps.phase13Services || wokenWaitsBlock
         ? `${baseWithMemories}\n\n${buildPhase13SystemGuidance({ allowStartTask: !effectiveThreadId || Boolean(payloadRec.rotina_execucao_id), wokenWaitsBlock })}`
         : baseWithMemories;
       const governance = readAgentGovernance(deps.db, agenteId);
+      const folderGov = buildFolderGovernanceContext(governance, deps.workspaceRoot ?? process.cwd());
+      const systemPrompt =
+        governance.allowedFolders.length > 0 || governance.permissionLevel !== "workspace"
+          ? `${baseSystemPrompt}\n\n${formatAllowedFoldersPromptSection(governance)}`
+          : baseSystemPrompt;
       const model = deps.getAgentModel(agenteId);
       let activeModel = model;
 
@@ -379,6 +388,7 @@ export async function executeAgentRunTask(
               systemPrompt,
               messages: promptMessages,
               agentId: effectiveAgentId,
+              folderGovernance: folderGov,
               mcpServers: deps.providerConnection.buildCombinedAcpMcpServers(
                 effectiveAgentId,
                 endpointOpts,
@@ -394,6 +404,7 @@ export async function executeAgentRunTask(
               messages: promptMessages,
               agentId: effectiveAgentId,
               preferredAccountId: effectiveAccId,
+              folderGovernance: folderGov,
               mcpConfig: deps.providerConnection.buildClaudeMcpConfig(
                 effectiveAgentId,
                 endpointOpts,
@@ -408,6 +419,7 @@ export async function executeAgentRunTask(
               systemPrompt,
               messages: promptMessages,
               agentId: effectiveAgentId,
+              folderGovernance: folderGov,
               mcpServers: deps.providerConnection.buildCombinedAcpMcpServers(
                 effectiveAgentId,
                 endpointOpts,

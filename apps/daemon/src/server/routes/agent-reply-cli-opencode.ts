@@ -310,6 +310,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
           threadId: options?.threadId ?? `main:${agente.agente_id}`,
           channelOrigin: options?.channelOrigin,
           mcpServers: effectiveOcMcpServers,
+          folderGovernance: folderGov,
           onDelta: (delta) => {
             onProgress?.({
               fase: "chunk",
@@ -358,6 +359,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
                 threadId: options?.threadId ?? `main:${agente.agente_id}`,
                 channelOrigin: options?.channelOrigin,
                 mcpServers: effectiveOcMcpServers,
+                folderGovernance: folderGov,
               });
               return next.text;
             },
