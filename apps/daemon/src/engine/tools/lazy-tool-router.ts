@@ -1,5 +1,6 @@
 import type { ToolDefinition } from "@criativo/contracts";
 import { getToolGuidanceForNames } from "./tool-guidance-registry.ts";
+import { rankToolsBm25 } from "./tool-search-synonyms.ts";
 
 export interface IndexedToolSummary {
   name: string;
@@ -7,6 +8,7 @@ export interface IndexedToolSummary {
   category: string;
   summary: string;
   definition: ToolDefinition;
+  paramKeys?: string[];
 }
 
 export const LAZY_META_TOOL_NAMES = new Set(["tool_search", "tool_describe", "tool_call"]);
@@ -34,8 +36,6 @@ export const DEFAULT_CORE_EXPOSED_TOOLS = new Set<string>([
   "buscar_memorias",
   "salvar_memoria",
   "pesquisar_historico",
-  "ler_arquivo",
-  "listar_arquivos",
   "generate_image",
   "request_api_key",
   "schedule_wakeup",
@@ -98,8 +98,6 @@ export const LAZY_META_TOOLS_SCHEMA: ToolDefinition[] = [
   },
 ];
 
-const GENERIC_SEARCH_VERBS = new Set(["get", "list", "read", "run", "set", "update", "create", "delete", "ver", "listar", "ler", "criar", "abrir"]);
-
 function inferToolCategory(name: string): string {
   const lower = name.toLowerCase();
   if (lower.startsWith("mcp_")) return "mcp";
@@ -117,7 +115,14 @@ function inferToolCategory(name: string): string {
   if (lower.includes("whatsapp") || lower.startsWith("messaging_")) return "whatsapp";
   if (lower.includes("tabela") || lower.includes("table") || lower.includes("sql") || lower.includes("_data")) return "dados";
   if (lower.includes("image") || lower.includes("video") || lower.includes("remotion") || lower.includes("ffmpeg")) return "midia";
+  if (lower.startsWith("fs_") || lower.includes("library_folders")) return "arquivos";
   return "geral";
+}
+
+function extractToolParamKeys(tool: ToolDefinition): string[] {
+  const props = (tool.parameters as { properties?: Record<string, unknown> } | undefined)?.properties;
+  if (!props || typeof props !== "object" || Array.isArray(props)) return [];
+  return Object.keys(props);
 }
 
 function summarizeOneLine(text: string): string {
@@ -155,6 +160,7 @@ export class LazyToolRouter {
         category: inferToolCategory(tool.name),
         summary: summarizeOneLine(tool.description || tool.name),
         definition: tool,
+        paramKeys: extractToolParamKeys(tool),
       };
       this.index.set(tool.name, entry);
       this.orderedEntries.push(entry);
@@ -170,10 +176,54 @@ export class LazyToolRouter {
   }
 
   /**
+   * Índice compacto das ferramentas secundárias agrupadas por categoria (`cat{a,b};cat2{c}`),
+   * preservando categorias inteiras até `maxChars` sem truncar identificadores no meio.
+   */
+  public formatCatalogIndex(maxChars = 2400): string {
+    const groups = new Map<string, string[]>();
+    for (const entry of this.orderedEntries) {
+      if (this.coreNames.has(entry.name)) continue;
+      const list = groups.get(entry.category) ?? [];
+      list.push(entry.name);
+      groups.set(entry.category, list);
+    }
+    if (groups.size === 0) return "";
+
+    const orderedGroups = Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    const segments: string[] = [];
+    let currentLen = 0;
+    let remainingTools = 0;
+
+    for (let i = 0; i < orderedGroups.length; i += 1) {
+      const [cat, names] = orderedGroups[i]!;
+      const seg = `${cat}{${names.join(",")}}`;
+      const sepLen = segments.length > 0 ? 1 : 0;
+      const tailReserve = i < orderedGroups.length - 1 ? 10 : 0;
+      if (currentLen + sepLen + seg.length + tailReserve <= maxChars) {
+        segments.push(seg);
+        currentLen += sepLen + seg.length;
+      } else {
+        for (let j = i; j < orderedGroups.length; j += 1) {
+          remainingTools += orderedGroups[j]![1].length;
+        }
+        break;
+      }
+    }
+
+    if (remainingTools > 0) {
+      segments.push(`...(+${remainingTools})`);
+    }
+    return segments.join(";");
+  }
+
+  /**
    * Retorna todas as tools se estiver abaixo do limiar (ou desativado),
    * ou apenas o conjunto core + (`tool_search`, `tool_describe`, `tool_call`).
    */
-  public selectExposedTools(): ToolDefinition[] {
+  public selectExposedTools(options?: {
+    includeCatalogInSearch?: boolean;
+    maxCatalogChars?: number;
+  }): ToolDefinition[] {
     if (!this.isLazyActive()) {
       return this.orderedEntries.map((e) => e.definition);
     }
@@ -184,7 +234,15 @@ export class LazyToolRouter {
         exposed.push(entry.definition);
       }
     }
-    return [...exposed, ...LAZY_META_TOOLS_SCHEMA];
+
+    const includeCatalog = options?.includeCatalogInSearch !== false;
+    const catalogIndex = includeCatalog ? this.formatCatalogIndex(options?.maxCatalogChars ?? 2400) : "";
+    const metaTools = LAZY_META_TOOLS_SCHEMA.map((t) =>
+      t.name === "tool_search" && catalogIndex
+        ? { ...t, description: `${t.description} Catalogo: ${catalogIndex}` }
+        : t
+    );
+    return [...exposed, ...metaTools];
   }
 
   public search(params: {
@@ -203,60 +261,23 @@ export class LazyToolRouter {
       ...(typeof params.query === "string" ? [params.query] : []),
       ...(Array.isArray(params.queries) ? params.queries.filter((q): q is string => typeof q === "string") : []),
     ];
-    const tokens = Array.from(
-      new Set(
-        queryStrings
-          .join(" ")
-          .toLowerCase()
-          .split(/[^a-z0-9_áàãâéêíóôõúç]+/i)
-          .filter(Boolean)
-      )
-    );
     const catFilter = params.categoria?.trim().toLowerCase();
     const limit = Math.max(1, Math.min(10, Number(params.limite) || 5));
 
-    const scored: Array<{ entry: IndexedToolSummary; score: number; strong: boolean }> = [];
-    for (const entry of this.orderedEntries) {
-      if (catFilter && entry.category !== catFilter) continue;
-      if (tokens.length === 0) {
-        scored.push({ entry, score: 1, strong: false });
-        continue;
-      }
-      const lowerName = entry.name.toLowerCase();
-      const nameParts = lowerName.split("_").filter(Boolean);
-      const hay = `${entry.name} ${entry.category} ${entry.summary}`.toLowerCase();
+    const candidates = this.orderedEntries
+      .filter((entry) => !catFilter || entry.category === catFilter)
+      .map((entry) => ({
+        entry,
+        name: entry.name,
+        category: entry.category,
+        summary: entry.summary,
+        paramKeys: entry.paramKeys ?? [],
+      }));
 
-      const exactNameHit = queryStrings.some((q) => q.trim().toLowerCase() === lowerName);
-      let matches = exactNameHit ? 20 : 0;
-      let nonGenericNameHits = 0;
-
-      for (const tok of tokens) {
-        if (hay.includes(tok)) {
-          const inName = lowerName.includes(tok);
-          matches += inName ? 4 : 1;
-          if (inName && !GENERIC_SEARCH_VERBS.has(tok)) {
-            nonGenericNameHits += 1;
-          }
-        }
-      }
-
-      const allNameWordsMatched =
-        tokens.length >= 1 &&
-        nonGenericNameHits > 0 &&
-        nameParts.every((part) => GENERIC_SEARCH_VERBS.has(part) || tokens.some((tok) => part.includes(tok)));
-
-      if (matches > 0) {
-        scored.push({
-          entry,
-          score: matches,
-          strong: exactNameHit || allNameWordsMatched || nonGenericNameHits >= 2,
-        });
-      }
-    }
-
-    scored.sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name));
+    const ranked = rankToolsBm25(candidates, queryStrings, { limit });
     let strongIncluded = 0;
-    return scored.slice(0, limit).map(({ entry, strong }) => {
+    return ranked.map(({ doc, strong }) => {
+      const { entry } = doc;
       const includeSchema = (strong || strongIncluded === 0) && strongIncluded < 3;
       if (includeSchema) {
         strongIncluded += 1;
@@ -336,6 +357,20 @@ export class LazyToolRouter {
       });
       const schemaNames = results.filter((r) => Boolean(r.inputSchema)).map((r) => r.name);
       const guidance = getToolGuidanceForNames(schemaNames);
+      if (results.length === 0) {
+        const sugestaoCategorias: Record<string, number> = {};
+        for (const entry of this.orderedEntries) {
+          sugestaoCategorias[entry.category] = (sugestaoCategorias[entry.category] ?? 0) + 1;
+        }
+        return {
+          ok: true,
+          total_indexed: this.orderedEntries.length,
+          resultados: results,
+          sugestao_categorias: sugestaoCategorias,
+          call_instruction:
+            "Nenhum resultado encontrado. Consulte os nomes exatos listados em `Catalogo:` na descrição de `tool_search` ou pesquise por uma das categorias em `sugestao_categorias` (para operações `fs_*` em pastas externas, solicite autorização de Pasta Autorizada ao usuário).",
+        };
+      }
       return {
         ok: true,
         total_indexed: this.orderedEntries.length,

@@ -29,7 +29,13 @@ const DOMAIN_GUIDANCE_RULES: readonly DomainGuidanceRule[] = [
     id: "media_video",
     matchNames: ["generate_video", "read_video", "list_video_techniques", "exec_remotion_render", "video_inspect_and_silences", "video_transcribe_words", "exec_ffmpeg_edit"],
     guidance:
-      "[Guia Vídeo & Remotion] Consulte `list_video_techniques` e aplique 1 técnica clara por cena sem misturar movimentos conflitantes. Para gerar MP4 com áudio use `generate_video` (sem códigos hex ou nomes de arquivos); inspecione com `read_video(url, frames?)`; para cortes/legendas/composição Remotion use as tools de vídeo.",
+      "[Guia Vídeo & Remotion] Consulte `list_video_techniques` e aplique 1 técnica clara por cena sem misturar movimentos conflitantes. Para gerar MP4 com áudio use `generate_video` (sem códigos hex ou nomes de arquivos); `read_video(url, frames?)` aceita URL pública http(s), caminho local/relativo autorizado ou `/api/arquivos/raw?path=...`; para cortes/legendas/composição Remotion use as tools de vídeo.",
+  },
+  {
+    id: "filesystem",
+    matchNames: ["fs_list", "fs_read", "fs_mkdir", "fs_move", "fs_delete"],
+    guidance:
+      "[Guia Sistema de Arquivos] Opere apenas dentro das Pastas Autorizadas/workspace respeitando leitura vs leitura/escrita. `fs_delete` exige confirmação humana explícita (`ask_ui` com `confirmed_by_human: true`).",
   },
   {
     id: "meta_instagram",
