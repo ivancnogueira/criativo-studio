@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Download,
   Eye,
-  Film,
   FolderInput,
   FolderOpen,
   Image as ImageIcon,
@@ -18,6 +17,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { VideoThumbnail } from "../../components/VideoThumbnail";
 import { daemonApi } from "../../services/websocket-client";
 import { resolveActiveServerUrl } from "../../services/http-client";
 import {
@@ -416,7 +416,12 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                           className="h-full w-full object-cover"
                         />
                       ) : isVid ? (
-                        <Film className="h-8 w-8 text-[#FD2F3B]" />
+                        <VideoThumbnail
+                          src={resolveActiveServerUrl(arq.url)}
+                          title={arq.nome_original}
+                          size="lg"
+                          className="h-full w-full"
+                        />
                       ) : (
                         <FolderOpen className="h-8 w-8 text-[#42A0FF]" />
                       )}

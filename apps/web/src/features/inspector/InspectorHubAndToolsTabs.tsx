@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ServerBrowserProfilesPanel } from "../browser/ServerBrowserProfilesPanel";
+import { VideoThumbnail } from "../../components/VideoThumbnail";
 import { resolveActiveServerUrl } from "../../services/http-client";
 import { ApprovalBridge } from "../preview/ApprovalBridge";
 import { InstagramMobilePreview } from "../preview/InstagramMobilePreview";
@@ -333,6 +334,13 @@ export function InspectorHubAndToolsTabs({
                           src={resolveActiveServerUrl(arq.url)}
                           alt={arq.nome_original}
                           className="h-10 w-10 rounded-lg object-cover bg-[#101010] shrink-0"
+                        />
+                      ) : arq.mime_type.startsWith("video/") ? (
+                        <VideoThumbnail
+                          src={resolveActiveServerUrl(arq.url)}
+                          title={arq.nome_original}
+                          size="sm"
+                          className="h-10 w-10 rounded-lg shrink-0"
                         />
                       ) : (
                         <FolderOpen className="h-5 w-5 text-[#42A0FF] shrink-0 ml-1" />
