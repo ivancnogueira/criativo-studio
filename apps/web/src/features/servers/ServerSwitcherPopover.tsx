@@ -28,13 +28,13 @@ export interface ServerSwitcherPopoverProps {
 function getStatusDotClass(status: StudioServerRecord["status"]): string {
   switch (status) {
     case "online":
-      return "bg-[#31CF76]";
+      return "bg-studio-success";
     case "starting":
-      return "bg-[#FF9412]";
+      return "bg-studio-warning";
     case "error":
-      return "bg-[#FF5A5F]";
+      return "bg-studio-danger";
     default:
-      return "bg-[#6A6A6A]";
+      return "bg-studio-dim";
   }
 }
 
@@ -88,12 +88,12 @@ export const ServerSwitcherPopover: React.FC<ServerSwitcherPopoverProps> = ({
             onClose();
           }
         }}
-        className="fixed bottom-3 left-[60px] z-50 w-[290px] bg-[#181818] border border-white/[0.1] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.75)] text-[#F0F0F0] select-none"
+        className="fixed bottom-3 left-[60px] z-50 w-[290px] bg-studio-surface border border-studio-strong rounded-2xl shadow-studio-popover text-studio-primary select-none"
       >
         <div className="px-3.5 pt-3 pb-1.5 flex items-center justify-between gap-2">
-          <span className="text-[12px] font-medium text-[#8E8E8E]">Servidores</span>
+          <span className="text-[12px] font-medium text-studio-muted">Servidores</span>
           {quotaLabel && (
-            <span className="text-[10.5px] font-medium px-1.5 py-0.5 rounded-md bg-white/[0.06] text-[#A8A8A8]">
+            <span className="text-[10.5px] font-medium px-1.5 py-0.5 rounded-md bg-studio-control text-studio-muted">
               {quotaLabel}
             </span>
           )}
@@ -113,13 +113,13 @@ export const ServerSwitcherPopover: React.FC<ServerSwitcherPopoverProps> = ({
                 }}
                 className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors ${
                   isActive
-                    ? "bg-white/[0.07] text-white"
-                    : "text-[#D4D4D4] hover:bg-white/[0.05] hover:text-white"
+                    ? "bg-studio-control-active text-studio-primary"
+                    : "text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary"
                 }`}
               >
                 <span className="w-4 h-4 shrink-0 flex items-center justify-center">
                   {isActive ? (
-                    <span className="w-4 h-4 rounded-full bg-white text-[#0D0D0D] flex items-center justify-center">
+                    <span className="w-4 h-4 rounded-full bg-studio-light text-studio-on-light flex items-center justify-center">
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                     </span>
                   ) : (
@@ -139,7 +139,7 @@ export const ServerSwitcherPopover: React.FC<ServerSwitcherPopoverProps> = ({
                     {srv.nome}
                   </span>
                   {srv.kind !== "primary" && (
-                    <span className="text-[10px] text-[#7D7D7D] truncate leading-tight">
+                    <span className="text-[10px] text-studio-muted truncate leading-tight">
                       {srv.kind === "local_child"
                         ? "Local"
                         : srv.kind === "remote_vps"
@@ -158,7 +158,7 @@ export const ServerSwitcherPopover: React.FC<ServerSwitcherPopoverProps> = ({
                   />
                 )}
 
-                <ChevronRight className="w-3.5 h-3.5 text-[#7A7A7A] shrink-0" />
+                <ChevronRight className="w-3.5 h-3.5 text-studio-muted shrink-0" />
               </button>
             );
           })}
@@ -176,22 +176,22 @@ export const ServerSwitcherPopover: React.FC<ServerSwitcherPopoverProps> = ({
             aria-expanded={addMenuOpen}
             className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[13px] font-medium transition-colors ${
               addMenuOpen
-                ? "bg-white/[0.08] text-white"
-                : "text-[#EAEAEA] hover:bg-white/[0.05] hover:text-white"
+                ? "bg-studio-control-active text-studio-primary"
+                : "text-studio-primary hover:bg-studio-control-hover"
             }`}
           >
-            <span className="w-4 h-4 rounded-full border border-dashed border-white/45 flex items-center justify-center shrink-0">
-              <Plus className="w-2.5 h-2.5 text-white/85" />
+            <span className="w-4 h-4 rounded-full border border-dashed border-studio-strong flex items-center justify-center shrink-0">
+              <Plus className="w-2.5 h-2.5 text-studio-primary" />
             </span>
             <span className="flex-1 truncate">Adicionar servidor</span>
-            <ChevronRight className="w-3.5 h-3.5 text-[#7A7A7A] shrink-0" />
+            <ChevronRight className="w-3.5 h-3.5 text-studio-muted shrink-0" />
           </button>
 
           {addMenuOpen && (
             <div
               role="menu"
               aria-label="Opções de adição de servidor"
-              className="sm:absolute sm:left-[calc(100%+8px)] sm:bottom-[-6px] mt-1.5 sm:mt-0 w-full sm:w-[272px] bg-[#1A1A1A] border border-white/[0.1] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] p-1.5 space-y-0.5 z-50"
+              className="sm:absolute sm:left-[calc(100%+8px)] sm:bottom-[-6px] mt-1.5 sm:mt-0 w-full sm:w-[272px] bg-studio-surface border border-studio-strong rounded-2xl shadow-studio-popover p-1.5 space-y-0.5 z-50"
             >
               <button
                 type="button"
@@ -201,9 +201,9 @@ export const ServerSwitcherPopover: React.FC<ServerSwitcherPopoverProps> = ({
                   onClose();
                   onOpenNewLocalModal();
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[13px] text-[#EDEDED] hover:bg-white/[0.07] hover:text-white transition-colors"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[13px] text-studio-primary hover:bg-studio-control-hover transition-colors"
               >
-                <Monitor className="w-4 h-4 text-[#A5A5A5] shrink-0" />
+                <Monitor className="w-4 h-4 text-studio-muted shrink-0" />
                 <span className="truncate">Novo servidor neste computador</span>
               </button>
 
@@ -215,9 +215,9 @@ export const ServerSwitcherPopover: React.FC<ServerSwitcherPopoverProps> = ({
                   onClose();
                   onOpenNewRemoteModal();
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[13px] text-[#EDEDED] hover:bg-white/[0.07] hover:text-white transition-colors"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[13px] text-studio-primary hover:bg-studio-control-hover transition-colors"
               >
-                <Server className="w-4 h-4 text-[#A5A5A5] shrink-0" />
+                <Server className="w-4 h-4 text-studio-muted shrink-0" />
                 <span className="truncate">Novo servidor em outro computador</span>
               </button>
 
@@ -229,16 +229,16 @@ export const ServerSwitcherPopover: React.FC<ServerSwitcherPopoverProps> = ({
                   onClose();
                   onOpenJoinModal();
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[13px] text-[#EDEDED] hover:bg-white/[0.07] hover:text-white transition-colors"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[13px] text-studio-primary hover:bg-studio-control-hover transition-colors"
               >
-                <Link2 className="w-4 h-4 text-[#A5A5A5] shrink-0" />
+                <Link2 className="w-4 h-4 text-studio-muted shrink-0" />
                 <span className="truncate">Entrar em um servidor</span>
               </button>
             </div>
           )}
         </div>
 
-        <div className="border-t border-white/[0.08] p-1.5">
+        <div className="border-t border-studio p-1.5">
           <button
             type="button"
             disabled={!activeServer}
@@ -248,14 +248,14 @@ export const ServerSwitcherPopover: React.FC<ServerSwitcherPopoverProps> = ({
               onClose();
               onOpenServerSettings(activeServer);
             }}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[13px] font-medium text-[#EAEAEA] hover:bg-white/[0.05] hover:text-white disabled:opacity-40 transition-colors"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[13px] font-medium text-studio-primary hover:bg-studio-control-hover disabled:opacity-40 transition-colors"
           >
-            <Server className="w-4 h-4 text-[#A5A5A5] shrink-0" />
+            <Server className="w-4 h-4 text-studio-muted shrink-0" />
             <span className="flex-1 truncate">Configurações do servidor</span>
           </button>
         </div>
 
-        <div className="border-t border-white/[0.08] p-1.5">
+        <div className="border-t border-studio p-1.5">
           <button
             type="button"
             onClick={() => {
@@ -263,12 +263,12 @@ export const ServerSwitcherPopover: React.FC<ServerSwitcherPopoverProps> = ({
               onClose();
               onOpenDisplaySettings?.();
             }}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[13px] font-medium text-[#EAEAEA] hover:bg-white/[0.05] hover:text-white transition-colors"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[13px] font-medium text-studio-primary hover:bg-studio-control-hover transition-colors"
           >
-            <AppWindow className="w-4 h-4 text-[#A5A5A5] shrink-0" />
+            <AppWindow className="w-4 h-4 text-studio-muted shrink-0" />
             <span className="flex-1 truncate">Exibição</span>
-            <span className="text-[12px] text-[#7D7D7D]">Menu</span>
-            <ChevronRight className="w-3.5 h-3.5 text-[#7A7A7A] shrink-0" />
+            <span className="text-[12px] text-studio-muted">Menu</span>
+            <ChevronRight className="w-3.5 h-3.5 text-studio-muted shrink-0" />
           </button>
         </div>
       </div>

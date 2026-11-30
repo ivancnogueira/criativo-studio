@@ -195,7 +195,7 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
   };
 
   return (
-    <div className="relative flex-1 overflow-hidden bg-[#18181B] flex items-center justify-center p-2 pb-20">
+    <div className="relative flex-1 overflow-hidden bg-studio-canvas flex items-center justify-center p-2 pb-20">
       <div
         ref={surfaceRef}
         tabIndex={0}
@@ -291,7 +291,7 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
           e.preventDefault();
           void onSendInput(resolvedTabId, { type: "insertText", text: clipText }, true);
         }}
-        className="relative flex h-full w-full max-w-[1360px] items-center justify-center overflow-hidden rounded-xl border border-white/[0.08] bg-[#101012] outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+        className="relative flex h-full w-full max-w-[1360px] items-center justify-center overflow-hidden rounded-xl border border-studio bg-studio-inset outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
       >
         <input
           ref={fileInputRef}
@@ -304,9 +304,9 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
           <div
             onPointerDown={(e) => e.stopPropagation()}
             onPointerUp={(e) => e.stopPropagation()}
-            className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 rounded-full border border-[#42A0FF]/40 bg-[#1B1B20]/95 backdrop-blur-xl px-4 py-1.5 shadow-2xl text-[12px] text-white"
+            className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 rounded-full border border-studio-info/40 bg-studio-surface/95 backdrop-blur-xl px-4 py-1.5 shadow-studio-popover text-[12px] text-studio-primary"
           >
-            <Upload className="h-3.5 w-3.5 text-[#B9FC01] shrink-0" />
+            <Upload className="h-3.5 w-3.5 text-studio-accent shrink-0" />
             <span>
               {uploadingChooser
                 ? "Enviando arquivo para a página..."
@@ -318,7 +318,7 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
               type="button"
               disabled={uploadingChooser}
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-full bg-[#B9FC01] hover:bg-[#c8ff3b] px-3 py-0.5 text-[11.5px] font-semibold text-[#111111] transition disabled:opacity-50"
+              className="rounded-full bg-studio-accent hover:opacity-90 px-3 py-0.5 text-[11.5px] font-semibold text-studio-on-accent transition disabled:opacity-50"
             >
               Escolher arquivo
             </button>
@@ -329,7 +329,7 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
                 setPendingChooser(null);
                 setChooserError(null);
               }}
-              className="text-[#979797] hover:text-white text-[11px]"
+              className="text-studio-muted hover:text-studio-primary text-[11px]"
             >
               Fechar
             </button>
@@ -345,21 +345,21 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
           />
         ) : isUnloaded && resolvedTabId ? (
           <div className="flex flex-col items-center gap-3 p-6 text-center max-w-md">
-            <Monitor className="h-9 w-9 text-[#979797]" />
-            <p className="text-[14px] font-semibold text-white">
+            <Monitor className="h-9 w-9 text-studio-muted" />
+            <p className="text-[14px] font-semibold text-studio-primary">
               Aba suspensa para economizar memória
             </p>
-            <p className="text-[12.5px] font-medium text-[#DCDCDC] truncate max-w-full">
+            <p className="text-[12.5px] font-medium text-studio-secondary truncate max-w-full">
               {currentTitle}
             </p>
-            <p className="text-[11.5px] font-mono text-[#8E8E93] truncate max-w-full">
+            <p className="text-[11.5px] font-mono text-studio-muted truncate max-w-full">
               {currentUrl}
             </p>
             <button
               type="button"
               disabled={busy}
               onClick={() => void onReload(resolvedTabId)}
-              className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#007CF7] hover:bg-[#198BFF] px-4 py-1.5 text-[12px] font-semibold text-white transition disabled:opacity-50"
+              className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-studio-info hover:opacity-90 px-4 py-1.5 text-[12px] font-semibold text-white transition disabled:opacity-50"
             >
               <RotateCw className="h-3.5 w-3.5" />
               <span>Recarregar aba agora</span>
@@ -367,11 +367,11 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2 p-6 text-center">
-            <Monitor className="h-9 w-9 text-[#42A0FF]" />
-            <p className="text-[14px] font-semibold text-white">
+            <Monitor className="h-9 w-9 text-studio-info" />
+            <p className="text-[14px] font-semibold text-studio-primary">
               Navegador integrado aguardando quadro da página...
             </p>
-            <p className="max-w-md text-[12px] text-[#979797]">
+            <p className="max-w-md text-[12px] text-studio-muted">
               Digite um endereço acima ou clique para interagir diretamente sem sair do CriativoOS.
             </p>
           </div>
@@ -381,16 +381,16 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
       {/* Barra inferior flutuante: aviso de takeover + quick chat input */}
       <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4">
         {(takeoverPending || isUserControlling) && resolvedTabId && (
-          <div className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-white/15 bg-[#1B1B20]/95 backdrop-blur-xl px-4 py-1.5 shadow-2xl">
-            <span className="h-2 w-2 rounded-full bg-[#31CF76] animate-pulse" />
-            <span className="text-[12px] font-medium text-[#E5E5EA]">
+          <div className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-studio-strong bg-studio-surface/95 backdrop-blur-xl px-4 py-1.5 shadow-studio-dialog">
+            <span className="h-2 w-2 rounded-full bg-studio-success animate-pulse" />
+            <span className="text-[12px] font-medium text-studio-primary">
               {agentName} aguarda você concluir nesta página
             </span>
             <button
               type="button"
               disabled={busy}
               onClick={() => void onCompleteControl(resolvedTabId)}
-              className="rounded-full bg-[#F0F0F0] hover:bg-white px-3 py-0.5 text-[11.5px] font-semibold text-[#141414] transition disabled:opacity-50"
+              className="rounded-full bg-studio-light hover:bg-studio-light-hover px-3 py-0.5 text-[11.5px] font-semibold text-studio-on-light transition disabled:opacity-50"
             >
               Terminei
             </button>
@@ -400,7 +400,7 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
         {onSendQuickChat && (
           <form
             onSubmit={(e) => void handleQuickChatSubmit(e)}
-            className="pointer-events-auto flex w-full max-w-[460px] items-center gap-2 rounded-full border border-white/12 bg-[#1B1B20]/95 backdrop-blur-xl p-1.5 pl-2.5 shadow-2xl"
+            className="pointer-events-auto flex w-full max-w-[460px] items-center gap-2 rounded-full border border-studio-strong bg-studio-surface/95 backdrop-blur-xl p-1.5 pl-2.5 shadow-studio-dialog"
           >
             <MascoteAvatar
               avatar={agentAvatar}
@@ -416,13 +416,13 @@ export const InAppBrowserViewport: React.FC<InAppBrowserViewportProps> = ({
               value={quickChatDraft}
               onChange={(e) => setQuickChatDraft(e.target.value)}
               placeholder={`Mensagem para ${agentName}`}
-              className="flex-1 min-w-0 bg-transparent text-[13px] text-white outline-none placeholder:text-[#8E8E93]"
+              className="flex-1 min-w-0 bg-transparent text-[13px] text-studio-primary outline-none placeholder:text-studio-muted"
             />
             <button
               type="submit"
               disabled={!quickChatDraft.trim() || sendingQuickChat}
               aria-label={`Enviar mensagem para ${agentName}`}
-              className="h-7 w-7 rounded-full bg-[#F0F0F0] hover:bg-white text-[#141414] flex items-center justify-center transition disabled:opacity-40 shrink-0"
+              className="h-7 w-7 rounded-full bg-studio-light hover:bg-studio-light-hover text-studio-on-light flex items-center justify-center transition disabled:opacity-40 shrink-0"
             >
               <ArrowUp className="h-3.5 w-3.5" />
             </button>

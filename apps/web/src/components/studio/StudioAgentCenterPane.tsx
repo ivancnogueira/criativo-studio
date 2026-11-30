@@ -55,6 +55,7 @@ import type {
   WorkflowNo,
   WorkflowVisual,
 } from "@criativo/contracts";
+import { isHiddenSystemAssistant } from "../sidebar/sidebar-types-helpers";
 import { NewAgentModeContainer } from "../../features/agents/NewAgentModeContainer";
 import {
   AgentConversationView,
@@ -129,7 +130,7 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
     liveVoiceActive,
     setLiveVoiceActive,
   } = state;
-  const { refreshAgentThreadsState } = boot;
+  const { refreshAgentThreadsState, hydrateAll } = boot;
 
   const { handleSelectAgent, handleSelectThreadInAgent, handleDismissThreadTab, handleCreateNewTopic } = nav;
   const {
@@ -158,6 +159,7 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
     handleTogglePinMessage,
     handleAskSideQuestion,
     handleStartNewChat,
+    handleCompactContext,
     handleCloseWait,
     handleBeginEditQueueItem,
     handleSaveEditQueueItem,
@@ -332,6 +334,7 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
       onTogglePinMessage: (msg, pinned) => handleTogglePinMessage(msg, pinned, overrideAgentId),
       onAskSideQuestion: (p, h) => handleAskSideQuestion(p, h, overrideAgentId),
       onStartNewChat: () => handleStartNewChat(overrideAgentId),
+      onCompactContext: () => handleCompactContext(overrideAgentId),
       takeoverSession: targetId ? takeoverByAgent[targetId] ?? null : null,
       secretRequest: targetId ? secretRequestByAgent[targetId] ?? null : null,
       captureRequest:
@@ -492,8 +495,10 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
     return (
       <NewAgentModeContainer
         provedores={provedores}
+        agentes={agentes.filter((a) => !isHiddenSystemAssistant(a.agente_id))}
         onCreateAgent={handleCreateCustomAgent}
         onOpenConnectors={() => setActiveSection("conexoes")}
+        onRefreshStudio={hydrateAll}
         creatorAgent={creatorAgent}
         conversationProps={
           creatorAgent ? buildConversationViewProps(creatorAgent, creatorAgent.agente_id) : null
@@ -529,14 +534,14 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
                   ) : (
                     <div className="flex-1 min-w-[360px] flex flex-col overflow-hidden">
                       {activeSideThreadId && (
-                        <div className="shrink-0 px-4 py-2 bg-[#212121] border-b border-white/[0.06] flex items-center justify-between gap-2 text-[12px]">
-                          <span className="text-[#42A0FF] font-semibold">
+                        <div className="shrink-0 px-4 py-2 bg-studio-surface border-b border-studio flex items-center justify-between gap-2 text-[12px]">
+                          <span className="text-studio-info font-semibold">
                             Visualizando conversa isolada da rotina ({activeSideThreadId})
                           </span>
                           <button
                             type="button"
                             onClick={() => setActiveSideThreadId(null)}
-                            className="rounded-lg bg-[#2A2A2A] hover:bg-[#333336] px-3 py-1 font-semibold text-[#F0F0F0]"
+                            className="rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-3 py-1 font-semibold text-studio-primary"
                           >
                             Voltar ao chat principal
                           </button>

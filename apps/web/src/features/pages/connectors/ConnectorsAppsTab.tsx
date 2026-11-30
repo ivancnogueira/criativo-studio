@@ -54,14 +54,14 @@ export function ConnectorsAppsTab({
           <div className="space-y-4">
             {!activeConnector ? (
               <>
-                <div className="rounded-2xl bg-[#202020] border border-white/[0.07] px-4 py-3 flex items-center justify-between gap-3">
+                <div className="rounded-2xl bg-studio-surface border border-studio px-4 py-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <ShieldCheck className="h-5 w-5 text-[#31CF76]" />
-                    <div className="text-[12.5px] text-[#DCDCDC]">
+                    <ShieldCheck className="h-5 w-5 text-studio-success" />
+                    <div className="text-[12.5px] text-studio-secondary">
                       <strong>Trava Segura Meta API ativa:</strong> nenhuma arte ou Reels é publicado sem sua aprovação explícita no Cockpit ou via &ldquo;1&rdquo; no WhatsApp.
                     </div>
                   </div>
-                  <span className="rounded-full bg-[#31CF76]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#31CF76] shrink-0">
+                  <span className="rounded-full bg-studio-success/15 px-2.5 py-0.5 text-[11px] font-medium text-studio-success shrink-0">
                     Cofre AES-256-GCM
                   </span>
                 </div>
@@ -75,7 +75,7 @@ export function ConnectorsAppsTab({
                         setSelectedConnectorId(conn.id);
                         setTestResult(null);
                       }}
-                      className="rounded-2xl bg-[#202020] hover:bg-[#252525] border border-white/[0.07] hover:border-white/15 p-4 text-left flex flex-col justify-between gap-3 transition-colors"
+                      className="rounded-2xl bg-studio-surface hover:bg-studio-raised border border-studio hover:border-studio-strong p-4 text-left flex flex-col justify-between gap-3 transition-colors"
                     >
                       <div className="space-y-3">
                         <div className="flex items-start justify-between gap-2">
@@ -83,10 +83,10 @@ export function ConnectorsAppsTab({
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-medium ${
                               conn.status === "conectado"
-                                ? "bg-[#31CF76]/15 text-[#31CF76]"
+                                ? "bg-studio-success/15 text-studio-success"
                                 : conn.status === "atencao"
-                                  ? "bg-[#FF9412]/15 text-[#FF9412]"
-                                  : "bg-white/[0.06] text-[#888]"
+                                  ? "bg-studio-warning/15 text-studio-warning"
+                                  : "bg-studio-control text-studio-muted"
                             }`}
                           >
                             {conn.status === "conectado"
@@ -97,16 +97,16 @@ export function ConnectorsAppsTab({
                           </span>
                         </div>
                         <div>
-                          <div className="text-[14px] font-semibold text-white">{conn.nome}</div>
-                          <div className="text-[12px] text-[#888] mt-1 line-clamp-2">
+                          <div className="text-[14px] font-semibold text-studio-primary">{conn.nome}</div>
+                          <div className="text-[12px] text-studio-muted mt-1 line-clamp-2">
                             {conn.descricao}
                           </div>
                         </div>
                       </div>
 
-                      <div className="pt-2 border-t border-white/[0.05] flex items-center justify-between text-[11px] text-[#787878]">
+                      <div className="pt-2 border-t border-studio flex items-center justify-between text-[11px] text-studio-dim">
                         <span className="truncate">{conn.resumo_estado}</span>
-                        <span className="text-white/80 font-medium shrink-0">Abrir →</span>
+                        <span className="text-studio-primary/80 font-medium shrink-0">Abrir →</span>
                       </div>
                     </button>
                   ))}
@@ -114,28 +114,28 @@ export function ConnectorsAppsTab({
               </>
             ) : (
               /* IntegrationPage dedicada para o App selecionado */
-              <div className="rounded-2xl bg-[#202020] border border-white/[0.08] p-5 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.06]">
+              <div className="rounded-2xl bg-studio-surface border border-studio p-5 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-studio">
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setSelectedConnectorId(null)}
-                      className="h-8 w-8 rounded-xl bg-[#161616] border border-white/10 flex items-center justify-center text-[#B5B5B5] hover:text-white"
+                      className="h-8 w-8 rounded-xl bg-studio-native-canvas border border-studio-strong flex items-center justify-center text-studio-muted hover:text-studio-primary"
                       aria-label="Voltar para lista de Apps"
                     >
                       <ArrowLeft className="h-4 w-4" />
                     </button>
                     <BrandTile id={activeConnector.id} color={activeConnector.cor_marca} />
                     <div>
-                      <h2 className="text-[16px] font-semibold text-white">{activeConnector.nome}</h2>
-                      <p className="text-[12px] text-[#888]">{activeConnector.descricao}</p>
+                      <h2 className="text-[16px] font-semibold text-studio-primary">{activeConnector.nome}</h2>
+                      <p className="text-[12px] text-studio-muted">{activeConnector.descricao}</p>
                     </div>
                   </div>
                   <span
                     className={`rounded-full px-3 py-1 text-[11px] font-medium ${
                       activeConnector.status === "conectado"
-                        ? "bg-[#31CF76]/15 text-[#31CF76]"
-                        : "bg-white/[0.06] text-[#979797]"
+                        ? "bg-studio-success/15 text-studio-success"
+                        : "bg-studio-control text-studio-muted"
                     }`}
                   >
                     {activeConnector.resumo_estado}
@@ -144,14 +144,14 @@ export function ConnectorsAppsTab({
 
                 {/* Ação especial WhatsApp Baileys QR */}
                 {activeConnector.id === "whatsapp" && (
-                  <div className="rounded-xl bg-[#161616] border border-white/[0.06] p-4 flex items-center justify-between gap-3">
+                  <div className="rounded-xl bg-studio-native-canvas border border-studio p-4 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <Smartphone className="h-5 w-5 text-[#25D366]" />
                       <div>
-                        <div className="text-[13px] font-semibold text-white">
+                        <div className="text-[13px] font-semibold text-studio-primary">
                           Pareamento Baileys Nativo
                         </div>
-                        <div className="text-[11.5px] text-[#888]">
+                        <div className="text-[11.5px] text-studio-muted">
                           Gere o QR Code ao vivo e escaneie pelo WhatsApp no celular.
                         </div>
                       </div>
@@ -170,12 +170,12 @@ export function ConnectorsAppsTab({
                 {(activeConnector.id === "slack" ||
                   activeConnector.id === "discord" ||
                   activeConnector.id === "github") && (
-                  <div className="rounded-xl bg-[#161616] border border-white/[0.06] p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="rounded-xl bg-studio-native-canvas border border-studio p-3.5 flex flex-wrap items-center justify-between gap-2.5">
                     <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wide text-[#979797]">
+                      <div className="text-[11px] font-semibold uppercase tracking-wide text-studio-muted">
                         Endpoint local do Webhook ({activeConnector.nome})
                       </div>
-                      <code className="block truncate font-mono text-[11.5px] text-[#42A0FF] mt-0.5">
+                      <code className="block truncate font-mono text-[11.5px] text-studio-info mt-0.5">
                         {`${typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1:4190"}/api/conectores/${activeConnector.id}/webhook`}
                       </code>
                     </div>
@@ -189,9 +189,9 @@ export function ConnectorsAppsTab({
                         setCopiedWebhookId(activeConnector.id);
                         setTimeout(() => setCopiedWebhookId(null), 2000);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#242424] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#2A2A2A]"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-control px-3 py-1.5 text-[11.5px] font-semibold text-studio-primary hover:bg-studio-control-hover"
                     >
-                      <Copy className="h-3.5 w-3.5 text-[#42A0FF]" />
+                      <Copy className="h-3.5 w-3.5 text-studio-info" />
                       <span>
                         {copiedWebhookId === activeConnector.id
                           ? "Endpoint copiado!"
@@ -208,13 +208,13 @@ export function ConnectorsAppsTab({
                         <div className="flex items-center justify-between">
                           <label
                             htmlFor={`field-${det.chave}`}
-                            className="text-[12px] font-medium text-[#DCDCDC] flex items-center gap-1.5"
+                            className="text-[12px] font-medium text-studio-secondary flex items-center gap-1.5"
                           >
-                            <KeyRound className="h-3.5 w-3.5 text-[#42A0FF]" />
+                            <KeyRound className="h-3.5 w-3.5 text-studio-info" />
                             <span>{det.rotulo}</span>
                           </label>
                           {det.configurado && (
-                            <span className="text-[11px] text-[#31CF76]">
+                            <span className="text-[11px] text-studio-success">
                               {det.valor_mascarado ?? "Salvo e cifrado no Cofre"}
                             </span>
                           )}
@@ -236,7 +236,7 @@ export function ConnectorsAppsTab({
                               ? "Já salvo no Cofre — digite apenas se desejar substituir"
                               : `Cole aqui ${det.rotulo}`
                           }
-                          className="w-full rounded-xl bg-[#141414] border border-white/10 px-3.5 py-2 text-[12.5px] text-white placeholder-[#6A6A6A]"
+                          className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong px-3.5 py-2 text-[12.5px] text-studio-primary placeholder:text-studio-dim"
                         />
                       </div>
                     ))}
@@ -251,10 +251,10 @@ export function ConnectorsAppsTab({
                         {activeConnector.detalhes.map((srv) => (
                           <div
                             key={srv.chave}
-                            className="rounded-xl bg-[#161616] border border-white/[0.05] px-3 py-2 flex items-center justify-between text-[12px]"
+                            className="rounded-xl bg-studio-native-canvas border border-studio px-3 py-2 flex items-center justify-between text-[12px]"
                           >
-                            <span className="text-white">{srv.rotulo}</span>
-                            <span className="text-[#31CF76]">Ativo</span>
+                            <span className="text-studio-primary">{srv.rotulo}</span>
+                            <span className="text-studio-success">Ativo</span>
                           </div>
                         ))}
                       </div>
@@ -268,7 +268,7 @@ export function ConnectorsAppsTab({
                         value={mcpNameDraft}
                         onChange={(e) => setMcpNameDraft(e.target.value)}
                         placeholder="Nome (ex: wordpress-mcp)"
-                        className="rounded-xl bg-[#141414] border border-white/10 px-3 py-2 text-[12px] text-white"
+                        className="rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[12px] text-studio-primary"
                       />
                       <input
                         id="mcp-server-cmd"
@@ -278,7 +278,7 @@ export function ConnectorsAppsTab({
                         value={mcpCmdDraft}
                         onChange={(e) => setMcpCmdDraft(e.target.value)}
                         placeholder="Comando (ex: npx)"
-                        className="rounded-xl bg-[#141414] border border-white/10 px-3 py-2 text-[12px] text-white"
+                        className="rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[12px] text-studio-primary"
                       />
                       <input
                         id="mcp-server-args"
@@ -288,7 +288,7 @@ export function ConnectorsAppsTab({
                         value={mcpArgsDraft}
                         onChange={(e) => setMcpArgsDraft(e.target.value)}
                         placeholder="Args (ex: -y @org/mcp)"
-                        className="rounded-xl bg-[#141414] border border-white/10 px-3 py-2 text-[12px] text-white"
+                        className="rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[12px] text-studio-primary"
                       />
                     </div>
                   </div>
@@ -297,7 +297,7 @@ export function ConnectorsAppsTab({
                 {/* Seletor customizado de Agente Orquestrador */}
                 {agentes.length > 0 && (
                   <div className="space-y-1.5">
-                    <span className="block text-[12px] font-medium text-[#DCDCDC]">
+                    <span className="block text-[12px] font-medium text-studio-secondary">
                       Criativo Orquestrador Vinculado
                     </span>
                     <AgentCustomPicker
@@ -321,8 +321,8 @@ export function ConnectorsAppsTab({
                   <div
                     className={`rounded-xl border px-3.5 py-2.5 text-[12px] ${
                       testResult.ok
-                        ? "bg-[#31CF76]/15 border-[#31CF76]/30 text-[#31CF76]"
-                        : "bg-[#FF7675]/15 border-[#FF7675]/30 text-[#FF7675]"
+                        ? "bg-studio-success/15 border-studio-success/30 text-studio-success"
+                        : "bg-studio-danger/15 border-studio-danger/30 text-studio-danger"
                     }`}
                   >
                     {testResult.mensagem}

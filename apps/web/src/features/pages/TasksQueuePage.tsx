@@ -386,12 +386,12 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
     null;
 
   return (
-    <div className="flex h-full flex-1 overflow-hidden bg-[#1A1A1A]">
+    <div className="flex h-full flex-1 overflow-hidden bg-studio-canvas">
       <div className="flex-1 overflow-y-auto p-6">
-        <div className="mx-auto max-w-[960px] space-y-6">
+        <div className="w-full space-y-6">
           <header>
-            <h1 className="text-[20px] font-semibold text-white">Sub-tarefas Paralelas &amp; Fila</h1>
-            <p className="text-[12px] font-normal text-[#979797]">
+            <h1 className="text-[20px] font-semibold text-studio-primary">Sub-tarefas Paralelas &amp; Fila</h1>
+            <p className="text-[12px] font-normal text-studio-muted">
               Dispare entregas paralelas por Criativo, acompanhe progresso isolado e aprove saídas para [NOME_DA_MARCA].
             </p>
           </header>
@@ -428,12 +428,12 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
           )}
 
           {items.length === 0 ? (
-            <section className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.06] bg-[#141414] px-6 py-16 text-center">
-              <Sparkles className="mb-4 h-8 w-8 text-[#979797]" />
-              <h2 className="max-w-xl text-[28px] font-semibold leading-tight text-white">
+            <section className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-studio bg-studio-native-canvas px-6 py-16 text-center">
+              <Sparkles className="mb-4 h-8 w-8 text-studio-muted" />
+              <h2 className="max-w-xl text-[28px] font-semibold leading-tight text-studio-primary">
                 Nenhuma sub-tarefa ativa no momento.
               </h2>
-              <p className="mt-2 max-w-lg text-[14px] font-normal text-[#979797]">
+              <p className="mt-2 max-w-lg text-[14px] font-normal text-studio-muted">
                 Escolha um especialista abaixo, descreva a entrega para [NOME_DA_MARCA] e inicie uma thread paralela.
               </p>
             </section>
@@ -456,7 +456,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
                         <button
                           type="button"
                           onClick={() => setArchivedCollapsed((c) => !c)}
-                          className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#979797] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                          className="inline-flex items-center gap-1 text-[12px] font-semibold text-studio-muted hover:text-studio-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                         >
                           {archivedCollapsed ? (
                             <ChevronRight className="h-4 w-4" />
@@ -469,7 +469,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
                           </span>
                         </button>
                       ) : (
-                        <h2 className="text-[12px] font-semibold text-[#DCDCDC]">
+                        <h2 className="text-[12px] font-semibold text-studio-secondary">
                           {sec.title} ({sec.items.length})
                         </h2>
                       )}
@@ -478,7 +478,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
                         <button
                           type="button"
                           onClick={() => setArchivedCollapsed(false)}
-                          className="text-[12px] font-semibold text-[#42A0FF] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                          className="text-[12px] font-semibold text-studio-info hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                         >
                           Mostrar arquivadas
                         </button>
@@ -501,14 +501,14 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
                           return (
                             <div
                               key={item.key}
-                              className={`flex w-full items-center justify-between gap-4 rounded-xl border bg-[#212121] p-4 transition hover:bg-[#242424] ${
-                                isSelected ? "border-[#007CF7]" : "border-white/[0.06]"
+                              className={`flex w-full items-center justify-between gap-4 rounded-xl border bg-studio-surface p-4 transition hover:bg-studio-raised ${
+                                isSelected ? "border-studio-info" : "border-studio"
                               }`}
                             >
                               <button
                                 type="button"
                                 onClick={() => void handleOpenItem(item)}
-                                className="flex min-w-0 flex-1 items-center gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                                className="flex min-w-0 flex-1 items-center gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                               >
                                 <MascoteAvatar
                                   avatar={visual.avatar}
@@ -528,10 +528,10 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
                                   activity={item.titulo}
                                 />
                                 <div className="min-w-0">
-                                  <div className="truncate text-[14px] font-semibold text-white">
+                                  <div className="truncate text-[14px] font-semibold text-studio-primary">
                                     {item.titulo}
                                   </div>
-                                  <div className="truncate text-[12px] font-normal text-[#979797]">
+                                  <div className="truncate text-[12px] font-normal text-studio-muted">
                                     {visual.nome}
                                     {item.progresso ? ` · ${item.progresso}` : ""}
                                   </div>
@@ -540,19 +540,19 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
 
                               <div className="flex shrink-0 items-center gap-2">
                                 {item.section === "running" && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#007CF7]/15 px-2 py-1 text-[12px] font-semibold text-[#42A0FF]">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-studio-info/15 px-2 py-1 text-[12px] font-semibold text-studio-info">
                                     <Loader2 className="h-3 w-3 animate-spin" />
                                     <span>Executando</span>
                                   </span>
                                 )}
                                 {item.section === "needs_you" && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9412]/15 px-2 py-1 text-[12px] font-semibold text-[#FF9412]">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-studio-warning/15 px-2 py-1 text-[12px] font-semibold text-studio-warning">
                                     <Clock className="h-3 w-3" />
                                     <span>Atenção</span>
                                   </span>
                                 )}
                                 {item.section === "waiting" && (
-                                  <span className="rounded-full bg-[#242424] px-2 py-1 text-[12px] font-normal text-[#979797]">
+                                  <span className="rounded-full bg-studio-control px-2 py-1 text-[12px] font-normal text-studio-muted">
                                     Na fila
                                   </span>
                                 )}
@@ -564,7 +564,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
                                       e.stopPropagation();
                                       onCancelTask(item.tarefa!.tarefa_id);
                                     }}
-                                    className="inline-flex items-center gap-1 rounded-full border border-[#FD2F3B]/35 bg-[#FD2F3B]/10 px-2.5 py-1 text-[11.5px] font-semibold text-[#FF7675] transition hover:bg-[#FD2F3B]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                                    className="inline-flex items-center gap-1 rounded-full border border-studio-danger/35 bg-studio-danger/10 px-2.5 py-1 text-[11.5px] font-semibold text-studio-danger transition hover:bg-studio-danger/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                                   >
                                     <XCircle className="h-3 w-3" />
                                     <span>Encerrar</span>
@@ -579,7 +579,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
                           <button
                             type="button"
                             onClick={() => setShowAllArchived(true)}
-                            className="text-[12px] font-semibold text-[#42A0FF] hover:underline"
+                            className="text-[12px] font-semibold text-studio-info hover:underline"
                           >
                             Ver mais arquivadas ({sec.items.length - 5})
                           </button>

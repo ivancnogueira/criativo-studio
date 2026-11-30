@@ -26,15 +26,15 @@ export const ThreadTabsBar: React.FC<ThreadTabsBarProps> = ({
   return (
     <nav
       aria-label="Subconversas do Criativo"
-      className="flex h-12 shrink-0 items-center gap-2 overflow-x-auto border-b border-white/[0.06] bg-[#0D0D0D] px-4"
+      className="flex h-12 shrink-0 items-center gap-2 overflow-x-auto border-b border-studio bg-studio-frame px-4"
     >
       <button
         type="button"
         onClick={() => onSelectThread(null)}
-        className={`shrink-0 rounded-lg border px-4 py-1 text-[12px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] ${
+        className={`shrink-0 rounded-lg border px-4 py-1 text-[12px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info ${
           activeThreadId === null
-            ? "border-[#007CF7] bg-[#1A1A1A] text-white"
-            : "border-white/[0.06] bg-[#212121] text-[#DCDCDC] hover:bg-[#242424]"
+            ? "border-studio-info bg-studio-canvas text-studio-primary"
+            : "border-studio bg-studio-surface text-studio-secondary hover:bg-studio-control"
         }`}
       >
         Conversa principal
@@ -50,27 +50,27 @@ export const ThreadTabsBar: React.FC<ThreadTabsBarProps> = ({
             key={th.thread_id}
             className={`group flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 transition ${
               isActive
-                ? "border-[#007CF7] bg-[#1A1A1A] text-white"
-                : "border-white/[0.06] bg-[#212121] text-[#DCDCDC] hover:bg-[#242424]"
+                ? "border-studio-info bg-studio-canvas text-studio-primary"
+                : "border-studio bg-studio-surface text-studio-secondary hover:bg-studio-control"
             }`}
           >
             <button
               type="button"
               onClick={() => onSelectThread(th.thread_id)}
-              className="flex max-w-[180px] items-center gap-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+              className="flex max-w-[180px] items-center gap-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
             >
               {isRunning ? (
-                <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[#007CF7]" />
+                <Loader2 className="h-3 w-3 shrink-0 animate-spin text-studio-info" />
               ) : (
                 <span
                   className={`h-2 w-2 shrink-0 rounded-full ${
                     isUnread
-                      ? "bg-[#007CF7]"
+                      ? "bg-studio-info"
                       : th.desfecho === "falha"
-                        ? "bg-[#FD2F3B]"
+                        ? "bg-studio-danger"
                         : th.desfecho === "concluida"
-                          ? "bg-[#31CF76]"
-                          : "bg-[#979797]"
+                          ? "bg-studio-success"
+                          : "bg-studio-muted"
                   }`}
                 />
               )}
@@ -82,7 +82,7 @@ export const ThreadTabsBar: React.FC<ThreadTabsBarProps> = ({
                 type="button"
                 aria-label={`Recolher aba ${th.titulo}`}
                 onClick={() => onDismissThreadTab(th.thread_id)}
-                className="rounded p-1 text-[#979797] opacity-80 hover:bg-[#2A2A2A] hover:text-white group-hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                className="rounded p-1 text-studio-muted opacity-80 hover:bg-studio-control-active hover:text-studio-primary group-hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -94,7 +94,7 @@ export const ThreadTabsBar: React.FC<ThreadTabsBarProps> = ({
       <button
         type="button"
         onClick={onStartNewTaskTab}
-        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-dashed border-white/[0.06] bg-transparent px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] transition hover:bg-[#212121] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-dashed border-studio bg-transparent px-2 py-1 text-[12px] font-semibold text-studio-secondary transition hover:bg-studio-surface hover:text-studio-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
       >
         <Plus className="h-3 w-3" />
         <span>Nova Subconversa</span>

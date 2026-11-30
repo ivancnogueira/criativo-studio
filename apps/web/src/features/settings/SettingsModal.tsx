@@ -128,24 +128,24 @@ export function applyUserSettingsToDocument(settings: StudioUserSettings): void 
   const aparencia = settings?.aparencia ?? DEFAULT_FRONTEND_USER_SETTINGS.aparencia;
 
   const theme = ALLOWED_THEMES.has(aparencia.tema) ? aparencia.tema : "carbon_dark";
+  const isLight = theme === "light";
   root.setAttribute("data-studio-theme", theme);
+  root.style.colorScheme = isLight ? "light" : "dark";
+  root.classList.toggle("dark", !isLight);
+  root.classList.toggle("light", isLight);
+  void getCriativoDesktopBridge()?.setWindowTheme?.(theme)?.catch(() => {});
 
-  if (theme === "midnight_contrast") {
-    root.style.setProperty("--studio-bg-canvas", "#0D0D0D");
-    root.style.setProperty("--studio-bg-surface", "#161616");
-  } else if (theme === "light") {
-    root.style.setProperty("--studio-bg-canvas", "#F4F5F7");
-    root.style.setProperty("--studio-bg-surface", "#FFFFFF");
-  } else {
-    root.style.setProperty("--studio-bg-canvas", "#1a1a1a");
-    root.style.setProperty("--studio-bg-surface", "#212121");
+  if (!aparencia.tema_externo_id) {
+    clearExternalThemeTokens();
+    root.style.removeProperty("--studio-bg-canvas");
+    root.style.removeProperty("--studio-bg-surface");
   }
 
-  const defaultAccent = theme === "light" ? "#0031CC" : "#B9FC01";
+  const defaultAccent = isLight ? "#0031CC" : "#B9FC01";
   const rawAccent = aparencia.cor_acento?.trim() ?? "";
   const isValidHex = /^#[0-9a-fA-F]{6}$/.test(rawAccent);
   const accentHex =
-    isValidHex && !(theme === "light" && rawAccent.toUpperCase() === "#B9FC01")
+    isValidHex && !(isLight && rawAccent.toUpperCase() === "#B9FC01")
       ? rawAccent
       : defaultAccent;
   const textOnAccent = accentHex.toUpperCase() === "#B9FC01" ? "#0D0D0D" : "#FFFFFF";
@@ -169,9 +169,6 @@ export function applyUserSettingsToDocument(settings: StudioUserSettings): void 
   root.setAttribute("lang", lang);
 
   applyStudioBackdrop(aparencia.backdrop_id);
-  if (!aparencia.tema_externo_id) {
-    clearExternalThemeTokens();
-  }
 }
 
 const NAV_GROUPS: Array<{
@@ -385,30 +382,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     <aside
       className={
         isPageVariant
-          ? "w-[252px] shrink-0 bg-[#1A1A1A] border-r border-white/[0.06] flex flex-col overflow-hidden"
-          : "w-[220px] shrink-0 bg-[#1A1A1A] border-r border-white/[0.06] p-[16px] flex flex-col gap-4 overflow-y-auto"
+          ? "w-[252px] shrink-0 bg-studio-canvas border-r border-studio flex flex-col overflow-hidden"
+          : "w-[220px] shrink-0 bg-studio-canvas border-r border-studio p-[16px] flex flex-col gap-4 overflow-y-auto"
       }
     >
       {isPageVariant && (
-        <div className="px-4 pt-4 pb-3 border-b border-white/[0.06] space-y-2.5 shrink-0">
+        <div className="px-4 pt-4 pb-3 border-b border-studio space-y-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#212121] px-2.5 py-1.5 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A] hover:text-white transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-surface px-2.5 py-1.5 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Voltar</span>
           </button>
           <div>
-            <h1 className="text-[16px] font-semibold text-white">{t("settings.title")}</h1>
-            <p className="text-[11px] text-[#8E8E8E]">{t("settings.subtitle")}</p>
+            <h1 className="text-[16px] font-semibold text-studio-primary">{t("settings.title")}</h1>
+            <p className="text-[11px] text-studio-muted">{t("settings.subtitle")}</p>
           </div>
         </div>
       )}
       <div className={isPageVariant ? "p-4 space-y-4 flex-1 overflow-y-auto" : "space-y-4"}>
         {NAV_GROUPS.map((group) => (
           <div key={group.grupo} className="space-y-1">
-            <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-[#6A6A6A]">
+            <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-studio-dim">
               {group.grupo}
             </div>
             {group.items.map(({ id, label, labelKey, Icon }) => {
@@ -420,11 +417,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClick={() => setActiveTab(id)}
                   className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12.5px] font-semibold border-l-2 transition-colors ${
                     active
-                      ? "bg-[#2A2A2A] border-[#007CF7] text-white"
-                      : "border-transparent text-[#979797] hover:bg-[#212121] hover:text-white"
+                      ? "bg-studio-control-active border-studio-info text-studio-primary"
+                      : "border-transparent text-studio-muted hover:bg-studio-surface hover:text-studio-primary"
                   }`}
                 >
-                  <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[#42A0FF]" : ""}`} />
+                  <Icon className={`h-4 w-4 shrink-0 ${active ? "text-studio-info" : ""}`} />
                   <span className="truncate">{labelKey ? t(labelKey) : label}</span>
                 </button>
               );
@@ -436,16 +433,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   );
 
   const mainColumnContent = (
-    <div className={isPageVariant ? "flex-1 min-w-0 bg-[#141414] flex flex-col" : "flex-1 min-w-0 bg-[#1A1A1A] flex flex-col"}>
-      <header className="h-[52px] shrink-0 px-[24px] border-b border-white/[0.06] flex items-center justify-between gap-3 bg-[#141414]/60">
-        <h2 className="text-[20px] font-semibold text-white truncate">
+    <div className={isPageVariant ? "flex-1 min-w-0 bg-studio-native-canvas flex flex-col" : "flex-1 min-w-0 bg-studio-canvas flex flex-col"}>
+      <header className="h-[52px] shrink-0 px-[24px] border-b border-studio flex items-center justify-between gap-3 bg-studio-native-canvas/60">
+        <h2 className="text-[20px] font-semibold text-studio-primary truncate">
           {activeMeta ? (activeMeta.labelKey ? t(activeMeta.labelKey) : activeMeta.label) : t("settings.title")}
         </h2>
         {!isPageVariant && (
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#212121] px-2.5 py-1.5 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-surface px-2.5 py-1.5 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary"
           >
             <X className="h-3.5 w-3.5" />
             <span>Fechar painel</span>
@@ -454,7 +451,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       </header>
 
       <div className="flex-1 overflow-y-auto p-[24px]">
-        <div className={isPageVariant ? "max-w-[880px] mx-auto w-full" : "w-full"}>
+        <div className="w-full">
           {activeTab === "geral" && (
             <SettingsGeneralTab
               geral={draft.geral}
@@ -503,14 +500,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {activeTab === "navegador" && (
             <div className="space-y-4">
               {browserStatus && (
-                <div className="rounded-xl border border-white/[0.06] bg-[#212121] px-4 py-3 flex items-center justify-between gap-3 text-[12px]">
-                  <span className="text-[#DCDCDC]">
+                <div className="rounded-xl border border-studio bg-studio-surface px-4 py-3 flex items-center justify-between gap-3 text-[12px]">
+                  <span className="text-studio-secondary">
                     Chromium CDP:{" "}
-                    <strong className={browserStatus.available ? "text-[#31CF76]" : "text-[#FF9412]"}>
+                    <strong className={browserStatus.available ? "text-studio-success" : "text-studio-warning"}>
                       {browserStatus.available ? "Disponível" : "Aguardando navegador"}
                     </strong>
                   </span>
-                  <span className="font-mono text-[11px] text-[#979797]">
+                  <span className="font-mono text-[11px] text-studio-muted">
                     {browserStatus.activeContexts} contexto(s) · {browserStatus.activeTabs} aba(s)
                   </span>
                 </div>
@@ -577,14 +574,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
       </div>
 
-      <footer className="shrink-0 border-t border-white/[0.06] bg-[#141414] px-[24px] py-3 flex flex-wrap items-center justify-between gap-3">
-        <span className="text-[11.5px] text-[#979797]">{syncMessage}</span>
+      <footer className="shrink-0 border-t border-studio bg-studio-native-canvas px-[24px] py-3 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-[11.5px] text-studio-muted">{syncMessage}</span>
         <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={saving}
             onClick={() => void handleReset()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#212121] px-3 py-1.5 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A] disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-surface px-3 py-1.5 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active disabled:opacity-40"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Restaurar padrão</span>
@@ -593,7 +590,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             type="button"
             disabled={saving}
             onClick={() => void handleApply()}
-            className="rounded-lg bg-[#F0F0F0] px-4 py-1.5 text-[12px] font-semibold text-[#141414] hover:bg-white disabled:opacity-50"
+            className="rounded-lg bg-studio-light px-4 py-1.5 text-[12px] font-semibold text-studio-on-light hover:bg-studio-light-hover disabled:opacity-50"
           >
             {saving ? "Aplicando..." : "Aplicar preferências"}
           </button>
@@ -607,7 +604,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       <div
         role="region"
         aria-label="Configurações do Estúdio"
-        className="flex-1 min-h-0 flex bg-[#141414] overflow-hidden"
+        className="flex-1 min-h-0 flex bg-studio-native-canvas overflow-hidden"
       >
         {sidebarNavContent}
         {mainColumnContent}
@@ -620,9 +617,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Central de Configurações do Estúdio"
-      className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-studio-overlay backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-[920px] h-[640px] max-h-[90vh] rounded-2xl bg-[#212121] border border-white/10 shadow-2xl flex overflow-hidden">
+      <div className="w-full max-w-[920px] h-[640px] max-h-[90vh] rounded-2xl bg-studio-surface border border-studio-strong shadow-studio-dialog flex overflow-hidden">
         {sidebarNavContent}
         {mainColumnContent}
       </div>

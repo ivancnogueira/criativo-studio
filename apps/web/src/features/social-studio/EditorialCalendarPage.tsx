@@ -211,14 +211,14 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
   return (
     <div className="space-y-5">
       {/* Barra de Controles do Calendário Editorial */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-[#141414] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-studio bg-studio-native-canvas p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#1A1A1A] p-1">
+          <div className="flex items-center gap-1 rounded-xl border border-studio bg-studio-canvas p-1">
             <button
               type="button"
               onClick={() => setViewMode("month")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-                viewMode === "month" ? "bg-[#2A2A2A] text-white" : "text-[#979797] hover:text-white"
+                viewMode === "month" ? "bg-studio-control-active text-studio-primary" : "text-studio-muted hover:text-studio-primary"
               }`}
             >
               <Grid3x3 className="h-3.5 w-3.5" />
@@ -228,7 +228,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
               type="button"
               onClick={() => setViewMode("week")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-                viewMode === "week" ? "bg-[#2A2A2A] text-white" : "text-[#979797] hover:text-white"
+                viewMode === "week" ? "bg-studio-control-active text-studio-primary" : "text-studio-muted hover:text-studio-primary"
               }`}
             >
               <Calendar className="h-3.5 w-3.5" />
@@ -238,7 +238,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
               type="button"
               onClick={() => setViewMode("list")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-                viewMode === "list" ? "bg-[#2A2A2A] text-white" : "text-[#979797] hover:text-white"
+                viewMode === "list" ? "bg-studio-control-active text-studio-primary" : "text-studio-muted hover:text-studio-primary"
               }`}
             >
               <List className="h-3.5 w-3.5" />
@@ -252,14 +252,14 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                 type="button"
                 aria-label="Período anterior"
                 onClick={() => shiftPeriod(-1)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-[#1A1A1A] text-[#DCDCDC] hover:bg-[#242424]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-studio-strong bg-studio-canvas text-studio-secondary hover:bg-studio-control"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setAnchorDate(new Date())}
-                className="rounded-lg border border-white/10 bg-[#1A1A1A] px-2.5 py-1.5 text-xs font-medium text-[#DCDCDC] hover:bg-[#242424]"
+                className="rounded-lg border border-studio-strong bg-studio-canvas px-2.5 py-1.5 text-xs font-medium text-studio-secondary hover:bg-studio-control"
               >
                 Hoje
               </button>
@@ -267,11 +267,11 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                 type="button"
                 aria-label="Próximo período"
                 onClick={() => shiftPeriod(1)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-[#1A1A1A] text-[#DCDCDC] hover:bg-[#242424]"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-studio-strong bg-studio-canvas text-studio-secondary hover:bg-studio-control"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
-              <span className="ml-1 text-sm font-semibold capitalize text-white">{periodTitle}</span>
+              <span className="ml-1 text-sm font-semibold capitalize text-studio-primary">{periodTitle}</span>
             </div>
           )}
         </div>
@@ -279,13 +279,13 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
         {/* Filtros + Nova Pauta */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#6A6A6A]" />
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-studio-dim" />
             <input
               type="text"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar pauta ou pilar..."
-              className="w-44 rounded-xl border border-white/10 bg-[#0D0D0D] py-1.5 pl-8 pr-2.5 text-xs text-white placeholder:text-[#6A6A6A] focus:border-[#42A0FF] focus:outline-none"
+              className="w-44 rounded-xl border border-studio-strong bg-studio-frame py-1.5 pl-8 pr-2.5 text-xs text-studio-primary placeholder:text-studio-dim focus:border-studio-info focus:outline-none"
             />
           </div>
 
@@ -327,7 +327,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
               setNewData(toIsoDate(anchorDate));
               setCreateOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#31CF76] px-3.5 py-1.5 text-xs font-semibold text-[#0D0D0D] hover:bg-[#3BE085]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-studio-success px-3.5 py-1.5 text-xs font-semibold text-white dark:text-[#0D0D0D] hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Nova pauta</span>
@@ -344,21 +344,21 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
       />
 
       {error && (
-        <div className="rounded-xl border border-[#FD2F3B]/30 bg-[#FD2F3B]/10 px-4 py-2.5 text-xs text-[#FF8A90]">
+        <div className="rounded-xl border border-studio-danger/30 bg-studio-danger/10 px-4 py-2.5 text-xs text-studio-danger">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-white/[0.06] bg-[#141414] py-14 text-xs text-[#979797]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#42A0FF]" />
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-studio bg-studio-native-canvas py-14 text-xs text-studio-muted">
+          <Loader2 className="h-4 w-4 animate-spin text-studio-info" />
           <span>Carregando pautas do calendário editorial...</span>
         </div>
       ) : viewMode === "month" ? (
-        <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#141414]">
-          <div className="grid grid-cols-7 border-b border-white/[0.06] bg-[#0D0D0D]">
+        <div className="overflow-hidden rounded-2xl border border-studio bg-studio-native-canvas">
+          <div className="grid grid-cols-7 border-b border-studio bg-studio-frame">
             {WEEK_LABELS.map((day) => (
-              <div key={day} className="px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-[#979797]">
+              <div key={day} className="px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-studio-muted">
                 {day}
               </div>
             ))}
@@ -380,14 +380,14 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                       setDragPostId(null);
                     }
                   }}
-                  className={`min-h-[120px] border-b border-r border-white/[0.05] p-2 transition-colors ${
-                    isCurrentMonth ? "bg-[#141414]" : "bg-[#0F0F0F] opacity-60"
-                  } hover:bg-[#191919]`}
+                  className={`min-h-[120px] border-b border-r border-studio p-2 transition-colors ${
+                    isCurrentMonth ? "bg-studio-native-canvas" : "bg-studio-frame opacity-65"
+                  } hover:bg-studio-canvas`}
                 >
                   <div className="mb-1.5 flex items-center justify-between">
                     <span
                       className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold ${
-                        isToday ? "bg-[#42A0FF] text-[#0D0D0D]" : "text-[#DCDCDC]"
+                        isToday ? "bg-studio-info text-white" : "text-studio-secondary"
                       }`}
                     >
                       {day.getDate()}
@@ -399,7 +399,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                         setNewData(iso);
                         setCreateOpen(true);
                       }}
-                      className="rounded p-0.5 text-[#6A6A6A] hover:bg-[#242424] hover:text-white"
+                      className="rounded p-0.5 text-studio-dim hover:bg-studio-control hover:text-studio-primary"
                     >
                       <Plus className="h-3 w-3" />
                     </button>
@@ -415,7 +415,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                           key={post.id}
                           draggable
                           onDragStart={() => setDragPostId(post.id)}
-                          className="group rounded-lg border border-white/[0.08] bg-[#1E1E1E] p-1.5 text-left hover:border-white/25"
+                          className="group rounded-lg border border-studio bg-studio-surface p-1.5 text-left hover:border-studio-strong"
                         >
                           <div className="flex items-center justify-between gap-1">
                             <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9.5px] font-medium ${fmt.colorClass}`}>
@@ -426,14 +426,14 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                               {st.label}
                             </span>
                           </div>
-                          <p className="mt-1 line-clamp-2 text-[11px] font-medium text-white">
+                          <p className="mt-1 line-clamp-2 text-[11px] font-medium text-studio-primary">
                             {post.titulo}
                           </p>
                           <div className="mt-1.5 flex items-center gap-1 opacity-80 group-hover:opacity-100">
                             <button
                               type="button"
                               onClick={() => setEditorPost(post)}
-                              className="flex-1 rounded bg-[#2A2A2A] px-1.5 py-0.5 text-[10px] text-[#DCDCDC] hover:bg-[#333333] hover:text-white"
+                              className="flex-1 rounded bg-studio-control-active px-1.5 py-0.5 text-[10px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary"
                             >
                               Editor Visual
                             </button>
@@ -442,7 +442,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                               disabled={busyId === post.id}
                               onClick={() => void handleProduceWithAgent(post)}
                               title="Produzir com Criativo"
-                              className="rounded bg-[#31CF76]/20 px-1.5 py-0.5 text-[10px] text-[#31CF76] hover:bg-[#31CF76]/30"
+                              className="rounded bg-studio-success/20 px-1.5 py-0.5 text-[10px] text-studio-success hover:bg-studio-success/30"
                             >
                               <Sparkles className="h-3 w-3" />
                             </button>
@@ -471,14 +471,14 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                     setDragPostId(null);
                   }
                 }}
-                className="flex min-h-[260px] flex-col rounded-2xl border border-white/[0.06] bg-[#141414] p-3"
+                className="flex min-h-[260px] flex-col rounded-2xl border border-studio bg-studio-native-canvas p-3"
               >
-                <div className="mb-3 flex items-center justify-between border-b border-white/[0.06] pb-2">
+                <div className="mb-3 flex items-center justify-between border-b border-studio pb-2">
                   <div>
-                    <p className="text-xs font-semibold text-white">
+                    <p className="text-xs font-semibold text-studio-primary">
                       {day.toLocaleDateString("pt-BR", { weekday: "short" })}
                     </p>
-                    <p className="text-[11px] text-[#979797]">
+                    <p className="text-[11px] text-studio-muted">
                       {day.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
                     </p>
                   </div>
@@ -488,7 +488,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                       setNewData(iso);
                       setCreateOpen(true);
                     }}
-                    className="rounded-lg p-1 text-[#979797] hover:bg-[#212121] hover:text-white"
+                    className="rounded-lg p-1 text-studio-muted hover:bg-studio-surface hover:text-studio-primary"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
@@ -502,7 +502,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                         key={post.id}
                         draggable
                         onDragStart={() => setDragPostId(post.id)}
-                        className="rounded-xl border border-white/[0.08] bg-[#1B1B1B] p-2.5 space-y-2"
+                        className="rounded-xl border border-studio bg-studio-surface p-2.5 space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-1">
                           <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${fmt.colorClass}`}>
@@ -512,15 +512,15 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                             {st.label}
                           </span>
                         </div>
-                        <p className="text-xs font-semibold text-white">{post.titulo}</p>
+                        <p className="text-xs font-semibold text-studio-primary">{post.titulo}</p>
                         {post.pilar && (
-                          <p className="text-[10.5px] text-[#979797]">Pilar: {post.pilar}</p>
+                          <p className="text-[10.5px] text-studio-muted">Pilar: {post.pilar}</p>
                         )}
                         <div className="flex flex-col gap-1 pt-1">
                           <button
                             type="button"
                             onClick={() => setEditorPost(post)}
-                            className="w-full rounded-lg bg-[#242424] py-1 text-[11px] font-medium text-white hover:bg-[#2F2F2F]"
+                            className="w-full rounded-lg bg-studio-control py-1 text-[11px] font-medium text-studio-primary hover:bg-studio-control-hover"
                           >
                             Abrir no Editor Visual
                           </button>
@@ -528,7 +528,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                             type="button"
                             disabled={busyId === post.id}
                             onClick={() => void handleProduceWithAgent(post)}
-                            className="inline-flex w-full items-center justify-center gap-1 rounded-lg bg-[#31CF76]/15 py-1 text-[11px] font-medium text-[#31CF76] hover:bg-[#31CF76]/25"
+                            className="inline-flex w-full items-center justify-center gap-1 rounded-lg bg-studio-success/15 py-1 text-[11px] font-medium text-studio-success hover:bg-studio-success/25"
                           >
                             <Wand2 className="h-3 w-3" />
                             <span>Produzir com Criativo</span>
@@ -538,7 +538,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                     );
                   })}
                   {dayPosts.length === 0 && (
-                    <p className="py-6 text-center text-[11px] text-[#6A6A6A]">Sem pautas</p>
+                    <p className="py-6 text-center text-[11px] text-studio-dim">Sem pautas</p>
                   )}
                 </div>
               </div>
@@ -547,24 +547,24 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
         </div>
       ) : (
         /* Visão Lista */
-        <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#141414]">
+        <div className="overflow-hidden rounded-2xl border border-studio bg-studio-native-canvas">
           {posts.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-14 text-center">
-              <Layers className="h-8 w-8 text-[#6A6A6A]" />
-              <p className="text-sm font-medium text-white">Nenhuma pauta editorial cadastrada</p>
-              <p className="max-w-md text-xs text-[#979797]">
+              <Layers className="h-8 w-8 text-studio-dim" />
+              <p className="text-sm font-medium text-studio-primary">Nenhuma pauta editorial cadastrada</p>
+              <p className="max-w-md text-xs text-studio-muted">
                 Organize aqui seus posts de Feed 4:5, Carrosséis, Reels e Stories separados das automações técnicas.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-white/[0.06]">
+            <div className="divide-y divide-studio">
               {posts.map((post) => {
                 const fmt = FORMAT_META[post.formato];
                 const FmtIcon = fmt.Icon;
                 return (
                   <div
                     key={post.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-[#191919]"
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-studio-canvas"
                   >
                     <div className="min-w-[220px] flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -572,15 +572,15 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                           <FmtIcon className="h-3 w-3" />
                           {fmt.label}
                         </span>
-                        <span className="text-sm font-semibold text-white">{post.titulo}</span>
+                        <span className="text-sm font-semibold text-studio-primary">{post.titulo}</span>
                         {post.pilar && (
-                          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10.5px] text-[#979797]">
+                          <span className="rounded-md bg-studio-control px-2 py-0.5 text-[10.5px] text-studio-muted">
                             {post.pilar}
                           </span>
                         )}
                       </div>
                       {post.legenda && (
-                        <p className="mt-1 line-clamp-1 text-xs text-[#979797]">{post.legenda}</p>
+                        <p className="mt-1 line-clamp-1 text-xs text-studio-muted">{post.legenda}</p>
                       )}
                     </div>
 
@@ -590,7 +590,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                         aria-label={`Data agendada para ${post.titulo}`}
                         value={post.data_agendada ? post.data_agendada.slice(0, 10) : ""}
                         onChange={(e) => void handleReschedule(post.id, e.target.value)}
-                        className="rounded-lg border border-white/10 bg-[#0D0D0D] px-2 py-1 text-xs text-[#DCDCDC]"
+                        className="rounded-lg border border-studio-strong bg-studio-frame px-2 py-1 text-xs text-studio-secondary"
                       />
                       <div className="w-36">
                         <CarbonSelect<EditorialPostStatus>
@@ -606,7 +606,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                       <button
                         type="button"
                         onClick={() => setEditorPost(post)}
-                        className="rounded-lg border border-white/10 bg-[#212121] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#2A2A2A]"
+                        className="rounded-lg border border-studio-strong bg-studio-surface px-2.5 py-1 text-xs font-medium text-studio-primary hover:bg-studio-control-active"
                       >
                         Abrir no Editor Visual
                       </button>
@@ -614,7 +614,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                         type="button"
                         disabled={busyId === post.id}
                         onClick={() => void handleProduceWithAgent(post)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#31CF76]/20 px-2.5 py-1 text-xs font-semibold text-[#31CF76] hover:bg-[#31CF76]/30"
+                        className="inline-flex items-center gap-1 rounded-lg bg-studio-success/20 px-2.5 py-1 text-xs font-semibold text-studio-success hover:bg-studio-success/30"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
                         <span>Produzir com Criativo</span>
@@ -624,7 +624,7 @@ export const EditorialCalendarPage: React.FC<EditorialCalendarPageProps> = ({
                         aria-label="Excluir pauta"
                         disabled={busyId === post.id}
                         onClick={() => void handleDeletePost(post.id)}
-                        className="rounded-lg p-1.5 text-[#979797] hover:bg-[#FD2F3B]/15 hover:text-[#FD2F3B]"
+                        className="rounded-lg p-1.5 text-studio-muted hover:bg-studio-danger/15 hover:text-studio-danger"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

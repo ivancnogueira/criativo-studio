@@ -161,17 +161,17 @@ export function SpreadsheetFilePreview({
   };
 
   return (
-    <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] flex flex-col overflow-hidden">
-      <div className="flex items-center justify-between gap-2 flex-wrap border-b border-[rgba(255,255,255,0.06)] p-4">
+    <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between gap-2 flex-wrap border-b border-studio p-4">
         <div className="flex items-center gap-2 flex-wrap">
           {fileName && (
-            <span className="text-[14px] font-semibold text-[#FFFFFF]">{fileName}</span>
+            <span className="text-[14px] font-semibold text-studio-primary">{fileName}</span>
           )}
-          <span className="text-[12px] font-normal text-[#979797]">
+          <span className="text-[12px] font-normal text-studio-muted">
             {parsed.totalRows} × {parsed.totalCols}
           </span>
           {parsed.truncated && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#242424] px-2 py-1 text-[12px] font-semibold text-[#FF9412]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-studio-control px-2 py-1 text-[12px] font-semibold text-studio-warning">
               <AlertTriangle className="w-3.5 h-3.5" />
               Limitado a 500 linhas × 50 colunas
             </span>
@@ -180,23 +180,23 @@ export function SpreadsheetFilePreview({
 
         <div className="flex items-center gap-2 flex-wrap">
           {copiedFeedback && (
-            <span className="text-[12px] font-semibold text-[#31CF76]">{copiedFeedback}</span>
+            <span className="text-[12px] font-semibold text-studio-success">{copiedFeedback}</span>
           )}
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#6A6A6A] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-studio-dim absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filtrar planilha..."
-              className="rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.12)] pl-8 pr-2 py-1 text-[12px] text-[#FFFFFF] placeholder:text-[#6A6A6A]"
+              className="rounded-lg bg-studio-inset border border-studio-strong pl-8 pr-2 py-1 text-[12px] text-studio-primary placeholder:text-studio-dim"
             />
           </div>
 
           <button
             type="button"
             onClick={() => void copyToClipboard(content)}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+            className="inline-flex items-center gap-1 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-2 py-1 text-[12px] font-semibold text-studio-secondary"
           >
             <Copy className="w-3.5 h-3.5" />
             Copiar CSV
@@ -207,7 +207,7 @@ export function SpreadsheetFilePreview({
             onClick={() =>
               void copyToClipboard(buildMarkdownTable(parsed.headers, filteredAndSortedRows))
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+            className="inline-flex items-center gap-1 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-2 py-1 text-[12px] font-semibold text-studio-secondary"
           >
             <Copy className="w-3.5 h-3.5" />
             Copiar Markdown
@@ -215,12 +215,12 @@ export function SpreadsheetFilePreview({
         </div>
       </div>
 
-      <div className="max-h-[480px] overflow-auto bg-[#101010]">
+      <div className="max-h-[480px] overflow-auto bg-studio-inset">
         {parsed.headers.length === 0 ? (
-          <div className="p-4 text-[12px] text-[#979797]">Planilha vazia.</div>
+          <div className="p-4 text-[12px] text-studio-muted">Planilha vazia.</div>
         ) : (
           <table className="w-full border-collapse text-left">
-            <thead className="sticky top-0 bg-[#242424] z-10">
+            <thead className="sticky top-0 bg-studio-control z-10">
               <tr>
                 {parsed.headers.map((header, idx) => (
                   <th
@@ -232,11 +232,11 @@ export function SpreadsheetFilePreview({
                         setSortAsc(true);
                       }
                     }}
-                    className="px-4 py-2 text-[12px] font-semibold font-terminal text-[#FFFFFF] border-b border-[rgba(255,255,255,0.06)] cursor-pointer whitespace-nowrap select-none"
+                    className="px-4 py-2 text-[12px] font-semibold font-terminal text-studio-primary border-b border-studio cursor-pointer whitespace-nowrap select-none"
                   >
                     <span className="inline-flex items-center gap-1">
                       {header || `Coluna ${idx + 1}`}
-                      <ArrowUpDown className="w-3 h-3 text-[#979797]" />
+                      <ArrowUpDown className="w-3 h-3 text-studio-muted" />
                     </span>
                   </th>
                 ))}
@@ -246,12 +246,12 @@ export function SpreadsheetFilePreview({
               {filteredAndSortedRows.map((row, rIdx) => (
                 <tr
                   key={`csv-r-${rIdx}`}
-                  className="border-b border-[rgba(255,255,255,0.06)] hover:bg-[#1A1A1A]"
+                  className="border-b border-studio hover:bg-studio-canvas"
                 >
                   {parsed.headers.map((_, cIdx) => (
                     <td
                       key={`csv-c-${rIdx}-${cIdx}`}
-                      className="px-4 py-2 text-[12px] font-normal font-terminal text-[#DCDCDC] max-w-[260px] truncate"
+                      className="px-4 py-2 text-[12px] font-normal font-terminal text-studio-secondary max-w-[260px] truncate"
                     >
                       {row[cIdx] ?? ""}
                     </td>

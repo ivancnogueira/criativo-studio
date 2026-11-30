@@ -84,6 +84,25 @@ export function prepareDesktopBundle(options = {}) {
 
   copyDirClean(join(repoRoot, "apps/daemon/dist"), join(outDir, "apps/daemon/dist"), skipDevSources);
   copyDirClean(join(repoRoot, "apps/web/dist"), join(outDir, "apps/web/dist"));
+
+  const distLogosDir = join(repoRoot, "apps/web/dist/logos");
+  const bundledLogosDir = join(outDir, "apps/web/dist/logos");
+  if (!existsSync(distLogosDir)) {
+    if (options.requireDistLogos) {
+      throw new Error(
+        "Artefato obrigatório ausente para empacotar desktop: 'apps/web/dist/logos'. Execute 'npm run build:web' antes."
+      );
+    }
+    const publicLogosDir = join(repoRoot, "apps/web/public/logos");
+    if (existsSync(publicLogosDir)) {
+      copyDirClean(publicLogosDir, bundledLogosDir);
+    }
+  }
+  if (!existsSync(bundledLogosDir) || readdirSync(bundledLogosDir).length === 0) {
+    throw new Error(
+      "Pasta de logos proprietários ausente ou vazia em 'apps/web/dist/logos/' no bundle Desktop."
+    );
+  }
   copyDirClean(join(repoRoot, "packages/contracts/dist"), join(outDir, "packages/contracts/dist"), skipDevSources);
   copyDirClean(join(repoRoot, "packages/whatsapp/dist"), join(outDir, "packages/whatsapp/dist"), skipDevSources);
   copyDirClean(join(repoRoot, "templates/marca"), join(outDir, "templates/marca"));
@@ -97,6 +116,17 @@ export function prepareDesktopBundle(options = {}) {
 
   const catalogSrc = join(repoRoot, "apps/daemon/src/marketplace/catalog/catalog-bundle.json");
   if (existsSync(catalogSrc)) {
+    const catalogObj = JSON.parse(readFileSync(catalogSrc, "utf8"));
+    const catalogApps = Array.isArray(catalogObj?.apps) ? catalogObj.apps : [];
+    const missingBundledLogos = catalogApps
+      .filter((app) => typeof app?.logoPath === "string" && app.logoPath.startsWith("/logos/"))
+      .filter((app) => !existsSync(join(outDir, "apps/web/dist", app.logoPath.slice(1))));
+    if (missingBundledLogos.length > 0) {
+      throw new Error(
+        `Logos ausentes em 'apps/web/dist/logos/' para ${missingBundledLogos.length} app(s) do catálogo (ex.: ${missingBundledLogos[0].slug}).`
+      );
+    }
+
     const catalogDstA = join(outDir, "apps/daemon/dist/marketplace/catalog/catalog-bundle.json");
     const catalogDstB = join(outDir, "apps/daemon/src/marketplace/catalog/catalog-bundle.json");
     mkdirSync(dirname(catalogDstA), { recursive: true });
@@ -262,7 +292,7 @@ const isCli =
 
 if (isCli) {
   try {
-    const out = prepareDesktopBundle({ bundleWithEsbuild: true });
+    const out = prepareDesktopBundle({ bundleWithEsbuild: true, requireDistLogos: true });
     console.info(`[Criativo Desktop] Bundle de produto agnóstico preparado em: ${out}`);
   } catch (err) {
     console.error("[Criativo Desktop] Falha ao preparar bundle:", err);

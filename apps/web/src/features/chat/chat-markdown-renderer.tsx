@@ -111,15 +111,20 @@ export function renderInlineMarkdown(
   const parts = text.split(
     /(\*\*[^*]+?\*\*|__[^_]+?__|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|~~[^~]+?~~|\*[^*\s][^*]*?\*|(?<![A-Za-z0-9_])_[^_\s][^_]*?_(?![A-Za-z0-9_]))/g
   );
-  const strongClass = palette?.isLightBg
-    ? "font-semibold text-[#0D1117]"
-    : "font-semibold text-white";
+  const isFixedSolid = Boolean(palette && !palette.isAdaptive);
+  const strongClass = isFixedSolid
+    ? palette!.isLightBg
+      ? "font-semibold text-[#0D1117]"
+      : "font-semibold text-white"
+    : "font-semibold text-studio-primary";
   const codeClass = palette
     ? `rounded border px-1.5 py-0.5 font-terminal text-[12px] ${palette.codeBgClass}`
-    : "rounded bg-[#2A2A2A] border border-white/10 px-1.5 py-0.5 font-terminal text-[12px] text-[#74B9FF]";
-  const linkClass = palette?.isLightBg
-    ? "text-[#0B4F8A] underline underline-offset-2 font-medium"
-    : "text-[#42A0FF] underline underline-offset-2 hover:text-[#74B9FF]";
+    : "rounded bg-studio-control-active border border-studio-strong px-1.5 py-0.5 font-terminal text-[12px] text-studio-info";
+  const linkClass = isFixedSolid
+    ? palette!.isLightBg
+      ? "text-[#0B4F8A] underline underline-offset-2 font-medium"
+      : "text-[#42A0FF] underline underline-offset-2 hover:text-[#74B9FF]"
+    : "text-studio-info underline underline-offset-2 hover:opacity-80";
 
   return parts.map((part, idx) => {
     if (
@@ -162,7 +167,13 @@ export function renderInlineMarkdown(
       return (
         <del
           key={idx}
-          className={`line-through ${palette?.isLightBg ? "text-[#0D1117]/60" : "text-[#888888]"}`}
+          className={`line-through ${
+            isFixedSolid
+              ? palette!.isLightBg
+                ? "text-[#0D1117]/60"
+                : "text-white/60"
+              : "text-studio-dim"
+          }`}
         >
           {depth < 3
             ? renderInlineMarkdown(part.slice(2, -2), depth + 1, palette)
@@ -178,7 +189,13 @@ export function renderInlineMarkdown(
       return (
         <em
           key={idx}
-          className={`italic ${palette?.isLightBg ? "text-[#0D1117]/85" : "text-[#B5B5B5]"}`}
+          className={`italic ${
+            isFixedSolid
+              ? palette!.isLightBg
+                ? "text-[#0D1117]/85"
+                : "text-white/80"
+              : "text-studio-secondary"
+          }`}
         >
           {depth < 3
             ? renderInlineMarkdown(part.slice(1, -1), depth + 1, palette)
@@ -195,9 +212,22 @@ export function renderFormattedMarkdownText(
   palette?: BubbleColorPalette
 ): React.ReactNode {
   const lines = content.split(/\r?\n/);
-  const headingColor = palette?.isLightBg ? "text-[#0D1117]" : "text-white";
-  const subHeadingColor = palette?.isLightBg ? "text-[#0D1117]/90" : "text-[#E8E8E8]";
-  const markerColor = palette?.isLightBg ? "text-[#0D1117]/75" : "text-[#8E8E93]";
+  const isFixedSolid = Boolean(palette && !palette.isAdaptive);
+  const headingColor = isFixedSolid
+    ? palette!.isLightBg
+      ? "text-[#0D1117]"
+      : "text-white"
+    : "text-studio-primary";
+  const subHeadingColor = isFixedSolid
+    ? palette!.isLightBg
+      ? "text-[#0D1117]/90"
+      : "text-white/90"
+    : "text-studio-secondary";
+  const markerColor = isFixedSolid
+    ? palette!.isLightBg
+      ? "text-[#0D1117]/75"
+      : "text-white/70"
+    : "text-studio-muted";
   return (
     <div className="space-y-2">
       {lines.map((line, idx) => {
@@ -219,7 +249,11 @@ export function renderFormattedMarkdownText(
             <hr
               key={idx}
               className={`border-0 border-t my-2.5 ${
-                palette?.isLightBg ? "border-black/15" : "border-white/10"
+                isFixedSolid
+                  ? palette!.isLightBg
+                    ? "border-black/15"
+                    : "border-white/10"
+                  : "border-studio-strong"
               }`}
             />
           );
@@ -263,9 +297,11 @@ export function renderFormattedMarkdownText(
             <blockquote
               key={idx}
               className={`border-l-2 pl-3 py-0.5 italic rounded-r-lg ${
-                palette?.isLightBg
-                  ? "border-[#0D1117]/40 text-[#0D1117]/90 bg-black/[0.06]"
-                  : "border-[#42A0FF]/70 text-[#DCDCDC] bg-white/[0.04]"
+                isFixedSolid
+                  ? palette!.isLightBg
+                    ? "border-[#0D1117]/40 text-[#0D1117]/90 bg-black/[0.06]"
+                    : "border-[#42A0FF]/70 text-white/90 bg-white/[0.04]"
+                  : "border-studio-info/70 text-studio-secondary bg-studio-control/60"
               }`}
             >
               {renderInlineMarkdown(trimmed.slice(2), 0, palette)}

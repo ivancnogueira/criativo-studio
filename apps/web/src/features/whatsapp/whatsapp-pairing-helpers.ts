@@ -25,9 +25,9 @@ export interface WhatsAppIntegrationPanelProps {
 }
 
 export function statusBadgeMeta(status: StatusMensageria): { label: string; color: string } {
-  if (status === "conectado") return { label: "Conectado", color: "#31CF76" };
-  if (status === "aguardando_qrcode") return { label: "Aguardando leitura", color: "#FF9412" };
-  return { label: "Desconectado", color: "#979797" };
+  if (status === "conectado") return { label: "Conectado", color: "var(--studio-success)" };
+  if (status === "aguardando_qrcode") return { label: "Aguardando leitura", color: "var(--studio-warning)" };
+  return { label: "Desconectado", color: "var(--studio-text-muted)" };
 }
 
 /**

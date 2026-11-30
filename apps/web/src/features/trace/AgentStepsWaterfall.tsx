@@ -33,32 +33,32 @@ export function AgentStepsWaterfall({
   };
 
   return (
-    <section className="flex flex-col rounded-2xl border border-white/[0.07] bg-[#141414] p-4">
-      <div className="mb-2 flex items-center justify-between border-b border-white/[0.06] pb-2">
+    <section className="flex flex-col rounded-2xl border border-studio bg-studio-native-canvas p-4">
+      <div className="mb-2 flex items-center justify-between border-b border-studio pb-2">
         <div className="flex items-center gap-2">
-          <Terminal className="h-4 w-4 text-[#42A0FF]" />
-          <h3 className="text-sm font-semibold text-white">
+          <Terminal className="h-4 w-4 text-studio-info" />
+          <h3 className="text-sm font-semibold text-studio-primary">
             Execução ao Vivo (Agent Steps Waterfall)
           </h3>
         </div>
-        <span className="font-terminal text-[11px] text-[#979797]">
+        <span className="font-terminal text-[11px] text-studio-muted">
           {visibleSteps.length} tool calls
         </span>
       </div>
 
       {thoughtStream && (
-        <div className="mb-3 rounded-xl border border-white/10 bg-[#212121] p-2.5">
-          <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-[#42A0FF]">
+        <div className="mb-3 rounded-xl border border-studio-strong bg-studio-surface p-2.5">
+          <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-studio-info">
             Raciocínio do Criativo (Streaming)
           </span>
-          <p className="font-terminal max-h-24 overflow-y-auto whitespace-pre-wrap text-[#DCDCDC]">
+          <p className="font-terminal max-h-24 overflow-y-auto whitespace-pre-wrap text-studio-secondary">
             {thoughtStream}
           </p>
         </div>
       )}
 
       {visibleSteps.length === 0 ? (
-        <p className="font-terminal py-4 text-center text-[#979797]">
+        <p className="font-terminal py-4 text-center text-studio-muted">
           Aguardando transmissão de passos e tool calls via WebSocket...
         </p>
       ) : (
@@ -68,7 +68,7 @@ export function AgentStepsWaterfall({
             return (
               <div
                 key={step.id}
-                className="rounded-xl border border-white/[0.06] bg-[#212121]"
+                className="rounded-xl border border-studio bg-studio-surface"
               >
                 <button
                   type="button"
@@ -77,22 +77,22 @@ export function AgentStepsWaterfall({
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     {isOpen ? (
-                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#979797]" />
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-studio-muted" />
                     ) : (
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#979797]" />
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-studio-muted" />
                     )}
-                    <Wrench className="h-3.5 w-3.5 shrink-0 text-[#31CF76]" />
-                    <span className="font-terminal truncate font-medium text-white">
+                    <Wrench className="h-3.5 w-3.5 shrink-0 text-studio-success" />
+                    <span className="font-terminal truncate font-medium text-studio-primary">
                       #{step.step_index} {step.ferramenta}
                     </span>
                   </div>
-                  <span className="font-terminal shrink-0 text-[11px] text-[#979797]">
+                  <span className="font-terminal shrink-0 text-[11px] text-studio-muted">
                     {step.agente_id}
                   </span>
                 </button>
 
                 {isOpen && (
-                  <pre className="font-terminal overflow-x-auto border-t border-white/[0.06] bg-[#101010] p-2.5 text-[12px] text-[#31CF76]">
+                  <pre className="font-terminal overflow-x-auto border-t border-studio bg-studio-inset p-2.5 text-[12px] text-studio-success">
                     {JSON.stringify(step.input, null, 2)}
                   </pre>
                 )}

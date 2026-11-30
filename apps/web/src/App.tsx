@@ -1,16 +1,7 @@
 import { useEffect, useState } from "react";
-import {
-  Crown,
-  MessageSquare,
-  PanelLeft,
-  PanelRightClose,
-  PanelRightOpen,
-  Search,
-  Settings,
-  Users,
-  Workflow,
-  X,
-} from "lucide-react";
+import { PanelLeft, Settings } from "lucide-react";
+import { AnimatedThemeToggler } from "./components/ui/AnimatedThemeToggler";
+import { StudioTooltipLayer } from "./components/ui/StudioTooltipLayer";
 import { DynamicIsland, type StudioTabItem } from "./components/DynamicIsland";
 import {
   resolveInitialSplashStageFromSearch,
@@ -158,7 +149,7 @@ function StudioApp() {
       {isGated ? (
         <StudioAuthAndOnboardingGate ctx={ctx} />
       ) : (
-        <div className="h-screen w-screen overflow-hidden bg-[#0D0D0D] text-white flex">
+        <div className="h-screen w-screen overflow-hidden bg-studio-frame text-studio-primary flex">
         <WorkspaceRail
           activeSection={activeSection}
           onSelectSection={setActiveSection}
@@ -229,27 +220,35 @@ function StudioApp() {
               cuaStatus={state.cuaStatus}
               onAbortCua={abortCuaNow}
               onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+              studioTheme={userSettings.aparencia.tema}
+              onToggleTheme={serverActions.handleToggleTheme}
             />
           ) : (
-            <div className="h-[36px] shrink-0 border-b border-white/[0.06] bg-[#0D0D0D] px-3 flex items-center justify-between gap-2">
+            <div className="h-[36px] shrink-0 border-b border-studio bg-studio-frame px-3 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setSidebarOpen((s) => !s)}
                 aria-label="Alternar barra lateral"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#212121] px-2.5 py-1 text-[11.5px] font-medium text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-studio-surface px-2.5 py-1 text-[11.5px] font-medium text-studio-secondary hover:bg-studio-control-active"
               >
-                <PanelLeft className="h-3.5 w-3.5 text-[#42A0FF]" />
+                <PanelLeft className="h-3.5 w-3.5 text-studio-info" />
                 <span>{sidebarOpen ? "Recolher barra" : "Mostrar barra"}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => openSettings()}
-                aria-label="Abrir configurações"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#212121] px-2.5 py-1 text-[11.5px] font-medium text-[#DCDCDC] hover:bg-[#2A2A2A]"
-              >
-                <Settings className="h-3.5 w-3.5 text-[#979797]" />
-                <span>Configurações</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <AnimatedThemeToggler
+                  theme={userSettings.aparencia.tema}
+                  onToggle={serverActions.handleToggleTheme}
+                />
+                <button
+                  type="button"
+                  onClick={() => openSettings()}
+                  aria-label="Abrir configurações"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-studio-surface px-2.5 py-1 text-[11.5px] font-medium text-studio-secondary hover:bg-studio-control-active"
+                >
+                  <Settings className="h-3.5 w-3.5 text-studio-muted" />
+                  <span>Configurações</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -290,6 +289,7 @@ function StudioApp() {
         </div>
       )}
       {splashNode}
+      <StudioTooltipLayer />
     </I18nProvider>
   );
 }

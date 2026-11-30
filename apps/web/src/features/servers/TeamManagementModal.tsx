@@ -71,13 +71,13 @@ export const TeamManagementModal: React.FC<{
       aria-modal="true"
       aria-label="Gestão de Equipe e Auditoria"
       data-testid="team-management-modal"
-      className="fixed inset-0 z-[75] bg-black/75 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[75] bg-studio-overlay backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-[680px] max-h-[85vh] rounded-2xl bg-[#1E1E22] border border-white/15 shadow-2xl flex flex-col overflow-hidden">
-        <header className="px-5 py-3.5 border-b border-white/[0.07] flex items-center justify-between gap-2">
+      <div className="w-full max-w-[680px] max-h-[85vh] rounded-2xl bg-studio-surface border border-studio-strong shadow-studio-dialog flex flex-col overflow-hidden">
+        <header className="px-5 py-3.5 border-b border-studio flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#42A0FF]" />
-            <h3 className="text-[14.5px] font-semibold text-white">
+            <Users className="h-4 w-4 text-studio-info" />
+            <h3 className="text-[14.5px] font-semibold text-studio-primary">
               Equipe & Auditoria — {serverName}
             </h3>
           </div>
@@ -85,18 +85,18 @@ export const TeamManagementModal: React.FC<{
             type="button"
             onClick={onClose}
             aria-label="Fechar gestão de equipe"
-            className="text-[#9E9EA6] hover:text-white p-1"
+            className="text-studio-muted hover:text-studio-primary p-1"
           >
             <X className="h-4 w-4" />
           </button>
         </header>
 
-        <div className="px-5 pt-3 flex gap-2 border-b border-white/[0.06] pb-3">
+        <div className="px-5 pt-3 flex gap-2 border-b border-studio pb-3">
           <button
             type="button"
             onClick={() => setTab("members")}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-medium ${
-              tab === "members" ? "bg-[#2A2A2E] text-white" : "text-[#9E9EA6] hover:text-white"
+              tab === "members" ? "bg-studio-control-active text-studio-primary" : "text-studio-muted hover:text-studio-primary"
             }`}
           >
             <Shield className="h-3.5 w-3.5" />
@@ -106,7 +106,7 @@ export const TeamManagementModal: React.FC<{
             type="button"
             onClick={() => setTab("audit")}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-medium ${
-              tab === "audit" ? "bg-[#2A2A2E] text-white" : "text-[#9E9EA6] hover:text-white"
+              tab === "audit" ? "bg-studio-control-active text-studio-primary" : "text-studio-muted hover:text-studio-primary"
             }`}
           >
             <ClipboardList className="h-3.5 w-3.5" />
@@ -119,16 +119,16 @@ export const TeamManagementModal: React.FC<{
             <>
               <form
                 onSubmit={handleInvite}
-                className="rounded-xl bg-[#141414] border border-white/[0.07] p-3.5 space-y-2.5"
+                className="rounded-xl bg-studio-native-canvas border border-studio p-3.5 space-y-2.5"
               >
-                <div className="text-[12.5px] font-semibold text-white">Convidar membro</div>
+                <div className="text-[12.5px] font-semibold text-studio-primary">Convidar membro</div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="email@equipe.com"
-                    className="rounded-lg bg-[#1A1A1D] border border-white/10 px-3 py-1.5 text-[12px] text-white"
+                    className="rounded-lg bg-studio-canvas border border-studio-strong px-3 py-1.5 text-[12px] text-studio-primary"
                   />
                   <CarbonSelect
                     ariaLabel="Papel do membro convidado"
@@ -139,14 +139,14 @@ export const TeamManagementModal: React.FC<{
                   <button
                     type="submit"
                     disabled={busy || !email.trim()}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#F0F0F0] hover:bg-white px-3 py-1.5 text-[12px] font-semibold text-[#141414] disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-studio-light hover:bg-studio-light-hover px-3 py-1.5 text-[12px] font-semibold text-studio-on-light disabled:opacity-50"
                   >
                     <UserPlus className="h-3.5 w-3.5" />
                     <span>Gerar convite</span>
                   </button>
                 </div>
                 {lastToken && (
-                  <div className="flex items-center gap-2 rounded-lg bg-[#31CF76]/10 border border-[#31CF76]/30 px-3 py-2 text-[11.5px] text-[#31CF76]">
+                  <div className="flex items-center gap-2 rounded-lg bg-studio-success/10 border border-studio-success/30 px-3 py-2 text-[11.5px] text-studio-success">
                     <span className="truncate font-mono flex-1">Token: {lastToken}</span>
                     <button
                       type="button"
@@ -163,13 +163,13 @@ export const TeamManagementModal: React.FC<{
                 {members.map((m) => (
                   <div
                     key={m.memberId}
-                    className="rounded-xl bg-[#141414] border border-white/[0.07] px-3.5 py-2.5 flex items-center justify-between gap-2"
+                    className="rounded-xl bg-studio-native-canvas border border-studio px-3.5 py-2.5 flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <div className="text-[12.5px] font-medium text-white truncate">
+                      <div className="text-[12.5px] font-medium text-studio-primary truncate">
                         {m.displayName} ({m.email})
                       </div>
-                      <div className="text-[11px] text-[#8E8E93]">
+                      <div className="text-[11px] text-studio-muted">
                         Papel: {m.role} · Status: {m.status}
                       </div>
                     </div>
@@ -179,7 +179,7 @@ export const TeamManagementModal: React.FC<{
                         onClick={() =>
                           void daemonApi.revokeTeamMember(m.memberId).then(() => loadData())
                         }
-                        className="rounded-lg border border-[#FD2F3B]/35 px-2.5 py-1 text-[11px] text-[#FD2F3B] hover:bg-[#FD2F3B]/10"
+                        className="rounded-lg border border-studio-danger/35 px-2.5 py-1 text-[11px] text-studio-danger hover:bg-studio-danger/10"
                       >
                         Revogar
                       </button>
@@ -187,7 +187,7 @@ export const TeamManagementModal: React.FC<{
                   </div>
                 ))}
                 {invites.length > 0 && (
-                  <div className="text-[11.5px] text-[#9E9EA6] pt-1">
+                  <div className="text-[11.5px] text-studio-muted pt-1">
                     Convites pendentes: {invites.filter((i) => i.status === "pending").length}
                   </div>
                 )}
@@ -198,21 +198,21 @@ export const TeamManagementModal: React.FC<{
               {auditLogs.map((log) => (
                 <div
                   key={log.auditId}
-                  className="rounded-xl bg-[#141414] border border-white/[0.06] px-3.5 py-2.5 text-[11.5px]"
+                  className="rounded-xl bg-studio-native-canvas border border-studio px-3.5 py-2.5 text-[11.5px]"
                 >
-                  <div className="flex items-center justify-between gap-2 text-white font-medium">
+                  <div className="flex items-center justify-between gap-2 text-studio-primary font-medium">
                     <span>{log.action}</span>
-                    <span className="text-[10.5px] text-[#8E8E93]">
+                    <span className="text-[10.5px] text-studio-muted">
                       {new Date(log.createdAt).toLocaleString("pt-BR")}
                     </span>
                   </div>
-                  <div className="text-[#9E9EA6] mt-0.5">
+                  <div className="text-studio-muted mt-0.5">
                     Ator: {log.actorLabel} · Recurso: {log.resourceType}
                   </div>
                 </div>
               ))}
               {auditLogs.length === 0 && (
-                <div className="text-[12px] text-[#8E8E93]">
+                <div className="text-[12px] text-studio-muted">
                   Nenhum evento administrativo registrado ainda.
                 </div>
               )}

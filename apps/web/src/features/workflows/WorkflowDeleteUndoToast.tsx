@@ -64,31 +64,31 @@ export const WorkflowDeleteUndoToast: React.FC<WorkflowDeleteUndoToastProps> = (
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="fixed bottom-4 right-4 z-50 w-[340px] overflow-hidden rounded-xl border border-white/[0.12] bg-[#212121] p-4 shadow-2xl"
+      className="fixed bottom-4 right-4 z-50 w-[340px] overflow-hidden rounded-xl border border-studio-strong bg-studio-surface p-4 shadow-2xl"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[14px] font-semibold text-white">
-            <Trash2 className="h-4 w-4 text-[#FD2F3B]" />
+          <div className="flex items-center gap-2 text-[14px] font-semibold text-studio-primary">
+            <Trash2 className="h-4 w-4 text-studio-danger" />
             <span>Fluxo excluído</span>
           </div>
-          <p className="mt-1 truncate text-[12px] text-[#DCDCDC]">
+          <p className="mt-1 truncate text-[12px] text-studio-secondary">
             {pending.nome} · Você tem 6 segundos para desfazer.
           </p>
         </div>
         <button
           type="button"
           onClick={() => onUndoDelete(pending.workflowId)}
-          className="flex shrink-0 items-center gap-1 rounded-lg bg-[#F0F0F0] px-3 py-1.5 text-[12px] font-semibold text-[#141414] hover:bg-white"
+          className="flex shrink-0 items-center gap-1 rounded-lg bg-studio-light px-3 py-1.5 text-[12px] font-semibold text-studio-on-light hover:bg-studio-light-hover"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>Desfazer exclusão</span>
         </button>
       </div>
 
-      <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-[#141414]">
+      <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-studio-inset">
         <div
-          className="h-full bg-[#007CF7] transition-[width] duration-75"
+          className="h-full bg-studio-info transition-[width] duration-75"
           style={{ width: `${pct}%` }}
         />
       </div>

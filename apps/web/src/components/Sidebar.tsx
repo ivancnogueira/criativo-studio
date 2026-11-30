@@ -29,8 +29,8 @@ import { useI18n } from "../i18n/I18nContext";
 export type { SidebarProps };
 
 /**
- * Barra lateral Carbon Dark (`~265px`) com busca, pastas colapsáveis, Canais em Equipe,
- * badges #74B9FF em Não lidas e card inferior 'Criativo no WhatsApp'.
+ * Barra lateral adaptativa (`~265px`) com busca, pastas colapsáveis, Canais em Equipe,
+ * badges em Não lidas e card inferior 'Criativo no WhatsApp'.
  */
 export const Sidebar: React.FC<SidebarProps> = (props) => {
   const { t } = useI18n();
@@ -92,12 +92,12 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
     <aside
       aria-label={`Roster (${permanentAgentsCount} Criativos)`}
       style={widthPx ? { width: `${widthPx}px` } : { width: "276px" }}
-      className="shrink-0 bg-[#1A1A1A] border-r border-white/[0.06] flex flex-col h-full overflow-hidden select-none"
+      className="shrink-0 bg-studio-canvas border-r border-studio flex flex-col h-full overflow-hidden select-none"
     >
       {/* Cabeçalho: Busca + botão '+' */}
       <div className="p-2.5 flex items-center gap-2 relative">
         <div className="relative flex-1">
-          <Search className="h-3.5 w-3.5 text-[#6A6A6A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="h-3.5 w-3.5 text-studio-dim absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             id="sidebar-search-agents"
             name="sidebar_search"
@@ -106,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("sidebar.searchAgents")}
-            className="w-full h-[32px] rounded-xl bg-[#242424] border border-white/[0.05] pl-8 pr-3 text-[12.5px] text-white placeholder-[#6A6A6A] focus:outline-none focus:border-white/20"
+            className="w-full h-[32px] rounded-xl bg-studio-control border border-studio pl-8 pr-3 text-[12.5px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-strong"
           />
         </div>
 
@@ -119,13 +119,13 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
           }
           title="Novo Criativo, equipe ou diretório"
           aria-label="Criar novo Criativo, equipe ou diretório"
-          className="h-[32px] w-[32px] rounded-xl flex items-center justify-center text-[#979797] hover:text-white hover:bg-[#242424] transition-colors shrink-0"
+          className="h-[32px] w-[32px] rounded-xl flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control transition-colors shrink-0"
         >
           <Plus className="h-4 w-4" />
         </button>
 
         {menuOpen && (
-          <div className="absolute right-2.5 top-12 z-40 w-56 rounded-xl bg-[#242424] border border-white/10 shadow-[0_14px_35px_rgba(0,0,0,0.65)] p-1">
+          <div className="absolute right-2.5 top-12 z-40 w-56 rounded-xl bg-studio-raised border border-studio-strong shadow-studio-popover p-1">
             {onCreateAgent && (
               <button
                 type="button"
@@ -133,9 +133,9 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
                   setMenuOpen(false);
                   onCreateAgent();
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[12px] text-white hover:bg-white/[0.06] text-left"
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[12px] text-studio-primary hover:bg-studio-control-hover text-left"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#38bdf8]" />
+                <Sparkles className="h-3.5 w-3.5 text-studio-info" />
                 <span>{t("sidebar.newAgent")}</span>
               </button>
             )}
@@ -146,9 +146,9 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
                   setMenuOpen(false);
                   onCreateChannel();
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[12px] text-white hover:bg-white/[0.06] text-left"
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[12px] text-studio-primary hover:bg-studio-control-hover text-left"
               >
-                <Users className="h-3.5 w-3.5 text-[#31cf76]" />
+                <Users className="h-3.5 w-3.5 text-studio-success" />
                 <span>{t("sidebar.newTeam")}</span>
               </button>
             )}
@@ -161,9 +161,9 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
                   setCreatingSectionParentId(null);
                   setNewSectionName("");
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[12px] text-white hover:bg-white/[0.06] disabled:opacity-40 text-left"
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[12px] text-studio-primary hover:bg-studio-control-hover disabled:opacity-40 text-left"
               >
-                <FolderPlus className="h-3.5 w-3.5 text-[#31cf76]" />
+                <FolderPlus className="h-3.5 w-3.5 text-studio-success" />
                 <span>Novo diretório</span>
               </button>
             )}
@@ -174,7 +174,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
                   setMenuOpen(false);
                   setRestoreModalOpen(true);
                 }}
-                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[12px] text-[#74B9FF] hover:bg-white/[0.06] text-left border-t border-white/[0.06] mt-0.5 pt-2"
+                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[12px] text-studio-info hover:bg-studio-control-hover text-left border-t border-studio mt-0.5 pt-2"
               >
                 <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                 <span>Restaurar Criativos excluídos ({deletedNativeAgents.length})</span>
@@ -190,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
           <div
             role="tablist"
             aria-label="Alternar entre Criativos e rotinas"
-            className="p-1 rounded-xl bg-[#141414] border border-white/[0.06] grid grid-cols-2 gap-1"
+            className="p-1 rounded-xl bg-studio-native-canvas border border-studio grid grid-cols-2 gap-1"
           >
             <button
               type="button"
@@ -199,8 +199,8 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
               onClick={() => setMode("agents")}
               className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[12px] font-semibold transition-colors border-b-2 ${
                 effectiveMode === "agents"
-                  ? "bg-[#2A2A2A] text-[#F0F0F0] border-[var(--studio-accent,#B9FC01)]"
-                  : "text-[#979797] hover:text-white border-transparent"
+                  ? "bg-studio-control-active text-studio-primary border-studio-accent"
+                  : "text-studio-muted hover:text-studio-primary border-transparent"
               }`}
             >
               <Bot className="h-3.5 w-3.5" />
@@ -213,8 +213,8 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
               onClick={() => setMode("routines")}
               className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[12px] font-semibold transition-colors border-b-2 ${
                 effectiveMode === "routines"
-                  ? "bg-[#2A2A2A] text-[#F0F0F0] border-[var(--studio-accent,#B9FC01)]"
-                  : "text-[#979797] hover:text-white border-transparent"
+                  ? "bg-studio-control-active text-studio-primary border-studio-accent"
+                  : "text-studio-muted hover:text-studio-primary border-transparent"
               }`}
             >
               <Workflow className="h-3.5 w-3.5" />
@@ -240,12 +240,12 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
             data-setup-assistant-card="true"
             className={`rounded-xl border p-2 transition-colors ${
               selectedAgentId === setupAssistantAgent.agente_id
-                ? "border-[#42A0FF]/60 bg-[#007CF7]/15"
-                : "border-[#42A0FF]/30 bg-[#1F242D] hover:border-[#42A0FF]/50"
+                ? "border-studio-info/60 bg-studio-info/15"
+                : "border-studio-info/30 bg-studio-surface hover:border-studio-info/50"
             }`}
           >
             <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#42A0FF]/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#74B9FF]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-studio-info/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-studio-info">
                 <Sparkles className="h-2.5 w-2.5" />
                 Setup
               </span>
@@ -256,7 +256,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
                     e.stopPropagation();
                     void onDismissSetupAssistant();
                   }}
-                  className="text-[10.5px] text-[#979797] hover:text-white underline underline-offset-2"
+                  className="text-[10.5px] text-studio-muted hover:text-studio-primary underline underline-offset-2"
                 >
                   Concluir e ocultar
                 </button>
@@ -279,10 +279,10 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
                 activity={agentActivityByAgentId?.[setupAssistantAgent.agente_id]?.activity ?? null}
               />
               <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-semibold text-white truncate">
+                <div className="text-[13px] font-semibold text-studio-primary truncate">
                   {setupAssistantAgent.nome}
                 </div>
-                <p className="text-[11px] text-[#B8D4F5] truncate">
+                <p className="text-[11px] text-studio-secondary truncate">
                   Finalize perfil, fotos e Instagram por aqui
                 </p>
               </div>
@@ -295,12 +295,12 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
             data-vps-assistant-card="true"
             className={`rounded-xl border p-2 transition-colors ${
               selectedAgentId === vpsAssistantAgent.agente_id
-                ? "border-[#2EC4B6]/65 bg-[#2EC4B6]/15"
-                : "border-[#2EC4B6]/35 bg-[#1B2524] hover:border-[#2EC4B6]/55"
+                ? "border-studio-success/65 bg-studio-success/15"
+                : "border-studio-success/35 bg-studio-surface hover:border-studio-success/55"
             }`}
           >
             <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#2EC4B6]/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#5EEAD4]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-studio-success/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-studio-success">
                 <Sparkles className="h-2.5 w-2.5" />
                 VPS
               </span>
@@ -311,7 +311,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
                     e.stopPropagation();
                     void onDismissVpsAssistant();
                   }}
-                  className="text-[10.5px] text-[#979797] hover:text-white underline underline-offset-2"
+                  className="text-[10.5px] text-studio-muted hover:text-studio-primary underline underline-offset-2"
                 >
                   Concluir e ocultar
                 </button>
@@ -334,10 +334,10 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
                 activity={agentActivityByAgentId?.[vpsAssistantAgent.agente_id]?.activity ?? null}
               />
               <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-semibold text-white truncate">
+                <div className="text-[13px] font-semibold text-studio-primary truncate">
                   {vpsAssistantAgent.nome}
                 </div>
-                <p className="text-[11px] text-[#A7F3D0] truncate">
+                <p className="text-[11px] text-studio-secondary truncate">
                   Instalação e pareamento de servidor Linux/VPS
                 </p>
               </div>
@@ -348,9 +348,9 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
         {creatingSectionParentId !== undefined && onMutateSidebar && (
           <form
             onSubmit={(e) => void handleCreateSectionSubmit(e)}
-            className="rounded-xl border border-[var(--studio-accent,#B9FC01)]/50 bg-[#141414] p-2 space-y-2"
+            className="rounded-xl border border-studio-accent/50 bg-studio-native-canvas p-2 space-y-2"
           >
-            <div className="text-[11px] font-semibold text-[var(--studio-accent-text,#B9FC01)]">
+            <div className="text-[11px] font-semibold text-studio-accent">
               {creatingSectionParentId ? "Novo subdiretório" : "Novo diretório"}
             </div>
             <input
@@ -360,7 +360,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
               placeholder="Nome do diretório"
               aria-label="Nome do novo diretório"
               autoFocus
-              className="w-full rounded-lg border border-white/10 bg-[#212121] px-2.5 py-1.5 text-[12px] text-white placeholder-[#6A6A6A] focus:border-[var(--studio-accent,#B9FC01)] focus:outline-none"
+              className="w-full rounded-lg border border-studio-strong bg-studio-surface px-2.5 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim focus:border-studio-accent focus:outline-none"
             />
             <div className="flex items-center justify-end gap-1.5">
               <button
@@ -369,14 +369,14 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
                   setCreatingSectionParentId(undefined);
                   setNewSectionName("");
                 }}
-                className="rounded-lg px-2 py-1 text-[11.5px] text-[#979797] hover:text-white"
+                className="rounded-lg px-2 py-1 text-[11.5px] text-studio-muted hover:text-studio-primary"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={!newSectionName.trim()}
-                className="rounded-lg bg-[var(--studio-accent,#B9FC01)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--studio-text-on-accent,#0D0D0D)] disabled:opacity-40"
+                className="rounded-lg bg-studio-accent px-2.5 py-1 text-[11.5px] font-semibold text-studio-on-accent disabled:opacity-40"
               >
                 {creatingSectionParentId ? "Criar subdiretório" : "Criar diretório"}
               </button>
@@ -386,9 +386,9 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
 
         {pinnedAgents.length > 0 && (
           <div>
-            <div className="px-2 pb-1.5 flex items-center justify-between text-[11px] font-medium text-[#7A7A80]">
+            <div className="px-2 pb-1.5 flex items-center justify-between text-[11px] font-medium text-studio-muted">
               <span className="flex items-center gap-1.5">
-                <Pin className="h-3 w-3 text-[#42A0FF]" />
+                <Pin className="h-3 w-3 text-studio-info" />
                 Fixados
               </span>
               <span>{pinnedAgents.length}</span>
@@ -404,7 +404,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
 
         {effectiveMode === "agents" && unreadAgents.length > 0 && (
           <div>
-            <div className="px-2 pb-1 flex items-center justify-between text-[11px] font-medium text-[#7A7A80]">
+            <div className="px-2 pb-1 flex items-center justify-between text-[11px] font-medium text-studio-muted">
               <span>Não lidas</span>
               <span>{unreadAgents.length}</span>
             </div>
@@ -425,21 +425,21 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
 
       {/* Card fixo inferior de conexão rápida ao WhatsApp no celular */}
       {!dismissWhatsAppCard && (
-        <div className="p-2.5 border-t border-white/[0.06]">
-          <div className="relative rounded-xl bg-[#212121] border border-white/[0.07] p-3">
+        <div className="p-2.5 border-t border-studio">
+          <div className="relative rounded-xl bg-studio-surface border border-studio p-3">
             <button
               type="button"
               onClick={() => setDismissWhatsAppCard(true)}
               aria-label="Fechar aviso WhatsApp"
-              className="absolute top-2 right-2 text-[#6A6A6A] hover:text-white text-[12px] leading-none"
+              className="absolute top-2 right-2 text-studio-dim hover:text-studio-primary text-[12px] leading-none"
             >
               ×
             </button>
-            <div className="flex items-center gap-2 text-[12.5px] font-medium text-white mb-1">
-              <Smartphone className="h-3.5 w-3.5 text-[#31CF76]" />
+            <div className="flex items-center gap-2 text-[12.5px] font-medium text-studio-primary mb-1">
+              <Smartphone className="h-3.5 w-3.5 text-studio-success" />
               <span>Criativo no WhatsApp</span>
             </div>
-            <p className="text-[11px] text-[#979797] leading-snug mb-2.5">
+            <p className="text-[11px] text-studio-muted leading-snug mb-2.5">
               {whatsappStatus === "conectado"
                 ? "Conectado ao celular. Aprove artes e peça Reels por áudio."
                 : "Pareie seu WhatsApp via QR para enviar áudios e aprovar posts."}
@@ -447,7 +447,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
             <button
               type="button"
               onClick={onOpenWhatsAppModal}
-              className="w-full rounded-lg bg-[#2A2A2A] hover:bg-[#333336] text-white py-1.5 text-[11.5px] font-medium transition-colors"
+              className="w-full rounded-lg bg-studio-control-active hover:bg-studio-control-hover text-studio-primary py-1.5 text-[11.5px] font-medium transition-colors"
             >
               {whatsappStatus === "conectado" ? "Gerenciar Pareamento" : "Conectar Agora"}
             </button>
@@ -470,7 +470,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
               transform: "translateY(-100%)",
               zIndex: 9999,
             }}
-            className="pointer-events-none whitespace-nowrap rounded-lg bg-[#101012] border border-white/10 px-2.5 py-1 text-[11.5px] font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.75)]"
+            className="pointer-events-none whitespace-nowrap rounded-lg bg-studio-notch border border-studio-strong px-2.5 py-1 text-[11.5px] font-medium text-studio-primary shadow-studio-popover"
           >
             {pinnedTooltip.nome}
           </div>,

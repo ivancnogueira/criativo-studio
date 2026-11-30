@@ -437,8 +437,16 @@ export function StudioSecondaryPagesSwitch({ ctx }: { ctx: StudioUiCtx }) {
           {activeSection === "loja" && (
             <MarketplacePage
               agentes={agentes}
+              habilidades={habilidades}
+              upgrades={upgrades}
               initialAppSlug={lojaInitialAppSlug}
               onRefreshStudio={hydrateAll}
+              onInstallUpgrade={async (pacote) => {
+                const nextUpgrades = await daemonApi.installUpgrade(pacote);
+                setUpgrades(nextUpgrades);
+                setAgentes(await daemonApi.listAgents());
+                setHabilidades(await daemonApi.listSkills());
+              }}
               onTryPromptInChat={(agentId, prompt) => {
                 handleSelectAgent(agentId);
                 setPrefilledChatPrompt(prompt);
@@ -457,8 +465,6 @@ export function StudioSecondaryPagesSwitch({ ctx }: { ctx: StudioUiCtx }) {
               vaultKeys={vaultKeys}
               whatsappStatus={whatsappStatus}
               agentes={agentes}
-              habilidades={habilidades}
-              upgrades={upgrades}
               conectores={conectores}
               showcaseSites={showcaseSites}
               onPublishShowcase={async (payload) => {
@@ -478,12 +484,6 @@ export function StudioSecondaryPagesSwitch({ ctx }: { ctx: StudioUiCtx }) {
               onDeleteShowcase={async (siteId) => {
                 await daemonApi.deleteShowcaseSite(siteId, true);
                 setShowcaseSites(await daemonApi.listShowcaseSites());
-              }}
-              onInstallUpgrade={async (pacote) => {
-                const nextUpgrades = await daemonApi.installUpgrade(pacote);
-                setUpgrades(nextUpgrades);
-                setAgentes(await daemonApi.listAgents());
-                setHabilidades(await daemonApi.listSkills());
               }}
               defaultProvider={onboarding?.provedor_selecionado ?? "gemini"}
               onSelectDefaultProvider={async (prov) => {

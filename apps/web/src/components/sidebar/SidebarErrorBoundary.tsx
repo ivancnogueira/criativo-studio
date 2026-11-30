@@ -31,7 +31,7 @@ export class SidebarErrorBoundary extends React.Component<
       return (
         <div
           role="status"
-          className="px-2.5 py-2 rounded-xl border border-[#FD2F3B]/25 bg-[#FD2F3B]/10 text-[11.5px] text-[#FF9B9F]"
+          className="px-2.5 py-2 rounded-xl border border-studio-danger/30 bg-studio-danger/10 text-[11.5px] text-studio-danger"
         >
           {this.props.fallbackLabel || "Canal indisponível"}
         </div>

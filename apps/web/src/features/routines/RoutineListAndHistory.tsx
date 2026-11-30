@@ -39,29 +39,29 @@ export function RoutineListView({
   } = ctrl;
 
   return (
-      <div className="w-full min-w-0 space-y-4 text-[#F0F0F0]">
+      <div className="w-full min-w-0 space-y-4 text-studio-primary">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             {onBackToHub && (
               <button
                 type="button"
                 onClick={onBackToHub}
-                className="inline-flex items-center gap-1 text-[12px] text-[#979797] hover:text-white mb-1"
+                className="inline-flex items-center gap-1 text-[12px] text-studio-muted hover:text-studio-primary mb-1"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Voltar ao painel</span>
               </button>
             )}
-            <h2 className="text-[20px] font-semibold text-[#F0F0F0] truncate">
+            <h2 className="text-[20px] font-semibold text-studio-primary truncate">
               Rotinas do Criativo
             </h2>
-            <p className="text-[12px] font-normal text-[#979797] truncate">{ownerName}</p>
+            <p className="text-[12px] font-normal text-studio-muted truncate">{ownerName}</p>
           </div>
 
           <button
             type="button"
             onClick={openNewRoutineEditor}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#F0F0F0] hover:bg-white px-3 py-2 text-[14px] font-semibold text-[#141414] shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-studio-light hover:bg-studio-light-hover px-3 py-2 text-[14px] font-semibold text-studio-on-light shrink-0"
           >
             <Plus className="h-4 w-4" />
             <span>Criar rotina</span>
@@ -69,26 +69,26 @@ export function RoutineListView({
         </div>
 
         {errorMsg && (
-          <div className="rounded-xl bg-[#FD2F3B]/10 border border-[#FD2F3B]/40 p-3 text-[12px] text-[#FD2F3B]">
+          <div className="rounded-xl bg-studio-danger/10 border border-studio-danger/40 p-3 text-[12px] text-studio-danger">
             {errorMsg}
           </div>
         )}
 
         {loadingList ? (
           <div className="space-y-2">
-            <div className="h-20 rounded-xl bg-[#212121] animate-pulse" />
-            <div className="h-20 rounded-xl bg-[#212121] animate-pulse" />
+            <div className="h-20 rounded-xl bg-studio-surface animate-pulse" />
+            <div className="h-20 rounded-xl bg-studio-surface animate-pulse" />
           </div>
         ) : routines.length === 0 ? (
-          <div className="rounded-xl bg-[#212121] border border-white/[0.06] p-6 text-center space-y-3">
-            <Clock3 className="h-6 w-6 text-[#979797] mx-auto" />
-            <p className="text-[14px] font-normal text-[#DCDCDC]">
+          <div className="rounded-xl bg-studio-surface border border-studio p-6 text-center space-y-3">
+            <Clock3 className="h-6 w-6 text-studio-muted mx-auto" />
+            <p className="text-[14px] font-normal text-studio-secondary">
               Este proprietário ainda não possui rotinas configuradas.
             </p>
             <button
               type="button"
               onClick={openNewRoutineEditor}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#F0F0F0] hover:bg-white px-4 py-2 text-[14px] font-semibold text-[#141414]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light"
             >
               <Plus className="h-4 w-4" />
               <span>Criar rotina</span>
@@ -101,7 +101,7 @@ export function RoutineListView({
               return (
                 <div
                   key={r.rotina_id}
-                  className="rounded-xl bg-[#212121] border border-white/[0.06] p-4 flex items-center justify-between gap-3"
+                  className="rounded-xl bg-studio-surface border border-studio p-4 flex items-center justify-between gap-3"
                 >
                   <button
                     type="button"
@@ -110,17 +110,17 @@ export function RoutineListView({
                   >
                     <div className="flex items-center gap-2">
                       {completedOnce ? (
-                        <CircleCheck className="h-4 w-4 shrink-0 text-[#31CF76]" />
+                        <CircleCheck className="h-4 w-4 shrink-0 text-studio-success" />
                       ) : r.trigger_kind === "webhook" ? (
-                        <Webhook className="h-4 w-4 shrink-0 text-[#42A0FF]" />
+                        <Webhook className="h-4 w-4 shrink-0 text-studio-info" />
                       ) : (
-                        <Clock3 className="h-4 w-4 shrink-0 text-[#979797]" />
+                        <Clock3 className="h-4 w-4 shrink-0 text-studio-muted" />
                       )}
-                      <span className="text-[14px] font-semibold text-[#F0F0F0] truncate">
+                      <span className="text-[14px] font-semibold text-studio-primary truncate">
                         {r.nome}
                       </span>
                     </div>
-                    <p className="text-[12px] font-normal text-[#979797] truncate">
+                    <p className="text-[12px] font-normal text-studio-muted truncate">
                       {formatScheduleSummaryPt(r.schedule, r.timezone, r.trigger_kind)}
                     </p>
                   </button>
@@ -137,11 +137,11 @@ export function RoutineListView({
                     }
                     onClick={() => void handleToggleActiveInList(r)}
                     className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-                      r.ativa ? "bg-[#31CF76]" : "bg-[#2A2A2A]"
+                      r.ativa ? "bg-studio-success" : "bg-studio-control-active"
                     }`}
                   >
                     <span
-                      className={`block h-4 w-4 rounded-full bg-white transition-transform ${
+                      className={`block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
                         r.ativa ? "translate-x-6" : "translate-x-1"
                       }`}
                     />
@@ -176,23 +176,23 @@ export function RoutineRunsHistoryPanel({
   return (
     <>
       {draft.rotina_id && (
-        <div className="rounded-xl bg-[#212121] border border-white/[0.06] p-4 space-y-3">
+        <div className="rounded-xl bg-studio-surface border border-studio p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[14px] font-semibold text-[#F0F0F0]">
+            <h3 className="text-[14px] font-semibold text-studio-primary">
               Histórico de execuções ({runs.length})
             </h3>
             <button
               type="button"
               onClick={() => draft.rotina_id && void loadRoutineHistory(draft.rotina_id)}
               aria-label="Atualizar histórico"
-              className="text-[#979797] hover:text-white"
+              className="text-studio-muted hover:text-studio-primary"
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
           </div>
 
           {runs.length === 0 ? (
-            <p className="text-[12px] text-[#979797]">Nenhuma execução registrada ainda.</p>
+            <p className="text-[12px] text-studio-muted">Nenhuma execução registrada ainda.</p>
           ) : (
             <div className="space-y-2 max-h-64 overflow-y-auto">
               {runs.map((run) => {
@@ -201,21 +201,21 @@ export function RoutineRunsHistoryPanel({
                 return (
                   <div
                     key={run.execucao_id}
-                    className="rounded-lg bg-[#141414] border border-white/[0.06] p-3 space-y-1.5 text-[12px]"
+                    className="rounded-lg bg-studio-native-canvas border border-studio p-3 space-y-1.5 text-[12px]"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#979797]">
+                      <span className="text-studio-muted">
                         {formatRelativeExecutionLabel(run.scheduled_for)}
                       </span>
                       <span
                         className={`font-semibold ${
                           run.status === "succeeded"
-                            ? "text-[#31CF76]"
+                            ? "text-studio-success"
                             : run.status === "failed"
-                              ? "text-[#FD2F3B]"
+                              ? "text-studio-danger"
                               : run.status === "running"
-                                ? "text-[#42A0FF]"
-                                : "text-[#FF9412]"
+                                ? "text-studio-info"
+                                : "text-studio-warning"
                         }`}
                       >
                         {run.status}
@@ -223,16 +223,16 @@ export function RoutineRunsHistoryPanel({
                     </div>
 
                     {run.silenciada && (
-                      <p className="text-[#979797]">Silenciada (sem novidades)</p>
+                      <p className="text-studio-muted">Silenciada (sem novidades)</p>
                     )}
 
                     {missed >= 1 && (
-                      <p className="text-[#FF9412]">
+                      <p className="text-studio-warning">
                         {missed} ocorrências perdidas enquanto offline
                       </p>
                     )}
 
-                    {run.erro && <p className="text-[#FD2F3B]">{run.erro}</p>}
+                    {run.erro && <p className="text-studio-danger">{run.erro}</p>}
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       {onOpenThreadOrChat && (
@@ -246,7 +246,7 @@ export function RoutineRunsHistoryPanel({
                                   : `agente:${ownerId}`)
                             )
                           }
-                          className="inline-flex items-center gap-1 text-[#42A0FF] hover:underline"
+                          className="inline-flex items-center gap-1 text-studio-info hover:underline"
                         >
                           <MessageSquare className="h-3.5 w-3.5" />
                           <span>Abrir conversa</span>
@@ -264,7 +264,7 @@ export function RoutineRunsHistoryPanel({
                             );
                             await loadRoutineHistory(draft.rotina_id);
                           }}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#2A2A2A] px-2 py-0.5 text-[#F0F0F0] hover:bg-[#333336]"
+                          className="inline-flex items-center gap-1 rounded-md bg-studio-control-active px-2 py-0.5 text-studio-primary hover:bg-studio-control-hover"
                         >
                           <RefreshCw className="h-3 w-3" />
                           <span>Reenviar entrega</span>

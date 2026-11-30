@@ -80,18 +80,18 @@ export function InspectorHubAndToolsTabs({
                   <button
                     type="button"
                     onClick={() => setSubView("channel_config")}
-                    className="w-full flex items-center gap-3 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.07] px-4 py-3 text-[13px] font-medium text-white transition-colors"
+                    className="w-full flex items-center gap-3 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio px-4 py-3 text-[13px] font-medium text-studio-primary transition-colors"
                   >
-                    <Settings className="h-4 w-4 text-[#42A0FF]" />
+                    <Settings className="h-4 w-4 text-studio-info" />
                     <span>Configurações da equipe</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSubView("channel_routines")}
-                    className="w-full flex items-center gap-3 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.07] px-4 py-3 text-[13px] font-medium text-white transition-colors"
+                    className="w-full flex items-center gap-3 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio px-4 py-3 text-[13px] font-medium text-studio-primary transition-colors"
                   >
-                    <CalendarClock className="h-4 w-4 text-[#42A0FF]" />
+                    <CalendarClock className="h-4 w-4 text-studio-info" />
                     <span>
                       {channelRoutineCount > 0
                         ? `Gerenciar rotinas (${channelRoutineCount})`
@@ -102,27 +102,27 @@ export function InspectorHubAndToolsTabs({
                   <button
                     type="button"
                     onClick={() => setSubView("files")}
-                    className="w-full flex items-center gap-3 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.07] px-4 py-3 text-[13px] font-medium text-white transition-colors"
+                    className="w-full flex items-center gap-3 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio px-4 py-3 text-[13px] font-medium text-studio-primary transition-colors"
                   >
-                    <FolderOpen className="h-4 w-4 text-[#979797]" />
+                    <FolderOpen className="h-4 w-4 text-studio-muted" />
                     <span>Abrir Biblioteca ({arquivos.length})</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSubView("preview")}
-                    className="w-full flex items-center gap-3 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.07] px-4 py-3 text-[13px] font-medium text-white transition-colors"
+                    className="w-full flex items-center gap-3 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio px-4 py-3 text-[13px] font-medium text-studio-primary transition-colors"
                   >
-                    <Smartphone className="h-4 w-4 text-[#42A0FF]" />
+                    <Smartphone className="h-4 w-4 text-studio-info" />
                     <span>Abrir Preview Instagram</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={onOpenWhatsAppModal}
-                    className="w-full flex items-center gap-3 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.07] px-4 py-3 text-[13px] font-medium text-white transition-colors"
+                    className="w-full flex items-center gap-3 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio px-4 py-3 text-[13px] font-medium text-studio-primary transition-colors"
                   >
-                    <AudioLines className="h-4 w-4 text-[#31CF76]" />
+                    <AudioLines className="h-4 w-4 text-studio-success" />
                     <span>Abrir Voz &amp; WhatsApp</span>
                   </button>
                 </>
@@ -131,9 +131,9 @@ export function InspectorHubAndToolsTabs({
                   <button
                     type="button"
                     onClick={() => setSubView("files")}
-                    className="w-full flex items-center gap-3 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.07] px-4 py-3 text-[13px] font-medium text-white transition-colors"
+                    className="w-full flex items-center gap-3 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio px-4 py-3 text-[13px] font-medium text-studio-primary transition-colors"
                   >
-                    <FolderOpen className="h-4 w-4 text-[#979797]" />
+                    <FolderOpen className="h-4 w-4 text-studio-muted" />
                     <span>Abrir Biblioteca ({arquivos.length})</span>
                   </button>
 
@@ -141,9 +141,9 @@ export function InspectorHubAndToolsTabs({
                     type="button"
                     disabled={!agente}
                     onClick={() => setSubView("subconversations")}
-                    className="w-full flex items-center gap-3 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.07] px-4 py-3 text-[13px] font-medium text-white transition-colors disabled:opacity-40"
+                    className="w-full flex items-center gap-3 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio px-4 py-3 text-[13px] font-medium text-studio-primary transition-colors disabled:opacity-40"
                   >
-                    <GitFork className="h-4 w-4 text-[#42A0FF]" />
+                    <GitFork className="h-4 w-4 text-studio-info" />
                     <span>
                       {threads.length > 0 ? `Subconversas (${threads.length})` : "Subconversas"}
                     </span>
@@ -153,9 +153,9 @@ export function InspectorHubAndToolsTabs({
                     type="button"
                     disabled={!agente}
                     onClick={() => setSubView("config")}
-                    className="w-full flex items-center gap-3 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.07] px-4 py-3 text-[13px] font-medium text-white transition-colors disabled:opacity-40"
+                    className="w-full flex items-center gap-3 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio px-4 py-3 text-[13px] font-medium text-studio-primary transition-colors disabled:opacity-40"
                   >
-                    <Settings className="h-4 w-4 text-[#979797]" />
+                    <Settings className="h-4 w-4 text-studio-muted" />
                     <span>Abrir Configurações do Criativo</span>
                   </button>
 
@@ -163,9 +163,9 @@ export function InspectorHubAndToolsTabs({
                     type="button"
                     disabled={!agente}
                     onClick={() => setSubView("routines")}
-                    className="w-full flex items-center gap-3 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.07] px-4 py-3 text-[13px] font-medium text-white transition-colors disabled:opacity-40"
+                    className="w-full flex items-center gap-3 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio px-4 py-3 text-[13px] font-medium text-studio-primary transition-colors disabled:opacity-40"
                   >
-                    <CalendarClock className="h-4 w-4 text-[#42A0FF]" />
+                    <CalendarClock className="h-4 w-4 text-studio-info" />
                     <span>
                       {routineCount > 0 ? `Gerenciar rotinas (${routineCount})` : "Gerenciar rotinas"}
                     </span>
@@ -174,18 +174,18 @@ export function InspectorHubAndToolsTabs({
                   <button
                     type="button"
                     onClick={() => setSubView("preview")}
-                    className="w-full flex items-center gap-3 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.07] px-4 py-3 text-[13px] font-medium text-white transition-colors"
+                    className="w-full flex items-center gap-3 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio px-4 py-3 text-[13px] font-medium text-studio-primary transition-colors"
                   >
-                    <Smartphone className="h-4 w-4 text-[#42A0FF]" />
+                    <Smartphone className="h-4 w-4 text-studio-info" />
                     <span>Abrir Preview Instagram</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={onOpenWhatsAppModal}
-                    className="w-full flex items-center gap-3 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.07] px-4 py-3 text-[13px] font-medium text-white transition-colors"
+                    className="w-full flex items-center gap-3 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio px-4 py-3 text-[13px] font-medium text-studio-primary transition-colors"
                   >
-                    <AudioLines className="h-4 w-4 text-[#31CF76]" />
+                    <AudioLines className="h-4 w-4 text-studio-success" />
                     <span>Abrir Voz &amp; WhatsApp</span>
                   </button>
                 </>
@@ -193,16 +193,16 @@ export function InspectorHubAndToolsTabs({
             </div>
 
             {previewTarefa && (
-              <div className="pt-3 border-t border-white/[0.06]">
+              <div className="pt-3 border-t border-studio">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11.5px] font-medium text-[#979797] flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-[#31CF76]" />
+                  <span className="text-[11.5px] font-medium text-studio-muted flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-studio-success" />
                     Pronto para aprovação
                   </span>
                   <button
                     type="button"
                     onClick={() => setSubView("preview")}
-                    className="text-[11px] text-[#42A0FF] hover:underline"
+                    className="text-[11px] text-studio-info hover:underline"
                   >
                     Expandir
                   </button>
@@ -220,8 +220,8 @@ export function InspectorHubAndToolsTabs({
         {subView === "preview" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] font-medium text-[#979797] flex items-center gap-1.5">
-                <Smartphone className="h-3.5 w-3.5 text-[#42A0FF]" />
+              <span className="text-[12px] font-medium text-studio-muted flex items-center gap-1.5">
+                <Smartphone className="h-3.5 w-3.5 text-studio-info" />
                 Vitrine Mobile Instagram
               </span>
             </div>
@@ -237,12 +237,12 @@ export function InspectorHubAndToolsTabs({
         {subView === "subconversations" && agente && (
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12.5px] font-semibold text-white">Subconversas ativas</span>
+              <span className="text-[12.5px] font-semibold text-studio-primary">Subconversas ativas</span>
               {onCreateSubconversation && (
                 <button
                   type="button"
                   onClick={onCreateSubconversation}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#007CF7] px-2.5 py-1 text-[11.5px] font-semibold text-white hover:bg-[#1688FA]"
+                  className="inline-flex items-center gap-1 rounded-lg bg-studio-info px-2.5 py-1 text-[11.5px] font-semibold text-white hover:opacity-90"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Nova Subconversa</span>
@@ -255,16 +255,16 @@ export function InspectorHubAndToolsTabs({
               onClick={() => onSelectThread?.(null)}
               className={`w-full rounded-xl border px-3 py-2.5 text-left transition-colors ${
                 activeThreadId === null
-                  ? "border-[#007CF7] bg-[#007CF7]/15 text-white"
-                  : "border-white/[0.06] bg-[#212121] text-[#DCDCDC] hover:bg-[#262626]"
+                  ? "border-studio-info bg-studio-info/15 text-studio-primary"
+                  : "border-studio bg-studio-surface text-studio-secondary hover:bg-studio-control"
               }`}
             >
               <div className="text-[12.5px] font-semibold">Conversa principal</div>
-              <div className="text-[11px] text-[#8E8E93]">Fluxo direto com {agente.nome}</div>
+              <div className="text-[11px] text-studio-dim">Fluxo direto com {agente.nome}</div>
             </button>
 
             {threads.length === 0 ? (
-              <p className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 text-[12px] text-[#979797]">
+              <p className="rounded-xl border border-studio bg-studio-surface p-4 text-[12px] text-studio-muted">
                 Nenhuma subconversa aberta ainda. Clique em <strong>Nova Subconversa</strong> para trabalhar em paralelo sem misturar o chat principal.
               </p>
             ) : (
@@ -278,13 +278,13 @@ export function InspectorHubAndToolsTabs({
                       onClick={() => onSelectThread?.(th.thread_id)}
                       className={`w-full rounded-xl border px-3 py-2.5 text-left transition-colors ${
                         active
-                          ? "border-[#007CF7] bg-[#007CF7]/15 text-white"
-                          : "border-white/[0.06] bg-[#212121] text-[#DCDCDC] hover:bg-[#262626]"
+                          ? "border-studio-info bg-studio-info/15 text-studio-primary"
+                          : "border-studio bg-studio-surface text-studio-secondary hover:bg-studio-control"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-[12.5px] font-semibold">{th.titulo}</span>
-                        <span className="text-[10.5px] text-[#8E8E93] shrink-0">{th.estado}</span>
+                        <span className="text-[10.5px] text-studio-dim shrink-0">{th.estado}</span>
                       </div>
                     </button>
                   );
@@ -297,22 +297,22 @@ export function InspectorHubAndToolsTabs({
         {subView === "files" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[12.5px] font-semibold text-white">Biblioteca &amp; Mídias</span>
+              <span className="text-[12.5px] font-semibold text-studio-primary">Biblioteca &amp; Mídias</span>
               <button
                 type="button"
                 onClick={onOpenFilesPage}
-                className="text-[11.5px] text-[#42A0FF] hover:underline"
+                className="text-[11.5px] text-studio-info hover:underline"
               >
                 Ver galeria completa
               </button>
             </div>
             {deleteFileError && (
-              <div className="rounded-lg border border-[#FD2F3B]/40 bg-[#FD2F3B]/10 px-2.5 py-1.5 text-[11.5px] text-[#FF7675]">
+              <div className="rounded-lg border border-studio-danger/40 bg-studio-danger/10 px-2.5 py-1.5 text-[11.5px] text-studio-danger">
                 {deleteFileError}
               </div>
             )}
             {arquivos.length === 0 ? (
-              <p className="text-[12px] text-[#979797] rounded-xl bg-[#212121] p-4 border border-white/[0.06]">
+              <p className="text-[12px] text-studio-muted rounded-xl bg-studio-surface p-4 border border-studio">
                 Nenhum arquivo enviado ainda. Use o botão <strong>+</strong> no chat para subir
                 referências faciais ou logos.
               </p>
@@ -321,7 +321,7 @@ export function InspectorHubAndToolsTabs({
                 {arquivos.slice(0, 12).map((arq) => (
                   <div
                     key={arq.arquivo_id}
-                    className="flex items-center gap-2 rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.06] p-2.5 transition-colors"
+                    className="flex items-center gap-2 rounded-xl bg-studio-surface hover:bg-studio-control border border-studio p-2.5 transition-colors"
                   >
                     <a
                       href={resolveActiveServerUrl(arq.url)}
@@ -333,7 +333,7 @@ export function InspectorHubAndToolsTabs({
                         <img
                           src={resolveActiveServerUrl(arq.url)}
                           alt={arq.nome_original}
-                          className="h-10 w-10 rounded-lg object-cover bg-[#101010] shrink-0"
+                          className="h-10 w-10 rounded-lg object-cover bg-studio-inset shrink-0"
                         />
                       ) : arq.mime_type.startsWith("video/") ? (
                         <VideoThumbnail
@@ -343,13 +343,13 @@ export function InspectorHubAndToolsTabs({
                           className="h-10 w-10 rounded-lg shrink-0"
                         />
                       ) : (
-                        <FolderOpen className="h-5 w-5 text-[#42A0FF] shrink-0 ml-1" />
+                        <FolderOpen className="h-5 w-5 text-studio-info shrink-0 ml-1" />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="text-[12px] font-medium text-white truncate">
+                        <p className="text-[12px] font-medium text-studio-primary truncate">
                           {arq.nome_original}
                         </p>
-                        <p className="text-[10.5px] text-[#6A6A6A] truncate">
+                        <p className="text-[10.5px] text-studio-dim truncate">
                           {arq.tipo_uso} · {(arq.tamanho_bytes / 1024).toFixed(1)} KB
                         </p>
                       </div>
@@ -357,8 +357,8 @@ export function InspectorHubAndToolsTabs({
 
                     {onDeleteFile && (
                       confirmDeleteFileId === arq.arquivo_id ? (
-                        <div className="flex items-center gap-1 shrink-0 rounded-lg bg-[#141414] border border-[#FD2F3B]/40 px-1.5 py-1 text-[10.5px]">
-                          <span className="text-[#FF7675] font-medium">Excluir?</span>
+                        <div className="flex items-center gap-1 shrink-0 rounded-lg bg-studio-native-canvas border border-studio-danger/40 px-1.5 py-1 text-[10.5px]">
+                          <span className="text-studio-danger font-medium">Excluir?</span>
                           <button
                             type="button"
                             disabled={deletingFileId === arq.arquivo_id}
@@ -376,7 +376,7 @@ export function InspectorHubAndToolsTabs({
                                 setDeletingFileId(null);
                               }
                             }}
-                            className="rounded px-1.5 py-0.5 bg-[#FD2F3B] text-white font-semibold hover:bg-[#e12732]"
+                            className="rounded px-1.5 py-0.5 bg-studio-danger text-white font-semibold hover:opacity-90"
                           >
                             Sim
                           </button>
@@ -384,7 +384,7 @@ export function InspectorHubAndToolsTabs({
                             type="button"
                             disabled={deletingFileId === arq.arquivo_id}
                             onClick={() => setConfirmDeleteFileId(null)}
-                            className="rounded px-1.5 py-0.5 bg-[#2A2A2A] text-[#DCDCDC] hover:bg-[#333336]"
+                            className="rounded px-1.5 py-0.5 bg-studio-control-active text-studio-secondary hover:bg-studio-control-hover"
                           >
                             Não
                           </button>
@@ -398,7 +398,7 @@ export function InspectorHubAndToolsTabs({
                             setDeleteFileError(null);
                             setConfirmDeleteFileId(arq.arquivo_id);
                           }}
-                          className="shrink-0 rounded-lg p-1.5 text-[#979797] hover:bg-[#FD2F3B]/15 hover:text-[#FF7675] transition-colors"
+                          className="shrink-0 rounded-lg p-1.5 text-studio-muted hover:bg-studio-danger/15 hover:text-studio-danger transition-colors"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

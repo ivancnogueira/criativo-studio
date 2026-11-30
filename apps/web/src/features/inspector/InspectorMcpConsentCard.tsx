@@ -55,14 +55,14 @@ export const InspectorMcpConsentCard: React.FC<{
   return (
     <div
       data-testid="inspector-mcp-consents-card"
-      className="rounded-xl bg-[#212121] border border-white/[0.06] p-3 space-y-2.5"
+      className="rounded-xl bg-studio-surface border border-studio p-3 space-y-2.5"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-[12.5px] font-medium text-white">
-          <ShieldAlert className="h-4 w-4 text-[#42A0FF]" />
+        <span className="flex items-center gap-2 text-[12.5px] font-medium text-studio-primary">
+          <ShieldAlert className="h-4 w-4 text-studio-info" />
           <span>Consentimentos MCP Granulares</span>
         </span>
-        <span className="text-[10.5px] text-[#8E8E93]">{consents.length} regra(s)</span>
+        <span className="text-[10.5px] text-studio-dim">{consents.length} regra(s)</span>
       </div>
 
       <div className="grid grid-cols-1 gap-1.5">
@@ -72,14 +72,14 @@ export const InspectorMcpConsentCard: React.FC<{
             value={mcpId}
             onChange={(e) => setMcpId(e.target.value)}
             placeholder="Servidor MCP (ex.: github)"
-            className="flex-1 min-w-0 rounded-lg bg-[#141414] border border-white/10 px-2.5 py-1.5 text-[11.5px] text-white placeholder-[#6A6A6A]"
+            className="flex-1 min-w-0 rounded-lg bg-studio-native-canvas border border-studio-strong px-2.5 py-1.5 text-[11.5px] text-studio-primary placeholder:text-studio-dim"
           />
           <input
             type="text"
             value={toolName}
             onChange={(e) => setToolName(e.target.value)}
             placeholder="Tool (*)"
-            className="w-24 rounded-lg bg-[#141414] border border-white/10 px-2 py-1.5 text-[11.5px] text-white placeholder-[#6A6A6A]"
+            className="w-24 rounded-lg bg-studio-native-canvas border border-studio-strong px-2 py-1.5 text-[11.5px] text-studio-primary placeholder:text-studio-dim"
           />
         </div>
         <div className="flex items-center gap-1.5">
@@ -94,7 +94,7 @@ export const InspectorMcpConsentCard: React.FC<{
           <button
             type="button"
             onClick={() => void handleAdd()}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#2A2A2E] hover:bg-[#34343A] px-2.5 py-1.5 text-[11.5px] font-medium text-white shrink-0"
+            className="inline-flex items-center gap-1 rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-2.5 py-1.5 text-[11.5px] font-medium text-studio-primary shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Definir</span>
@@ -107,12 +107,12 @@ export const InspectorMcpConsentCard: React.FC<{
           {consents.map((rule) => (
             <div
               key={rule.consentId}
-              className="flex items-center justify-between gap-2 rounded-lg bg-[#141414] border border-white/[0.05] px-2.5 py-1.5 text-[11px]"
+              className="flex items-center justify-between gap-2 rounded-lg bg-studio-native-canvas border border-studio px-2.5 py-1.5 text-[11px]"
             >
-              <div className="min-w-0 truncate text-[#DCDCDC]">
-                <span className="font-mono text-white">{rule.mcpId}</span> ·{" "}
+              <div className="min-w-0 truncate text-studio-secondary">
+                <span className="font-mono text-studio-primary">{rule.mcpId}</span> ·{" "}
                 <span className="font-mono">{rule.toolName}</span>{" "}
-                <span className="text-[#74B9FF]">({rule.decision})</span>
+                <span className="text-studio-info">({rule.decision})</span>
               </div>
               <button
                 type="button"
@@ -120,7 +120,7 @@ export const InspectorMcpConsentCard: React.FC<{
                 onClick={() =>
                   void daemonApi.revokeMcpConsent(rule.consentId).then(() => load())
                 }
-                className="text-[#8E8E93] hover:text-[#FD2F3B] shrink-0"
+                className="text-studio-dim hover:text-studio-danger shrink-0"
               >
                 <Trash2 className="h-3 w-3" />
               </button>

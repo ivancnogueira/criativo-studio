@@ -14,9 +14,9 @@ function clampHoldDuration(ms?: number): number {
 }
 
 function resolveProgressColor(tone?: UiHoldButtonProps["tone"]): string {
-  if (tone === "danger") return "#FD2F3B";
-  if (tone === "warning") return "#FF9412";
-  return "#007CF7";
+  if (tone === "danger") return "var(--studio-danger)";
+  if (tone === "warning") return "var(--studio-warning)";
+  return "var(--studio-info)";
 }
 
 /**
@@ -97,8 +97,8 @@ export function UiHoldButton({
 
   if (fallbackConfirmOpen) {
     return (
-      <div className="flex items-center gap-2 flex-wrap rounded-lg bg-[#242424] border border-[rgba(255,255,255,0.12)] px-4 py-2">
-        <span className="text-[12px] font-semibold text-[#DCDCDC]">
+      <div className="flex items-center gap-2 flex-wrap rounded-lg bg-studio-control border border-studio-strong px-4 py-2">
+        <span className="text-[12px] font-semibold text-studio-secondary">
           Tem certeza que deseja executar esta ação?
         </span>
         <button
@@ -109,14 +109,14 @@ export function UiHoldButton({
             onConfirmed();
           }}
           style={{ backgroundColor: fillColor }}
-          className="rounded-md px-2 py-1 text-[12px] font-semibold text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+          className="rounded-md px-2 py-1 text-[12px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
         >
           Confirmar execução
         </button>
         <button
           type="button"
           onClick={() => setFallbackConfirmOpen(false)}
-          className="rounded-md bg-[#1A1A1A] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+          className="rounded-md bg-studio-canvas px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active"
         >
           Recusar ação
         </button>
@@ -144,7 +144,7 @@ export function UiHoldButton({
           releaseHold(true);
         }
       }}
-      className="relative overflow-hidden rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#FFFFFF] disabled:opacity-50 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+      className="relative overflow-hidden rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-primary disabled:opacity-50 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
     >
       <span
         aria-hidden="true"

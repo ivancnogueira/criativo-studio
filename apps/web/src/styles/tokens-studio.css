@@ -1,12 +1,16 @@
 :root {
+  color-scheme: dark;
   --studio-bg-frame: #0d0d0d;
   --studio-bg-native-canvas: #141414;
   --studio-bg-canvas: #1a1a1a;
   --studio-bg-surface: #212121;
   --studio-bg-surface-raised: #242424;
+  --studio-bg-control: #242424;
+  --studio-bg-control-hover: #2f2f32;
   --studio-bg-control-active: #2a2a2a;
   --studio-bg-sheet-inset: #101010;
   --studio-bg-notch: #000000;
+  --studio-bg-overlay: rgba(13, 13, 13, 0.78);
 
   --studio-border: rgba(255, 255, 255, 0.06);
   --studio-border-strong: rgba(255, 255, 255, 0.12);
@@ -18,19 +22,29 @@
   --studio-text-dim: #6a6a6a;
 
   --studio-surface-light: #f0f0f0;
+  --studio-surface-light-hover: #ffffff;
   --studio-text-on-light: #141414;
 
   --studio-accent: #b9fc01;
   --studio-accent-text: #b9fc01;
   --studio-text-on-accent: #0d0d0d;
   --studio-unread-surface: #b9fc01;
+
+  --studio-info: #007cf7;
+  --studio-info-text: #42a0ff;
   --studio-success: #31cf76;
+  --studio-success-text: #31cf76;
   --studio-warning: #ff9412;
+  --studio-warning-text: #ff9412;
   --studio-danger: #fd2f3b;
   --studio-danger-text: #ff6069;
 
   --studio-provider-claude: #d97757;
   --studio-provider-gemini: #8e75b2;
+
+  --studio-dot-grid: rgba(255, 255, 255, 0.14);
+  --studio-scrollbar-thumb: rgba(255, 255, 255, 0.14);
+  --studio-scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
 
   --studio-font-sans:
     -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
@@ -50,9 +64,86 @@
   --studio-shadow-dynamic-island: 0 8px 24px rgba(0, 0, 0, 0.6);
 }
 
+html[data-studio-theme="midnight_contrast"] {
+  color-scheme: dark;
+  --studio-bg-frame: #050505;
+  --studio-bg-native-canvas: #0a0a0a;
+  --studio-bg-canvas: #0d0d0d;
+  --studio-bg-surface: #161616;
+  --studio-bg-surface-raised: #1c1c1e;
+  --studio-bg-control: #1c1c1e;
+  --studio-bg-control-hover: #28282b;
+  --studio-bg-control-active: #242426;
+  --studio-bg-sheet-inset: #080808;
+  --studio-bg-notch: #000000;
+  --studio-bg-overlay: rgba(0, 0, 0, 0.84);
+
+  --studio-border: rgba(255, 255, 255, 0.08);
+  --studio-border-strong: rgba(255, 255, 255, 0.16);
+  --studio-border-grouped: #2c2c2e;
+
+  --studio-text-primary: #ffffff;
+  --studio-text-secondary: #e2e2e5;
+  --studio-text-muted: #9a9aa0;
+  --studio-text-dim: #707076;
+
+  --studio-surface-light: #f0f0f0;
+  --studio-surface-light-hover: #ffffff;
+  --studio-text-on-light: #141414;
+
+  --studio-dot-grid: rgba(255, 255, 255, 0.16);
+  --studio-scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --studio-scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
+}
+
 html[data-studio-theme="light"] {
+  color-scheme: light;
+  --studio-bg-frame: #e8e8ec;
+  --studio-bg-native-canvas: #ececf0;
+  --studio-bg-canvas: #f5f5f7;
+  --studio-bg-surface: #ffffff;
+  --studio-bg-surface-raised: #f8f8fa;
+  --studio-bg-control: #f0f0f3;
+  --studio-bg-control-hover: #e4e4e8;
+  --studio-bg-control-active: #dcdce2;
+  --studio-bg-sheet-inset: #f0f0f3;
+  --studio-bg-notch: #ffffff;
+  --studio-bg-overlay: rgba(20, 20, 20, 0.28);
+
+  --studio-border: rgba(20, 20, 20, 0.08);
+  --studio-border-strong: rgba(20, 20, 20, 0.16);
+  --studio-border-grouped: #dcdce2;
+
+  --studio-text-primary: #141414;
+  --studio-text-secondary: #3a3a3c;
+  --studio-text-muted: #636369;
+  --studio-text-dim: #86868c;
+
+  --studio-surface-light: #18181b;
+  --studio-surface-light-hover: #27272a;
+  --studio-text-on-light: #ffffff;
+
   --studio-accent: #0031cc;
   --studio-accent-text: #0031cc;
   --studio-text-on-accent: #ffffff;
   --studio-unread-surface: #0031cc;
+
+  --studio-info: #0064cc;
+  --studio-info-text: #0052ab;
+  --studio-success: #187a41;
+  --studio-success-text: #146937;
+  --studio-warning: #c96a00;
+  --studio-warning-text: #9c5200;
+  --studio-danger: #d41c27;
+  --studio-danger-text: #b8141e;
+
+  --studio-dot-grid: rgba(20, 20, 20, 0.14);
+  --studio-scrollbar-thumb: rgba(20, 20, 20, 0.18);
+  --studio-scrollbar-thumb-hover: rgba(20, 20, 20, 0.34);
+
+  --studio-shadow-popover:
+    0 12px 32px rgba(20, 20, 20, 0.12), 0 2px 6px rgba(20, 20, 20, 0.06);
+  --studio-shadow-dialog:
+    0 24px 60px rgba(20, 20, 20, 0.16), 0 4px 12px rgba(20, 20, 20, 0.06);
+  --studio-shadow-dynamic-island: 0 6px 20px rgba(20, 20, 20, 0.09);
 }

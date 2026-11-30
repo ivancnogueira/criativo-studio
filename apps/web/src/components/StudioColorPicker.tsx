@@ -219,7 +219,7 @@ export const StudioColorPicker: React.FC<StudioColorPickerProps> = ({
   return (
     <div
       data-testid="studio-color-picker"
-      className="w-full rounded-[16px] border border-white/[0.08] bg-[#161618] p-3 space-y-3 select-none"
+      className="w-full rounded-[16px] border border-studio-strong bg-studio-native-canvas p-3 space-y-3 select-none"
     >
       {/* Área 2D Saturação x Brilho */}
       <div
@@ -236,7 +236,7 @@ export const StudioColorPicker: React.FC<StudioColorPickerProps> = ({
           else if (e.key === "ArrowDown") applyHsv(hsv.h, hsv.s, hsv.v - 5);
         }}
         style={{ backgroundColor: pureHueColor }}
-        className="relative h-36 w-full rounded-[12px] cursor-crosshair overflow-hidden border border-white/[0.08]"
+        className="relative h-36 w-full rounded-[12px] cursor-crosshair overflow-hidden border border-studio-strong"
       >
         <div
           className="absolute inset-0 pointer-events-none"
@@ -267,7 +267,7 @@ export const StudioColorPicker: React.FC<StudioColorPickerProps> = ({
           title="Capturar cor da tela (Conta-gotas)"
           aria-label="Conta-gotas de cor"
           onClick={() => void handleEyeDropper()}
-          className="h-8 w-8 shrink-0 rounded-[9px] border border-white/[0.1] bg-[#212124] hover:bg-[#2A2A2E] text-[#C8C8CE] hover:text-white flex items-center justify-center transition-colors"
+          className="h-8 w-8 shrink-0 rounded-[9px] border border-studio-strong bg-studio-surface hover:bg-studio-control-hover text-studio-secondary hover:text-studio-primary flex items-center justify-center transition-colors"
         >
           <Pipette className="h-3.5 w-3.5" />
         </button>
@@ -289,7 +289,7 @@ export const StudioColorPicker: React.FC<StudioColorPickerProps> = ({
             background:
               "linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)",
           }}
-          className="relative h-3.5 flex-1 rounded-full cursor-pointer border border-white/[0.1]"
+          className="relative h-3.5 flex-1 rounded-full cursor-pointer border border-studio-strong"
         >
           <span
             style={{
@@ -303,12 +303,12 @@ export const StudioColorPicker: React.FC<StudioColorPickerProps> = ({
 
       {/* Entrada HEX + Preview */}
       <div className="flex items-center gap-2">
-        <span className="h-8 px-2.5 rounded-[9px] border border-white/[0.1] bg-[#212124] text-[11px] font-semibold tracking-wide text-[#9A9AA2] flex items-center justify-center shrink-0">
+        <span className="h-8 px-2.5 rounded-[9px] border border-studio-strong bg-studio-surface text-[11px] font-semibold tracking-wide text-studio-muted flex items-center justify-center shrink-0">
           HEX
         </span>
 
-        <div className="h-8 flex-1 rounded-[9px] border border-white/[0.1] bg-[#121214] px-2.5 flex items-center gap-1.5 focus-within:border-white/35">
-          <span className="text-[12px] font-mono text-[#7E7E86]">#</span>
+        <div className="h-8 flex-1 rounded-[9px] border border-studio-strong bg-studio-inset px-2.5 flex items-center gap-1.5 focus-within:border-studio-info">
+          <span className="text-[12px] font-mono text-studio-dim">#</span>
           <input
             type="text"
             maxLength={6}
@@ -324,14 +324,14 @@ export const StudioColorPicker: React.FC<StudioColorPickerProps> = ({
               }
             }}
             onBlur={() => setHexDraft(safeHex.slice(1))}
-            className="w-full bg-transparent font-mono text-[12.5px] font-semibold text-white outline-none uppercase"
+            className="w-full bg-transparent font-mono text-[12.5px] font-semibold text-studio-primary outline-none uppercase"
           />
         </div>
 
         <span
           aria-hidden="true"
           style={{ backgroundColor: safeHex }}
-          className="h-8 w-8 shrink-0 rounded-[9px] border border-white/[0.15]"
+          className="h-8 w-8 shrink-0 rounded-[9px] border border-studio-strong"
         />
       </div>
 
@@ -343,13 +343,13 @@ export const StudioColorPicker: React.FC<StudioColorPickerProps> = ({
             title="Restaurar cor padrão"
             aria-label={`${ariaLabelPrefix}: restaurar cor padrão`}
             onClick={onResetDefault}
-            className={`relative h-7 w-7 rounded-full border flex items-center justify-center transition-transform bg-[#1C1C1F] ${
+            className={`relative h-7 w-7 rounded-full border flex items-center justify-center transition-transform bg-studio-control ${
               isDefaultSelected
-                ? "border-white ring-2 ring-white scale-105"
-                : "border-white/25 opacity-85 hover:opacity-100"
+                ? "border-studio-accent ring-2 ring-studio-accent scale-105"
+                : "border-studio-strong opacity-85 hover:opacity-100"
             }`}
           >
-            <span className="h-[1.5px] w-5 rotate-45 bg-[#9A9AA2] rounded-full" />
+            <span className="h-[1.5px] w-5 rotate-45 bg-studio-muted rounded-full" />
           </button>
         )}
 
@@ -368,8 +368,8 @@ export const StudioColorPicker: React.FC<StudioColorPickerProps> = ({
                 onChange(normalizedSw);
               }}
               style={{ backgroundColor: normalizedSw }}
-              className={`h-7 w-7 rounded-full border border-white/15 flex items-center justify-center transition-transform ${
-                selected ? "ring-2 ring-white scale-110" : "opacity-90 hover:opacity-100 hover:scale-105"
+              className={`h-7 w-7 rounded-full border border-studio-strong flex items-center justify-center transition-transform ${
+                selected ? "ring-2 ring-studio-accent scale-110" : "opacity-90 hover:opacity-100 hover:scale-105"
               }`}
             >
               {selected && <Check className="h-3.5 w-3.5 text-[#0D0D0D] stroke-[3]" />}

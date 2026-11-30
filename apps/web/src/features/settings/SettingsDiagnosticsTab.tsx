@@ -95,14 +95,14 @@ export const SettingsDiagnosticsTab: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#141414] p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-studio bg-studio-native-canvas p-3.5">
         <div className="flex items-center gap-2.5">
-          <ShieldCheck className="h-4.5 w-4.5 text-[#31CF76]" />
+          <ShieldCheck className="h-4.5 w-4.5 text-studio-success" />
           <div>
-            <p className="text-xs font-semibold text-white">
+            <p className="text-xs font-semibold text-studio-primary">
               Logs Estruturados Redigidos & Catálogo CRV-*
             </p>
-            <p className="text-[11px] text-[#979797]">
+            <p className="text-[11px] text-studio-muted">
               Tokens, chaves Bearer e API Keys são removidos automaticamente antes da persistência.
             </p>
           </div>
@@ -112,15 +112,15 @@ export const SettingsDiagnosticsTab: React.FC = () => {
           <button
             type="button"
             onClick={() => void handleCopyReport()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#212121] px-2.5 py-1.5 text-xs font-medium text-[#DCDCDC] hover:bg-[#2A2A2A]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-surface px-2.5 py-1.5 text-xs font-medium text-studio-secondary hover:bg-studio-control-active"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-[#31CF76]" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5 text-studio-success" /> : <Copy className="h-3.5 w-3.5" />}
             <span>{copied ? "Copiado" : "Copiar relatório"}</span>
           </button>
           <button
             type="button"
             onClick={handleDownloadReport}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#212121] px-2.5 py-1.5 text-xs font-medium text-[#DCDCDC] hover:bg-[#2A2A2A]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-surface px-2.5 py-1.5 text-xs font-medium text-studio-secondary hover:bg-studio-control-active"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Baixar JSON</span>
@@ -128,7 +128,7 @@ export const SettingsDiagnosticsTab: React.FC = () => {
           <button
             type="button"
             onClick={() => void loadData()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A2A2A] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#353535]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-studio-control-active px-2.5 py-1.5 text-xs font-medium text-studio-primary hover:bg-studio-control-hover"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>Atualizar</span>
@@ -152,70 +152,70 @@ export const SettingsDiagnosticsTab: React.FC = () => {
           />
         </div>
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#6A6A6A]" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-studio-dim" />
           <input
             type="text"
             value={codeQuery}
             onChange={(e) => setCodeQuery(e.target.value)}
             placeholder="Filtrar por código (ex.: CRV-META-001, CRV-VAULT-001)..."
-            className="w-full rounded-xl border border-white/10 bg-[#141414] py-2 pl-8 pr-3 text-xs text-white placeholder:text-[#6A6A6A] focus:border-[#42A0FF] focus:outline-none"
+            className="w-full rounded-xl border border-studio-strong bg-studio-native-canvas py-2 pl-8 pr-3 text-xs text-studio-primary placeholder:text-studio-dim focus:border-studio-info focus:outline-none"
           />
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#FD2F3B]/30 bg-[#FD2F3B]/10 px-3 py-2 text-xs text-[#FF8A90]">
+        <div className="rounded-xl border border-studio-danger/30 bg-studio-danger/10 px-3 py-2 text-xs text-studio-danger">
           {error}
         </div>
       )}
 
       {/* Lista de Logs Recentes */}
       <div className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-[#979797]">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-studio-muted">
           Eventos recentes ({logs.length})
         </h3>
         {loading ? (
-          <div className="flex items-center justify-center gap-2 rounded-xl border border-white/[0.06] bg-[#141414] py-8 text-xs text-[#979797]">
-            <Loader2 className="h-4 w-4 animate-spin text-[#42A0FF]" />
+          <div className="flex items-center justify-center gap-2 rounded-xl border border-studio bg-studio-native-canvas py-8 text-xs text-studio-muted">
+            <Loader2 className="h-4 w-4 animate-spin text-studio-info" />
             <span>Carregando logs redigidos...</span>
           </div>
         ) : logs.length === 0 ? (
-          <div className="rounded-xl border border-white/[0.06] bg-[#141414] px-4 py-6 text-center text-xs text-[#979797]">
+          <div className="rounded-xl border border-studio bg-studio-native-canvas px-4 py-6 text-center text-xs text-studio-muted">
             Nenhum evento registrado com os filtros atuais.
           </div>
         ) : (
-          <div className="max-h-52 space-y-1.5 overflow-y-auto rounded-xl border border-white/[0.06] bg-[#141414] p-2.5">
+          <div className="max-h-52 space-y-1.5 overflow-y-auto rounded-xl border border-studio bg-studio-native-canvas p-2.5">
             {logs.map((entry) => (
               <div
                 key={entry.id}
-                className="rounded-lg border border-white/[0.05] bg-[#1A1A1A] px-3 py-2 text-xs"
+                className="rounded-lg border border-studio bg-studio-canvas px-3 py-2 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
                       className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                         entry.level === "error"
-                          ? "bg-[#FD2F3B]/20 text-[#FF8A90]"
+                          ? "bg-studio-danger/20 text-studio-danger"
                           : entry.level === "warn"
-                            ? "bg-[#FF9412]/20 text-[#FDCB6E]"
-                            : "bg-[#42A0FF]/20 text-[#42A0FF]"
+                            ? "bg-studio-warning/20 text-studio-warning"
+                            : "bg-studio-info/20 text-studio-info"
                       }`}
                     >
                       {entry.level}
                     </span>
                     {entry.code && (
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                      <span className="rounded bg-studio-control px-1.5 py-0.5 font-mono text-[10px] text-studio-primary">
                         {entry.code}
                       </span>
                     )}
-                    <span className="text-[11px] text-[#979797]">{entry.domain}</span>
+                    <span className="text-[11px] text-studio-muted">{entry.domain}</span>
                   </div>
-                  <span className="font-mono text-[10px] text-[#6A6A6A]">
+                  <span className="font-mono text-[10px] text-studio-dim">
                     {entry.ts}
                     {entry.traceId ? ` · ${entry.traceId}` : ""}
                   </span>
                 </div>
-                <p className="mt-1 break-words text-[11.5px] text-[#DCDCDC]">{entry.message}</p>
+                <p className="mt-1 break-words text-[11.5px] text-studio-secondary">{entry.message}</p>
               </div>
             ))}
           </div>
@@ -224,30 +224,30 @@ export const SettingsDiagnosticsTab: React.FC = () => {
 
       {/* Referência Rápida do Catálogo CRV-* */}
       <div className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-[#979797]">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-studio-muted">
           Catálogo de códigos CRV-* ({filteredCatalog.length})
         </h3>
-        <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-white/[0.06] bg-[#141414] p-2.5">
+        <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-studio bg-studio-native-canvas p-2.5">
           {filteredCatalog.map((item) => (
             <div
               key={item.code}
-              className="rounded-lg border border-white/[0.05] bg-[#1A1A1A] px-3 py-2 text-xs"
+              className="rounded-lg border border-studio bg-studio-canvas px-3 py-2 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#42A0FF]">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-studio-info">
                   {item.severity === "critical" || item.severity === "error" ? (
-                    <FileWarning className="h-3.5 w-3.5 text-[#FD2F3B]" />
+                    <FileWarning className="h-3.5 w-3.5 text-studio-danger" />
                   ) : (
-                    <AlertTriangle className="h-3.5 w-3.5 text-[#FDCB6E]" />
+                    <AlertTriangle className="h-3.5 w-3.5 text-studio-warning" />
                   )}
                   {item.code} — {item.title}
                 </span>
-                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-[#979797]">
+                <span className="rounded bg-studio-control px-1.5 py-0.5 text-[10px] text-studio-muted">
                   {item.domain}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-[#DCDCDC]">{item.userMessage}</p>
-              <p className="mt-0.5 text-[10.5px] text-[#31CF76]">Ação: {item.suggestedAction}</p>
+              <p className="mt-1 text-[11px] text-studio-secondary">{item.userMessage}</p>
+              <p className="mt-0.5 text-[10.5px] text-studio-success">Ação: {item.suggestedAction}</p>
             </div>
           ))}
         </div>

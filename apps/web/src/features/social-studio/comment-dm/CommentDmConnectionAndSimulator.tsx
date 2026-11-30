@@ -44,8 +44,8 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
 
   if (mode === "connection") {
     return (
-      <div className="rounded-xl border border-white/[0.08] bg-[#171717] p-5 space-y-4 text-xs">
-        <h2 className="text-sm font-semibold">Modos Unificados de Recepção (BYO App Meta · Zero Tokens no Painel)</h2>
+      <div className="rounded-xl border border-studio bg-studio-native-canvas p-5 space-y-4 text-xs">
+        <h2 className="text-sm font-semibold text-studio-primary">Modos Unificados de Recepção (BYO App Meta · Zero Tokens no Painel)</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {[
             {
@@ -74,14 +74,14 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
                 type="button"
                 onClick={() => setReceptionMode(id)}
                 className={`text-left rounded-xl border p-3.5 space-y-1.5 transition-colors ${
-                  active ? "border-[#31CF76]/50 bg-[#31CF76]/10" : "border-white/10 bg-[#121212] hover:border-white/20"
+                  active ? "border-studio-success/50 bg-studio-success/10" : "border-studio-strong bg-studio-frame hover:border-studio-grouped"
                 }`}
               >
-                <div className="flex items-center gap-2 font-semibold text-white">
-                  <Icon className="h-4 w-4 text-[#31CF76]" />
+                <div className="flex items-center gap-2 font-semibold text-studio-primary">
+                  <Icon className="h-4 w-4 text-studio-success" />
                   {title}
                 </div>
-                <p className="text-[11px] text-neutral-400">{desc}</p>
+                <p className="text-[11px] text-studio-muted">{desc}</p>
               </button>
             );
           })}
@@ -89,26 +89,26 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
 
         {receptionMode === "polling" && (
           <label className="block max-w-xs space-y-1">
-            <span className="text-neutral-300">Intervalo de varredura (segundos)</span>
+            <span className="text-studio-secondary">Intervalo de varredura (segundos)</span>
             <input
               type="number"
               min={15}
               max={300}
               value={pollSec}
               onChange={(e) => setPollSec(Number(e.target.value) || 45)}
-              className="w-full rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-white"
+              className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
             />
           </label>
         )}
 
         {receptionMode === "painel_relay" && (
-          <div className="rounded-lg border border-white/10 bg-[#121212] p-3.5 space-y-3">
+          <div className="rounded-lg border border-studio-strong bg-studio-frame p-3.5 space-y-3">
             <div className="flex flex-wrap gap-2">
               <input
                 value={painelUrl}
                 onChange={(e) => setPainelUrl(e.target.value)}
                 placeholder="URL HTTPS do CriativoOS Painel"
-                className="flex-1 min-w-[240px] rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-white"
+                className="flex-1 min-w-[240px] rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
               />
               <button
                 type="button"
@@ -122,15 +122,15 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
                     setStatusMsg(res.erro ?? "Falha ao provisionar Relay.");
                   }
                 }}
-                className="rounded-lg bg-[#42A0FF] px-3.5 py-2 font-semibold text-[#06101B]"
+                className="rounded-lg bg-studio-info px-3.5 py-2 font-semibold text-white hover:opacity-90"
               >
                 Gerar URL Vitalícia Relay
               </button>
             </div>
             {(relayInfo?.webhook_url || config?.relay_channel_id) && (
               <div className="space-y-1.5 text-[11px]">
-                <div className="flex items-center justify-between rounded bg-[#181818] px-3 py-2">
-                  <span className="truncate">
+                <div className="flex items-center justify-between rounded bg-studio-canvas px-3 py-2">
+                  <span className="truncate text-studio-secondary">
                     URL Callback: {relayInfo?.webhook_url || `/api/webhooks/meta-relay/${config?.relay_channel_id}`}
                   </span>
                   <button
@@ -141,14 +141,14 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
                         relayInfo?.webhook_url || `/api/webhooks/meta-relay/${config?.relay_channel_id}`
                       )
                     }
-                    className="text-[#42A0FF]"
+                    className="text-studio-info"
                   >
                     {copiedKey === "url" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   </button>
                 </div>
                 {(relayInfo?.verify_token || config?.relay_verify_token) && (
-                  <div className="flex items-center justify-between rounded bg-[#181818] px-3 py-2">
-                    <span className="truncate">
+                  <div className="flex items-center justify-between rounded bg-studio-canvas px-3 py-2">
+                    <span className="truncate text-studio-secondary">
                       Verify Token: {relayInfo?.verify_token || config?.relay_verify_token}
                     </span>
                     <button
@@ -156,7 +156,7 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
                       onClick={() =>
                         copyText("tok", relayInfo?.verify_token || config?.relay_verify_token || "")
                       }
-                      className="text-[#42A0FF]"
+                      className="text-studio-info"
                     >
                       {copiedKey === "tok" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                     </button>
@@ -167,7 +167,7 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
           </div>
         )}
 
-        {statusMsg && <div className="text-xs text-[#31CF76]">{statusMsg}</div>}
+        {statusMsg && <div className="text-xs text-studio-success">{statusMsg}</div>}
 
         <button
           type="button"
@@ -179,7 +179,7 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
             setStatusMsg("Configuração de recepção salva.");
             await onSaved();
           }}
-          className="rounded-lg bg-[#31CF76] px-4 py-2 font-semibold text-[#08120C]"
+          className="rounded-lg bg-studio-success px-4 py-2 font-semibold text-white dark:text-[#08120C] hover:opacity-90"
         >
           Salvar Modo de Recepção
         </button>
@@ -188,8 +188,8 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
   }
 
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-[#171717] p-5 space-y-4 text-xs">
-      <h2 className="text-sm font-semibold">Simulador Dry-Run (0 chamadas HTTP na Meta)</h2>
+    <div className="rounded-xl border border-studio bg-studio-native-canvas p-5 space-y-4 text-xs">
+      <h2 className="text-sm font-semibold text-studio-primary">Simulador Dry-Run (0 chamadas HTTP na Meta)</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <CommentDmSelect
           value={selectedRuleId || rules[0]?.rule_id || ""}
@@ -201,11 +201,11 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
           value={simComment}
           onChange={(e) => setSimComment(e.target.value)}
           placeholder="Comentário simulado do seguidor"
-          className="rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-white"
+          className="rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
         />
       </div>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 text-studio-secondary">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={simClickButton} onChange={(e) => setSimClickButton(e.target.checked)} />
           <span>Simular clique do seguidor no botão CTA (abre 24h)</span>
@@ -235,23 +235,23 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
           });
           setSimResult(res);
         }}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-[#42A0FF] px-4 py-2 font-semibold text-[#06101B]"
+        className="inline-flex items-center gap-1.5 rounded-lg bg-studio-info px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
       >
         <Play className="h-3.5 w-3.5" /> Rodar Simulação Passo a Passo
       </button>
 
       {simResult && (
-        <div className="rounded-lg border border-white/10 bg-[#121212] p-3.5 space-y-2">
+        <div className="rounded-lg border border-studio-strong bg-studio-frame p-3.5 space-y-2">
           <div className="font-semibold">
             {simResult.matched ? (
-              <span className="text-[#31CF76]">Disparou regra: {simResult.rule_name}</span>
+              <span className="text-studio-success">Disparou regra: {simResult.rule_name}</span>
             ) : (
-              <span className="text-amber-300">Pulada: {simResult.skip_reason}</span>
+              <span className="text-studio-warning">Pulada: {simResult.skip_reason}</span>
             )}
           </div>
           {simResult.trace.map((st) => (
-            <div key={st.step} className="rounded border border-white/[0.06] bg-[#181818] px-3 py-2">
-              <span className="font-mono text-[10px] text-neutral-400 mr-2">
+            <div key={st.step} className="rounded border border-studio bg-studio-canvas px-3 py-2 text-studio-primary">
+              <span className="font-mono text-[10px] text-studio-muted mr-2">
                 #{st.step} [{st.window_required}]
               </span>
               <span>{st.description}</span>

@@ -102,7 +102,7 @@ export const StorageUsageBar: React.FC<StorageUsageBarProps> = ({
       <div
         role="img"
         aria-label={`Uso total em disco: ${formatStorageBytes(snapshot.totalBytes)}`}
-        className="h-[16px] w-full rounded-full bg-[#141414] border border-white/[0.06] overflow-hidden flex"
+        className="h-[16px] w-full rounded-full bg-studio-native-canvas border border-studio overflow-hidden flex"
       >
         {segments
           .filter((seg) => seg.widthPercent > 0)
@@ -141,8 +141,8 @@ export const StorageUsageBar: React.FC<StorageUsageBarProps> = ({
               onPointerLeave={() => setActive(null)}
               className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[12px] transition-colors cursor-pointer ${
                 isActive
-                  ? "border-[#007CF7] bg-[#242424] text-white"
-                  : "border-white/[0.05] bg-[#141414] text-[#DCDCDC]"
+                  ? "border-studio-info bg-studio-elevated text-studio-primary"
+                  : "border-studio bg-studio-native-canvas text-studio-secondary"
               }`}
             >
               <span className="flex items-center gap-2 min-w-0">
@@ -152,7 +152,7 @@ export const StorageUsageBar: React.FC<StorageUsageBarProps> = ({
                 />
                 <span className="truncate">{seg.rotulo}</span>
               </span>
-              <span className="font-mono text-[11px] text-[#979797] tabular-nums shrink-0">
+              <span className="font-mono text-[11px] text-studio-muted tabular-nums shrink-0">
                 {formatStorageBytes(seg.bytes)} ({seg.percent}%)
               </span>
             </li>
@@ -183,9 +183,9 @@ export const SettingsStorageTab: React.FC<SettingsStorageTabProps> = ({
 
   if (!snapshot) {
     return (
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-6 text-center space-y-3">
-        <HardDrive className="h-6 w-6 text-[#74B9FF] mx-auto" />
-        <p className="text-[13px] text-[#979797]">
+      <div className="rounded-xl border border-studio bg-studio-surface p-6 text-center space-y-3">
+        <HardDrive className="h-6 w-6 text-studio-info mx-auto" />
+        <p className="text-[13px] text-studio-muted">
           Calculando espaço ocupado por artes, vídeos, uploads e perfis Chromium...
         </p>
         {onRefresh && (
@@ -193,7 +193,7 @@ export const SettingsStorageTab: React.FC<SettingsStorageTabProps> = ({
             type="button"
             disabled={busy}
             onClick={() => void onRefresh()}
-            className="rounded-lg bg-[#2A2A2A] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#333333]"
+            className="rounded-lg bg-studio-control-active px-3 py-1.5 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover"
           >
             Atualizar leitura de disco
           </button>
@@ -204,11 +204,11 @@ export const SettingsStorageTab: React.FC<SettingsStorageTabProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-4">
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-[12px] text-[#979797]">Espaço total local do estúdio</div>
-            <div className="text-[22px] font-semibold text-white tabular-nums">
+            <div className="text-[12px] text-studio-muted">Espaço total local do estúdio</div>
+            <div className="text-[22px] font-semibold text-studio-primary tabular-nums">
               {formatStorageBytes(snapshot.totalBytes)}
             </div>
           </div>
@@ -217,7 +217,7 @@ export const SettingsStorageTab: React.FC<SettingsStorageTabProps> = ({
               type="button"
               disabled={busy}
               onClick={() => void onRefresh()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#141414] px-3 py-1.5 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#242424] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-native-canvas px-3 py-1.5 text-[12px] font-semibold text-studio-secondary hover:bg-studio-elevated disabled:opacity-40"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
               <span>Recalcular uso</span>
@@ -227,7 +227,7 @@ export const SettingsStorageTab: React.FC<SettingsStorageTabProps> = ({
 
         <StorageUsageBar snapshot={snapshot} />
 
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/[0.06]">
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-studio">
           {onClearCategory && (
             <>
               <button
@@ -237,7 +237,7 @@ export const SettingsStorageTab: React.FC<SettingsStorageTabProps> = ({
                   await onClearCategory("browser_cache");
                   setStatusMsg("Cache de perfis Chromium limpo com preservação de cookies.");
                 }}
-                className="rounded-lg bg-[#2A2A2A] px-3 py-2 text-[12px] font-semibold text-[#F0F0F0] hover:bg-[#333333] disabled:opacity-40"
+                className="rounded-lg bg-studio-control-active px-3 py-2 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover disabled:opacity-40"
               >
                 Limpar cache de perfis
               </button>
@@ -248,7 +248,7 @@ export const SettingsStorageTab: React.FC<SettingsStorageTabProps> = ({
                   await onClearCategory("temp_previews");
                   setStatusMsg("Previews temporários antigos removidos com segurança.");
                 }}
-                className="rounded-lg bg-[#2A2A2A] px-3 py-2 text-[12px] font-semibold text-[#F0F0F0] hover:bg-[#333333] disabled:opacity-40"
+                className="rounded-lg bg-studio-control-active px-3 py-2 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover disabled:opacity-40"
               >
                 Limpar previews antigos
               </button>
@@ -256,26 +256,26 @@ export const SettingsStorageTab: React.FC<SettingsStorageTabProps> = ({
           )}
         </div>
         {statusMsg && (
-          <div className="rounded-lg border border-[#31CF76]/30 bg-[#31CF76]/10 px-3 py-2 text-[12px] text-[#31CF76]">
+          <div className="rounded-lg border border-studio-success/30 bg-studio-success/10 px-3 py-2 text-[12px] text-studio-success">
             {statusMsg}
           </div>
         )}
       </div>
 
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-3">
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-[13px] font-semibold text-white">Maiores arquivos locais</h4>
-          <span className="text-[11px] text-[#979797]">
+          <h4 className="text-[13px] font-semibold text-studio-primary">Maiores arquivos locais</h4>
+          <span className="text-[11px] text-studio-muted">
             {snapshot.topFiles.length} registro(s)
           </span>
         </div>
 
         {snapshot.topFiles.length === 0 ? (
-          <p className="text-[12px] text-[#6A6A6A] py-3">
+          <p className="text-[12px] text-studio-dim py-3">
             Nenhum arquivo grande registrado no catálogo local.
           </p>
         ) : (
-          <div className="divide-y divide-white/[0.06]">
+          <div className="divide-y divide-studio">
             {snapshot.topFiles.map((file) => (
               <div
                 key={file.arquivo_id}
@@ -283,17 +283,17 @@ export const SettingsStorageTab: React.FC<SettingsStorageTabProps> = ({
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <FolderOpen className="h-3.5 w-3.5 text-[#42A0FF] shrink-0" />
-                    <span className="text-[12.5px] font-medium text-white truncate">
+                    <FolderOpen className="h-3.5 w-3.5 text-studio-info shrink-0" />
+                    <span className="text-[12.5px] font-medium text-studio-primary truncate">
                       {file.nome}
                     </span>
                   </div>
-                  <div className="text-[11px] font-mono text-[#6A6A6A] truncate pl-5">
+                  <div className="text-[11px] font-mono text-studio-dim truncate pl-5">
                     {file.caminho_relativo}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[11.5px] font-mono text-[#DCDCDC] tabular-nums">
+                  <span className="text-[11.5px] font-mono text-studio-secondary tabular-nums">
                     {formatStorageBytes(file.bytes)}
                   </span>
                   {onDeleteFile && (
@@ -306,14 +306,14 @@ export const SettingsStorageTab: React.FC<SettingsStorageTabProps> = ({
                             await onDeleteFile(file.arquivo_id);
                             setConfirmFileId(null);
                           }}
-                          className="rounded-md bg-[#FD2F3B] px-2 py-1 text-[11px] font-semibold text-white"
+                          className="rounded-md bg-studio-danger px-2 py-1 text-[11px] font-semibold text-white"
                         >
                           Confirmar
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmFileId(null)}
-                          className="rounded-md bg-[#2A2A2A] px-2 py-1 text-[11px] text-[#DCDCDC]"
+                          className="rounded-md bg-studio-control-active px-2 py-1 text-[11px] text-studio-secondary hover:bg-studio-control-hover"
                         >
                           Cancelar
                         </button>
@@ -323,7 +323,7 @@ export const SettingsStorageTab: React.FC<SettingsStorageTabProps> = ({
                         type="button"
                         disabled={busy}
                         onClick={() => setConfirmFileId(file.arquivo_id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#FD2F3B]/30 bg-[#FD2F3B]/10 px-2 py-1 text-[11px] font-semibold text-[#FF7675] hover:bg-[#FD2F3B]/20"
+                        className="inline-flex items-center gap-1 rounded-md border border-studio-danger/30 bg-studio-danger/10 px-2 py-1 text-[11px] font-semibold text-studio-danger hover:bg-studio-danger/20"
                       >
                         <Trash2 className="h-3 w-3" />
                         <span>Excluir arquivo</span>

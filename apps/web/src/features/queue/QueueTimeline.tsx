@@ -77,11 +77,11 @@ export function QueueTimeline({
   };
 
   return (
-    <section className="flex flex-col rounded-2xl border border-white/[0.07] bg-[#212121] p-4">
+    <section className="flex flex-col rounded-2xl border border-studio bg-studio-surface p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ListFilter className="h-4 w-4 text-[#979797]" />
-          <h2 className="text-sm font-semibold text-white">
+          <ListFilter className="h-4 w-4 text-studio-muted" />
+          <h2 className="text-sm font-semibold text-studio-primary">
             Linha do Tempo &amp; Fila FIFO ({filtered.length})
           </h2>
         </div>
@@ -109,7 +109,7 @@ export function QueueTimeline({
       {showCreate && (
         <form
           onSubmit={handleSubmit}
-          className="mb-3 space-y-2.5 rounded-2xl border border-white/10 bg-[#141414] p-3.5"
+          className="mb-3 space-y-2.5 rounded-2xl border border-studio-strong bg-studio-native-canvas p-3.5"
         >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <input
@@ -121,7 +121,7 @@ export function QueueTimeline({
               placeholder="Título ou pauta da criação..."
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
-              className="sm:col-span-2 rounded-xl border border-white/10 bg-[#212121] px-3 py-1.5 text-xs text-white placeholder-[#6A6A6A] focus:border-white/30 focus:outline-none"
+              className="sm:col-span-2 rounded-xl border border-studio-strong bg-studio-surface px-3 py-1.5 text-xs text-studio-primary placeholder:text-studio-dim focus:border-studio-info focus:outline-none"
             />
             <CarbonSelect
               id="queue-new-type"
@@ -140,13 +140,13 @@ export function QueueTimeline({
             placeholder="Briefing detalhado para os Criativos (estilo da marca, objetivo, CTA)..."
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-[#212121] px-3 py-1.5 text-xs text-white placeholder-[#6A6A6A] focus:border-white/30 focus:outline-none"
+            className="w-full rounded-xl border border-studio-strong bg-studio-surface px-3 py-1.5 text-xs text-studio-primary placeholder:text-studio-dim focus:border-studio-info focus:outline-none"
           />
 
           <div className="flex items-center justify-between">
             <label
               htmlFor="queue-new-priority"
-              className="flex items-center gap-2 text-xs text-[#979797]"
+              className="flex items-center gap-2 text-xs text-studio-muted"
             >
               Prioridade (1 máx - 10 mín):
               <input
@@ -158,7 +158,7 @@ export function QueueTimeline({
                 max={10}
                 value={prioridade}
                 onChange={(e) => setPrioridade(Number(e.target.value))}
-                className="w-14 rounded-lg border border-white/10 bg-[#212121] px-2 py-0.5 text-center text-xs text-white"
+                className="w-14 rounded-lg border border-studio-strong bg-studio-surface px-2 py-0.5 text-center text-xs text-studio-primary"
               />
             </label>
             <button
@@ -173,7 +173,7 @@ export function QueueTimeline({
       )}
 
       {filtered.length === 0 ? (
-        <div className="flex min-h-[160px] items-center justify-center rounded-2xl border border-dashed border-white/10 bg-[#141414]/70 p-6 text-center text-sm text-[#979797]">
+        <div className="flex min-h-[160px] items-center justify-center rounded-2xl border border-dashed border-studio-strong bg-studio-native-canvas/70 p-6 text-center text-sm text-studio-muted">
           Nenhuma tarefa pendente. Os Criativos estão prontos para agir.
         </div>
       ) : (

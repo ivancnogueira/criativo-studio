@@ -173,7 +173,7 @@ export function WorkflowCanvasStage({
         onDrop={handleDrop}
         style={{
           backgroundImage:
-            "radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px)",
+            "radial-gradient(var(--studio-dot-grid) 1px, transparent 1px)",
           backgroundSize: `${20 * zoom}px ${20 * zoom}px`,
           backgroundPosition: `${panOffset.x}px ${panOffset.y}px`,
         }}
@@ -227,7 +227,7 @@ export function WorkflowCanvasStage({
               const isLoop = loopEdges.has(edge.id);
               const portColor = edge.type
                 ? WORKFLOW_PORT_META[edge.type].color
-                : "#DCDCDC";
+                : "var(--studio-text-secondary)";
               const strokeColor =
                 selectedEdgeId === edge.id
                   ? "#007CF7"
@@ -272,7 +272,7 @@ export function WorkflowCanvasStage({
                         width={36}
                         height={20}
                         rx={10}
-                        fill="#212121"
+                        fill="var(--studio-bg-surface)"
                         stroke={isYes ? "#31CF76" : "#FD2F3B"}
                       />
                       <text
@@ -417,8 +417,8 @@ export function WorkflowCanvasStage({
         )}
 
         {(isDraggingMedia || uploadingDropCount > 0) && (
-          <div className="pointer-events-none absolute inset-4 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-[#007CF7] bg-[#007CF7]/10 backdrop-blur-xs">
-            <div className="rounded-xl border border-[#007CF7]/40 bg-[#181818] px-4 py-2 text-[13px] font-semibold text-white shadow-2xl">
+          <div className="pointer-events-none absolute inset-4 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-studio-info bg-studio-info/10 backdrop-blur-xs">
+            <div className="rounded-xl border border-studio-info/40 bg-studio-inset px-4 py-2 text-[13px] font-semibold text-studio-primary shadow-2xl">
               {uploadingDropCount > 0
                 ? `Enviando ${uploadingDropCount} mídia(s) para o fluxo...`
                 : "Solte vídeo (MP4/MOV), áudio (MP3/WAV) ou imagem para adicionar ao fluxo"}

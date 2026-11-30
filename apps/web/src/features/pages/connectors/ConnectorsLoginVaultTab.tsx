@@ -118,10 +118,10 @@ export const ConnectorsLoginVaultTab: React.FC<{
   return (
     <div className="space-y-4 pb-6" data-testid="login-vault-tab">
       {/* Status dos gerenciadores externos via CLI */}
-      <div className="rounded-2xl bg-[#18181A] border border-white/[0.07] p-4 space-y-3">
+      <div className="rounded-2xl bg-studio-surface border border-studio p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[#31CF76]" />
-          <h3 className="text-[14px] font-semibold text-white">
+          <ShieldCheck className="h-4 w-4 text-studio-success" />
+          <h3 className="text-[14px] font-semibold text-studio-primary">
             Gerenciadores Externos de Senhas (CLI local)
           </h3>
         </div>
@@ -129,58 +129,58 @@ export const ConnectorsLoginVaultTab: React.FC<{
           {drivers.map((drv) => (
             <div
               key={drv.id}
-              className="rounded-xl bg-[#121214] border border-white/[0.06] p-3 space-y-1"
+              className="rounded-xl bg-studio-frame border border-studio p-3 space-y-1"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-semibold text-white">{drv.label}</span>
+                <span className="text-[12.5px] font-semibold text-studio-primary">{drv.label}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                     drv.authenticated
-                      ? "bg-[#31CF76]/15 text-[#31CF76]"
+                      ? "bg-studio-success/15 text-studio-success"
                       : drv.installed
-                        ? "bg-[#FF9412]/15 text-[#FF9412]"
-                        : "bg-white/[0.06] text-[#9E9EA6]"
+                        ? "bg-studio-warning/15 text-studio-warning"
+                        : "bg-studio-control text-studio-muted"
                   }`}
                 >
                   {drv.authenticated ? "Autenticado" : drv.installed ? "Instalado" : "Ausente"}
                 </span>
               </div>
-              <p className="text-[11px] text-[#8E8E93]">{drv.detail}</p>
+              <p className="text-[11px] text-studio-muted">{drv.detail}</p>
             </div>
           ))}
         </div>
       </div>
 
       {/* Lista de logins armazenados localmente */}
-      <div className="rounded-2xl bg-[#18181A] border border-white/[0.07] p-4 space-y-3">
+      <div className="rounded-2xl bg-studio-surface border border-studio p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-[#42A0FF]" />
-            <h3 className="text-[14px] font-semibold text-white">
+            <KeyRound className="h-4 w-4 text-studio-info" />
+            <h3 className="text-[14px] font-semibold text-studio-primary">
               Cofre Estruturado de Logins ({logins.length})
             </h3>
           </div>
-          <span className="text-[11px] text-[#8E8E93]">
+          <span className="text-[11px] text-studio-muted">
             Senhas nunca são retornadas em claro para UI ou Criativos
           </span>
         </div>
 
         {loading ? (
-          <div className="text-[12px] text-[#8E8E93] py-2">Carregando cofre de logins...</div>
+          <div className="text-[12px] text-studio-muted py-2">Carregando cofre de logins...</div>
         ) : logins.length === 0 ? (
-          <div className="text-[12px] text-[#8E8E93] py-2">
+          <div className="text-[12px] text-studio-muted py-2">
             Nenhuma credencial cadastrada no Cofre de Logins.
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.05]">
+          <div className="divide-y divide-studio">
             {logins.map((item) => (
               <div
                 key={item.id}
                 className="py-2.5 flex flex-wrap items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <div className="text-[13px] font-medium text-white truncate">{item.title}</div>
-                  <div className="text-[11.5px] font-mono text-[#9E9EA6] truncate">
+                  <div className="text-[13px] font-medium text-studio-primary truncate">{item.title}</div>
+                  <div className="text-[11.5px] font-mono text-studio-muted truncate">
                     {item.domain} · {item.username}
                   </div>
                 </div>
@@ -212,7 +212,7 @@ export const ConnectorsLoginVaultTab: React.FC<{
                           })
                           .then(() => onToast("Credencial removida."));
                       }}
-                      className="rounded-lg bg-[#FD2F3B] px-2.5 py-1 text-[11px] font-semibold text-white"
+                      className="rounded-lg bg-studio-danger px-2.5 py-1 text-[11px] font-semibold text-white"
                     >
                       Confirmar
                     </button>
@@ -221,7 +221,7 @@ export const ConnectorsLoginVaultTab: React.FC<{
                       type="button"
                       aria-label={`Excluir login ${item.title}`}
                       onClick={() => setConfirmDeleteId(item.id)}
-                      className="p-1.5 rounded-lg text-[#9E9EA6] hover:text-[#FD2F3B] hover:bg-white/[0.04]"
+                      className="p-1.5 rounded-lg text-studio-muted hover:text-studio-danger hover:bg-studio-control-hover"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -236,37 +236,37 @@ export const ConnectorsLoginVaultTab: React.FC<{
       {/* Formulário novo login */}
       <form
         onSubmit={handleCreate}
-        className="rounded-2xl bg-[#18181A] border border-white/[0.07] p-4 space-y-3"
+        className="rounded-2xl bg-studio-surface border border-studio p-4 space-y-3"
       >
-        <div className="text-[13px] font-semibold text-white">Adicionar credencial de login</div>
+        <div className="text-[13px] font-semibold text-studio-primary">Adicionar credencial de login</div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Título (ex.: Painel Instagram Business)"
-            className="rounded-xl bg-[#121214] border border-white/10 px-3 py-2 text-[12px] text-white placeholder-[#78787D]"
+            className="rounded-xl bg-studio-frame border border-studio-strong px-3 py-2 text-[12px] text-studio-primary placeholder:text-studio-dim"
           />
           <input
             type="text"
             value={domain}
             onChange={(e) => setDomain(e.target.value)}
             placeholder="Domínio (ex.: business.instagram.com)"
-            className="rounded-xl bg-[#121214] border border-white/10 px-3 py-2 text-[12px] text-white placeholder-[#78787D]"
+            className="rounded-xl bg-studio-frame border border-studio-strong px-3 py-2 text-[12px] text-studio-primary placeholder:text-studio-dim"
           />
           <input
             type="text"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="Usuário / Email"
-            className="rounded-xl bg-[#121214] border border-white/10 px-3 py-2 text-[12px] text-white placeholder-[#78787D]"
+            className="rounded-xl bg-studio-frame border border-studio-strong px-3 py-2 text-[12px] text-studio-primary placeholder:text-studio-dim"
           />
           <input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Senha"
-            className="rounded-xl bg-[#121214] border border-white/10 px-3 py-2 text-[12px] text-white placeholder-[#78787D]"
+            className="rounded-xl bg-studio-frame border border-studio-strong px-3 py-2 text-[12px] text-studio-primary placeholder:text-studio-dim"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -281,7 +281,7 @@ export const ConnectorsLoginVaultTab: React.FC<{
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#F0F0F0] hover:bg-white px-4 py-2 text-[12.5px] font-semibold text-[#141414] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[12.5px] font-semibold text-studio-on-light disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Salvar login cifrado</span>
@@ -290,9 +290,9 @@ export const ConnectorsLoginVaultTab: React.FC<{
       </form>
 
       {/* Importador CSV */}
-      <div className="rounded-2xl bg-[#18181A] border border-white/[0.07] p-4 space-y-3">
-        <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
-          <Upload className="h-4 w-4 text-[#42A0FF]" />
+      <div className="rounded-2xl bg-studio-surface border border-studio p-4 space-y-3">
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-studio-primary">
+          <Upload className="h-4 w-4 text-studio-info" />
           <span>Importar logins de arquivo CSV (Chrome, 1Password, Bitwarden)</span>
         </div>
         <textarea
@@ -300,14 +300,14 @@ export const ConnectorsLoginVaultTab: React.FC<{
           onChange={(e) => setCsvText(e.target.value)}
           rows={4}
           placeholder="Cole o CSV (name,url,username,password,note) para pré-visualizar antes de importar..."
-          className="w-full rounded-xl bg-[#121214] border border-white/10 px-3 py-2 text-[12px] font-mono text-white placeholder-[#78787D]"
+          className="w-full rounded-xl bg-studio-frame border border-studio-strong px-3 py-2 text-[12px] font-mono text-studio-primary placeholder:text-studio-dim"
         />
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={busy || !csvText.trim()}
             onClick={() => void handleCsvPreview()}
-            className="rounded-xl bg-[#242428] hover:bg-[#303036] px-3.5 py-1.5 text-[12px] font-medium text-white disabled:opacity-40"
+            className="rounded-xl bg-studio-control hover:bg-studio-control-hover px-3.5 py-1.5 text-[12px] font-medium text-studio-primary disabled:opacity-40"
           >
             Pré-visualizar importação
           </button>
@@ -316,14 +316,14 @@ export const ConnectorsLoginVaultTab: React.FC<{
               type="button"
               disabled={busy}
               onClick={() => void handleCsvCommit()}
-              className="rounded-xl bg-[#31CF76] hover:opacity-90 px-3.5 py-1.5 text-[12px] font-semibold text-[#141414]"
+              className="rounded-xl bg-studio-success hover:opacity-90 px-3.5 py-1.5 text-[12px] font-semibold text-white dark:text-[#141414]"
             >
               Confirmar importação ({csvPreview.newCount} novo(s))
             </button>
           )}
         </div>
         {csvPreview && (
-          <div className="rounded-xl bg-[#121214] border border-white/[0.06] p-3 text-[12px] text-[#DCDCDC]">
+          <div className="rounded-xl bg-studio-frame border border-studio p-3 text-[12px] text-studio-secondary">
             Detectados {csvPreview.totalParsed} registros · {csvPreview.newCount} novos ·{" "}
             {csvPreview.duplicateCount} duplicados ignorados.
           </div>

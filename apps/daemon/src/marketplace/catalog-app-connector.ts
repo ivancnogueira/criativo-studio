@@ -9,6 +9,7 @@ import {
   validateMetaIntegration,
 } from "../engine/tools/meta-insights.ts";
 import { inspectMcpServer } from "../mcp/mcp-probe.ts";
+import { catalog_testNativeApp } from "./catalog-native-accounts.ts";
 import {
   CatalogServiceError,
   NATIVE_VAULT_ALIAS_MAP,
@@ -88,13 +89,13 @@ export async function catalog_probeSavedServer(
     if (!resolved) {
       throw new CatalogServiceError(`Servidor MCP '${mcpId}' não encontrado após salvar.`);
     }
-    const result = await inspectMcpServer(resolved);
+    const result = await inspectMcpServer(resolved, { fetchImpl: deps.fetchImpl });
     deps.mcpStore.recordProbeResult(mcpId, result);
     return result;
   }
 
   /**
-   * Conecta um aplicativo da Loja suportando fluxos adaptativos `key`, `local` e `oauth`,
+   * Conecta um aplicativo da Loja suportando fluxos adaptativos `key`, `local`, `none` e `oauth`,
    * múltiplas contas (`#account-N`) e sondagem via `McpProbe`.
    */
 export async function catalog_connectCatalogApp(
@@ -108,15 +109,19 @@ export async function catalog_connectCatalogApp(
     }
 
     const authFlow = catalog_resolveAuthFlow(deps, app, payload);
-    const kind: MarketplaceAuthKind = payload.kind ?? authFlow?.kind ?? "key";
+    const kind: MarketplaceAuthKind =
+      payload.kind ?? authFlow?.kind ?? (app.serverTemplate ? "none" : "key");
 
     // Fluxo 1: Chave de API / Token guardado no Cofre
     if (kind === "key") {
       const providedFields = payload.fields ?? {};
       const requiredFields = (authFlow?.fields ?? []).filter((f) => f.required !== false);
+      const usesNativeVault =
+        !app.serverTemplate ||
+        (app.isNative && Boolean(NATIVE_VAULT_ALIAS_MAP[app.slug]));
 
-      // Conectores nativos sem serverTemplate persistem em projecao_apps_nativos_contas + VaultService
-      if (!app.serverTemplate) {
+      // Conectores nativos sem serverTemplate (ou com fluxo de chave nativa no Cofre) persistem em projecao_apps_nativos_contas + VaultService
+      if (usesNativeVault) {
         const existingNativeAccounts = deps.nativeStore.listAccounts(app.slug);
         const cleanRotulo = payload.contaRotulo?.trim().toLowerCase() ?? "";
         const targetExisting = payload.contaId?.trim()
@@ -168,11 +173,13 @@ export async function catalog_connectCatalogApp(
         }
 
         let validationReport: MetaValidationReport | undefined;
+        let nativeOk = true;
         if (app.slug === "instagram" && !payload.skipProbe) {
           validationReport = await validateMetaIntegration(deps.vault, deps.fetchImpl, {
             nativeStore: deps.nativeStore,
             contaId: savedAcc.conta_id,
           });
+          nativeOk = validationReport.ok;
           savedAcc =
             deps.nativeStore.recordTestResult(savedAcc.conta_id, {
               ok: validationReport.ok,
@@ -185,6 +192,13 @@ export async function catalog_connectCatalogApp(
                   }
                 : null,
             }) ?? savedAcc;
+        } else if (
+          !payload.skipProbe &&
+          (app.slug === "fish-audio" || app.slug === "elevenlabs" || app.slug === "telegram")
+        ) {
+          const nativeTest = await catalog_testNativeApp(deps, app.slug, savedAcc.conta_id);
+          nativeOk = nativeTest.ok;
+          savedAcc = nativeTest.account ?? savedAcc;
         } else if (!payload.skipProbe && savedAcc.configurado && app.slug !== "instagram") {
           savedAcc =
             deps.nativeStore.recordTestResult(savedAcc.conta_id, {
@@ -194,7 +208,7 @@ export async function catalog_connectCatalogApp(
         }
 
         return {
-          ok: true,
+          ok: nativeOk,
           kind: "key",
           appSlug: app.slug,
           native: true,
@@ -216,9 +230,10 @@ export async function catalog_connectCatalogApp(
       }
 
       const { mcpId, serverName, contaRotulo } = catalog_allocateServerIdentity(deps, app, payload);
-      const env: Record<string, string> = { ...(app.serverTemplate.env ?? {}) };
-      const headers: Record<string, string> = { ...(app.serverTemplate.headers ?? {}) };
-      let targetUrl = payload.url?.trim() || authFlow?.defaultUrl?.trim() || app.serverTemplate.url || "";
+      const env: Record<string, string> = { ...(app.serverTemplate?.env ?? {}) };
+      const headers: Record<string, string> = { ...(app.serverTemplate?.headers ?? {}) };
+      const template = app.serverTemplate!;
+      let targetUrl = payload.url?.trim() || authFlow?.defaultUrl?.trim() || template.url || "";
 
       const applyField = (
         key: string,
@@ -252,19 +267,19 @@ export async function catalog_connectCatalogApp(
       for (const [extraKey, extraVal] of Object.entries(providedFields)) {
         if (flowFieldMap.has(extraKey)) continue;
         if (typeof extraVal === "string" && extraVal.trim()) {
-          applyField(extraKey, extraVal, app.serverTemplate.transport === "http" ? "header" : "env");
+          applyField(extraKey, extraVal, template.transport === "http" ? "header" : "env");
         }
       }
 
       const saved = deps.mcpStore.saveServer({
         mcp_id: mcpId,
         nome: serverName,
-        transporte: app.serverTemplate.transport,
-        comando: payload.comando ?? app.serverTemplate.command ?? "",
-        args: payload.args ?? app.serverTemplate.args ?? [],
+        transporte: template.transport,
+        comando: payload.comando ?? template.command ?? "",
+        args: payload.args ?? template.args ?? [],
         env,
         headers,
-        url: app.serverTemplate.transport === "http" ? targetUrl || null : null,
+        url: template.transport === "http" ? targetUrl || null : null,
         workingDirectory: payload.workingDirectory ?? null,
         acesso: payload.acesso ?? { mode: "everyone", agentIds: [] },
         origemAppSlug: app.slug,
@@ -372,7 +387,66 @@ export async function catalog_connectCatalogApp(
       };
     }
 
-    // Fluxo 3: OAuth 2.1 PKCE (suporta múltiplas contas #account-N)
+    // Fluxo 3: Servidor MCP Público sem autenticação (kind: "none")
+    if (kind === "none") {
+      if (!app.serverTemplate) {
+        throw new CatalogServiceError(
+          `O aplicativo '${app.name}' não possui template de servidor MCP configurado.`,
+          "MISSING_SERVER_TEMPLATE"
+        );
+      }
+
+      const { mcpId, serverName, contaRotulo } = catalog_allocateServerIdentity(deps, app, payload);
+      const transport = app.serverTemplate.transport;
+      const targetUrl =
+        transport === "http"
+          ? payload.url?.trim() || authFlow?.defaultUrl?.trim() || app.serverTemplate.url || null
+          : null;
+
+      const saved = deps.mcpStore.saveServer({
+        mcp_id: mcpId,
+        nome: serverName,
+        transporte: transport,
+        comando: transport === "stdio" ? payload.comando ?? app.serverTemplate.command ?? "" : "",
+        args: transport === "stdio" ? payload.args ?? app.serverTemplate.args ?? [] : [],
+        env: { ...(app.serverTemplate.env ?? {}) },
+        headers: { ...(app.serverTemplate.headers ?? {}) },
+        url: targetUrl,
+        workingDirectory: payload.workingDirectory ?? null,
+        acesso: payload.acesso ?? { mode: "everyone", agentIds: [] },
+        origemAppSlug: app.slug,
+        contaRotulo,
+        ativo: true,
+      });
+
+      if (payload.skipProbe) {
+        deps.mcpGateway?.refreshProxyRoutes();
+        return {
+          ok: true,
+          kind: "none",
+          appSlug: app.slug,
+          mcpId: saved.mcp_id,
+          contaRotulo,
+          server: saved,
+        };
+      }
+
+      const probe = await catalog_probeSavedServer(deps, saved.mcp_id);
+      deps.mcpGateway?.refreshProxyRoutes();
+      const updatedServer = deps.mcpStore.getServer(saved.mcp_id, false) ?? saved;
+
+      return {
+        ok: probe.status === "passed",
+        kind: "none",
+        appSlug: app.slug,
+        mcpId: saved.mcp_id,
+        contaRotulo,
+        server: updatedServer,
+        probe,
+      };
+    }
+
+    // Fluxo 4: OAuth 2.1 PKCE (suporta múltiplas contas #account-N)
     if (!deps.oauthProvider) {
       throw new CatalogServiceError(
         "Provedor OAuth 2.1 MCP não configurado neste servidor.",

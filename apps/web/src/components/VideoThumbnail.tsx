@@ -23,8 +23,8 @@ export function VideoThumbnail({
 
   if (!src || failed) {
     return (
-      <div className={`flex items-center justify-center bg-[#101010] ${className}`.trim()}>
-        <Film className={size === "sm" ? "h-4 w-4 text-[#FD2F3B]" : "h-8 w-8 text-[#FD2F3B]"} />
+      <div className={`flex items-center justify-center bg-studio-inset ${className}`.trim()}>
+        <Film className={size === "sm" ? "h-4 w-4 text-studio-danger" : "h-8 w-8 text-studio-danger"} />
       </div>
     );
   }
@@ -38,7 +38,7 @@ export function VideoThumbnail({
     size === "sm" ? "h-2.5 w-2.5 fill-white text-white ml-0.5" : "h-4 w-4 fill-white text-white ml-0.5";
 
   return (
-    <div className={`relative overflow-hidden bg-[#101010] ${className}`.trim()}>
+    <div className={`relative overflow-hidden bg-studio-inset ${className}`.trim()}>
       <video
         src={previewSrc}
         title={title}

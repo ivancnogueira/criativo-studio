@@ -3,7 +3,11 @@ import { isAbsolute, resolve } from "node:path";
 import type { AskUserQuestion } from "@criativo/contracts";
 import { ROSTER_15_AGENTES } from "../../engine/runner/roster-defaults.ts";
 import { listAgentsWithAliases } from "../agent-resolver.ts";
-import { getSkillUpgradePackage, loadSkillPromptBySlug } from "../analytics-skills-service.ts";
+import {
+  getSkillUpgradePackage,
+  listInstalledSkills,
+  loadSkillPromptBySlug,
+} from "../analytics-skills-service.ts";
 import { executePhase14MemoryDataTool, isPhase14MemoryDataTool } from "./phase14-memory-data-exec.ts";
 import type { Phase14ToolContext, Phase14ToolServices } from "./phase14-tools-schema.ts";
 import { isUpgradeUnlocked } from "./studio-tool-auth.ts";
@@ -545,6 +549,50 @@ export async function executePhase14ToolCall(
       return {
         total: agents.length,
         agents,
+      };
+    }
+
+    case "list_skills": {
+      const query = readStringArg(args, "query", "busca", "termo")?.toLowerCase().trim() ?? "";
+      const categoria = readStringArg(args, "categoria", "category")?.toLowerCase().trim() ?? "";
+      const rawLimit = typeof args.limit === "number" ? args.limit : Number(args.limit ?? 30);
+      const limit = Math.max(
+        1,
+        Math.min(80, Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : 30)
+      );
+
+      const allSkills = listInstalledSkills(
+        services.db,
+        undefined,
+        services.workspaceRoot,
+        services.licenseService,
+        services.productRoot
+      );
+
+      const filtered = allSkills.filter((sk) => {
+        if (categoria && !sk.categoria.toLowerCase().includes(categoria)) {
+          return false;
+        }
+        if (!query) return true;
+        return `${sk.id} ${sk.nome} ${sk.descricao} ${sk.categoria}`.toLowerCase().includes(query);
+      });
+
+      const truncateDesc = (text: string): string => {
+        const clean = String(text ?? "").replace(/\s+/g, " ").trim();
+        return clean.length <= 140 ? clean : `${clean.slice(0, 137)}...`;
+      };
+
+      return {
+        ok: true,
+        totalDisponiveis: allSkills.length,
+        totalFiltradas: filtered.length,
+        skills: filtered.slice(0, limit).map((sk) => ({
+          slug: sk.id,
+          nome: sk.nome,
+          categoria: sk.categoria,
+          descricao: truncateDesc(sk.descricao),
+        })),
+        instrucao: "Use load_skill(slug) para ler o manual SKILL.md completo de qualquer habilidade listada.",
       };
     }
 

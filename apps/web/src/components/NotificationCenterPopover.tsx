@@ -52,11 +52,11 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
         onClick={() => setOpen((prev) => !prev)}
         aria-label="Central de notificações"
         title="Central de notificações"
-        className="relative flex h-[28px] w-[28px] items-center justify-center rounded-full border border-white/10 bg-[#212121] text-[#DCDCDC] hover:bg-[#2A2A2A] hover:text-white transition-colors"
+        className="relative flex h-[28px] w-[28px] items-center justify-center rounded-full border border-studio-strong bg-studio-surface text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary transition-colors"
       >
         <Bell className="h-3.5 w-3.5" />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#31CF76] px-1 text-[9.5px] font-bold text-[#0D0D0D]">
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-studio-accent px-1 text-[9.5px] font-bold text-studio-on-accent">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -66,10 +66,10 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
         <div
           role="dialog"
           aria-label="Histórico de notificações"
-          className="absolute right-0 top-9 z-50 w-80 overflow-hidden rounded-2xl border border-white/10 bg-[#141414] text-[#F0F0F0] shadow-2xl"
+          className="absolute right-0 top-9 z-50 w-80 overflow-hidden rounded-2xl border border-studio-strong bg-studio-native-canvas text-studio-primary shadow-studio-popover"
         >
-          <div className="flex items-center justify-between border-b border-white/[0.06] bg-[#0D0D0D] px-3.5 py-2.5">
-            <span className="text-xs font-semibold text-white">
+          <div className="flex items-center justify-between border-b border-studio bg-studio-frame px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-studio-primary">
               Notificações ({unreadCount} não lida{unreadCount === 1 ? "" : "s"})
             </span>
             <div className="flex items-center gap-1">
@@ -77,7 +77,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
                 type="button"
                 title="Marcar todas como lidas"
                 onClick={onMarkAllRead}
-                className="rounded-lg p-1 text-[#979797] hover:bg-[#212121] hover:text-[#31CF76]"
+                className="rounded-lg p-1 text-studio-muted hover:bg-studio-surface hover:text-studio-success"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
               </button>
@@ -85,16 +85,16 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
                 type="button"
                 title="Limpar histórico"
                 onClick={onClearAll}
-                className="rounded-lg p-1 text-[#979797] hover:bg-[#212121] hover:text-[#FD2F3B]"
+                className="rounded-lg p-1 text-studio-muted hover:bg-studio-surface hover:text-studio-danger"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
 
-          <div className="max-h-72 overflow-y-auto divide-y divide-white/[0.05]">
+          <div className="max-h-72 overflow-y-auto divide-y divide-studio">
             {items.length === 0 ? (
-              <div className="px-4 py-6 text-center text-xs text-[#6A6A6A]">
+              <div className="px-4 py-6 text-center text-xs text-studio-dim">
                 Nenhuma notificação recente registrada.
               </div>
             ) : (
@@ -106,22 +106,22 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
                     onSelectNotification?.(item);
                     setOpen(false);
                   }}
-                  className={`w-full px-3.5 py-2.5 text-left transition-colors hover:bg-[#1B1B1B] ${
-                    item.read ? "opacity-75" : "bg-[#19241E]/40"
+                  className={`w-full px-3.5 py-2.5 text-left transition-colors hover:bg-studio-surface ${
+                    item.read ? "opacity-75" : "bg-studio-success/10"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-semibold text-white">
+                    <span className="truncate text-xs font-semibold text-studio-primary">
                       {item.title}
                     </span>
-                    <span className="shrink-0 text-[10px] text-[#6A6A6A]">
+                    <span className="shrink-0 text-[10px] text-studio-dim">
                       {new Date(item.createdAt).toLocaleTimeString("pt-BR", {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
                     </span>
                   </div>
-                  <p className="mt-0.5 line-clamp-2 text-[11px] text-[#979797]">{item.body}</p>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] text-studio-muted">{item.body}</p>
                 </button>
               ))
             )}

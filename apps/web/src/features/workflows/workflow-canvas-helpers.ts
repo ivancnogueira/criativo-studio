@@ -22,7 +22,7 @@ export interface WorkflowPortMeta {
 }
 
 export const WORKFLOW_PORT_META: Record<WorkflowPortType, WorkflowPortMeta> = {
-  text: { label: "Texto", color: "#DCDCDC", shapeClass: "rounded-full" },
+  text: { label: "Texto", color: "var(--studio-text-secondary)", shapeClass: "rounded-full" },
   image: { label: "Imagem", color: "#42A0FF", shapeClass: "rounded-[4px]" },
   file: { label: "Arquivo", color: "#31CF76", shapeClass: "rotate-45 rounded-[2px]" },
 };
@@ -41,44 +41,44 @@ export const WORKFLOW_STATUS_META: Record<
   running: {
     label: "Em andamento",
     color: "#007CF7",
-    badgeBgClass: "bg-[#007CF7]/15 border-[#007CF7]/40",
-    badgeTextClass: "text-[#42A0FF]",
+    badgeBgClass: "bg-studio-info/15 border-studio-info/40",
+    badgeTextClass: "text-studio-info",
   },
   approval: {
     label: "Aguardando aprovação",
     color: "#FF9412",
-    badgeBgClass: "bg-[#FF9412]/15 border-[#FF9412]/40",
-    badgeTextClass: "text-[#FF9412]",
+    badgeBgClass: "bg-studio-warning/15 border-studio-warning/40",
+    badgeTextClass: "text-studio-warning",
   },
   stopping: {
     label: "Interrompendo",
     color: "#FF9412",
-    badgeBgClass: "bg-[#FF9412]/15 border-[#FF9412]/40",
-    badgeTextClass: "text-[#FF9412]",
+    badgeBgClass: "bg-studio-warning/15 border-studio-warning/40",
+    badgeTextClass: "text-studio-warning",
   },
   done: {
     label: "Concluído",
     color: "#31CF76",
-    badgeBgClass: "bg-[#31CF76]/15 border-[#31CF76]/40",
-    badgeTextClass: "text-[#31CF76]",
+    badgeBgClass: "bg-studio-success/15 border-studio-success/40",
+    badgeTextClass: "text-studio-success",
   },
   failed: {
     label: "Falhou",
     color: "#FD2F3B",
-    badgeBgClass: "bg-[#FD2F3B]/15 border-[#FD2F3B]/40",
-    badgeTextClass: "text-[#FD2F3B]",
+    badgeBgClass: "bg-studio-danger/15 border-studio-danger/40",
+    badgeTextClass: "text-studio-danger",
   },
   stopped: {
     label: "Interrompido",
-    color: "#979797",
-    badgeBgClass: "bg-[#2A2A2A] border-white/[0.12]",
-    badgeTextClass: "text-[#979797]",
+    color: "var(--studio-text-muted)",
+    badgeBgClass: "bg-studio-control-active border-studio-strong",
+    badgeTextClass: "text-studio-muted",
   },
   skipped: {
     label: "Pulado",
-    color: "#979797",
-    badgeBgClass: "bg-[#2A2A2A] border-white/[0.06]",
-    badgeTextClass: "text-[#979797]",
+    color: "var(--studio-text-muted)",
+    badgeBgClass: "bg-studio-control-active border-studio",
+    badgeTextClass: "text-studio-muted",
   },
 };
 

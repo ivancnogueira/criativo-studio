@@ -72,20 +72,20 @@ export const JoinServerModal: React.FC<JoinServerModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Entrar em um servidor"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay backdrop-blur-sm p-4"
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-[460px] bg-[#1E1E1E] border border-white/[0.1] rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] p-6 text-[#F0F0F0]"
+        className="w-full max-w-[460px] bg-studio-surface border border-studio-strong rounded-2xl shadow-studio-dialog p-6 text-studio-primary"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-white/[0.08] flex items-center justify-center">
-              <Link2 className="w-4 h-4 text-white" />
+            <div className="w-8 h-8 rounded-xl bg-studio-control flex items-center justify-center">
+              <Link2 className="w-4 h-4 text-studio-primary" />
             </div>
             <div>
-              <h2 className="text-[17px] font-semibold text-white">Entrar em um servidor</h2>
-              <p className="text-[12.5px] text-[#9A9A9A]">
+              <h2 className="text-[17px] font-semibold text-studio-primary">Entrar em um servidor</h2>
+              <p className="text-[12.5px] text-studio-muted">
                 Conecte uma VPS existente usando link de convite ou URL + token.
               </p>
             </div>
@@ -94,19 +94,19 @@ export const JoinServerModal: React.FC<JoinServerModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar modal"
-            className="text-[#8E8E8E] hover:text-white p-1 rounded-lg"
+            className="text-studio-muted hover:text-studio-primary p-1 rounded-lg"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Abas customizadas em Carbon Dark */}
-        <div className="mt-4 grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#121212] border border-white/[0.07]">
+        <div className="mt-4 grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-studio-native-canvas border border-studio">
           <button
             type="button"
             onClick={() => setMode("invite")}
             className={`py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
-              mode === "invite" ? "bg-white/[0.1] text-white" : "text-[#8A8A8A] hover:text-white"
+              mode === "invite" ? "bg-studio-control-active text-studio-primary" : "text-studio-muted hover:text-studio-primary"
             }`}
           >
             Link de convite
@@ -115,7 +115,7 @@ export const JoinServerModal: React.FC<JoinServerModalProps> = ({
             type="button"
             onClick={() => setMode("direct")}
             className={`py-1.5 rounded-lg text-[12.5px] font-medium transition-colors ${
-              mode === "direct" ? "bg-white/[0.1] text-white" : "text-[#8A8A8A] hover:text-white"
+              mode === "direct" ? "bg-studio-control-active text-studio-primary" : "text-studio-muted hover:text-studio-primary"
             }`}
           >
             URL + Token
@@ -127,7 +127,7 @@ export const JoinServerModal: React.FC<JoinServerModalProps> = ({
             <div>
               <label
                 htmlFor="criativo-join-invite"
-                className="block text-[12px] font-medium text-[#D4D4D4] mb-1"
+                className="block text-[12px] font-medium text-studio-secondary mb-1"
               >
                 Link de convite (criativo://join?...)
               </label>
@@ -137,7 +137,7 @@ export const JoinServerModal: React.FC<JoinServerModalProps> = ({
                 value={inviteUrl}
                 onChange={(e) => setInviteUrl(e.target.value)}
                 placeholder="criativo://join?url=https%3A%2F%2F...&token=..."
-                className="w-full rounded-xl bg-[#121212] border border-white/[0.14] px-3 py-2 text-[13px] text-white font-mono placeholder:text-[#666666]"
+                className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[13px] text-studio-primary font-mono placeholder:text-studio-dim"
               />
             </div>
           ) : (
@@ -145,7 +145,7 @@ export const JoinServerModal: React.FC<JoinServerModalProps> = ({
               <div>
                 <label
                   htmlFor="criativo-join-url"
-                  className="block text-[12px] font-medium text-[#D4D4D4] mb-1"
+                  className="block text-[12px] font-medium text-studio-secondary mb-1"
                 >
                   URL do daemon remoto
                 </label>
@@ -155,13 +155,13 @@ export const JoinServerModal: React.FC<JoinServerModalProps> = ({
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                   placeholder="https://studio.exemplo.com"
-                  className="w-full rounded-xl bg-[#121212] border border-white/[0.14] px-3 py-2 text-[13px] text-white placeholder:text-[#666666]"
+                  className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[13px] text-studio-primary placeholder:text-studio-dim"
                 />
               </div>
               <div>
                 <label
                   htmlFor="criativo-join-token"
-                  className="block text-[12px] font-medium text-[#D4D4D4] mb-1"
+                  className="block text-[12px] font-medium text-studio-secondary mb-1"
                 >
                   Token de acesso do servidor
                 </label>
@@ -171,7 +171,7 @@ export const JoinServerModal: React.FC<JoinServerModalProps> = ({
                   value={accessToken}
                   onChange={(e) => setAccessToken(e.target.value)}
                   placeholder="Cole o token secreto do servidor remoto"
-                  className="w-full rounded-xl bg-[#121212] border border-white/[0.14] px-3 py-2 text-[13px] text-white placeholder:text-[#666666]"
+                  className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[13px] text-studio-primary placeholder:text-studio-dim"
                 />
               </div>
             </>
@@ -180,7 +180,7 @@ export const JoinServerModal: React.FC<JoinServerModalProps> = ({
           <div>
             <label
               htmlFor="criativo-join-alias"
-              className="block text-[12px] font-medium text-[#D4D4D4] mb-1"
+              className="block text-[12px] font-medium text-studio-secondary mb-1"
             >
               Apelido nesta máquina (opcional)
             </label>
@@ -190,7 +190,7 @@ export const JoinServerModal: React.FC<JoinServerModalProps> = ({
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               placeholder="Ex.: VPS Agência Principal"
-              className="w-full rounded-xl bg-[#121212] border border-white/[0.14] px-3 py-2 text-[13px] text-white placeholder:text-[#666666]"
+              className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[13px] text-studio-primary placeholder:text-studio-dim"
             />
           </div>
 
@@ -205,14 +205,14 @@ export const JoinServerModal: React.FC<JoinServerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-[13px] font-medium text-[#CCCCCC] hover:text-white"
+            className="px-4 py-2 rounded-xl text-[13px] font-medium text-studio-secondary hover:text-studio-primary"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={!canSubmit}
-            className="px-4 py-2 rounded-xl bg-[#F0F0F0] hover:bg-white text-[#0D0D0D] text-[13px] font-semibold disabled:opacity-40 flex items-center gap-2"
+            className="px-4 py-2 rounded-xl bg-studio-light hover:bg-studio-light-hover text-studio-on-light text-[13px] font-semibold disabled:opacity-40 flex items-center gap-2"
           >
             {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             Conectar servidor

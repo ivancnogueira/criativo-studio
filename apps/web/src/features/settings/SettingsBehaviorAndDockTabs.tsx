@@ -48,9 +48,9 @@ export const SettingsBehaviorTab: React.FC<SettingsBehaviorTabProps> = ({
         onChange={(next) => onChange({ ...comportamento, exibir_dynamic_island: next })}
       />
 
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-2.5">
-        <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
-          <LayoutTemplate className="h-4 w-4 text-[#42A0FF]" />
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-2.5">
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-studio-primary">
+          <LayoutTemplate className="h-4 w-4 text-studio-info" />
           <span>Detalhe da Barra de Pulso</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -64,8 +64,8 @@ export const SettingsBehaviorTab: React.FC<SettingsBehaviorTabProps> = ({
               onClick={() => onChange({ ...comportamento, detalhe_dynamic_island: opt.id })}
               className={`rounded-lg border px-3 py-2 text-[12px] font-semibold transition-colors ${
                 comportamento.detalhe_dynamic_island === opt.id
-                  ? "border-[#007CF7] bg-[#007CF7]/15 text-white"
-                  : "border-white/[0.06] bg-[#141414] text-[#979797] hover:text-white"
+                  ? "border-studio-info bg-studio-info/15 text-studio-primary"
+                  : "border-studio bg-studio-native-canvas text-studio-muted hover:text-studio-primary"
               }`}
             >
               {opt.label}
@@ -214,12 +214,12 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
   return (
     <div className="space-y-6" data-testid="settings-dock-tab">
       <div className="space-y-2.5">
-        <div className="px-0.5 text-[12px] font-semibold text-[#A8A8A8]">Comportamento</div>
-        <div className="rounded-xl border border-white/[0.06] bg-[#212121] divide-y divide-white/[0.06]">
+        <div className="px-0.5 text-[12px] font-semibold text-studio-muted">Comportamento</div>
+        <div className="rounded-xl border border-studio bg-studio-surface divide-y divide-studio">
           <div className="flex items-center justify-between gap-4 px-4 py-3.5">
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-white">Mostrar o dock de Criativos</div>
-              <div className="text-[11.5px] text-[#979797]">
+              <div className="text-[13px] font-semibold text-studio-primary">Mostrar o dock de Criativos</div>
+              <div className="text-[11.5px] text-studio-muted">
                 Mostra seus Criativos na borda da tela, prontos para uma conversa rápida.
               </div>
             </div>
@@ -231,12 +231,12 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
               onClick={() => applyPatch({ mostrar_dock: !safeDock.mostrar_dock })}
               className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors ${
                 safeDock.mostrar_dock
-                  ? "border-[#007CF7] bg-[#007CF7]"
-                  : "border-white/15 bg-[#141414]"
+                  ? "border-studio-info bg-studio-info"
+                  : "border-studio-strong bg-studio-native-canvas"
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white transition-transform ${
+                className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white shadow-sm transition-transform ${
                   safeDock.mostrar_dock ? "translate-x-4" : "translate-x-0.5"
                 }`}
               />
@@ -245,8 +245,8 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
 
           <div className="flex items-center justify-between gap-4 px-4 py-3.5">
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-white">Posição</div>
-              <div className="text-[11.5px] text-[#979797]">
+              <div className="text-[13px] font-semibold text-studio-primary">Posição</div>
+              <div className="text-[11.5px] text-studio-muted">
                 &ldquo;Sobre outros apps&rdquo; mantém o dock na tela quando o CriativoOS está em segundo plano.
               </div>
             </div>
@@ -262,8 +262,8 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
 
           <div className="flex items-center justify-between gap-4 px-4 py-3.5">
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-white">Tela</div>
-              <div className="text-[11.5px] text-[#979797]">
+              <div className="text-[13px] font-semibold text-studio-primary">Tela</div>
+              <div className="text-[11.5px] text-studio-muted">
                 Se essa tela não estiver conectada, o dock vai para a tela da janela do CriativoOS.
               </div>
             </div>
@@ -279,8 +279,8 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
 
           <div className="flex items-center justify-between gap-4 px-4 py-3.5">
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-white">Borda da tela</div>
-              <div className="text-[11.5px] text-[#979797]">
+              <div className="text-[13px] font-semibold text-studio-primary">Borda da tela</div>
+              <div className="text-[11.5px] text-studio-muted">
                 Arraste o dock para cima ou para baixo para movê-lo pela borda.
               </div>
             </div>
@@ -297,12 +297,12 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
           <div className="px-4 py-3.5 space-y-2.5">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-white">Tamanho do dock</div>
-                <div className="text-[11.5px] text-[#979797]">
+                <div className="text-[13px] font-semibold text-studio-primary">Tamanho do dock</div>
+                <div className="text-[11.5px] text-studio-muted">
                   Arraste para mudar o tamanho do dock sobre os outros apps. Na janela principal, o dock segue o tamanho da interface.
                 </div>
               </div>
-              <span className="text-[12.5px] font-semibold text-[#DCDCDC] tabular-nums shrink-0">
+              <span className="text-[12.5px] font-semibold text-studio-secondary tabular-nums shrink-0">
                 {safeDock.tamanho_percentual}%
               </span>
             </div>
@@ -316,14 +316,14 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
               onChange={(e) =>
                 applyPatch({ tamanho_percentual: Number(e.target.value) || 100 })
               }
-              className="w-full accent-[#E5E5E5] cursor-pointer"
+              className="w-full accent-[var(--studio-info)] cursor-pointer"
             />
           </div>
 
           <div className="flex items-center justify-between gap-4 px-4 py-3.5">
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-white">Ocultar quando não estiver em uso</div>
-              <div className="text-[11.5px] text-[#979797]">
+              <div className="text-[13px] font-semibold text-studio-primary">Ocultar quando não estiver em uso</div>
+              <div className="text-[11.5px] text-studio-muted">
                 O dock desliza para dentro da borda. Leve o ponteiro até a borda para mostrá-lo.
               </div>
             </div>
@@ -337,12 +337,12 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
               }
               className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors ${
                 safeDock.ocultar_quando_inativo
-                  ? "border-[#007CF7] bg-[#007CF7]"
-                  : "border-white/15 bg-[#141414]"
+                  ? "border-studio-info bg-studio-info"
+                  : "border-studio-strong bg-studio-native-canvas"
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white transition-transform ${
+                className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white shadow-sm transition-transform ${
                   safeDock.ocultar_quando_inativo ? "translate-x-4" : "translate-x-0.5"
                 }`}
               />
@@ -351,8 +351,8 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
 
           <div className="flex items-center justify-between gap-4 px-4 py-3.5">
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-white">Mostrar uma faixa na borda</div>
-              <div className="text-[11.5px] text-[#979797]">
+              <div className="text-[13px] font-semibold text-studio-primary">Mostrar uma faixa na borda</div>
+              <div className="text-[11.5px] text-studio-muted">
                 Uma faixa fina fica onde o dock se esconde. Aproxime o ponteiro para mostrar o dock. Uma onda de cor sobe pela faixa quando um Criativo pergunta algo.
               </div>
             </div>
@@ -366,12 +366,12 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
               }
               className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors ${
                 safeDock.mostrar_faixa_borda
-                  ? "border-[#007CF7] bg-[#007CF7]"
-                  : "border-white/15 bg-[#141414]"
+                  ? "border-studio-info bg-studio-info"
+                  : "border-studio-strong bg-studio-native-canvas"
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white transition-transform ${
+                className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white shadow-sm transition-transform ${
                   safeDock.mostrar_faixa_borda ? "translate-x-4" : "translate-x-0.5"
                 }`}
               />
@@ -380,8 +380,8 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
 
           <div className="flex items-center justify-between gap-4 px-4 py-3.5">
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-white">Mostrar trabalho concluído</div>
-              <div className="text-[11.5px] text-[#979797]">
+              <div className="text-[13px] font-semibold text-studio-primary">Mostrar trabalho concluído</div>
+              <div className="text-[11.5px] text-studio-muted">
                 Os resultados dos Criativos aparecem por pouco tempo ao lado do dock.
               </div>
             </div>
@@ -397,12 +397,12 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
               }
               className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors ${
                 safeDock.mostrar_trabalho_concluido
-                  ? "border-[#007CF7] bg-[#007CF7]"
-                  : "border-white/15 bg-[#141414]"
+                  ? "border-studio-info bg-studio-info"
+                  : "border-studio-strong bg-studio-native-canvas"
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white transition-transform ${
+                className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white shadow-sm transition-transform ${
                   safeDock.mostrar_trabalho_concluido ? "translate-x-4" : "translate-x-0.5"
                 }`}
               />
@@ -411,8 +411,8 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
 
           <div className="flex items-center justify-between gap-4 px-4 py-3.5">
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold text-white">Mostrar Criativos com novidades</div>
-              <div className="text-[11.5px] text-[#979797]">
+              <div className="text-[13px] font-semibold text-studio-primary">Mostrar Criativos com novidades</div>
+              <div className="text-[11.5px] text-studio-muted">
                 Um Criativo ou equipe que não está no dock aparece nele enquanto tem uma nova mensagem ou espera por você.
               </div>
             </div>
@@ -428,12 +428,12 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
               }
               className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors ${
                 safeDock.mostrar_agentes_com_novidades
-                  ? "border-[#007CF7] bg-[#007CF7]"
-                  : "border-white/15 bg-[#141414]"
+                  ? "border-studio-info bg-studio-info"
+                  : "border-studio-strong bg-studio-native-canvas"
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white transition-transform ${
+                className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white shadow-sm transition-transform ${
                   safeDock.mostrar_agentes_com_novidades ? "translate-x-4" : "translate-x-0.5"
                 }`}
               />
@@ -444,15 +444,15 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
 
       <div className="space-y-2.5">
         <div className="px-0.5">
-          <div className="text-[12.5px] font-semibold text-white">Criativos no dock</div>
-          <div className="text-[11.5px] text-[#979797]">
+          <div className="text-[12.5px] font-semibold text-studio-primary">Criativos no dock</div>
+          <div className="text-[11.5px] text-studio-muted">
             Os Criativos de {activeServerName}. Cada servidor tem seu próprio dock.
           </div>
         </div>
 
-        <div className="rounded-xl border border-white/[0.06] bg-[#212121] divide-y divide-white/[0.06]">
+        <div className="rounded-xl border border-studio bg-studio-surface divide-y divide-studio">
           {eligibleAgents.length === 0 ? (
-            <div className="px-4 py-4 text-[12px] text-[#979797]">
+            <div className="px-4 py-4 text-[12px] text-studio-muted">
               Nenhum Criativo disponível neste servidor ainda.
             </div>
           ) : (
@@ -472,7 +472,7 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
                       hoverAnimate={false}
                     />
                     <div className="min-w-0">
-                      <div className="text-[13px] font-medium text-white truncate">{ag.nome}</div>
+                      <div className="text-[13px] font-medium text-studio-primary truncate">{ag.nome}</div>
                     </div>
                   </div>
                   <button
@@ -483,12 +483,12 @@ export const SettingsDockTab: React.FC<SettingsDockTabProps> = ({
                     onClick={() => toggleAgentInDock(ag.agente_id, !included)}
                     className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors ${
                       included
-                        ? "border-[#007CF7] bg-[#007CF7]"
-                        : "border-white/15 bg-[#141414]"
+                        ? "border-studio-info bg-studio-info"
+                        : "border-studio-strong bg-studio-native-canvas"
                     }`}
                   >
                     <span
-                      className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white transition-transform ${
+                      className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white shadow-sm transition-transform ${
                         included ? "translate-x-4" : "translate-x-0.5"
                       }`}
                     />

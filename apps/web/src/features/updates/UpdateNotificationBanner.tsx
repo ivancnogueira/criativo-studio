@@ -97,18 +97,18 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
     <div
       role="status"
       aria-label="Atualização disponível"
-      className={`mx-2.5 mb-2 rounded-xl bg-[#19241E] border p-3 text-[#F0F0F0] transition-all duration-300 ${
+      className={`mx-2.5 mb-2 rounded-xl bg-studio-surface border p-3 text-studio-primary transition-all duration-300 ${
         status.update_available || isReady
-          ? "border-[#B9FC01]/45 shadow-[0_0_24px_rgba(185,252,1,0.12)]"
-          : "border-[#31CF76]/35 shadow-lg"
+          ? "border-studio-accent/45 shadow-studio-popover"
+          : "border-studio-success/35 shadow-studio-popover"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2 text-[12.5px] font-semibold text-white">
+        <div className="flex items-center gap-2 text-[12.5px] font-semibold text-studio-primary">
           {isReady ? (
-            <CheckCircle2 className="h-4 w-4 text-[#31CF76] shrink-0" />
+            <CheckCircle2 className="h-4 w-4 text-studio-success shrink-0" />
           ) : (
-            <Sparkles className="h-4 w-4 text-[#31CF76] shrink-0" />
+            <Sparkles className="h-4 w-4 text-studio-success shrink-0" />
           )}
           <span>
             {restarting
@@ -126,7 +126,7 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
             <button
               type="button"
               onClick={() => openExternalChangelogUrl(buildChangelogAnchorUrl(targetVersion))}
-              className="inline-flex items-center gap-0.5 text-[11px] text-[#B9FC01] hover:text-white underline underline-offset-2"
+              className="inline-flex items-center gap-0.5 text-[11px] text-studio-accent hover:text-studio-primary underline underline-offset-2"
             >
               <span>Changelog</span>
               <ExternalLink className="h-2.5 w-2.5" />
@@ -136,7 +136,7 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
             <button
               type="button"
               onClick={onOpenDetails}
-              className="text-[11px] text-[#9BCFB0] hover:text-white underline underline-offset-2 shrink-0"
+              className="text-[11px] text-studio-muted hover:text-studio-primary underline underline-offset-2 shrink-0"
             >
               Notas
             </button>
@@ -144,7 +144,7 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
         </div>
       </div>
 
-      <p className="mt-1 text-[11px] text-[#B8D8C5] leading-snug">
+      <p className="mt-1 text-[11px] text-studio-secondary leading-snug">
         {restarting
           ? "Fechando serviços, aplicando atualização e reabrindo automaticamente..."
           : isWaitingIdle
@@ -161,15 +161,15 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
       </p>
 
       {!restarting && !isInProgress && status.changelog_markdown && (
-        <p className="mt-1.5 line-clamp-2 rounded-md bg-black/25 px-2 py-1 text-[10.5px] text-[#D7EBD9] leading-snug">
+        <p className="mt-1.5 line-clamp-2 rounded-md border border-studio bg-studio-canvas px-2 py-1 text-[10.5px] text-studio-secondary leading-snug">
           {status.changelog_markdown}
         </p>
       )}
 
       {isInProgress && (
-        <div className="mt-2 h-1.5 w-full rounded-full bg-black/40 overflow-hidden">
+        <div className="mt-2 h-1.5 w-full rounded-full bg-studio-control overflow-hidden">
           <div
-            className="h-full rounded-full bg-[#31CF76] transition-all duration-300"
+            className="h-full rounded-full bg-studio-success transition-all duration-300"
             style={{ width: `${Math.min(100, Math.max(8, status.progress_percent))}%` }}
           />
         </div>
@@ -180,7 +180,7 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
         type="button"
         disabled={isInProgress || restarting}
         onClick={handleActionClick}
-        className="mt-2.5 w-full rounded-lg bg-[#31CF76] hover:bg-[#3EE086] active:scale-[0.97] disabled:opacity-60 text-[#081A0F] py-1.5 px-2.5 text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all"
+        className="mt-2.5 w-full rounded-lg bg-studio-success hover:opacity-90 active:scale-[0.97] disabled:opacity-60 text-white dark:text-[#081A0F] py-1.5 px-2.5 text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-all"
       >
         {restarting ? (
           <>

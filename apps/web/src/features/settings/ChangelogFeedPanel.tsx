@@ -36,18 +36,18 @@ const GROUP_META: Record<
 > = {
   added: {
     heading: "Novidades",
-    dotClass: "bg-[#B9FC01] shadow-[0_0_10px_rgba(185,252,1,0.65)]",
-    badgeClass: "border-[#B9FC01]/30 bg-[#B9FC01]/10 text-[#B9FC01]",
+    dotClass: "bg-studio-accent shadow-studio-island",
+    badgeClass: "border-studio-accent/35 bg-studio-accent/10 text-studio-accent",
   },
   changed: {
     heading: "Melhorias",
-    dotClass: "bg-[#38BDF8] shadow-[0_0_10px_rgba(56,189,248,0.55)]",
-    badgeClass: "border-sky-400/30 bg-sky-400/10 text-sky-300",
+    dotClass: "bg-studio-info",
+    badgeClass: "border-studio-info/35 bg-studio-info/10 text-studio-info",
   },
   fixed: {
     heading: "Correções",
-    dotClass: "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.5)]",
-    badgeClass: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+    dotClass: "bg-studio-success",
+    badgeClass: "border-studio-success/35 bg-studio-success/10 text-studio-success",
   },
 };
 
@@ -84,7 +84,7 @@ const ChangelogInlineText: React.FC<{ text: string }> = ({ text }) => {
       {parts.map((part, index) => {
         if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
           return (
-            <strong key={index} className="font-semibold text-white">
+            <strong key={index} className="font-semibold text-studio-primary">
               {part.slice(2, -2)}
             </strong>
           );
@@ -93,7 +93,7 @@ const ChangelogInlineText: React.FC<{ text: string }> = ({ text }) => {
           return (
             <code
               key={index}
-              className="rounded-md border border-white/10 bg-[#131622] px-1.5 py-0.5 font-mono text-[0.82em] text-[#B9FC01]"
+              className="rounded-md border border-studio-strong bg-studio-inset px-1.5 py-0.5 font-mono text-[0.82em] text-studio-accent"
             >
               {part.slice(1, -1)}
             </code>
@@ -175,17 +175,17 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
   return (
     <div className="space-y-4">
       {!hideSummaryHeader && (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0D0F17] p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl border border-studio bg-studio-native-canvas p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#B9FC01]" />
-              <span className="text-[14px] font-semibold text-white">Versão instalada</span>
-              <span className="rounded-lg border border-[#B9FC01]/35 bg-[#B9FC01]/10 px-2 py-0.5 font-mono text-[12px] font-bold text-[#B9FC01]">
+              <Sparkles className="h-4 w-4 text-studio-accent" />
+              <span className="text-[14px] font-semibold text-studio-primary">Versão instalada</span>
+              <span className="rounded-lg border border-studio-accent/35 bg-studio-accent/10 px-2 py-0.5 font-mono text-[12px] font-bold text-studio-accent">
                 v{currentVersion}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 text-[12px] text-slate-400">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#31CF76]" />
+            <div className="flex items-center gap-1.5 text-[12px] text-studio-muted">
+              <CheckCircle2 className="h-3.5 w-3.5 text-studio-success" />
               <span>
                 {whatsNew?.atualizacao_disponivel
                   ? "Nova versão local detectada nas notas de lançamento."
@@ -200,7 +200,7 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
                 type="button"
                 disabled={checking}
                 onClick={() => void onCheckUpdates()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#F0F0F0] px-3 py-1.5 text-[12px] font-semibold text-[#0D0F17] hover:bg-white disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-studio-light px-3 py-1.5 text-[12px] font-semibold text-studio-on-light hover:bg-studio-light-hover disabled:opacity-50"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`} />
                 <span>Verificar atualizações</span>
@@ -210,7 +210,7 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAllHistory((v) => !v)}
-                className="rounded-xl border border-white/10 bg-[#131622] px-3 py-1.5 text-[12px] font-semibold text-slate-200 hover:border-white/25"
+                className="rounded-xl border border-studio-strong bg-studio-surface px-3 py-1.5 text-[12px] font-semibold text-studio-secondary hover:border-studio-accent/40"
               >
                 {showAllHistory ? "Recolher histórico" : "Abrir histórico de versões"}
               </button>
@@ -220,31 +220,31 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
       )}
 
       {upcomingUpdate && (
-        <article className="relative overflow-hidden rounded-2xl border border-[#B9FC01]/40 bg-gradient-to-br from-[#131622] via-[#0D0F17] to-[#0A0C12] p-5 space-y-3 shadow-[0_0_24px_rgba(185,252,1,0.08)]">
+        <article className="relative overflow-hidden rounded-2xl border border-studio-accent/40 bg-studio-native-canvas p-5 space-y-3 shadow-studio-card">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B9FC01]/45 bg-[#B9FC01]/15 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wide text-[#B9FC01]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#B9FC01] animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-studio-accent/45 bg-studio-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wide text-studio-accent">
+                <span className="h-1.5 w-1.5 rounded-full bg-studio-accent animate-pulse" />
                 {upcomingUpdate.readyToRestart ? "Pronta para reiniciar" : "Nova release disponível"}
               </span>
-              <span className="font-mono text-[15px] font-extrabold text-white">
-                CriativoOS <span className="text-[#B9FC01]">v{upcomingUpdate.version.replace(/^v/i, "")}</span>
+              <span className="font-mono text-[15px] font-extrabold text-studio-primary">
+                CriativoOS <span className="text-studio-accent">v{upcomingUpdate.version.replace(/^v/i, "")}</span>
               </span>
             </div>
             <button
               type="button"
               onClick={() => openExternalChangelogUrl(buildChangelogAnchorUrl(upcomingUpdate.version))}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0D0F17] px-2.5 py-1 font-mono text-[11px] text-slate-300 transition hover:border-[#B9FC01]/40 hover:text-[#B9FC01]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-surface px-2.5 py-1 font-mono text-[11px] text-studio-secondary transition hover:border-studio-accent/40 hover:text-studio-accent"
             >
               <span>Ver no site</span>
               <ExternalLink className="h-3 w-3" />
             </button>
           </div>
           {upcomingLines.length > 0 && (
-            <ul className="space-y-2 rounded-xl border border-white/[0.06] bg-[#0D0F17]/80 p-4">
+            <ul className="space-y-2 rounded-xl border border-studio bg-studio-surface p-4">
               {upcomingLines.map((line, idx) => (
-                <li key={idx} className="relative pl-4 text-[13px] leading-relaxed text-slate-300">
-                  <span className="absolute left-0 top-[0.58em] h-1.5 w-1.5 rounded-full bg-[#B9FC01]" />
+                <li key={idx} className="relative pl-4 text-[13px] leading-relaxed text-studio-secondary">
+                  <span className="absolute left-0 top-[0.58em] h-1.5 w-1.5 rounded-full bg-studio-accent" />
                   <ChangelogInlineText text={line} />
                 </li>
               ))}
@@ -254,7 +254,7 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
       )}
 
       {notes.length > 0 && (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0D0F17] p-3.5 space-y-3">
+        <div className="rounded-2xl border border-studio bg-studio-native-canvas p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
               {FILTER_TABS.map((tab) => {
@@ -266,8 +266,8 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
                     onClick={() => setFilter(tab.id)}
                     className={`rounded-xl px-3 py-1.5 text-[12px] font-semibold transition ${
                       selected
-                        ? "bg-[#B9FC01] text-[#07080C] shadow-[0_0_16px_rgba(185,252,1,0.22)]"
-                        : "bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] hover:text-white"
+                        ? "bg-studio-accent text-studio-on-accent shadow-studio-card"
+                        : "bg-studio-control text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary"
                     }`}
                   >
                     {tab.label}
@@ -277,21 +277,21 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
             </div>
 
             <div className="relative min-w-[210px] flex-1 sm:max-w-[260px]">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-studio-dim" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar recurso ou versão..."
                 aria-label="Buscar nas notas de versão"
-                className="w-full rounded-xl border border-white/10 bg-[#07080C] py-1.5 pl-8 pr-8 text-[12px] text-white placeholder-slate-500 focus:border-[#B9FC01]/60 focus:outline-none"
+                className="w-full rounded-xl border border-studio-strong bg-studio-inset py-1.5 pl-8 pr-8 text-[12px] text-studio-primary placeholder:text-studio-dim focus:border-studio-accent/60 focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
                   aria-label="Limpar busca"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-studio-muted hover:text-studio-primary"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -317,8 +317,8 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
                     }}
                     className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-[11px] font-bold transition ${
                       isActiveVer
-                        ? "border-[#B9FC01]/55 bg-[#B9FC01]/15 text-[#B9FC01]"
-                        : "border-white/10 bg-[#131622] text-slate-400 hover:border-white/25 hover:text-white"
+                        ? "border-studio-accent/55 bg-studio-accent/15 text-studio-accent"
+                        : "border-studio-strong bg-studio-surface text-studio-muted hover:border-studio-accent/40 hover:text-studio-primary"
                     }`}
                   >
                     v{cleanVer}
@@ -331,8 +331,8 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
       )}
 
       {visibleNotes.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0D0F17] p-8 text-center space-y-2">
-          <p className="text-[14px] font-semibold text-white">
+        <div className="rounded-2xl border border-studio bg-studio-native-canvas p-8 text-center space-y-2">
+          <p className="text-[14px] font-semibold text-studio-primary">
             {notes.length === 0
               ? "Nenhuma nota de lançamento carregada nesta visualização."
               : "Nenhuma nota encontrada para este filtro."}
@@ -344,7 +344,7 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
                 setFilter("all");
                 setSearchQuery("");
               }}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-[#B9FC01]/40 bg-[#B9FC01]/10 px-3.5 py-1.5 text-[12px] font-semibold text-[#B9FC01] hover:bg-[#B9FC01]/20"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-studio-accent/40 bg-studio-accent/10 px-3.5 py-1.5 text-[12px] font-semibold text-studio-accent hover:bg-studio-accent/20"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Limpar filtros</span>
@@ -378,37 +378,37 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
               <article
                 key={rel.versao}
                 id={`studio-changelog-${anchor}`}
-                className={`rounded-2xl border bg-[#0D0F17] p-5 space-y-4 transition ${
-                  isCurrent ? "border-[#B9FC01]/35" : "border-white/[0.08]"
+                className={`rounded-2xl border bg-studio-native-canvas p-5 space-y-4 transition ${
+                  isCurrent ? "border-studio-accent/35" : "border-studio"
                 }`}
               >
-                <header className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.07] pb-3.5">
+                <header className="flex flex-wrap items-start justify-between gap-3 border-b border-studio pb-3.5">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <time
                         dateTime={rel.data}
-                        className="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-400"
+                        className="font-mono text-[11px] font-medium uppercase tracking-wider text-studio-muted"
                       >
                         {formatReleaseDateLong(rel.data)}
                       </time>
                       {isCurrent && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B9FC01]/40 bg-[#B9FC01]/12 px-2.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wide text-[#B9FC01]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#B9FC01] animate-pulse" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-studio-accent/40 bg-studio-accent/15 px-2.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wide text-studio-accent">
+                          <span className="h-1.5 w-1.5 rounded-full bg-studio-accent animate-pulse" />
                           <span>Em uso agora</span>
                         </span>
                       )}
                       {!isCurrent && isLatestCatalog && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wide text-emerald-300">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-studio-success/35 bg-studio-success/10 px-2.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wide text-studio-success">
                           Mais recente
                         </span>
                       )}
                     </div>
 
                     <div className="flex items-baseline gap-2">
-                      <span className="text-[17px] font-extrabold tracking-tight text-white">
+                      <span className="text-[17px] font-extrabold tracking-tight text-studio-primary">
                         CriativoOS
                       </span>
-                      <span className="font-mono text-[16px] font-bold text-[#B9FC01]">
+                      <span className="font-mono text-[16px] font-bold text-studio-accent">
                         v{cleanVer}
                       </span>
                     </div>
@@ -417,7 +417,7 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => openExternalChangelogUrl(buildChangelogAnchorUrl(cleanVer))}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#131622] px-2.5 py-1 font-mono text-[11px] text-slate-300 transition hover:border-[#B9FC01]/40 hover:text-[#B9FC01]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-surface px-2.5 py-1 font-mono text-[11px] text-studio-secondary transition hover:border-studio-accent/40 hover:text-studio-accent"
                   >
                     <Link2 className="h-3 w-3" />
                     <span>#{anchor}</span>
@@ -430,9 +430,9 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
                     return (
                       <section
                         key={group.type}
-                        className="rounded-xl border border-white/[0.06] bg-[#131622]/75 p-4"
+                        className="rounded-xl border border-studio bg-studio-surface p-4"
                       >
-                        <h4 className="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-wider text-white">
+                        <h4 className="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-wider text-studio-primary">
                           <span className={`h-2 w-2 rounded-full ${meta.dotClass}`} aria-hidden="true" />
                           <span>{meta.heading}</span>
                           <span
@@ -446,11 +446,11 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
                           {group.items.map((line, i) => (
                             <li
                               key={i}
-                              className="relative pl-4 text-[13px] leading-relaxed text-slate-300"
+                              className="relative pl-4 text-[13px] leading-relaxed text-studio-secondary"
                             >
                               <span
                                 aria-hidden="true"
-                                className="absolute left-0 top-[0.6em] h-1.5 w-1.5 rounded-full bg-slate-500"
+                                className="absolute left-0 top-[0.6em] h-1.5 w-1.5 rounded-full bg-studio-dim"
                               />
                               <ChangelogInlineText text={line} />
                             </li>
@@ -471,7 +471,7 @@ export const ChangelogFeedPanel: React.FC<ChangelogFeedPanelProps> = ({
           <button
             type="button"
             onClick={() => setShowAllHistory((v) => !v)}
-            className="rounded-xl border border-white/10 bg-[#0D0F17] px-3.5 py-2 text-[12px] font-semibold text-slate-200 hover:border-[#B9FC01]/40 hover:text-[#B9FC01]"
+            className="rounded-xl border border-studio-strong bg-studio-native-canvas px-3.5 py-2 text-[12px] font-semibold text-studio-secondary hover:border-studio-accent/40 hover:text-studio-accent"
           >
             {showAllHistory
               ? "Recolher histórico"

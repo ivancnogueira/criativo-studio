@@ -89,11 +89,11 @@ export function AcknowledgeRequestCard({
   if (bloco.status !== "pending") {
     const answered = bloco.status === "answered";
     return (
-      <div className="w-full rounded-[14px] bg-[#1A1A1A] border border-[rgba(255,255,255,0.06)] p-4 flex items-center justify-between gap-2">
-        <span className="text-[14px] font-semibold text-[#DCDCDC]">{title}</span>
+      <div className="w-full rounded-[14px] bg-studio-canvas border border-studio p-4 flex items-center justify-between gap-2">
+        <span className="text-[14px] font-semibold text-studio-secondary">{title}</span>
         <span
           className={`text-[12px] font-semibold ${
-            answered ? "text-[#31CF76]" : "text-[#979797]"
+            answered ? "text-studio-success" : "text-studio-muted"
           }`}
         >
           {answered ? "Requisitos reconhecidos" : "Continuação recusada"}
@@ -104,22 +104,22 @@ export function AcknowledgeRequestCard({
 
   return (
     <div
-      className={`w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] border-l-4 ${
-        isWarning ? "border-l-[#FF9412]" : "border-l-[#007CF7]"
+      className={`w-full rounded-[14px] bg-studio-surface border border-studio-strong border-l-4 ${
+        isWarning ? "border-l-studio-warning" : "border-l-studio-info"
       } p-4 flex flex-col gap-4`}
     >
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           {isWarning ? (
-            <ShieldAlert className="w-5 h-5 text-[#FF9412] shrink-0" />
+            <ShieldAlert className="w-5 h-5 text-studio-warning shrink-0" />
           ) : (
-            <Info className="w-5 h-5 text-[#42A0FF] shrink-0" />
+            <Info className="w-5 h-5 text-studio-info shrink-0" />
           )}
-          <h3 className="text-[14px] font-semibold leading-[1.43] text-[#FFFFFF]">{title}</h3>
+          <h3 className="text-[14px] font-semibold leading-[1.43] text-studio-primary">{title}</h3>
         </div>
 
         {!userInteracted && remainingSeconds !== null && remainingSeconds > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#242424] px-2 py-1 text-[12px] font-normal text-[#979797]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-studio-control px-2 py-1 text-[12px] font-normal text-studio-muted">
             <Clock className="w-3.5 h-3.5" />
             Início automático em {remainingSeconds}s
           </span>
@@ -127,7 +127,7 @@ export function AcknowledgeRequestCard({
       </div>
 
       {summary && (
-        <p className="text-[14px] font-normal leading-[1.43] text-[#DCDCDC]">{summary}</p>
+        <p className="text-[14px] font-normal leading-[1.43] text-studio-secondary">{summary}</p>
       )}
 
       {steps.length > 0 && (
@@ -137,7 +137,7 @@ export function AcknowledgeRequestCard({
             return (
               <label
                 key={`ack-step-${idx}`}
-                className="flex items-start gap-2 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.06)] px-4 py-2 cursor-pointer"
+                className="flex items-start gap-2 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio px-4 py-2 cursor-pointer"
               >
                 <input
                   type="checkbox"
@@ -146,9 +146,9 @@ export function AcknowledgeRequestCard({
                     setUserInteracted(true);
                     setCheckedByStep((prev) => ({ ...prev, [idx]: e.target.checked }));
                   }}
-                  className="mt-1 w-4 h-4 accent-[#007CF7] shrink-0"
+                  className="mt-1 w-4 h-4 accent-[var(--studio-info)] shrink-0"
                 />
-                <span className="text-[14px] font-normal leading-[1.43] text-[#DCDCDC]">
+                <span className="text-[14px] font-normal leading-[1.43] text-studio-secondary">
                   {stepText}
                 </span>
               </label>
@@ -157,12 +157,12 @@ export function AcknowledgeRequestCard({
         </div>
       )}
 
-      <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[rgba(255,255,255,0.06)]">
+      <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-studio">
         <button
           type="button"
           disabled={submitting}
           onClick={() => void handleAction("start", "answer")}
-          className="studio-btn-primary rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] disabled:opacity-50"
+          className="studio-btn-primary rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light disabled:opacity-50"
         >
           Reconhecer requisitos
         </button>
@@ -172,7 +172,7 @@ export function AcknowledgeRequestCard({
             type="button"
             disabled={submitting}
             onClick={() => void handleAction("alternative", "answer")}
-            className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+            className="rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary"
           >
             Executar alternativa
           </button>
@@ -182,7 +182,7 @@ export function AcknowledgeRequestCard({
           type="button"
           disabled={submitting}
           onClick={() => void handleAction("cancel", "cancel")}
-          className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+          className="rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary"
         >
           Recusar continuação
         </button>

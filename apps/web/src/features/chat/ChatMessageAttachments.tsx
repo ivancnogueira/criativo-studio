@@ -23,7 +23,7 @@ export function ChatMessageAttachments({
         return (
           <div
             key={`${anexo.caminho_relativo}-${aIdx}`}
-            className="rounded-xl bg-[#212121] border border-white/10 overflow-hidden max-w-[260px]"
+            className="rounded-xl bg-studio-surface border border-studio-strong overflow-hidden max-w-[260px]"
           >
             {isImage && (
               <button
@@ -48,10 +48,10 @@ export function ChatMessageAttachments({
             {isVideo && (
               <video src={resolvedUrl} controls preload="metadata" playsInline className="max-h-[240px] w-full" />
             )}
-            <div className="px-3 py-2 flex items-center justify-between gap-2 text-[11.5px] text-[#DCDCDC]">
+            <div className="px-3 py-2 flex items-center justify-between gap-2 text-[11.5px] text-studio-secondary">
               <div className="flex items-center gap-1.5 min-w-0">
                 {!isImage && !isVideo && (
-                  <FileText className="h-3.5 w-3.5 text-[#42A0FF] shrink-0" />
+                  <FileText className="h-3.5 w-3.5 text-studio-info shrink-0" />
                 )}
                 <span className="truncate">{anexo.nome}</span>
               </div>
@@ -62,7 +62,7 @@ export function ChatMessageAttachments({
                     onClick={() => onOpenFilePreview(anexo)}
                     title="Abrir prévia"
                     aria-label={`Abrir prévia de ${anexo.nome}`}
-                    className="text-[#979797] hover:text-white"
+                    className="text-studio-muted hover:text-studio-primary"
                   >
                     <Eye className="h-3.5 w-3.5" />
                   </button>
@@ -71,7 +71,7 @@ export function ChatMessageAttachments({
                   href={resolvedUrl}
                   download={anexo.nome}
                   title="Baixar arquivo"
-                  className="text-[#979797] hover:text-white shrink-0"
+                  className="text-studio-muted hover:text-studio-primary shrink-0"
                 >
                   <Download className="h-3.5 w-3.5" />
                 </a>

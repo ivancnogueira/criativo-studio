@@ -148,7 +148,7 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
   return (
     <div className="w-full space-y-3">
       {showLivePreview && (
-        <div className="flex flex-col items-center gap-2 rounded-xl bg-[#181818] border border-white/[0.06] p-3">
+        <div className="flex flex-col items-center gap-2 rounded-xl bg-studio-canvas border border-studio p-3">
           <MascoteAvatar
             style={activeStyle}
             shape={shape}
@@ -180,8 +180,8 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
                     onClick={() => setPreviewExp(chip.id)}
                     className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
                       active
-                        ? "bg-[#007CF7] text-white"
-                        : "bg-[#242424] text-[#979797] hover:text-white"
+                        ? "bg-studio-info text-white"
+                        : "bg-studio-raised text-studio-muted hover:text-studio-primary"
                     }`}
                   >
                     {chip.label}
@@ -206,8 +206,8 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
                 title={st.description}
                 className={`rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
                   active
-                    ? "bg-[#007CF7] text-white font-semibold"
-                    : "bg-[#242424] text-[#979797] hover:text-white hover:bg-[#2A2A2A]"
+                    ? "bg-studio-info text-white font-semibold"
+                    : "bg-studio-raised text-studio-muted hover:text-studio-primary hover:bg-studio-control-active"
                 }`}
               >
                 {compact ? st.shortLabel : st.label}
@@ -219,7 +219,7 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
 
       {/* Modo Foto / IA */}
       {activeStyle === "image" ? (
-        <div className="space-y-3 rounded-xl bg-[#181818] border border-white/[0.06] p-3">
+        <div className="space-y-3 rounded-xl bg-studio-canvas border border-studio p-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <MascoteAvatar
@@ -230,10 +230,10 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
                 size={42}
               />
               <div className="min-w-0">
-                <p className="text-[12px] font-semibold text-white truncate">
+                <p className="text-[12px] font-semibold text-studio-primary truncate">
                   {imageUrl ? "Foto personalizada ativa" : "Nenhuma foto definida"}
                 </p>
-                <p className="text-[10.5px] text-[#979797]">
+                <p className="text-[10.5px] text-studio-muted">
                   PNG, JPG ou WebP até 5 MB · recorte circular
                 </p>
               </div>
@@ -246,7 +246,7 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
                   setMediaFeedback(null);
                 }}
                 title="Remover foto atual"
-                className="rounded-lg p-1.5 text-[#979797] hover:bg-[#FD2F3B]/15 hover:text-[#FF7675] transition-colors shrink-0"
+                className="rounded-lg p-1.5 text-studio-muted hover:bg-studio-danger/15 hover:text-studio-danger transition-colors shrink-0"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -264,21 +264,21 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
             type="button"
             disabled={uploading || generating}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#242424] hover:bg-[#2C2C2C] px-3 py-2 text-[12px] font-semibold text-white transition-colors disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2 rounded-lg border border-studio-strong bg-studio-raised hover:bg-studio-control-hover px-3 py-2 text-[12px] font-semibold text-studio-primary transition-colors disabled:opacity-50"
           >
             {uploading ? (
               <span>Enviando imagem...</span>
             ) : (
               <>
-                <Upload className="h-3.5 w-3.5 text-[#42A0FF]" />
+                <Upload className="h-3.5 w-3.5 text-studio-info" />
                 <span>Enviar foto do computador</span>
               </>
             )}
           </button>
 
-          <div className="pt-2 border-t border-white/[0.06] space-y-2">
-            <label className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#DCDCDC]">
-              <Sparkles className="h-3.5 w-3.5 text-[#a855f7]" />
+          <div className="pt-2 border-t border-studio space-y-2">
+            <label className="flex items-center gap-1.5 text-[11.5px] font-semibold text-studio-secondary">
+              <Sparkles className="h-3.5 w-3.5 text-studio-accent" />
               <span>Ou gerar avatar exclusivo com IA</span>
             </label>
             <textarea
@@ -286,7 +286,7 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
               placeholder="Ex.: Robô amigável sorrindo com fones neon azul em fundo escuro..."
-              className="w-full rounded-lg bg-[#212121] border border-white/10 px-2.5 py-1.5 text-[11.5px] text-white placeholder-[#6A6A6A] focus:outline-none focus:border-white/30 resize-none"
+              className="w-full rounded-lg bg-studio-surface border border-studio-strong px-2.5 py-1.5 text-[11.5px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-info resize-none"
             />
             <div className="flex flex-wrap gap-1">
               {AI_STYLE_PRESETS.map((preset) => (
@@ -296,8 +296,8 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
                   onClick={() => setAiVisualStyle(preset.id)}
                   className={`rounded-md px-2 py-0.5 text-[10.5px] transition-colors ${
                     aiVisualStyle === preset.id
-                      ? "bg-[#a855f7]/25 text-[#d8b4fe] border border-[#a855f7]/50 font-semibold"
-                      : "bg-[#242424] text-[#979797] border border-transparent hover:text-white"
+                      ? "bg-studio-info/20 text-studio-info border border-studio-info/45 font-semibold"
+                      : "bg-studio-raised text-studio-muted border border-transparent hover:text-studio-primary"
                   }`}
                 >
                   {preset.label}
@@ -308,7 +308,7 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
               type="button"
               disabled={generating || uploading}
               onClick={() => void handleGenerateAi()}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#007CF7] hover:bg-[#198cff] px-3 py-2 text-[12px] font-semibold text-white transition-colors disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-2 rounded-lg bg-studio-info hover:opacity-90 px-3 py-2 text-[12px] font-semibold text-white transition-colors disabled:opacity-50"
             >
               <ImagePlus className="h-3.5 w-3.5" />
               <span>{generating ? "Gerando avatar com IA..." : "Gerar com IA"}</span>
@@ -319,8 +319,8 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
             <p
               className={`text-[11px] rounded-lg px-2.5 py-1.5 ${
                 mediaFeedback.kind === "error"
-                  ? "bg-[#FD2F3B]/15 text-[#FF7675] border border-[#FD2F3B]/30"
-                  : "bg-[#31CF76]/15 text-[#31CF76] border border-[#31CF76]/30"
+                  ? "bg-studio-danger/15 text-studio-danger border border-studio-danger/30"
+                  : "bg-studio-success/15 text-studio-success border border-studio-success/30"
               }`}
             >
               {mediaFeedback.text}
@@ -343,7 +343,7 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
                       aria-label={`Selecionar cor ${hex}`}
                       className={`h-4 w-4 rounded-full transition-transform ${
                         selected
-                          ? "ring-2 ring-white ring-offset-2 ring-offset-[#1A1A1A] scale-110"
+                          ? "ring-2 ring-studio-primary ring-offset-2 ring-offset-[var(--studio-bg-canvas)] scale-110"
                           : "hover:scale-110 opacity-90 hover:opacity-100"
                       }`}
                       style={{ backgroundColor: hex }}
@@ -371,8 +371,8 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
                     aria-label={`Formato ${item.label}`}
                     className={`h-11 w-11 rounded-xl flex items-center justify-center transition-colors ${
                       active
-                        ? "bg-[#2A2A2A] ring-1 ring-[#42A0FF]"
-                        : "hover:bg-[#242424] opacity-85 hover:opacity-100"
+                        ? "bg-studio-control-active ring-1 ring-studio-info"
+                        : "hover:bg-studio-raised opacity-85 hover:opacity-100"
                     }`}
                   >
                     <MascoteAvatar style="classic" shape={item.id} color={color} size={34} />
@@ -399,8 +399,8 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
                       aria-label={item.label}
                       className={`flex flex-col items-center justify-center gap-1 rounded-xl p-2 transition-colors ${
                         active
-                          ? "bg-[#2A2A2A] ring-1 ring-[#42A0FF]"
-                          : "bg-[#181818]/60 hover:bg-[#242424] opacity-90 hover:opacity-100"
+                          ? "bg-studio-control-active ring-1 ring-studio-info"
+                          : "bg-studio-canvas/60 hover:bg-studio-raised opacity-90 hover:opacity-100"
                       }`}
                     >
                       <MascoteAvatar
@@ -417,8 +417,8 @@ export const AvatarAppearancePicker: React.FC<MascoteAppearancePickerProps> = ({
                 })}
               </div>
               {activeVariantMeta && (
-                <p className="text-center text-[11px] text-[#979797]">
-                  Modelo: <span className="text-[#DCDCDC] font-medium">{activeVariantMeta.label}</span>
+                <p className="text-center text-[11px] text-studio-muted">
+                  Modelo: <span className="text-studio-secondary font-medium">{activeVariantMeta.label}</span>
                   {" "}({variants.length} variações)
                 </p>
               )}

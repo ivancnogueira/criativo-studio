@@ -142,25 +142,25 @@ export const UsageStackedBarChart: React.FC<UsageStackedBarChartProps> = ({
     <div className="lg:col-span-7 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-[12.5px] font-semibold text-[#E5E5E5]">
+          <span className="text-[12.5px] font-semibold text-studio-primary">
             {GRANULARITY_TITLE[resolvedGranularity]}
           </span>
           {dimmed && (
-            <span className="inline-flex items-center rounded-full bg-[#31CF76]/15 border border-[#31CF76]/30 px-2 py-0.5 text-[10.5px] font-medium text-[#31CF76]">
+            <span className="inline-flex items-center rounded-full bg-studio-success/15 border border-studio-success/30 px-2 py-0.5 text-[10.5px] font-medium text-studio-success">
               Atualizando...
             </span>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-lg bg-[#212121] border border-white/[0.06] p-0.5">
+          <div className="inline-flex rounded-lg bg-studio-surface border border-studio p-0.5">
             {([{ key: "usd", label: "Custo USD" }, { key: "tokens", label: "Tokens" }] as const).map((opt) => (
               <button
                 key={opt.key}
                 type="button"
                 onClick={() => setMetricOverride(opt.key)}
                 className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors ${
-                  metricMode === opt.key ? "bg-[#2E2E2E] text-white" : "text-[#888] hover:text-[#DCDCDC]"
+                  metricMode === opt.key ? "bg-studio-control-active text-studio-primary" : "text-studio-muted hover:text-studio-primary"
                 }`}
               >
                 {opt.label}
@@ -169,14 +169,14 @@ export const UsageStackedBarChart: React.FC<UsageStackedBarChartProps> = ({
           </div>
 
           {onChangeGranularity && (
-            <div className="inline-flex rounded-lg bg-[#212121] border border-white/[0.06] p-0.5">
+            <div className="inline-flex rounded-lg bg-studio-surface border border-studio p-0.5">
               {GRANULARITY_BUTTONS.map((btn) => (
                 <button
                   key={btn.key}
                   type="button"
                   onClick={() => onChangeGranularity(btn.key)}
                   className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors ${
-                    activeGranularity === btn.key ? "bg-[#2E2E2E] text-white" : "text-[#888] hover:text-[#DCDCDC]"
+                    activeGranularity === btn.key ? "bg-studio-control-active text-studio-primary" : "text-studio-muted hover:text-studio-primary"
                   }`}
                 >
                   {btn.label}
@@ -189,7 +189,7 @@ export const UsageStackedBarChart: React.FC<UsageStackedBarChartProps> = ({
             <button
               type="button"
               onClick={onOpenDailyTab}
-              className="text-[11.5px] text-[#787878] hover:text-white transition-colors pl-1"
+              className="text-[11.5px] text-studio-muted hover:text-studio-primary transition-colors pl-1"
             >
               Ver tabela
             </button>
@@ -199,7 +199,7 @@ export const UsageStackedBarChart: React.FC<UsageStackedBarChartProps> = ({
 
       <div className={`relative pt-1 transition-opacity duration-200 ${dimmed ? "opacity-55 pointer-events-none" : "opacity-100"}`}>
         <div className="flex gap-3">
-          <div className="flex flex-col justify-between text-[10.5px] text-[#787878] tabular-nums py-1 text-right min-w-[58px] h-[156px]">
+          <div className="flex flex-col justify-between text-[10.5px] text-studio-muted tabular-nums py-1 text-right min-w-[58px] h-[156px]">
             <span>{formatBucketCompactValue(maxY, metricMode)}</span>
             <span>{formatBucketCompactValue((maxY * 2) / 3, metricMode)}</span>
             <span>{formatBucketCompactValue(maxY / 3, metricMode)}</span>
@@ -215,7 +215,7 @@ export const UsageStackedBarChart: React.FC<UsageStackedBarChartProps> = ({
                   y1={yPos}
                   x2={svgWidth}
                   y2={yPos}
-                  stroke={i === 3 ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.06)"}
+                  stroke={i === 3 ? "var(--studio-border-strong)" : "var(--studio-border)"}
                   strokeWidth="1"
                 />
               ))}
@@ -232,7 +232,7 @@ export const UsageStackedBarChart: React.FC<UsageStackedBarChartProps> = ({
                     y={padTop}
                     width={bar.slotWidth}
                     height={plotHeight}
-                    fill={hoveredIdx === bar.idx ? "rgba(255,255,255,0.04)" : "transparent"}
+                    fill={hoveredIdx === bar.idx ? "color-mix(in srgb, var(--studio-text-primary) 6%, transparent)" : "transparent"}
                     rx="2"
                   />
                   {bar.segments.map((seg) => (
@@ -251,7 +251,7 @@ export const UsageStackedBarChart: React.FC<UsageStackedBarChartProps> = ({
               ))}
             </svg>
 
-            <div className="flex items-center justify-between text-[10.5px] text-[#787878] tracking-wide mt-1">
+            <div className="flex items-center justify-between text-[10.5px] text-studio-muted tracking-wide mt-1">
               {xTickIndices.map((idx) => (
                 <span key={idx}>{effectiveSeries[idx]?.rotulo ?? ""}</span>
               ))}
@@ -272,10 +272,10 @@ export const UsageStackedBarChart: React.FC<UsageStackedBarChartProps> = ({
                   onClick={() => setIsolatedProvider((curr) => (curr === prov.provedor ? null : prov.provedor))}
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] border transition-colors ${
                     isSelected
-                      ? "bg-white/10 border-white/25 text-white font-medium"
+                      ? "bg-studio-control-active border-studio-strong text-studio-primary font-medium"
                       : isMuted
-                        ? "bg-[#1B1B1B] border-white/[0.04] text-[#666]"
-                        : "bg-[#212121] border-white/[0.07] text-[#C8C8C8] hover:border-white/20"
+                        ? "bg-studio-native-canvas border-studio text-studio-dim"
+                        : "bg-studio-surface border-studio text-studio-secondary hover:border-studio-strong"
                   }`}
                 >
                   <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
@@ -287,20 +287,20 @@ export const UsageStackedBarChart: React.FC<UsageStackedBarChartProps> = ({
         )}
 
         {hoveredBar && (
-          <div className="mt-2 rounded-xl bg-[#212121] border border-white/[0.08] px-3 py-2 text-[11.5px] text-[#DCDCDC] space-y-1">
+          <div className="mt-2 rounded-xl bg-studio-surface border border-studio-strong px-3 py-2 text-[11.5px] text-studio-secondary space-y-1">
             <div className="flex items-center justify-between gap-2 font-medium">
               <span>{hoveredBar.bucket.rotulo} ({hoveredBar.bucket.chave}) · {hoveredBar.bucket.turnos} turnos</span>
-              <span className="tabular-nums text-white">
+              <span className="tabular-nums text-studio-primary">
                 {formatCompactTokensPt(hoveredBar.bucket.tokens)} tokens · {formatUsdPt(hoveredBar.bucket.custo_usd)}
               </span>
             </div>
             {hoveredBar.bucket.por_provedor.length > 0 && (
-              <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#B5B5B5]">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-studio-muted">
                 {hoveredBar.bucket.por_provedor.map((seg) => (
                   <span key={seg.provedor} className="inline-flex items-center gap-1.5 tabular-nums">
                     <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: resolveProviderChartColor(seg.provedor) }} />
                     <span>{seg.rotulo}:</span>
-                    <strong className="text-[#E5E5E5] font-medium">{formatCompactTokensPt(seg.tokens)}</strong>
+                    <strong className="text-studio-primary font-medium">{formatCompactTokensPt(seg.tokens)}</strong>
                     <span>({formatUsdPt(seg.custo_usd)})</span>
                   </span>
                 ))}

@@ -39,6 +39,7 @@ export function useChatConversationController(props: AgentConversationViewProps)
     onSaveEditQueueItem,
     onAskSideQuestion,
     onStartNewChat,
+    onCompactContext,
     onOpenSharedTables,
     takeoverSession = null,
     secretRequest = null,
@@ -255,14 +256,18 @@ export function useChatConversationController(props: AgentConversationViewProps)
     if (mode === "channel" && sending) return;
     const textToSend = draft.trim();
     if (
-      mode === "agent" &&
-      onStartNewChat &&
+      (mode === "agent" || mode === "channel") &&
       pendingAttachments.length === 0 &&
       /^\/(?:compact|compactar|novo)\s*$/i.test(textToSend)
     ) {
-      setDraft("");
-      await onStartNewChat();
-      return;
+      const actionFn = /^\/novo\s*$/i.test(textToSend)
+        ? onStartNewChat
+        : onCompactContext ?? onStartNewChat;
+      if (actionFn) {
+        setDraft("");
+        await actionFn();
+        return;
+      }
     }
     const filesToSend = [...pendingAttachments];
     const ctxToSend = pageContext;
@@ -278,6 +283,7 @@ export function useChatConversationController(props: AgentConversationViewProps)
   const activeTrigger =
     rawTrigger && triggerKey && triggerKey !== dismissedTriggerKey ? rawTrigger : null;
 
+  const canNewOrCompactInAgent = mode === "agent" && !activeThread && allowNewChat;
   const autocompleteItems = useMemo(
     () =>
       buildComposerAutocompleteItems({
@@ -285,19 +291,24 @@ export function useChatConversationController(props: AgentConversationViewProps)
         agentes: allAgentes,
         arquivos,
         capabilities: {
-          allowNewChat: mode === "agent" && !activeThread && allowNewChat && Boolean(onStartNewChat),
+          allowNewChat:
+            (canNewOrCompactInAgent && Boolean(onStartNewChat)) ||
+            (mode === "channel" && Boolean(onStartNewChat)),
+          allowCompact:
+            (canNewOrCompactInAgent || mode === "channel") &&
+            Boolean(onCompactContext ?? onStartNewChat),
           hasSideQuestion: mode === "agent" && Boolean(onAskSideQuestion),
           hasSharedTables: Boolean(onOpenSharedTables),
         },
       }),
     [
-      activeThread,
       activeTrigger,
       allAgentes,
-      allowNewChat,
       arquivos,
+      canNewOrCompactInAgent,
       mode,
       onAskSideQuestion,
+      onCompactContext,
       onOpenSharedTables,
       onStartNewChat,
     ]
@@ -326,6 +337,8 @@ export function useChatConversationController(props: AgentConversationViewProps)
         setDismissedTriggerKey(null);
         if (item.command.action === "new_chat") {
           void onStartNewChat?.();
+        } else if (item.command.action === "compact") {
+          void (onCompactContext ?? onStartNewChat)?.();
         } else if (item.command.action === "side_question") {
           setSidePanelOpen(true);
         } else if (item.command.action === "attach_file") {

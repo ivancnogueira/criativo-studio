@@ -54,12 +54,12 @@ export const WorkflowMinimap: React.FC<WorkflowMinimapProps> = ({
   return (
     <div
       aria-label="Minimapa do fluxo"
-      className="h-[128px] w-[200px] rounded-xl border border-white/[0.12] bg-[#212121]/95 p-2 shadow-2xl"
+      className="h-[128px] w-[200px] rounded-xl border border-studio-strong bg-studio-surface/95 p-2 shadow-2xl"
     >
       <svg
         ref={svgRef}
         viewBox={`${bounds.minX} ${bounds.minY} ${bounds.width} ${bounds.height}`}
-        className="h-full w-full cursor-crosshair select-none rounded-lg bg-[#141414]"
+        className="h-full w-full cursor-crosshair select-none rounded-lg bg-studio-inset"
         onPointerDown={(e) => {
           draggingRef.current = true;
           e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -80,7 +80,7 @@ export const WorkflowMinimap: React.FC<WorkflowMinimapProps> = ({
           <polyline
             key={t.id}
             fill="none"
-            stroke={t.color ?? "#6A6A6A"}
+            stroke={t.color ?? "var(--studio-text-dim)"}
             strokeWidth={Math.max(4, t.width ?? 4)}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -100,9 +100,9 @@ export const WorkflowMinimap: React.FC<WorkflowMinimapProps> = ({
               width={w}
               height={h}
               rx={16}
-              fill={isSelected ? "#007CF7" : "#2A2A2A"}
+              fill={isSelected ? "#007CF7" : "var(--studio-bg-control-active)"}
               fillOpacity={isSelected ? 0.35 : 0.9}
-              stroke={isSelected ? "#007CF7" : "rgba(255,255,255,0.18)"}
+              stroke={isSelected ? "#007CF7" : "var(--studio-border-strong)"}
               strokeWidth={12}
             />
           );

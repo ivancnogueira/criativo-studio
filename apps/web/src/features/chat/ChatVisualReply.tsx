@@ -221,15 +221,15 @@ export function ChatVisualReply({
         role="dialog"
         aria-modal="true"
         aria-label={visualMeta.titulo}
-        className="fixed inset-0 z-50 flex flex-col bg-[#0D0D0D]"
+        className="fixed inset-0 z-50 flex flex-col bg-studio-frame"
       >
-        <div className="flex items-center justify-between bg-[#141414] border-b border-[rgba(255,255,255,0.12)] p-4">
+        <div className="flex items-center justify-between bg-studio-native-canvas border-b border-studio-strong p-4">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 className="text-[20px] font-semibold leading-[1.4] text-[#FFFFFF] truncate">
+            <h2 className="text-[20px] font-semibold leading-[1.4] text-studio-primary truncate">
               {visualMeta.titulo}
             </h2>
             {hasActiveContext && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#242424] px-2 py-1 text-[12px] font-normal text-[#42A0FF]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-studio-control px-2 py-1 text-[12px] font-normal text-studio-info">
                 <Sparkles className="w-3.5 h-3.5" />
                 Contexto ativo
               </span>
@@ -239,7 +239,7 @@ export function ChatVisualReply({
             <button
               type="button"
               onClick={() => setReloadNonce((n) => n + 1)}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+              className="inline-flex items-center gap-2 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
             >
               <RefreshCw className="w-4 h-4" />
               Recarregar prévia
@@ -247,27 +247,27 @@ export function ChatVisualReply({
             <button
               type="button"
               onClick={() => toggleFullscreen("inline")}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+              className="inline-flex items-center gap-2 rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
             >
               <Minimize2 className="w-4 h-4" />
               Sair da tela cheia
             </button>
           </div>
         </div>
-        <div className="flex-1 overflow-hidden bg-[#1A1A1A]">{iframeElement}</div>
+        <div className="flex-1 overflow-hidden bg-studio-canvas">{iframeElement}</div>
       </div>
     );
   }
 
   return (
-    <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] overflow-hidden">
-      <div className="flex items-center justify-between gap-2 border-b border-[rgba(255,255,255,0.06)] px-4 py-2">
+    <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong overflow-hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-studio px-4 py-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[14px] font-semibold leading-[1.43] text-[#FFFFFF] truncate">
+          <span className="text-[14px] font-semibold leading-[1.43] text-studio-primary truncate">
             {visualMeta.titulo}
           </span>
           {hasActiveContext && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#242424] px-2 py-1 text-[12px] font-normal leading-[1.33] text-[#42A0FF]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-studio-control px-2 py-1 text-[12px] font-normal leading-[1.33] text-studio-info">
               <Sparkles className="w-3.5 h-3.5" />
               Contexto ativo
             </span>
@@ -279,7 +279,7 @@ export function ChatVisualReply({
             onClick={() => setReloadNonce((n) => n + 1)}
             aria-label="Recarregar prévia"
             title="Recarregar prévia"
-            className="inline-flex items-center gap-1 rounded-md bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.06)] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+            className="inline-flex items-center gap-1 rounded-md bg-studio-control hover:bg-studio-control-active border border-studio px-2 py-1 text-[12px] font-semibold text-studio-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Recarregar prévia</span>
@@ -287,7 +287,7 @@ export function ChatVisualReply({
           <button
             type="button"
             onClick={() => toggleFullscreen("fullscreen")}
-            className="inline-flex items-center gap-1 rounded-md bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-2 py-1 text-[12px] font-semibold text-[#42A0FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+            className="inline-flex items-center gap-1 rounded-md bg-studio-control hover:bg-studio-control-active border border-studio-strong px-2 py-1 text-[12px] font-semibold text-studio-info focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
           >
             <Maximize2 className="w-3.5 h-3.5" />
             <span>Abrir em tela cheia</span>
@@ -296,15 +296,15 @@ export function ChatVisualReply({
       </div>
 
       {loadError ? (
-        <div className="p-4 flex flex-col gap-2 bg-[#212121] border-t border-[#FD2F3B]">
-          <p className="text-[14px] font-normal leading-[1.43] text-[#DCDCDC]">
+        <div className="p-4 flex flex-col gap-2 bg-studio-surface border-t border-studio-danger">
+          <p className="text-[14px] font-normal leading-[1.43] text-studio-secondary">
             Não foi possível exibir o artefato interativo dentro dos limites seguros do sandbox.
           </p>
           <div>
             <button
               type="button"
               onClick={() => setReloadNonce((n) => n + 1)}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#FFFFFF]"
+              className="inline-flex items-center gap-2 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-primary"
             >
               <RefreshCw className="w-4 h-4" />
               Recarregar prévia
@@ -312,9 +312,9 @@ export function ChatVisualReply({
           </div>
         </div>
       ) : (
-        <div className="relative w-full bg-[#1A1A1A]">
+        <div className="relative w-full bg-studio-canvas">
           {loading && !compiledHtml && (
-            <div className="p-4 text-[12px] font-normal text-[#979797]">
+            <div className="p-4 text-[12px] font-normal text-studio-muted">
               Carregando prévia interativa isolada...
             </div>
           )}

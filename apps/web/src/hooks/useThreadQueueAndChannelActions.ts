@@ -274,7 +274,28 @@ export function useThreadQueueAndChannelActions(
     return res.resposta;
   };
 
+  const applyChannelResetUpdate = (
+    canalId: string,
+    res: { canal?: CanalEquipe | null; mensagem_divisor?: MensagemChat | null }
+  ) => {
+    if (res.canal) {
+      setCanais((prev) => prev.map((c) => (c.canal_id === res.canal!.canal_id ? res.canal! : c)));
+    }
+    if (res.mensagem_divisor) {
+      setChatByKey((prev) => ({
+        ...prev,
+        [canalId]: mergeUniqueMessages(prev[canalId] ?? [], [res.mensagem_divisor!]),
+      }));
+    }
+  };
+
   const handleStartNewChat = async (overrideAgentId?: string) => {
+    if (!overrideAgentId && centerMode.type === "channel") {
+      const canalId = centerMode.canalId;
+      const res = await daemonApi.startNewChannelConversation(canalId);
+      applyChannelResetUpdate(canalId, res);
+      return;
+    }
     const targetAgent = resolveTargetAgent(overrideAgentId);
     if (!targetAgent) return;
     const res = await daemonApi.startNewChat(targetAgent.agente_id);
@@ -283,6 +304,16 @@ export function useThreadQueueAndChannelActions(
       ...prev,
       [key]: mergeUniqueMessages(prev[key] ?? [], [res.mensagem_divisor]),
     }));
+  };
+
+  const handleCompactContext = async (overrideAgentId?: string) => {
+    if (!overrideAgentId && centerMode.type === "channel") {
+      const canalId = centerMode.canalId;
+      const res = await daemonApi.compactChannelContext(canalId);
+      applyChannelResetUpdate(canalId, res);
+      return;
+    }
+    await handleStartNewChat(overrideAgentId);
   };
 
   const handleCloseWait = async (esperaId: string, overrideAgentId?: string) => {
@@ -569,6 +600,7 @@ export function useThreadQueueAndChannelActions(
     handleTogglePinMessage,
     handleAskSideQuestion,
     handleStartNewChat,
+    handleCompactContext,
     handleCloseWait,
     handleBeginEditQueueItem,
     handleSaveEditQueueItem,

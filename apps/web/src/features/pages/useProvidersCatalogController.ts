@@ -125,10 +125,10 @@ export function useProvidersCatalogController(props: ProvidersCatalogViewProps) 
   const hiddenIds = detailProvider ? detailProvider.modelos.filter((m) => m.oculto).map((m) => m.id) : [];
   const visibleModelsCount = totalModels - hiddenIds.length;
   const statusBadge = isAuthorizing
-    ? { label: "Conectando", cls: "bg-[#42A0FF]/15 text-[#74B9FF]", dot: "bg-[#42A0FF]" }
+    ? { label: "Conectando", cls: "bg-studio-info/15 text-studio-info", dot: "bg-studio-info" }
     : detailProvider?.conectado
-      ? { label: "Conectado", cls: "bg-[#31CF76]/15 text-[#31CF76]", dot: "bg-[#31CF76]" }
-      : { label: "Não conectado", cls: "bg-white/[0.08] text-[#979797]", dot: "bg-[#7D7D7D]" };
+      ? { label: "Conectado", cls: "bg-studio-success/15 text-studio-success", dot: "bg-studio-success" }
+      : { label: "Não conectado", cls: "bg-studio-control text-studio-muted", dot: "bg-studio-dim" };
 
   const handleToggleSingleModel = async (modelId: string, currentlyHidden: boolean) => {
     

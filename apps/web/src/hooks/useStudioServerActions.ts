@@ -65,6 +65,7 @@ import {
   WebSocketClient,
 } from "../services/websocket-client";
 import { DEFAULT_INSPECTOR_WIDTH, DEFAULT_SIDEBAR_WIDTH, INSPECTOR_WIDTH_KEY, SIDEBAR_WIDTH_KEY, writeStoredWidth , getAgentAvatar, mergeUniqueMessages } from "../utils/studio-storage";
+import { applyUserSettingsToDocument } from "../features/settings/SettingsModal";
 import type { StudioAppState } from "./useStudioState";
 import type { StudioBootstrapActions } from "./useStudioBootstrap";
 
@@ -328,13 +329,43 @@ export function useStudioServerActions(
     [agentes]
   );
 
+  const handleToggleTheme = useCallback(
+    (nextTheme: "carbon_dark" | "midnight_contrast" | "light") => {
+      setUserSettings((prev) => {
+        const isLight = nextTheme === "light";
+        const currentAccent = prev.aparencia.cor_acento?.trim() ?? "";
+        const nextAccent =
+          isLight && currentAccent.toUpperCase() === "#B9FC01"
+            ? "#0031CC"
+            : !isLight && currentAccent.toUpperCase() === "#0031CC"
+              ? "#B9FC01"
+              : prev.aparencia.cor_acento;
+        const nextSettings: StudioUserSettings = {
+          ...prev,
+          aparencia: {
+            ...prev.aparencia,
+            tema: nextTheme,
+            cor_acento: nextAccent,
+            tema_externo_id: null,
+          },
+          atualizado_em: new Date().toISOString(),
+        };
+        applyUserSettingsToDocument(nextSettings);
+        void daemonApi.updateUserSettings(nextSettings).catch(() => {});
+        return nextSettings;
+      });
+    },
+    []
+  );
+
   return {
     handleApplyUpdate,
     persistLayoutWidths,
     handleToggleFocusMode,
     handleResetLayoutWidths,
     handleSwitchServer,
-    handleConfigureServerWithAgent
+    handleConfigureServerWithAgent,
+    handleToggleTheme,
   };
 }
 

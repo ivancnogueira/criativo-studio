@@ -137,7 +137,7 @@ export function WorkflowTokenTextarea({
         placeholder={placeholder}
         className={
           className ??
-          "w-full resize-none rounded-lg border border-white/[0.06] bg-[#242424] p-2 text-[13px] text-[#DCDCDC] placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+          "w-full resize-none rounded-lg border border-studio bg-studio-control p-2 text-[13px] text-studio-secondary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
         }
         onChange={(e) => {
           onChange(e.target.value);
@@ -161,7 +161,7 @@ export function WorkflowTokenTextarea({
       {popoverVisible && filteredSuggestions.length > 0 && (
         <div
           data-testid="workflow-token-autocomplete"
-          className="absolute left-0 right-0 z-50 max-h-48 overflow-y-auto rounded-xl border border-white/[0.14] bg-[#181818] p-1 shadow-2xl"
+          className="absolute left-0 right-0 z-50 max-h-48 overflow-y-auto rounded-xl border border-studio-strong bg-studio-inset p-1 shadow-2xl"
         >
           {filteredSuggestions.map((item) => (
             <button
@@ -171,10 +171,10 @@ export function WorkflowTokenTextarea({
                 e.preventDefault();
                 insertToken(item);
               }}
-              className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11px] hover:bg-[#2A2A2A]"
+              className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11px] hover:bg-studio-control-active"
             >
-              <span className="truncate font-mono text-[#31CF76]">{item.insertText}</span>
-              <span className="truncate text-[#979797]">
+              <span className="truncate font-mono text-studio-success">{item.insertText}</span>
+              <span className="truncate text-studio-muted">
                 {item.sourceTitle} · {item.type}
               </span>
             </button>
@@ -192,8 +192,8 @@ export function WorkflowTokenTextarea({
                 title={meta ? `${meta.label} (${meta.type})` : "Campo não encontrado nos predecessores"}
                 className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] ${
                   meta
-                    ? "border border-[#31CF76]/35 bg-[#31CF76]/15 text-[#31CF76]"
-                    : "border border-[#F59E0B]/35 bg-[#F59E0B]/15 text-[#F59E0B]"
+                    ? "border border-studio-success/35 bg-studio-success/15 text-studio-success"
+                    : "border border-studio-warning/35 bg-studio-warning/15 text-studio-warning"
                 }`}
               >
                 <span>{`{{${tok}}}`}</span>
@@ -210,7 +210,7 @@ export function WorkflowTokenTextarea({
               setTrigger(null);
               setManualOpen((v) => !v);
             }}
-            className="inline-flex items-center gap-1 rounded bg-[#1E1E1E] px-1.5 py-0.5 text-[11px] text-[#42A0FF] hover:bg-[#2A2A2A]"
+            className="inline-flex items-center gap-1 rounded bg-studio-canvas px-1.5 py-0.5 text-[11px] text-studio-info hover:bg-studio-control-active"
           >
             <Braces className="h-3 w-3" />
             <span>Inserir {"{{campo}}"}</span>

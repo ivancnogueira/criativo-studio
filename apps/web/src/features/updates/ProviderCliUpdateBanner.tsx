@@ -101,12 +101,12 @@ export const ProviderCliUpdateBanner: React.FC<ProviderCliUpdateBannerProps> = (
 
   if (!active && statusNotice) {
     return (
-      <div className="shrink-0 border-b border-[#31CF76]/25 bg-[#121D16] px-4 py-1.5 text-[12px] text-[#B8ECCB] flex items-center justify-between gap-3">
+      <div className="shrink-0 border-b border-studio-success/30 bg-studio-success/10 px-4 py-1.5 text-[12px] text-studio-success flex items-center justify-between gap-3">
         <span>{statusNotice}</span>
         <button
           type="button"
           onClick={() => setStatusNotice(null)}
-          className="text-[#8ABEA0] hover:text-white"
+          className="text-studio-muted hover:text-studio-primary"
           aria-label="Fechar aviso"
         >
           <X className="h-3.5 w-3.5" />
@@ -122,10 +122,10 @@ export const ProviderCliUpdateBanner: React.FC<ProviderCliUpdateBannerProps> = (
     <div
       role="status"
       aria-label="Atualização de CLI disponível"
-      className="shrink-0 border-b border-[#B9FC01]/25 bg-[#141D17] px-4 py-1.5 text-[12px] text-[#E6F4EC] flex items-center justify-between gap-3"
+      className="shrink-0 border-b border-studio-accent/30 bg-studio-surface px-4 py-1.5 text-[12px] text-studio-primary flex items-center justify-between gap-3"
     >
       <div className="flex items-center gap-2 min-w-0 truncate">
-        <ArrowUpCircle className="h-3.5 w-3.5 text-[#31CF76] shrink-0" />
+        <ArrowUpCircle className="h-3.5 w-3.5 text-studio-success shrink-0" />
         <span className="truncate">
           Nova versão da <strong>{active.label}</strong> disponível (
           {active.currentVersion ? `v${active.currentVersion}` : "CLI atual"} →{" "}
@@ -140,7 +140,7 @@ export const ProviderCliUpdateBanner: React.FC<ProviderCliUpdateBannerProps> = (
           type="button"
           disabled={isBusy}
           onClick={() => void handleUpgrade(active)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#31CF76] hover:bg-[#3EE086] disabled:opacity-60 px-2.5 py-0.5 text-[11.5px] font-semibold text-[#081A0F] transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-md bg-studio-success hover:opacity-90 disabled:opacity-60 px-2.5 py-0.5 text-[11.5px] font-semibold text-white dark:text-[#081A0F] transition-colors"
         >
           {isBusy ? (
             <>
@@ -155,7 +155,7 @@ export const ProviderCliUpdateBanner: React.FC<ProviderCliUpdateBannerProps> = (
           type="button"
           onClick={() => handleDismiss(active)}
           aria-label="Dispensar atualização de CLI"
-          className="rounded p-0.5 text-[#8AA596] hover:text-white"
+          className="rounded p-0.5 text-studio-muted hover:text-studio-primary"
         >
           <X className="h-3.5 w-3.5" />
         </button>

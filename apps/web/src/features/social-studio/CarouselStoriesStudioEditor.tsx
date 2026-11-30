@@ -191,18 +191,18 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay p-4 backdrop-blur-sm"
     >
-      <div className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#141414] text-[#F0F0F0] shadow-2xl">
+      <div className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-studio-strong bg-studio-native-canvas text-studio-primary shadow-studio-dialog">
         {/* Cabeçalho do Editor */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-[#0D0D0D] px-5 py-3.5">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-studio bg-studio-frame px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#212121] text-[#31CF76]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-studio-surface text-studio-success">
               <Layers className="h-4.5 w-4.5" />
             </div>
             <div>
-              <h2 className="text-[15px] font-semibold text-white">{title}</h2>
-              <p className="text-[11.5px] text-[#979797]">
+              <h2 className="text-[15px] font-semibold text-studio-primary">{title}</h2>
+              <p className="text-[11.5px] text-studio-muted">
                 {editorialPost
                   ? `Pauta: ${editorialPost.titulo}`
                   : "Prévia avançada 4:5 (corte 1:1) & Stories 9:16 (Safe Zones)"}
@@ -211,17 +211,17 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
           </div>
 
           {/* Seletor de Modo: Carrossel 4:5 vs Stories 9:16 */}
-          <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#1A1A1A] p-1">
+          <div className="flex items-center gap-1 rounded-xl border border-studio bg-studio-canvas p-1">
             <button
               type="button"
               onClick={() => setMode("carousel_4_5")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 mode === "carousel_4_5"
-                  ? "bg-[#2A2A2A] text-white"
-                  : "text-[#979797] hover:text-white"
+                  ? "bg-studio-control-active text-studio-primary"
+                  : "text-studio-muted hover:text-studio-primary"
               }`}
             >
-              <Grid3x3 className="h-3.5 w-3.5 text-[#42A0FF]" />
+              <Grid3x3 className="h-3.5 w-3.5 text-studio-info" />
               <span>Carrossel 4:5 (1080×1350)</span>
             </button>
             <button
@@ -229,11 +229,11 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
               onClick={() => setMode("stories_9_16")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 mode === "stories_9_16"
-                  ? "bg-[#2A2A2A] text-white"
-                  : "text-[#979797] hover:text-white"
+                  ? "bg-studio-control-active text-studio-primary"
+                  : "text-studio-muted hover:text-studio-primary"
               }`}
             >
-              <Smartphone className="h-3.5 w-3.5 text-[#31CF76]" />
+              <Smartphone className="h-3.5 w-3.5 text-studio-success" />
               <span>Stories 9:16 (Safe Zones)</span>
             </button>
           </div>
@@ -242,7 +242,7 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
             type="button"
             onClick={onClose}
             aria-label="Fechar editor visual"
-            className="rounded-xl p-2 text-[#979797] hover:bg-[#212121] hover:text-white"
+            className="rounded-xl p-2 text-studio-muted hover:bg-studio-surface hover:text-studio-primary"
           >
             <X className="h-4.5 w-4.5" />
           </button>
@@ -251,11 +251,11 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
         {/* Corpo Principal: Palco Visual + Painel Lateral de Legenda & Controles */}
         <div className="flex flex-1 min-h-0 flex-col lg:flex-row">
           {/* Coluna Esquerda / Centro: Palco 4:5 ou 9:16 + Faixa de Miniaturas */}
-          <div className="flex flex-1 min-h-0 flex-col justify-between bg-[#101010] p-4">
+          <div className="flex flex-1 min-h-0 flex-col justify-between bg-studio-inset p-4">
             {/* Barra de Overlays do Palco */}
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs text-[#979797]">
-                <span className="rounded-md border border-white/10 bg-[#1A1A1A] px-2 py-0.5 font-mono text-[11px] text-[#DCDCDC]">
+              <div className="flex items-center gap-2 text-xs text-studio-muted">
+                <span className="rounded-md border border-studio-strong bg-studio-canvas px-2 py-0.5 font-mono text-[11px] text-studio-secondary">
                   Slide {slides.length > 0 ? safeActiveIndex + 1 : 0} / {MAX_CAROUSEL_SLIDES}
                 </span>
                 {mode === "carousel_4_5" ? (
@@ -271,8 +271,8 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                   onClick={() => setShowSquareCropGuide((prev) => !prev)}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                     showSquareCropGuide
-                      ? "border-[#42A0FF]/50 bg-[#42A0FF]/15 text-[#42A0FF]"
-                      : "border-white/10 bg-[#1A1A1A] text-[#979797] hover:text-white"
+                      ? "border-studio-info/50 bg-studio-info/15 text-studio-info"
+                      : "border-studio-strong bg-studio-canvas text-studio-muted hover:text-studio-primary"
                   }`}
                 >
                   <Grid3x3 className="h-3.5 w-3.5" />
@@ -284,8 +284,8 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                   onClick={() => setShowSafeZones((prev) => !prev)}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                     showSafeZones
-                      ? "border-[#FF9412]/50 bg-[#FF9412]/15 text-[#FF9412]"
-                      : "border-white/10 bg-[#1A1A1A] text-[#979797] hover:text-white"
+                      ? "border-studio-warning/50 bg-studio-warning/15 text-studio-warning"
+                      : "border-studio-strong bg-studio-canvas text-studio-muted hover:text-studio-primary"
                   }`}
                 >
                   <ShieldAlert className="h-3.5 w-3.5" />
@@ -297,7 +297,7 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
             {/* Palco Central */}
             <div className="flex flex-1 min-h-0 items-center justify-center overflow-hidden">
               {mode === "carousel_4_5" ? (
-                <div className="relative aspect-[4/5] h-full max-h-[430px] overflow-hidden rounded-xl border border-white/10 bg-[#1D1D1D] shadow-xl">
+                <div className="relative aspect-[4/5] h-full max-h-[430px] overflow-hidden rounded-xl border border-studio-strong bg-[#1D1D1D] shadow-xl">
                   {currentSlide ? (
                     isVideoMedia(currentSlide.url) ? (
                       <video
@@ -464,9 +464,9 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
             </div>
 
             {/* Faixa Inferior de Miniaturas com Reordenação Drag-and-Drop + Setas */}
-            <div className="mt-3 rounded-xl border border-white/[0.06] bg-[#141414] p-2.5">
+            <div className="mt-3 rounded-xl border border-studio bg-studio-native-canvas p-2.5">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11.5px] font-medium text-[#DCDCDC]">
+                <span className="text-[11.5px] font-medium text-studio-secondary">
                   Lâminas ({slides.length}/{MAX_CAROUSEL_SLIDES}) — arraste ou use as setas para reordenar
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -475,13 +475,13 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                     value={newSlideUrl}
                     onChange={(e) => setNewSlideUrl(e.target.value)}
                     placeholder="/api/arquivos/raw?path=saidas/slide.png"
-                    className="w-56 rounded-lg border border-white/10 bg-[#0D0D0D] px-2.5 py-1 text-[11px] text-white placeholder:text-[#6A6A6A] focus:border-[#42A0FF] focus:outline-none"
+                    className="w-56 rounded-lg border border-studio-strong bg-studio-frame px-2.5 py-1 text-[11px] text-studio-primary placeholder:text-studio-dim focus:border-studio-info focus:outline-none"
                   />
                   <button
                     type="button"
                     disabled={!newSlideUrl.trim() || slides.length >= MAX_CAROUSEL_SLIDES}
                     onClick={handleAddSlide}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#212121] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#2A2A2A] disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-lg bg-studio-surface px-2.5 py-1 text-[11px] font-medium text-studio-primary hover:bg-studio-control-active disabled:opacity-40"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Adicionar</span>
@@ -507,12 +507,12 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                       onClick={() => setActiveIndex(idx)}
                       className={`group relative flex h-20 w-16 shrink-0 cursor-pointer flex-col overflow-hidden rounded-lg border transition-all ${
                         selected
-                          ? "border-[#42A0FF] ring-1 ring-[#42A0FF]"
-                          : "border-white/10 hover:border-white/30"
-                      } bg-[#212121]`}
+                          ? "border-studio-info ring-1 ring-studio-info"
+                          : "border-studio-strong hover:border-studio-grouped"
+                      } bg-studio-surface`}
                     >
                       {isVideoMedia(slide.url) ? (
-                        <div className="flex h-full w-full items-center justify-center text-[#979797]">
+                        <div className="flex h-full w-full items-center justify-center text-studio-muted">
                           <Film className="h-5 w-5" />
                         </div>
                       ) : (
@@ -578,7 +578,7 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                   );
                 })}
                 {slides.length === 0 && (
-                  <p className="py-3 text-xs text-[#6A6A6A]">
+                  <p className="py-3 text-xs text-studio-dim">
                     Nenhuma lâmina na sequência ainda. Cole um caminho/URL acima para testar no palco.
                   </p>
                 )}
@@ -587,11 +587,11 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
           </div>
 
           {/* Painel Lateral: Legenda & CTA + Preview "ver mais" + Ações */}
-          <aside className="flex w-full shrink-0 flex-col justify-between border-t border-white/[0.06] bg-[#141414] p-4 lg:w-[340px] lg:border-l lg:border-t-0">
+          <aside className="flex w-full shrink-0 flex-col justify-between border-t border-studio bg-studio-native-canvas p-4 lg:w-[340px] lg:border-l lg:border-t-0">
             <div className="space-y-4 overflow-y-auto pr-1">
               {currentSlide && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-[#DCDCDC]">
+                  <label className="mb-1.5 block text-xs font-medium text-studio-secondary">
                     Texto / Sticker simulado no Slide {safeActiveIndex + 1}
                   </label>
                   <input
@@ -599,17 +599,17 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                     value={currentSlide.titulo_overlay ?? ""}
                     onChange={(e) => handleUpdateSlideOverlay(e.target.value)}
                     placeholder="Ex.: CTA ou manchete de capa"
-                    className="w-full rounded-xl border border-white/10 bg-[#0D0D0D] px-3 py-2 text-xs text-white placeholder:text-[#6A6A6A] focus:border-[#42A0FF] focus:outline-none"
+                    className="w-full rounded-xl border border-studio-strong bg-studio-frame px-3 py-2 text-xs text-studio-primary placeholder:text-studio-dim focus:border-studio-info focus:outline-none"
                   />
                 </div>
               )}
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="text-xs font-medium text-[#DCDCDC]">Legenda & CTA</label>
+                  <label className="text-xs font-medium text-studio-secondary">Legenda & CTA</label>
                   <span
                     className={`font-mono text-[11px] ${
-                      caption.length > IG_CAPTION_LIMIT ? "text-[#FD2F3B]" : "text-[#979797]"
+                      caption.length > IG_CAPTION_LIMIT ? "text-studio-danger" : "text-studio-muted"
                     }`}
                   >
                     {caption.length} / {IG_CAPTION_LIMIT}
@@ -621,21 +621,21 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   placeholder="Escreva a legenda com gancho na primeira linha, desenvolvimento e CTA..."
-                  className="w-full resize-none rounded-xl border border-white/10 bg-[#0D0D0D] p-3 text-xs leading-relaxed text-white placeholder:text-[#6A6A6A] focus:border-[#42A0FF] focus:outline-none"
+                  className="w-full resize-none rounded-xl border border-studio-strong bg-studio-frame p-3 text-xs leading-relaxed text-studio-primary placeholder:text-studio-dim focus:border-studio-info focus:outline-none"
                 />
               </div>
 
               {/* Preview exato da dobra "... ver mais" do Instagram */}
-              <div className="rounded-xl border border-white/[0.06] bg-[#1A1A1A] p-3">
-                <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#979797]">
-                  <Eye className="h-3.5 w-3.5 text-[#42A0FF]" />
+              <div className="rounded-xl border border-studio bg-studio-canvas p-3">
+                <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-studio-muted">
+                  <Eye className="h-3.5 w-3.5 text-studio-info" />
                   <span>Preview de quebra no feed (~{IG_FOLD_LIMIT} chars)</span>
                 </div>
-                <p className="text-xs leading-relaxed text-[#DCDCDC]">
-                  <span className="mr-1 font-semibold text-white">[@SEU_PERFIL]</span>
+                <p className="text-xs leading-relaxed text-studio-secondary">
+                  <span className="mr-1 font-semibold text-studio-primary">[@SEU_PERFIL]</span>
                   {captionFold.before || "Sua primeira linha aparecerá aqui antes do corte."}
                   {captionFold.truncated && (
-                    <span className="ml-1 text-[#979797]">... mais</span>
+                    <span className="ml-1 text-studio-muted">... mais</span>
                   )}
                 </p>
               </div>
@@ -659,9 +659,9 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                 onChangeDelaySeconds={setFirstCommentDelay}
               />
 
-              <div className="rounded-xl border border-white/[0.06] bg-[#1A1A1A] p-3 text-[11px] text-[#979797] space-y-1">
-                <p className="font-medium text-[#DCDCDC] flex items-center gap-1.5">
-                  <MessageCircle className="h-3.5 w-3.5 text-[#31CF76]" />
+              <div className="rounded-xl border border-studio bg-studio-canvas p-3 text-[11px] text-studio-muted space-y-1">
+                <p className="font-medium text-studio-secondary flex items-center gap-1.5">
+                  <MessageCircle className="h-3.5 w-3.5 text-studio-success" />
                   <span>Checklist de publicação segura</span>
                 </p>
                 <p>• Lâminas em 4:5 (1080×1350) ou Story 9:16 (1080×1920).</p>
@@ -670,9 +670,9 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
               </div>
             </div>
 
-            <div className="mt-4 space-y-2 border-t border-white/[0.06] pt-3">
+            <div className="mt-4 space-y-2 border-t border-studio pt-3">
               {feedback && (
-                <p className="rounded-lg bg-[#212121] px-3 py-2 text-xs text-[#31CF76]">
+                <p className="rounded-lg bg-studio-surface px-3 py-2 text-xs text-studio-success">
                   {feedback}
                 </p>
               )}
@@ -682,7 +682,7 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                     type="button"
                     disabled={saving}
                     onClick={handleSaveEditorial}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#212121] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-studio-strong bg-studio-surface px-4 py-2 text-xs font-semibold text-studio-primary hover:bg-studio-control-active disabled:opacity-50"
                   >
                     {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                     <span>Salvar no Post Editorial</span>
@@ -693,7 +693,7 @@ export const CarouselStoriesStudioEditor: React.FC<CarouselStoriesStudioEditorPr
                     type="button"
                     disabled={approving}
                     onClick={handleApprove}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#31CF76] px-4 py-2 text-xs font-semibold text-[#0D0D0D] hover:bg-[#3CE084] disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-studio-success px-4 py-2 text-xs font-semibold text-white dark:text-[#0D0D0D] hover:opacity-90 disabled:opacity-50"
                   >
                     {approving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                     <span>Aprovar Criativo</span>

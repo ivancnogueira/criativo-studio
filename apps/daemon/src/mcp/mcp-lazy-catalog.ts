@@ -313,6 +313,7 @@ export function buildLazyMcpToolCatalog(
 
 const READ_ONLY_STUDIO_TOOLS = new Set<string>([
   "load_skill",
+  "list_skills",
   "memory_recall",
   "list_agents",
   "tool_search",
@@ -327,6 +328,7 @@ const READ_ONLY_STUDIO_TOOLS = new Set<string>([
 
 const INTERNAL_STUDIO_TOOLS = new Set<string>([
   "load_skill",
+  "list_skills",
   "ask_user",
   "ask_ui",
   "attach_files_to_response",

@@ -494,6 +494,28 @@ export const PHASE14_TOOLS_SCHEMA: ToolDefinition[] = [
       properties: {},
     },
   },
+  {
+    name: "list_skills",
+    description:
+      "Lista habilidades disponíveis no estúdio (slug, nome, categoria e descrição curta) para descobrir e carregar manuais sob demanda via `load_skill`.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Filtro opcional por termo no slug, nome ou descrição.",
+        },
+        categoria: {
+          type: "string",
+          description: "Filtro opcional de categoria (ex.: 'design', 'conteudo', 'sistema').",
+        },
+        limit: {
+          type: "number",
+          description: "Máximo de resultados (padrão 30, máximo 80).",
+        },
+      },
+    },
+  },
 ];
 
 export const PHASE14_TOOL_NAMES: ReadonlySet<string> = new Set(

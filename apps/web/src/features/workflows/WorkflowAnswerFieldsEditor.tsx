@@ -53,14 +53,14 @@ export function WorkflowAnswerFieldsEditor({
 
   return (
     <div
-      className="rounded-lg border border-white/[0.08] bg-[#1A1A1A] p-2"
+      className="rounded-lg border border-studio bg-studio-canvas p-2"
       onPointerDown={(e) => e.stopPropagation()}
     >
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex items-center gap-1 text-[11px] font-semibold text-[#DCDCDC] hover:text-white"
+          className="flex items-center gap-1 text-[11px] font-semibold text-studio-secondary hover:text-studio-primary"
         >
           {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
           <span>Answer fields ({fields.length})</span>
@@ -69,7 +69,7 @@ export function WorkflowAnswerFieldsEditor({
           <button
             type="button"
             onClick={handleAdd}
-            className="flex items-center gap-1 rounded bg-[#2A2A2A] px-1.5 py-0.5 text-[11px] font-medium text-[#42A0FF] hover:bg-[#333333]"
+            className="flex items-center gap-1 rounded bg-studio-control-active px-1.5 py-0.5 text-[11px] font-medium text-studio-info hover:bg-studio-control-hover"
           >
             <Plus className="h-3 w-3" />
             <span>Adicionar</span>
@@ -80,14 +80,14 @@ export function WorkflowAnswerFieldsEditor({
       {open && (
         <div className="mt-2 space-y-2">
           {fields.length === 0 ? (
-            <p className="text-[11px] text-[#979797]">
-              Defina campos tipados para usar depois como <code className="text-[#DCDCDC]">{"{{campo}}"}</code>.
+            <p className="text-[11px] text-studio-muted">
+              Defina campos tipados para usar depois como <code className="text-studio-secondary">{"{{campo}}"}</code>.
             </p>
           ) : (
             fields.map((field) => (
               <div
                 key={field.id}
-                className="space-y-1.5 rounded-lg border border-white/[0.06] bg-[#242424] p-2"
+                className="space-y-1.5 rounded-lg border border-studio bg-studio-control p-2"
               >
                 <div className="flex items-center gap-1.5">
                   <input
@@ -101,7 +101,7 @@ export function WorkflowAnswerFieldsEditor({
                         label: field.label || e.target.value,
                       })
                     }
-                    className="min-w-0 flex-1 rounded border border-white/[0.08] bg-[#141414] px-1.5 py-1 font-mono text-[11px] text-[#31CF76] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#007CF7]"
+                    className="min-w-0 flex-1 rounded border border-studio bg-studio-inset px-1.5 py-1 font-mono text-[11px] text-studio-success focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-studio-info"
                   />
                   <div className="w-24">
                     <CarbonMenuPicker
@@ -117,7 +117,7 @@ export function WorkflowAnswerFieldsEditor({
                       type="button"
                       aria-label="Remover campo"
                       onClick={() => handleRemove(field.id)}
-                      className="rounded p-1 text-[#979797] hover:bg-[#2A2A2A] hover:text-[#FD2F3B]"
+                      className="rounded p-1 text-studio-muted hover:bg-studio-control-active hover:text-studio-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -138,17 +138,17 @@ export function WorkflowAnswerFieldsEditor({
                           .filter(Boolean),
                       })
                     }
-                    className="w-full rounded border border-white/[0.08] bg-[#141414] px-1.5 py-1 text-[11px] text-[#DCDCDC]"
+                    className="w-full rounded border border-studio bg-studio-inset px-1.5 py-1 text-[11px] text-studio-secondary"
                   />
                 )}
 
-                <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[#979797]">
+                <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-studio-muted">
                   <input
                     type="checkbox"
                     disabled={disabled}
                     checked={Boolean(field.required)}
                     onChange={(e) => handleUpdate(field.id, { required: e.target.checked })}
-                    className="accent-[#31CF76]"
+                    className="accent-studio-success"
                   />
                   <span>Campo obrigatório na saída</span>
                 </label>

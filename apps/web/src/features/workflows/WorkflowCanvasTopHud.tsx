@@ -229,8 +229,8 @@ export function WorkflowCanvasTopHud({
               }}
               className={`mt-1.5 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
                 currentWf.ativo
-                  ? "border-[#31CF76]/40 bg-[#31CF76]/15 text-[#31CF76] hover:bg-[#31CF76]/25"
-                  : "border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B] hover:bg-[#F59E0B]/25"
+                  ? "border-studio-success/40 bg-studio-success/15 text-studio-success hover:bg-studio-success/25"
+                  : "border-studio-warning/40 bg-studio-warning/15 text-studio-warning hover:bg-studio-warning/25"
               }`}
             >
               {currentWf.ativo ? <Play className="h-2.5 w-2.5 fill-current" /> : <Pause className="h-2.5 w-2.5" />}
@@ -271,7 +271,7 @@ export function WorkflowCanvasTopHud({
                 setSelectedRunId(liveRun.run.run_id);
                 setInspectorOpen(true);
               }}
-              className="flex items-center gap-2 rounded-full border border-[#007CF7]/40 bg-[#212121] px-3 py-1 text-[12px] font-semibold text-white shadow-xl"
+              className="flex items-center gap-2 rounded-full border border-studio-info/40 bg-studio-surface px-3 py-1 text-[12px] font-semibold text-studio-primary shadow-xl"
             >
               <span
                 className="h-2 w-2 rounded-full"
@@ -288,14 +288,14 @@ export function WorkflowCanvasTopHud({
         {/* Controles à direita do HUD */}
         <div className="pointer-events-auto flex items-center gap-2">
           {!isReadOnly && currentWf && (
-            <div className="flex items-center gap-1 rounded-xl border border-white/[0.12] bg-[#212121] p-1 shadow-2xl">
+            <div className="flex items-center gap-1 rounded-xl border border-studio-strong bg-studio-surface p-1 shadow-2xl">
               <button
                 type="button"
                 disabled={undoStack.length === 0}
                 onClick={handleUndo}
                 title="Desfazer (Ctrl+Z)"
                 aria-label="Desfazer (Ctrl+Z)"
-                className="rounded-lg p-1.5 text-[#DCDCDC] hover:bg-[#2A2A2A] hover:text-white disabled:opacity-35 disabled:hover:bg-transparent"
+                className="rounded-lg p-1.5 text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary disabled:opacity-35 disabled:hover:bg-transparent"
               >
                 <Undo2 className="h-4 w-4" />
               </button>
@@ -305,11 +305,11 @@ export function WorkflowCanvasTopHud({
                 onClick={handleRedo}
                 title="Refazer (Ctrl+Shift+Z / Ctrl+Y)"
                 aria-label="Refazer (Ctrl+Y)"
-                className="rounded-lg p-1.5 text-[#DCDCDC] hover:bg-[#2A2A2A] hover:text-white disabled:opacity-35 disabled:hover:bg-transparent"
+                className="rounded-lg p-1.5 text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary disabled:opacity-35 disabled:hover:bg-transparent"
               >
                 <Redo2 className="h-4 w-4" />
               </button>
-              <div className="mx-0.5 h-4 w-px bg-white/[0.08]" />
+              <div className="mx-0.5 h-4 w-px bg-studio-control-hover" />
               <button
                 type="button"
                 data-testid="workflow-tidy-up-btn"
@@ -317,9 +317,9 @@ export function WorkflowCanvasTopHud({
                 onClick={handleAutoLayout}
                 title="Organizar nós em camadas topológicas (Tidy up)"
                 aria-label="Organizar (Tidy up)"
-                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-[#DCDCDC] hover:bg-[#2A2A2A] hover:text-white disabled:opacity-35 disabled:hover:bg-transparent"
+                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary disabled:opacity-35 disabled:hover:bg-transparent"
               >
-                <LayoutGrid className="h-3.5 w-3.5 text-[#42A0FF]" />
+                <LayoutGrid className="h-3.5 w-3.5 text-studio-info" />
                 <span className="hidden xl:inline">Organizar (Tidy up)</span>
               </button>
             </div>
@@ -329,7 +329,7 @@ export function WorkflowCanvasTopHud({
             <button
               type="button"
               onClick={() => handleDeleteEdge(selectedEdgeId)}
-              className="flex items-center gap-1 rounded-xl border border-[#FD2F3B]/40 bg-[#212121] px-3 py-2 text-[12px] font-semibold text-[#FD2F3B] shadow-2xl"
+              className="flex items-center gap-1 rounded-xl border border-studio-danger/40 bg-studio-surface px-3 py-2 text-[12px] font-semibold text-studio-danger shadow-2xl"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Remover conexão</span>
@@ -341,7 +341,7 @@ export function WorkflowCanvasTopHud({
               data-testid="workflow-presence-badge"
               title={presenceMembers.map((m) => `${m.displayName} (${m.role})`).join(", ")}
               aria-label={`${presenceMembers.length} membro(s) ativo(s) no fluxo`}
-              className="flex items-center gap-1.5 rounded-xl border border-white/[0.12] bg-[#212121] px-2.5 py-2 text-[12px] text-[#31CF76]"
+              className="flex items-center gap-1.5 rounded-xl border border-studio-strong bg-studio-surface px-2.5 py-2 text-[12px] text-studio-success"
             >
               <Users className="h-3.5 w-3.5" />
               <span>{presenceMembers.length} ativo(s)</span>
@@ -352,16 +352,16 @@ export function WorkflowCanvasTopHud({
             <button
               type="button"
               onClick={() => setRunsMenuOpen((v) => !v)}
-              className="flex items-center gap-1 rounded-xl border border-white/[0.12] bg-[#212121] px-3 py-2 text-[14px] font-normal text-[#DCDCDC] shadow-2xl hover:bg-[#2A2A2A]"
+              className="flex items-center gap-1 rounded-xl border border-studio-strong bg-studio-surface px-3 py-2 text-[14px] font-normal text-studio-secondary shadow-2xl hover:bg-studio-control-active"
             >
-              <ListChecks className="h-4 w-4 text-[#979797]" />
+              <ListChecks className="h-4 w-4 text-studio-muted" />
               <span>Histórico de execuções</span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#979797]" />
+              <ChevronDown className="h-3.5 w-3.5 text-studio-muted" />
             </button>
             {runsMenuOpen && (
-              <div className="absolute right-0 top-full z-40 mt-2 w-72 rounded-xl border border-white/[0.12] bg-[#212121] p-2 shadow-2xl">
+              <div className="absolute right-0 top-full z-40 mt-2 w-72 rounded-xl border border-studio-strong bg-studio-surface p-2 shadow-2xl">
                 {runs.length === 0 ? (
-                  <p className="p-2 text-[12px] text-[#979797]">
+                  <p className="p-2 text-[12px] text-studio-muted">
                     Aguardando primeira execução deste fluxo.
                   </p>
                 ) : (
@@ -375,7 +375,7 @@ export function WorkflowCanvasTopHud({
                           setInspectorOpen(true);
                           setRunsMenuOpen(false);
                         }}
-                        className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12px] text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                        className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12px] text-studio-secondary hover:bg-studio-control-active"
                       >
                         <span>Execução #{r.run.numero}</span>
                         <span className={WORKFLOW_STATUS_META[r.run.status].badgeTextClass}>
@@ -393,9 +393,9 @@ export function WorkflowCanvasTopHud({
             <button
               type="button"
               onClick={() => void handleSaveNow()}
-              className="flex items-center gap-1.5 rounded-xl border border-white/[0.12] bg-[#212121] px-3 py-2 text-[14px] font-semibold text-[#DCDCDC] shadow-2xl hover:bg-[#2A2A2A]"
+              className="flex items-center gap-1.5 rounded-xl border border-studio-strong bg-studio-surface px-3 py-2 text-[14px] font-semibold text-studio-secondary shadow-2xl hover:bg-studio-control-active"
             >
-              <Save className="h-4 w-4 text-[#31CF76]" />
+              <Save className="h-4 w-4 text-studio-success" />
               <span>Salvar fluxo</span>
             </button>
           )}
@@ -403,9 +403,9 @@ export function WorkflowCanvasTopHud({
           <button
             type="button"
             onClick={() => setInspectorOpen((v) => !v)}
-            className="flex items-center gap-1 rounded-xl border border-white/[0.12] bg-[#212121] px-3 py-2 text-[14px] font-normal text-[#DCDCDC] shadow-2xl hover:bg-[#2A2A2A]"
+            className="flex items-center gap-1 rounded-xl border border-studio-strong bg-studio-surface px-3 py-2 text-[14px] font-normal text-studio-secondary shadow-2xl hover:bg-studio-control-active"
           >
-            <Activity className="h-4 w-4 text-[#42A0FF]" />
+            <Activity className="h-4 w-4 text-studio-info" />
             <span>Abrir inspetor</span>
           </button>
 
@@ -413,7 +413,7 @@ export function WorkflowCanvasTopHud({
             <button
               type="button"
               onClick={() => void onStopRun(liveRun.run.run_id).then(() => currentWf && hydrateWorkflowSideData(currentWf.workflow_id))}
-              className="flex items-center gap-2 rounded-xl border border-[#FD2F3B]/50 bg-[#FD2F3B]/15 px-4 py-2 text-[14px] font-semibold text-[#FD2F3B] shadow-2xl hover:bg-[#FD2F3B]/25"
+              className="flex items-center gap-2 rounded-xl border border-studio-danger/50 bg-studio-danger/15 px-4 py-2 text-[14px] font-semibold text-studio-danger shadow-2xl hover:bg-studio-danger/25"
             >
               <Square className="h-4 w-4 fill-current" />
               <span>Interromper execução</span>
@@ -423,7 +423,7 @@ export function WorkflowCanvasTopHud({
               type="button"
               disabled={!currentWf || executing}
               onClick={() => void handleRunWorkflow()}
-              className="flex items-center gap-2 rounded-xl bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] shadow-2xl hover:bg-white disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl bg-studio-light px-4 py-2 text-[14px] font-semibold text-studio-on-light shadow-2xl hover:bg-studio-light-hover disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" />
               <span>{executing ? "Executando fluxo..." : "Executar fluxo"}</span>

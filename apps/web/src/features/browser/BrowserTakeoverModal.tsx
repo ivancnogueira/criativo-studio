@@ -55,30 +55,30 @@ export function BrowserTakeoverCard({
   }
 
   return (
-    <div className="flex flex-col gap-[16px] rounded-xl border border-white/[0.06] bg-[#212121] p-[16px]">
+    <div className="flex flex-col gap-[16px] rounded-xl border border-studio bg-studio-surface p-[16px]">
       <div className="flex items-start justify-between gap-[8px]">
         <div className="flex min-w-0 items-center gap-[8px]">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#141414] text-[#42A0FF]">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-studio-native-canvas text-studio-info">
             <Globe size={16} />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-[14px] font-semibold text-[#F0F0F0]">
+            <p className="truncate text-[14px] font-semibold text-studio-primary">
               {title || hostLabel}
             </p>
-            <p className="truncate font-mono text-[12px] text-[#979797]">{hostLabel}</p>
+            <p className="truncate font-mono text-[12px] text-studio-muted">{hostLabel}</p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full bg-[#FF9412]/15 px-2.5 py-0.5 text-[12px] font-semibold text-[#FF9412]">
+        <span className="shrink-0 rounded-full bg-studio-warning/15 px-2.5 py-0.5 text-[12px] font-semibold text-studio-warning">
           {REASON_LABELS[reason] ?? "Manual"}
         </span>
       </div>
 
-      <p className="text-[14px] text-[#DCDCDC]">
+      <p className="text-[14px] text-studio-secondary">
         O Criativo pausou para você concluir a autenticação nesta página.
       </p>
 
       {previewDataUrl && previewDataUrl.startsWith("data:image/") && (
-        <div className="overflow-hidden rounded-lg border border-white/[0.06] bg-[#141414]">
+        <div className="overflow-hidden rounded-lg border border-studio bg-studio-native-canvas">
           <img
             src={previewDataUrl}
             alt={`Prévia da página ${hostLabel}`}
@@ -92,7 +92,7 @@ export function BrowserTakeoverCard({
           type="button"
           disabled={busy}
           onClick={() => onAssume(tabId)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] transition hover:bg-white disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-studio-light px-4 py-2 text-[14px] font-semibold text-studio-on-light transition hover:bg-studio-light-hover disabled:opacity-50"
         >
           <Monitor size={15} />
           <span>Assumir navegador</span>
@@ -101,7 +101,7 @@ export function BrowserTakeoverCard({
           type="button"
           disabled={busy}
           onClick={() => void onCancel(tabId)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A2A2A] px-4 py-2 text-[14px] font-semibold text-[#F0F0F0] transition hover:bg-[#333333] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-studio-control-active px-4 py-2 text-[14px] font-semibold text-studio-primary transition hover:bg-studio-control-hover disabled:opacity-50"
         >
           <X size={15} />
           <span>Interromper controle</span>
@@ -219,36 +219,36 @@ export function BrowserTakeoverModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/75">
+    <div className="fixed inset-0 z-50 flex flex-col bg-studio-overlay">
       {/* Header #0D0D0D h-[48px] px-[16px] */}
-      <header className="flex h-[48px] shrink-0 items-center justify-between gap-[16px] border-b border-white/[0.06] bg-[#0D0D0D] px-[16px]">
+      <header className="flex h-[48px] shrink-0 items-center justify-between gap-[16px] border-b border-studio bg-studio-frame px-[16px]">
         <div className="flex min-w-0 items-center gap-[8px]">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#242424] px-3 py-1.5 text-[12px] font-semibold text-[#F0F0F0] transition hover:bg-[#2A2A2A]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-studio-raised px-3 py-1.5 text-[12px] font-semibold text-studio-primary transition hover:bg-studio-control-active"
           >
             <ArrowLeft size={14} />
             <span>Voltar ao estúdio</span>
           </button>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#007CF7]/50 bg-[#007CF7]/10 px-2.5 py-0.5 text-[12px] font-semibold text-[#42A0FF]">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#007CF7]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-studio-info/50 bg-studio-info/10 px-2.5 py-0.5 text-[12px] font-semibold text-studio-info">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-studio-info" />
             <span>Controle humano ativo</span>
           </span>
         </div>
 
         {/* Barra de URL somente leitura #141414 */}
-        <div className="hidden min-w-0 flex-1 items-center gap-[8px] rounded-lg border border-white/[0.06] bg-[#141414] px-3 py-1.5 md:flex">
+        <div className="hidden min-w-0 flex-1 items-center gap-[8px] rounded-lg border border-studio bg-studio-native-canvas px-3 py-1.5 md:flex">
           {isHttps ? (
-            <Lock size={13} className="shrink-0 text-[#31CF76]" />
+            <Lock size={13} className="shrink-0 text-studio-success" />
           ) : (
-            <Globe size={13} className="shrink-0 text-[#979797]" />
+            <Globe size={13} className="shrink-0 text-studio-muted" />
           )}
-          <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-[#F0F0F0]">
+          <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-studio-primary">
             {url || title}
           </span>
-          <span className="shrink-0 rounded bg-[#242424] px-2 py-0.5 text-[12px] text-[#979797]">
+          <span className="shrink-0 rounded bg-studio-raised px-2 py-0.5 text-[12px] text-studio-muted">
             {profileLabel}
             {proxyLabel ? ` · ${proxyLabel}` : ""}
           </span>
@@ -259,7 +259,7 @@ export function BrowserTakeoverModal({
             type="button"
             disabled={busy}
             onClick={() => void onCancelSession(tabId)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A2A2A] px-3 py-1.5 text-[12px] font-semibold text-[#F0F0F0] transition hover:bg-[#333333] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-studio-control-active px-3 py-1.5 text-[12px] font-semibold text-studio-primary transition hover:bg-studio-control-hover disabled:opacity-50"
           >
             <X size={14} />
             <span>Interromper controle</span>
@@ -268,7 +268,7 @@ export function BrowserTakeoverModal({
             type="button"
             disabled={busy}
             onClick={() => void onCompleteSession(tabId)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0F0F0] px-4 py-1.5 text-[12px] font-semibold text-[#141414] transition hover:bg-white disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-studio-light px-4 py-1.5 text-[12px] font-semibold text-studio-on-light transition hover:bg-studio-light-hover disabled:opacity-50"
           >
             <Check size={14} />
             <span>Concluir sessão</span>
@@ -289,7 +289,7 @@ export function BrowserTakeoverModal({
       />
 
       {/* Área Central #1A1A1A + Viewport #141414 */}
-      <div className="flex flex-1 flex-col items-center justify-center overflow-hidden bg-[#1A1A1A] p-[16px]">
+      <div className="flex flex-1 flex-col items-center justify-center overflow-hidden bg-studio-canvas p-[16px]">
         <div
           ref={surfaceRef}
           tabIndex={0}
@@ -364,7 +364,7 @@ export function BrowserTakeoverModal({
               modifiers: computeModifiers(e),
             });
           }}
-          className="relative flex h-full w-full max-w-[1280px] items-center justify-center overflow-hidden rounded-xl border border-white/[0.06] bg-[#141414] outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+          className="relative flex h-full w-full max-w-[1280px] items-center justify-center overflow-hidden rounded-xl border border-studio bg-studio-native-canvas outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
         >
           {frameDataUrl && frameDataUrl.startsWith("data:image/") ? (
             <img
@@ -375,11 +375,11 @@ export function BrowserTakeoverModal({
             />
           ) : (
             <div className="flex flex-col items-center gap-[8px] p-[24px] text-center">
-              <Monitor size={32} className="text-[#42A0FF]" />
-              <p className="text-[14px] font-semibold text-[#F0F0F0]">
+              <Monitor size={32} className="text-studio-info" />
+              <p className="text-[14px] font-semibold text-studio-primary">
                 Transmitindo sessão Chromium ao vivo. Clique ou digite diretamente na página.
               </p>
-              <p className="max-w-md text-[12px] text-[#979797]">
+              <p className="max-w-md text-[12px] text-studio-muted">
                 Se o navegador remoto estiver aguardando o primeiro frame JPEG, clique aqui e interaja
                 ou conclua a sessão quando finalizar.
               </p>
@@ -442,23 +442,23 @@ export function BrowserSecretCard({
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="flex flex-col gap-[16px] rounded-xl border border-white/[0.06] bg-[#212121] p-[16px]"
+      className="flex flex-col gap-[16px] rounded-xl border border-studio bg-studio-surface p-[16px]"
     >
       <div className="flex items-start justify-between gap-[8px]">
         <div className="flex items-center gap-[8px]">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#141414] text-[#42A0FF]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-studio-native-canvas text-studio-info">
             <KeyRound size={16} />
           </div>
           <div>
-            <p className="text-[14px] font-semibold text-[#F0F0F0]">
+            <p className="text-[14px] font-semibold text-studio-primary">
               Credencial segura — {request.host}
             </p>
-            <p className="text-[12px] text-[#979797]">
+            <p className="text-[12px] text-studio-muted">
               Autorize o preenchimento direto em {request.host} sem revelar o segredo ao Criativo.
             </p>
           </div>
         </div>
-        <span className="rounded-full bg-[#42A0FF]/15 px-2.5 py-0.5 text-[12px] font-semibold text-[#42A0FF]">
+        <span className="rounded-full bg-studio-info/15 px-2.5 py-0.5 text-[12px] font-semibold text-studio-info">
           {request.method === "otp"
             ? `OTP ${request.digits ?? 6} dígitos`
             : request.method === "authenticator"
@@ -468,7 +468,7 @@ export function BrowserSecretCard({
       </div>
 
       {request.method === "password" && (
-        <label className="flex flex-col gap-1 text-[12px] text-[#979797]">
+        <label className="flex flex-col gap-1 text-[12px] text-studio-muted">
           <span>Usuário ou e-mail (opcional)</span>
           <input
             type="text"
@@ -476,12 +476,12 @@ export function BrowserSecretCard({
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="nome@empresa.invalid"
-            className="rounded-lg border border-white/[0.06] bg-[#141414] px-3 py-2 text-[14px] text-[#F0F0F0] outline-none focus:border-[#007CF7]"
+            className="rounded-lg border border-studio bg-studio-native-canvas px-3 py-2 text-[14px] text-studio-primary outline-none focus:border-studio-info"
           />
         </label>
       )}
 
-      <label className="flex flex-col gap-1 text-[12px] text-[#979797]">
+      <label className="flex flex-col gap-1 text-[12px] text-studio-muted">
         <span>
           {request.method === "password" ? "Senha da conta" : "Código de verificação"}
         </span>
@@ -492,13 +492,13 @@ export function BrowserSecretCard({
             value={secret}
             onChange={(e) => setSecret(e.target.value)}
             placeholder={request.method === "password" ? "••••••••••••" : "000000"}
-            className="w-full rounded-lg border border-white/[0.06] bg-[#141414] py-2 pl-3 pr-10 text-[14px] text-[#F0F0F0] outline-none focus:border-[#007CF7]"
+            className="w-full rounded-lg border border-studio bg-studio-native-canvas py-2 pl-3 pr-10 text-[14px] text-studio-primary outline-none focus:border-studio-info"
           />
           <button
             type="button"
             aria-label="Alternar visibilidade do segredo"
             onClick={() => setShowSecret((prev) => !prev)}
-            className="absolute right-2.5 text-[#979797] hover:text-[#F0F0F0]"
+            className="absolute right-2.5 text-studio-muted hover:text-studio-primary"
           >
             {showSecret ? <EyeOff size={15} /> : <Eye size={15} />}
           </button>
@@ -506,12 +506,12 @@ export function BrowserSecretCard({
       </label>
 
       <div className="space-y-2">
-        <label className="flex cursor-pointer items-center gap-[8px] text-[12px] text-[#DCDCDC]">
+        <label className="flex cursor-pointer items-center gap-[8px] text-[12px] text-studio-secondary">
           <input
             type="checkbox"
             checked={saveToVault}
             onChange={(e) => setSaveToVault(e.target.checked)}
-            className="h-4 w-4 accent-[#007CF7]"
+            className="h-4 w-4 accent-[var(--studio-info)]"
           />
           <span>Guardar credencial no Cofre local</span>
         </label>
@@ -522,20 +522,20 @@ export function BrowserSecretCard({
             value={loginLabel}
             onChange={(e) => setLoginLabel(e.target.value)}
             placeholder="Rótulo do login no Cofre"
-            className="w-full rounded-lg border border-white/[0.06] bg-[#141414] px-3 py-1.5 text-[12px] text-[#F0F0F0] outline-none focus:border-[#007CF7]"
+            className="w-full rounded-lg border border-studio bg-studio-native-canvas px-3 py-1.5 text-[12px] text-studio-primary outline-none focus:border-studio-info"
           />
         )}
       </div>
 
       {errorMsg && (
-        <p className="text-[12px] text-[#FD2F3B]">{errorMsg}</p>
+        <p className="text-[12px] text-studio-danger">{errorMsg}</p>
       )}
 
       <div className="flex flex-wrap items-center gap-[8px]">
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] transition hover:bg-white disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-studio-light px-4 py-2 text-[14px] font-semibold text-studio-on-light transition hover:bg-studio-light-hover disabled:opacity-50"
         >
           <ShieldCheck size={15} />
           <span>Preencher credencial</span>
@@ -545,7 +545,7 @@ export function BrowserSecretCard({
             type="button"
             disabled={busy}
             onClick={() => onAssumeManually(request.tabId)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A2A2A] px-4 py-2 text-[14px] font-semibold text-[#F0F0F0] transition hover:bg-[#333333] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-studio-control-active px-4 py-2 text-[14px] font-semibold text-studio-primary transition hover:bg-studio-control-hover disabled:opacity-50"
           >
             <Monitor size={15} />
             <span>Assumir manualmente</span>
@@ -642,27 +642,27 @@ export function CaptureScreenConsentCard({
   };
 
   return (
-    <div className="flex flex-col gap-[16px] rounded-xl border border-white/[0.06] bg-[#212121] p-[16px]">
+    <div className="flex flex-col gap-[16px] rounded-xl border border-studio bg-studio-surface p-[16px]">
       <div className="flex items-start gap-[12px]">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#42A0FF]/15 text-[#42A0FF]">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-studio-info/15 text-studio-info">
           <Monitor size={18} />
         </div>
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-[14px] font-semibold text-[#F0F0F0]">
+          <p className="text-[14px] font-semibold text-studio-primary">
             {agentName} solicitou uma captura única da sua tela para diagnosticar o layout.
           </p>
-          <p className="text-[14px] text-[#DCDCDC]">{purpose}</p>
+          <p className="text-[14px] text-studio-secondary">{purpose}</p>
           {targetHint && (
-            <p className="font-mono text-[12px] text-[#979797]">Alvo sugerido: {targetHint}</p>
+            <p className="font-mono text-[12px] text-studio-muted">Alvo sugerido: {targetHint}</p>
           )}
-          <p className="text-[12px] text-[#979797]">
+          <p className="text-[12px] text-studio-muted">
             Apenas um quadro único é capturado após sua seleção na janela do navegador.
           </p>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="flex items-center gap-[8px] rounded-lg border border-[#FF9412]/30 bg-[#FF9412]/10 px-3 py-2 text-[12px] text-[#FF9412]">
+        <div className="flex items-center gap-[8px] rounded-lg border border-studio-warning/30 bg-studio-warning/10 px-3 py-2 text-[12px] text-studio-warning">
           <ShieldAlert size={14} />
           <span>{errorMsg}</span>
         </div>
@@ -673,7 +673,7 @@ export function CaptureScreenConsentCard({
           type="button"
           disabled={busy || capturing}
           onClick={() => void handleAuthorize()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] transition hover:bg-white disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-studio-light px-4 py-2 text-[14px] font-semibold text-studio-on-light transition hover:bg-studio-light-hover disabled:opacity-50"
         >
           <Monitor size={15} />
           <span>{capturing ? "Capturando quadro..." : "Autorizar captura"}</span>
@@ -682,7 +682,7 @@ export function CaptureScreenConsentCard({
           type="button"
           disabled={busy || capturing}
           onClick={() => void onDeclineCapture(captureId, "Recusado pelo usuário no chat.")}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A2A2A] px-4 py-2 text-[14px] font-semibold text-[#F0F0F0] transition hover:bg-[#333333] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-studio-control-active px-4 py-2 text-[14px] font-semibold text-studio-primary transition hover:bg-studio-control-hover disabled:opacity-50"
         >
           <X size={15} />
           <span>Recusar captura</span>

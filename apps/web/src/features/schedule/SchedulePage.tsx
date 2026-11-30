@@ -64,18 +64,18 @@ function formatHourMinute(iso: string): string {
 function renderStatusIcon(status: RoutineRunStatus | "scheduled"): React.ReactNode {
   switch (status) {
     case "succeeded":
-      return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#31CF76]" />;
+      return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-studio-success" />;
     case "running":
-      return <Loader2 className="h-3.5 w-3.5 shrink-0 text-[#007CF7] animate-spin" />;
+      return <Loader2 className="h-3.5 w-3.5 shrink-0 text-studio-info animate-spin" />;
     case "needs-attention":
     case "queued":
-      return <PauseCircle className="h-3.5 w-3.5 shrink-0 text-[#FF9412]" />;
+      return <PauseCircle className="h-3.5 w-3.5 shrink-0 text-studio-warning" />;
     case "failed":
     case "cancelled":
     case "interrupted":
-      return <XCircle className="h-3.5 w-3.5 shrink-0 text-[#FD2F3B]" />;
+      return <XCircle className="h-3.5 w-3.5 shrink-0 text-studio-danger" />;
     default:
-      return <Clock3 className="h-3.5 w-3.5 shrink-0 text-[#979797]" />;
+      return <Clock3 className="h-3.5 w-3.5 shrink-0 text-studio-muted" />;
   }
 }
 
@@ -85,20 +85,20 @@ function statusBadgeMeta(status: RoutineRunStatus | "scheduled"): {
 } {
   switch (status) {
     case "succeeded":
-      return { label: "Concluída", colorClass: "text-[#31CF76] bg-[#31CF76]/15" };
+      return { label: "Concluída", colorClass: "text-studio-success bg-studio-success/15" };
     case "running":
-      return { label: "Executando", colorClass: "text-[#42A0FF] bg-[#007CF7]/15" };
+      return { label: "Executando", colorClass: "text-studio-info bg-studio-info/15" };
     case "needs-attention":
-      return { label: "Atenção", colorClass: "text-[#FF9412] bg-[#FF9412]/15" };
+      return { label: "Atenção", colorClass: "text-studio-warning bg-studio-warning/15" };
     case "queued":
-      return { label: "Na fila", colorClass: "text-[#FF9412] bg-[#FF9412]/15" };
+      return { label: "Na fila", colorClass: "text-studio-warning bg-studio-warning/15" };
     case "failed":
-      return { label: "Falha", colorClass: "text-[#FD2F3B] bg-[#FD2F3B]/15" };
+      return { label: "Falha", colorClass: "text-studio-danger bg-studio-danger/15" };
     case "cancelled":
     case "interrupted":
-      return { label: "Interrompida", colorClass: "text-[#FD2F3B] bg-[#FD2F3B]/15" };
+      return { label: "Interrompida", colorClass: "text-studio-danger bg-studio-danger/15" };
     default:
-      return { label: "Agendada", colorClass: "text-[#DCDCDC] bg-white/[0.06]" };
+      return { label: "Agendada", colorClass: "text-studio-secondary bg-studio-control" };
   }
 }
 
@@ -272,16 +272,16 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
         key={item.id}
         type="button"
         onClick={() => onOpenRoutine(routine.owner_kind, routine.owner_id, routine.rotina_id)}
-        className="w-full rounded-lg bg-[#1A1A1A] hover:bg-[#2A2A2A] border border-white/[0.06] p-2 text-left transition-colors"
+        className="w-full rounded-lg bg-studio-canvas hover:bg-studio-control-active border border-studio p-2 text-left transition-colors"
       >
         <div className="flex items-center justify-between gap-1">
-          <span className="inline-flex items-center gap-1 text-[12px] font-normal text-[#979797] tabular-nums">
+          <span className="inline-flex items-center gap-1 text-[12px] font-normal text-studio-muted tabular-nums">
             {renderStatusIcon(item.status)}
             {formatHourMinute(item.at)}
           </span>
           <MascoteAvatar avatar={vis} agentKey={routine.owner_id} size={18} />
         </div>
-        <p className="mt-1 truncate text-[14px] font-semibold text-[#F0F0F0]">{routine.nome}</p>
+        <p className="mt-1 truncate text-[14px] font-semibold text-studio-primary">{routine.nome}</p>
       </button>
     );
   };
@@ -289,15 +289,15 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
   return (
     <section
       aria-label={calendarDomain === "editorial" ? t("schedule.domain.editorial") : t("schedule.routinesTitle")}
-      className="flex-1 h-full overflow-y-auto bg-[#1A1A1A] text-[#F0F0F0] p-6"
+      className="flex-1 h-full overflow-y-auto bg-studio-canvas text-studio-primary p-6"
     >
       {/* Alternador limpo de domínios: Editorial (Posts) vs Rotinas (Automações) */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-[#141414] px-4 py-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-studio bg-studio-native-canvas px-4 py-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#979797]">
+          <p className="text-xs font-semibold uppercase tracking-wide text-studio-muted">
             {t("schedule.domain.title")}
           </p>
-          <p className="text-xs text-[#6A6A6A]">
+          <p className="text-xs text-studio-dim">
             {calendarDomain === "editorial"
               ? t("schedule.domain.editorialDesc")
               : t("schedule.domain.routinesDesc")}
@@ -322,13 +322,13 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
       ) : (
         <>
       {/* Cabeçalho */}
-      <header className="flex flex-col gap-4 pb-6 border-b border-white/[0.06]">
+      <header className="flex flex-col gap-4 pb-6 border-b border-studio">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-[28px] font-semibold leading-tight text-[#F0F0F0]">
+            <h1 className="text-[28px] font-semibold leading-tight text-studio-primary">
               {t("schedule.routinesTitle")}
             </h1>
-            <p className="mt-1 text-[12px] font-normal text-[#979797]">
+            <p className="mt-1 text-[12px] font-normal text-studio-muted">
               Fuso horário local: {localTimeZone}
               {hasDstTransition
                 ? " · Aviso: o período selecionado inclui mudança de horário de verão."
@@ -340,15 +340,15 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
             <button
               type="button"
               onClick={() => setIcsModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#212121] hover:bg-[#2A2A2A] px-3 py-2 text-[12.5px] font-medium text-[#DCDCDC] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-studio-strong bg-studio-surface hover:bg-studio-control-active px-3 py-2 text-[12.5px] font-medium text-studio-secondary transition-colors"
             >
-              <CalendarClock className="h-3.5 w-3.5 text-[#31CF76]" />
+              <CalendarClock className="h-3.5 w-3.5 text-studio-success" />
               <span>{t("schedule.subscribeIcs")}</span>
             </button>
             <button
               type="button"
               onClick={() => onCreateFirstRoutine(defaultAgentId)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#F0F0F0] hover:bg-white px-4 py-2 text-[14px] font-semibold text-[#141414] transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light transition-colors"
             >
               <Plus className="h-4 w-4" />
               <span>{t("schedule.createRoutine")}</span>
@@ -363,7 +363,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
               type="button"
               aria-label="Período anterior"
               onClick={() => shiftPeriod(-1)}
-              className="h-9 w-9 rounded-xl bg-[#212121] hover:bg-[#2A2A2A] border border-white/[0.06] flex items-center justify-center text-[#DCDCDC] transition-colors"
+              className="h-9 w-9 rounded-xl bg-studio-surface hover:bg-studio-control-active border border-studio flex items-center justify-center text-studio-secondary transition-colors"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -374,7 +374,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                 hasInteractedRef.current = true;
                 setAnchorDate(new Date());
               }}
-              className="h-9 rounded-xl bg-[#212121] hover:bg-[#2A2A2A] border border-white/[0.06] px-4 text-[14px] font-normal text-[#F0F0F0] transition-colors disabled:opacity-40"
+              className="h-9 rounded-xl bg-studio-surface hover:bg-studio-control-active border border-studio px-4 text-[14px] font-normal text-studio-primary transition-colors disabled:opacity-40"
             >
               Voltar para hoje
             </button>
@@ -382,11 +382,11 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
               type="button"
               aria-label="Próximo período"
               onClick={() => shiftPeriod(1)}
-              className="h-9 w-9 rounded-xl bg-[#212121] hover:bg-[#2A2A2A] border border-white/[0.06] flex items-center justify-center text-[#DCDCDC] transition-colors"
+              className="h-9 w-9 rounded-xl bg-studio-surface hover:bg-studio-control-active border border-studio flex items-center justify-center text-studio-secondary transition-colors"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
-            <span className="ml-2 text-[14px] font-semibold text-[#F0F0F0]">
+            <span className="ml-2 text-[14px] font-semibold text-studio-primary">
               {periodRange.label}
             </span>
           </div>
@@ -416,50 +416,50 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
               {Array.from({ length: 7 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="h-[340px] rounded-xl bg-[#212121] border border-white/[0.06] animate-pulse"
+                  className="h-[340px] rounded-xl bg-studio-surface border border-studio animate-pulse"
                 />
               ))}
             </div>
           ) : error ? (
-            <div className="rounded-xl bg-[#212121] border border-[#FD2F3B]/40 p-6 space-y-4">
-              <div className="flex items-center gap-2 text-[#FD2F3B]">
+            <div className="rounded-xl bg-studio-surface border border-studio-danger/40 p-6 space-y-4">
+              <div className="flex items-center gap-2 text-studio-danger">
                 <AlertCircle className="h-5 w-5" />
                 <p className="text-[14px] font-semibold">Não foi possível carregar a agenda</p>
               </div>
-              <p className="text-[14px] font-normal text-[#DCDCDC]">{error}</p>
+              <p className="text-[14px] font-normal text-studio-secondary">{error}</p>
               <button
                 type="button"
                 onClick={() => {
                   hasInteractedRef.current = true;
                   setLocalReloadTick((n) => n + 1);
                 }}
-                className="rounded-xl bg-[#2A2A2A] hover:bg-[#333336] px-4 py-2 text-[14px] font-semibold text-[#F0F0F0] transition-colors"
+                className="rounded-xl bg-studio-control-active hover:bg-studio-control-hover px-4 py-2 text-[14px] font-semibold text-studio-primary transition-colors"
               >
                 Tentar carregar novamente
               </button>
             </div>
           ) : (agenda?.rotinas.length ?? 0) === 0 ? (
-            <div className="relative rounded-2xl border border-white/[0.06] bg-[#1A1A1A] p-8 overflow-hidden min-h-[380px] flex items-center justify-center">
+            <div className="relative rounded-2xl border border-studio bg-studio-canvas p-8 overflow-hidden min-h-[380px] flex items-center justify-center">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-4 grid grid-cols-7 gap-2 opacity-20"
               >
                 {Array.from({ length: 14 }).map((_, i) => (
-                  <div key={i} className="rounded-xl bg-[#212121] border border-white/[0.06]" />
+                  <div key={i} className="rounded-xl bg-studio-surface border border-studio" />
                 ))}
               </div>
-              <div className="relative z-10 max-w-md rounded-2xl bg-[#212121] border border-white/[0.08] p-8 text-center space-y-4 shadow-2xl">
-                <CalendarClock className="h-8 w-8 text-[#007CF7] mx-auto" />
-                <h2 className="text-[20px] font-semibold text-[#F0F0F0]">
+              <div className="relative z-10 max-w-md rounded-2xl bg-studio-surface border border-studio p-8 text-center space-y-4 shadow-studio-dialog">
+                <CalendarClock className="h-8 w-8 text-studio-info mx-auto" />
+                <h2 className="text-[20px] font-semibold text-studio-primary">
                   Nenhuma rotina agendada ainda
                 </h2>
-                <p className="text-[14px] font-normal text-[#DCDCDC]">
+                <p className="text-[14px] font-normal text-studio-secondary">
                   Crie rotinas recorrentes ou webhooks autenticados para seus Criativos produzirem relatórios, alertas e entregas automaticamente no calendário.
                 </p>
                 <button
                   type="button"
                   onClick={() => onCreateFirstRoutine(defaultAgentId)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#F0F0F0] hover:bg-white px-4 py-2 text-[14px] font-semibold text-[#141414] transition-colors"
+                  className="inline-flex items-center gap-2 rounded-xl bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light transition-colors"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Criar rotina</span>
@@ -479,16 +479,16 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                   <div
                     key={key}
                     aria-current={isToday ? "date" : undefined}
-                    className={`min-h-[300px] rounded-xl bg-[#212121] p-2 flex flex-col gap-2 border ${
-                      isToday ? "border-[#007CF7]" : "border-white/[0.06]"
+                    className={`min-h-[300px] rounded-xl bg-studio-surface p-2 flex flex-col gap-2 border ${
+                      isToday ? "border-studio-info" : "border-studio"
                     } ${isPast ? "opacity-80" : ""}`}
                   >
-                    <div className="flex items-center justify-between px-1 pb-1 border-b border-white/[0.06]">
-                      <span className="text-[12px] font-normal text-[#979797]">
+                    <div className="flex items-center justify-between px-1 pb-1 border-b border-studio">
+                      <span className="text-[12px] font-normal text-studio-muted">
                         {WEEK_HEADER_LABELS[colIdx]} {dayDate.getDate()}
                       </span>
                       {isToday && (
-                        <span className="rounded-full border border-[#007CF7] px-2 py-0.5 text-[12px] font-semibold text-[#42A0FF]">
+                        <span className="rounded-full border border-studio-info px-2 py-0.5 text-[12px] font-semibold text-studio-info">
                           Hoje
                         </span>
                       )}
@@ -503,7 +503,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                             setAnchorDate(dayDate);
                             setViewMode("day");
                           }}
-                          className="w-full rounded-lg bg-[#2A2A2A] hover:bg-[#333336] py-1 text-[12px] font-semibold text-[#42A0FF]"
+                          className="w-full rounded-lg bg-studio-control-active hover:bg-studio-control-hover py-1 text-[12px] font-semibold text-studio-info"
                         >
                           +{extraCount} execuções
                         </button>
@@ -517,7 +517,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
             <div className="space-y-2">
               <div className="grid grid-cols-7 gap-2 px-1">
                 {WEEK_HEADER_LABELS.map((wd) => (
-                  <div key={wd} className="text-[12px] font-semibold text-[#979797]">
+                  <div key={wd} className="text-[12px] font-semibold text-studio-muted">
                     {wd}
                   </div>
                 ))}
@@ -535,16 +535,16 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                     <div
                       key={key}
                       aria-current={isToday ? "date" : undefined}
-                      className={`min-h-[120px] rounded-xl bg-[#212121] p-2 flex flex-col gap-1 border ${
-                        isToday ? "border-[#007CF7]" : "border-white/[0.06]"
+                      className={`min-h-[120px] rounded-xl bg-studio-surface p-2 flex flex-col gap-1 border ${
+                        isToday ? "border-studio-info" : "border-studio"
                       } ${!sameMonth ? "opacity-45" : isPast ? "opacity-80" : ""}`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[12px] font-normal text-[#979797]">
+                        <span className="text-[12px] font-normal text-studio-muted">
                           {dayDate.getDate()}
                         </span>
                         {isToday && (
-                          <span className="rounded-full border border-[#007CF7] px-1.5 text-[12px] font-semibold text-[#42A0FF]">
+                          <span className="rounded-full border border-studio-info px-1.5 text-[12px] font-semibold text-studio-info">
                             Hoje
                           </span>
                         )}
@@ -559,7 +559,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                               setAnchorDate(dayDate);
                               setViewMode("day");
                             }}
-                            className="w-full rounded-md bg-[#2A2A2A] py-0.5 text-[12px] font-semibold text-[#42A0FF]"
+                            className="w-full rounded-md bg-studio-control-active py-0.5 text-[12px] font-semibold text-studio-info"
                           >
                             +{extraCount} execuções
                           </button>
@@ -573,8 +573,8 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
           ) : (
             <div className="space-y-4">
               {dayExecutionsByHour.length === 0 ? (
-                <div className="rounded-xl bg-[#212121] border border-white/[0.06] p-8 text-center">
-                  <p className="text-[14px] font-normal text-[#979797]">
+                <div className="rounded-xl bg-studio-surface border border-studio p-8 text-center">
+                  <p className="text-[14px] font-normal text-studio-muted">
                     Nenhuma execução prevista ou registrada para este dia.
                   </p>
                 </div>
@@ -582,9 +582,9 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                 dayExecutionsByHour.map(([hourLabel, bucket]) => (
                   <div
                     key={hourLabel}
-                    className="rounded-xl bg-[#212121] border border-white/[0.06] p-4 space-y-2"
+                    className="rounded-xl bg-studio-surface border border-studio p-4 space-y-2"
                   >
-                    <h3 className="text-[12px] font-semibold text-[#979797] tabular-nums">
+                    <h3 className="text-[12px] font-semibold text-studio-muted tabular-nums">
                       {hourLabel}
                     </h3>
                     <div className="space-y-2">
@@ -595,12 +595,12 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                         return (
                           <div
                             key={item.id}
-                            className="rounded-xl bg-[#1A1A1A] border border-white/[0.06] p-4 flex flex-wrap items-center justify-between gap-4"
+                            className="rounded-xl bg-studio-canvas border border-studio p-4 flex flex-wrap items-center justify-between gap-4"
                           >
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-center gap-2">
                                 {renderStatusIcon(item.status)}
-                                <span className="text-[12px] font-normal text-[#979797] tabular-nums">
+                                <span className="text-[12px] font-normal text-studio-muted tabular-nums">
                                   {formatHourMinute(item.at)}
                                 </span>
                                 <span
@@ -609,15 +609,15 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                                   {badge.label}
                                 </span>
                                 {item.silenciada && (
-                                  <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[12px] font-normal text-[#979797]">
+                                  <span className="rounded-full bg-studio-control px-2 py-0.5 text-[12px] font-normal text-studio-muted">
                                     Silenciada
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[14px] font-semibold text-[#F0F0F0]">
+                              <p className="text-[14px] font-semibold text-studio-primary">
                                 {routine.nome}
                               </p>
-                              <p className="text-[12px] font-normal text-[#979797]">
+                              <p className="text-[12px] font-normal text-studio-muted">
                                 {formatScheduleSummaryPt(
                                   routine.schedule,
                                   routine.timezone,
@@ -636,7 +636,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                                     routine.rotina_id
                                   )
                                 }
-                                className="rounded-xl bg-[#2A2A2A] hover:bg-[#333336] px-4 py-2 text-[14px] font-semibold text-[#F0F0F0] transition-colors"
+                                className="rounded-xl bg-studio-control-active hover:bg-studio-control-hover px-4 py-2 text-[14px] font-semibold text-studio-primary transition-colors"
                               >
                                 Editar rotina
                               </button>
@@ -644,7 +644,7 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onOpenAgentChat(routine.owner_id)}
-                                  className="rounded-xl border border-white/10 hover:bg-[#242424] px-4 py-2 text-[14px] font-normal text-[#42A0FF] transition-colors"
+                                  className="rounded-xl border border-studio-strong hover:bg-studio-elevated px-4 py-2 text-[14px] font-normal text-studio-info transition-colors"
                                 >
                                   Abrir Criativo
                                 </button>
@@ -662,12 +662,12 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
         </div>
 
         {/* Painel Lateral Direita: Próximas execuções */}
-        <aside className="rounded-xl bg-[#212121] border border-white/[0.06] p-4 space-y-4">
+        <aside className="rounded-xl bg-studio-surface border border-studio p-4 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-[20px] font-semibold text-[#F0F0F0]">Próximas execuções</h2>
+            <h2 className="text-[20px] font-semibold text-studio-primary">Próximas execuções</h2>
           </div>
           {upcomingSix.length === 0 ? (
-            <p className="text-[12px] font-normal text-[#979797]">
+            <p className="text-[12px] font-normal text-studio-muted">
               Sem novas ocorrências futuras neste período.
             </p>
           ) : (
@@ -682,15 +682,15 @@ export const SchedulePage: React.FC<SchedulePageProps> = ({
                     onClick={() =>
                       onOpenRoutine(routine.owner_kind, routine.owner_id, routine.rotina_id)
                     }
-                    className="w-full rounded-xl bg-[#1A1A1A] hover:bg-[#2A2A2A] border border-white/[0.06] p-3 text-left transition-colors space-y-1"
+                    className="w-full rounded-xl bg-studio-canvas hover:bg-studio-control-active border border-studio p-3 text-left transition-colors space-y-1"
                   >
-                    <p className="text-[12px] font-normal text-[#42A0FF]">
+                    <p className="text-[12px] font-normal text-studio-info">
                       {formatRelativeExecutionLabel(item.at)}
                     </p>
-                    <p className="text-[14px] font-semibold text-[#F0F0F0] truncate">
+                    <p className="text-[14px] font-semibold text-studio-primary truncate">
                       {routine.nome}
                     </p>
-                    <p className="text-[12px] font-normal text-[#979797] truncate">
+                    <p className="text-[12px] font-normal text-studio-muted truncate">
                       {resolveOwnerName(routine.owner_kind, routine.owner_id)}
                     </p>
                   </button>

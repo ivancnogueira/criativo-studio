@@ -76,23 +76,23 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
         aria-haspopup="menu"
         aria-label="Alternar fluxo de trabalho"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 rounded-xl border border-white/[0.12] bg-[#212121] px-4 py-2 text-left shadow-2xl hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+        className="flex items-center gap-2 rounded-xl border border-studio-strong bg-studio-surface px-4 py-2 text-left shadow-2xl hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
       >
         <div className="min-w-0">
-          <span className="block max-w-[220px] truncate text-[14px] font-semibold text-white">
+          <span className="block max-w-[220px] truncate text-[14px] font-semibold text-studio-primary">
             {activeWorkflow?.nome ?? "Selecionar fluxo"}
           </span>
-          <span className="block text-[12px] font-normal text-[#979797]">
+          <span className="block text-[12px] font-normal text-studio-muted">
             {activeExecSteps} etapa(s) · rev. {activeWorkflow?.revisao_grafo ?? 0}
           </span>
         </div>
-        <ChevronDown className="h-4 w-4 text-[#979797]" />
+        <ChevronDown className="h-4 w-4 text-studio-muted" />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute left-0 top-full z-50 mt-2 w-80 rounded-xl border border-white/[0.12] bg-[#212121] p-2 shadow-2xl"
+          className="absolute left-0 top-full z-50 mt-2 w-80 rounded-xl border border-studio-strong bg-studio-surface p-2 shadow-2xl"
         >
           <div className="max-h-52 space-y-1 overflow-y-auto">
             {workflows.map((wf) => {
@@ -111,17 +111,17 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
                   }}
                   className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-[14px] ${
                     isSelected
-                      ? "bg-[#2A2A2A] font-semibold text-white"
-                      : "font-normal text-[#DCDCDC] hover:bg-[#2A2A2A]/70"
+                      ? "bg-studio-control-active font-semibold text-studio-primary"
+                      : "font-normal text-studio-secondary hover:bg-studio-control-active/70"
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="w-4 shrink-0">
-                      {isSelected && <Check className="h-4 w-4 text-[#42A0FF]" />}
+                      {isSelected && <Check className="h-4 w-4 text-studio-info" />}
                     </span>
                     <span className="truncate">{wf.nome}</span>
                   </span>
-                  <span className="shrink-0 text-[12px] font-normal text-[#979797]">
+                  <span className="shrink-0 text-[12px] font-normal text-studio-muted">
                     {etapasCount} etapas
                   </span>
                 </button>
@@ -129,7 +129,7 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
             })}
           </div>
 
-          <div className="my-2 h-px bg-white/[0.06]" />
+          <div className="my-2 h-px bg-studio-control-hover" />
 
           <div className="space-y-1">
             <button
@@ -139,7 +139,7 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
                 onCreateWorkflow();
                 setOpen(false);
               }}
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-semibold text-[#42A0FF] hover:bg-[#2A2A2A]"
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-semibold text-studio-info hover:bg-studio-control-active"
             >
               <Plus className="h-4 w-4" />
               <span>Criar fluxo</span>
@@ -153,9 +153,9 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
                   setDraftName(activeWorkflow.nome);
                   setRenaming(true);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-normal text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-normal text-studio-secondary hover:bg-studio-control-active"
               >
-                <Edit3 className="h-4 w-4 text-[#979797]" />
+                <Edit3 className="h-4 w-4 text-studio-muted" />
                 <span>Renomear fluxo</span>
               </button>
             )}
@@ -177,11 +177,11 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
                   type="text"
                   value={draftName}
                   onChange={(e) => setDraftName(e.target.value)}
-                  className="flex-1 rounded-lg border border-[#007CF7] bg-[#242424] px-2 py-1 text-[14px] text-white focus-visible:outline-none"
+                  className="flex-1 rounded-lg border border-studio-info bg-studio-control px-2 py-1 text-[14px] text-studio-primary focus-visible:outline-none"
                 />
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#F0F0F0] px-2 py-1 text-[12px] font-semibold text-[#141414]"
+                  className="rounded-lg bg-studio-light px-2 py-1 text-[12px] font-semibold text-studio-on-light"
                 >
                   Aplicar nome
                 </button>
@@ -196,9 +196,9 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
                   onDuplicateWorkflow(activeWorkflow);
                   setOpen(false);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-normal text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-normal text-studio-secondary hover:bg-studio-control-active"
               >
-                <Copy className="h-4 w-4 text-[#979797]" />
+                <Copy className="h-4 w-4 text-studio-muted" />
                 <span>Duplicar fluxo</span>
               </button>
             )}
@@ -211,9 +211,9 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
                   onExportWorkflow(activeWorkflow);
                   setOpen(false);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-normal text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-normal text-studio-secondary hover:bg-studio-control-active"
               >
-                <Download className="h-4 w-4 text-[#42A0FF]" />
+                <Download className="h-4 w-4 text-studio-info" />
                 <span>Exportar fluxo (.workflow)</span>
               </button>
             )}
@@ -223,9 +223,9 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
                 type="button"
                 role="menuitem"
                 onClick={() => importInputRef.current?.click()}
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-normal text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-normal text-studio-secondary hover:bg-studio-control-active"
               >
-                <Upload className="h-4 w-4 text-[#31CF76]" />
+                <Upload className="h-4 w-4 text-studio-success" />
                 <span>Importar fluxo (.workflow)</span>
               </button>
             )}
@@ -236,22 +236,22 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
                   type="button"
                   role="menuitem"
                   onClick={() => setVersionsOpen((v) => !v)}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-normal text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-normal text-studio-secondary hover:bg-studio-control-active"
                 >
                   <span className="flex items-center gap-2">
-                    <History className="h-4 w-4 text-[#979797]" />
+                    <History className="h-4 w-4 text-studio-muted" />
                     <span>Histórico de versões</span>
                   </span>
                   <ChevronRight
-                    className={`h-4 w-4 text-[#979797] transition-transform ${
+                    className={`h-4 w-4 text-studio-muted transition-transform ${
                       versionsOpen ? "rotate-90" : ""
                     }`}
                   />
                 </button>
                 {versionsOpen && (
-                  <div className="mt-1 max-h-40 space-y-1 overflow-y-auto rounded-lg bg-[#141414] p-1">
+                  <div className="mt-1 max-h-40 space-y-1 overflow-y-auto rounded-lg bg-studio-inset p-1">
                     {versions.length === 0 ? (
-                      <p className="px-2 py-1 text-[12px] text-[#979797]">
+                      <p className="px-2 py-1 text-[12px] text-studio-muted">
                         Nenhuma versão gravada ainda.
                       </p>
                     ) : (
@@ -263,12 +263,12 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
                             onPreviewVersion(ver.version_id);
                             setOpen(false);
                           }}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12px] text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12px] text-studio-secondary hover:bg-studio-control-active"
                         >
                           <span>
                             {VERSION_KIND_LABELS[ver.kind]} · rev. #{ver.revisao_grafo}
                           </span>
-                          <span className="text-[#979797]">
+                          <span className="text-studio-muted">
                             {new Date(ver.criado_em).toLocaleTimeString("pt-BR", {
                               hour: "2-digit",
                               minute: "2-digit",
@@ -290,7 +290,7 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
                   onDeleteWorkflow(activeWorkflow);
                   setOpen(false);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-semibold text-[#FD2F3B] hover:bg-[#FD2F3B]/10"
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[14px] font-semibold text-studio-danger hover:bg-studio-danger/10"
               >
                 <Trash2 className="h-4 w-4" />
                 <span>Excluir fluxo</span>

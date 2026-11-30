@@ -241,7 +241,7 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
   };
 
   return (
-    <div className="flex-1 h-full bg-[#1A1A1A] flex flex-col md:flex-row overflow-hidden">
+    <div className="flex-1 h-full bg-studio-canvas flex flex-col md:flex-row overflow-hidden">
       <LibraryFolderTree
         arquivos={arquivos}
         agentes={agentes}
@@ -255,21 +255,21 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
       />
 
       <div className="flex-1 h-full overflow-y-auto p-6">
-        <div className="max-w-[1120px] mx-auto flex flex-col gap-6">
+        <div className="w-full flex flex-col gap-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-1 flex-wrap text-[12px] font-semibold text-[#979797]">
+              <div className="flex items-center gap-1 flex-wrap text-[12px] font-semibold text-studio-muted">
                 {breadcrumbs.map((crumb, idx) => (
                   <React.Fragment key={`${crumb}-${idx}`}>
                     {idx > 0 && <ChevronRight className="w-3.5 h-3.5" />}
-                    <span className={idx === breadcrumbs.length - 1 ? "text-[#42A0FF]" : ""}>
+                    <span className={idx === breadcrumbs.length - 1 ? "text-studio-info" : ""}>
                       {crumb}
                     </span>
                   </React.Fragment>
                 ))}
               </div>
-              <h1 className="text-[28px] font-semibold leading-[1.29] text-[#FFFFFF] flex items-center gap-2">
-                <FolderOpen className="h-6 w-6 text-[#42A0FF]" />
+              <h1 className="text-[28px] font-semibold leading-[1.29] text-studio-primary flex items-center gap-2">
+                <FolderOpen className="h-6 w-6 text-studio-info" />
                 Arquivos, ImagePaths &amp; Entregáveis
               </h1>
             </div>
@@ -278,7 +278,7 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
               <div
                 role="group"
                 aria-label="Destino do upload"
-                className="inline-flex items-center rounded-lg bg-[#141414] border border-[rgba(255,255,255,0.08)] p-0.5"
+                className="inline-flex items-center rounded-lg bg-studio-native-canvas border border-studio p-0.5"
               >
                 {[
                   { id: "foto" as const, label: "Foto real (recursos/fotos)" },
@@ -291,8 +291,8 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                     onClick={() => setUploadCategory(opt.id)}
                     className={`rounded-md px-2.5 py-1.5 text-[11.5px] font-semibold transition-colors ${
                       uploadCategory === opt.id
-                        ? "bg-[#2A2A2A] text-[#FFFFFF]"
-                        : "text-[#979797] hover:text-[#FFFFFF]"
+                        ? "bg-studio-control-active text-studio-primary"
+                        : "text-studio-muted hover:text-studio-primary"
                     }`}
                   >
                     {opt.label}
@@ -318,7 +318,7 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                 type="button"
                 disabled={uploading}
                 onClick={() => inputRef.current?.click()}
-                className="studio-btn-primary rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] inline-flex items-center gap-2"
+                className="studio-btn-primary rounded-lg bg-studio-light px-4 py-2 text-[14px] font-semibold text-studio-on-light inline-flex items-center gap-2"
               >
                 <Upload className="h-4 w-4" />
                 {uploading ? "Enviando arquivo..." : "Enviar arquivo"}
@@ -327,7 +327,7 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
           </div>
 
           {deleteError && (
-            <div className="rounded-lg border border-[#FD2F3B]/40 bg-[#FD2F3B]/10 px-3 py-2 text-[12px] text-[#FF7675]">
+            <div className="rounded-lg border border-studio-danger/40 bg-studio-danger/10 px-3 py-2 text-[12px] text-studio-danger">
               {deleteError}
             </div>
           )}
@@ -347,8 +347,8 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                   onClick={() => setFilter(tab.id as typeof filter)}
                   className={`px-4 py-2 rounded-full text-[12px] font-semibold transition-colors ${
                     filter === tab.id
-                      ? "bg-[#F0F0F0] text-[#141414]"
-                      : "bg-[#212121] text-[#979797] hover:text-[#FFFFFF]"
+                      ? "bg-studio-light text-studio-on-light"
+                      : "bg-studio-surface text-studio-muted hover:text-studio-primary"
                   }`}
                 >
                   {tab.label}
@@ -357,21 +357,21 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
             </div>
 
             <div className="relative min-w-[220px]">
-              <Search className="w-4 h-4 text-[#6A6A6A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-studio-dim absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar por nome..."
-                className="w-full rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.12)] pl-9 pr-4 py-2 text-[14px] text-[#FFFFFF] placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                className="w-full rounded-lg bg-studio-inset border border-studio-strong pl-9 pr-4 py-2 text-[14px] text-studio-primary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
               />
             </div>
           </div>
 
           {visible.length === 0 ? (
-            <div className="rounded-[14px] border border-dashed border-[rgba(255,255,255,0.12)] bg-[#141414] p-12 text-center flex flex-col items-center gap-4">
-              <ImageIcon className="h-8 w-8 text-[#6A6A6A]" />
-              <p className="text-[14px] text-[#DCDCDC] font-semibold">
+            <div className="rounded-[14px] border border-dashed border-studio-strong bg-studio-native-canvas p-12 text-center flex flex-col items-center gap-4">
+              <ImageIcon className="h-8 w-8 text-studio-dim" />
+              <p className="text-[14px] text-studio-secondary font-semibold">
                 Nenhum arquivo encontrado nesta pasta
               </p>
               <button
@@ -381,13 +381,13 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                   setSearchQuery("");
                   setSelection({ kind: "all" });
                 }}
-                className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#FFFFFF]"
+                className="rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-primary"
               >
                 Limpar filtro
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
               {visible.map((arq) => {
                 const isImg = arq.mime_type.startsWith("image/");
                 const isVid = arq.mime_type.startsWith("video/");
@@ -401,13 +401,13 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                     onDragStart={(e) => {
                       e.dataTransfer.setData("text/criativo-arquivo-id", arq.arquivo_id);
                     }}
-                    className="relative rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.06)] overflow-hidden flex flex-col"
+                    className="relative rounded-[14px] bg-studio-surface border border-studio overflow-hidden flex flex-col"
                   >
                     <button
                       type="button"
                       onClick={() => onPreviewFile?.(arq)}
                       aria-label={`Expandir prévia de ${arq.nome_original}`}
-                      className="aspect-[4/3] bg-[#101010] flex items-center justify-center overflow-hidden relative group"
+                      className="aspect-[4/3] bg-studio-inset flex items-center justify-center overflow-hidden relative group"
                     >
                       {isImg ? (
                         <img
@@ -423,10 +423,10 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                           className="h-full w-full"
                         />
                       ) : (
-                        <FolderOpen className="h-8 w-8 text-[#42A0FF]" />
+                        <FolderOpen className="h-8 w-8 text-studio-info" />
                       )}
-                      <span className="absolute bottom-2 right-2 rounded-md bg-[#212121] border border-[rgba(255,255,255,0.12)] px-2 py-1 text-[12px] font-semibold text-[#FFFFFF] inline-flex items-center gap-1">
-                        <Eye className="w-3.5 h-3.5 text-[#42A0FF]" />
+                      <span className="absolute bottom-2 right-2 rounded-md bg-studio-surface/90 border border-studio-strong px-2 py-1 text-[12px] font-semibold text-studio-primary inline-flex items-center gap-1">
+                        <Eye className="w-3.5 h-3.5 text-studio-info" />
                         Expandir prévia
                       </span>
                     </button>
@@ -434,31 +434,31 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                     <div className="p-4 flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
                         {isAiGenerated ? (
-                          <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#42A0FF]">
+                          <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-studio-info">
                             <Sparkles className="w-3.5 h-3.5" />
                             Gerado por IA
                           </span>
                         ) : (
-                          <span className="text-[12px] font-normal text-[#979797]">
+                          <span className="text-[12px] font-normal text-studio-muted">
                             Arquivo enviado
                           </span>
                         )}
-                        <span className="text-[12px] font-normal text-[#6A6A6A]">
+                        <span className="text-[12px] font-normal text-studio-dim">
                           {(arq.tamanho_bytes / 1024).toFixed(1)} KB
                         </span>
                       </div>
 
-                      <div className="text-[14px] font-semibold text-[#FFFFFF] truncate">
+                      <div className="text-[14px] font-semibold text-studio-primary truncate">
                         {arq.nome_original}
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[rgba(255,255,255,0.06)]">
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-studio">
                         <button
                           type="button"
                           onClick={() =>
                             setMoveOpenForFileId(isMoveOpen ? null : arq.arquivo_id)
                           }
-                          className="inline-flex items-center gap-1 rounded-md bg-[#242424] hover:bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+                          className="inline-flex items-center gap-1 rounded-md bg-studio-control hover:bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-secondary"
                         >
                           <FolderInput className="w-3.5 h-3.5" />
                           Mover arquivo
@@ -470,20 +470,20 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                             download={arq.nome_original}
                             title="Baixar arquivo"
                             aria-label="Baixar arquivo"
-                            className="inline-flex items-center gap-1 rounded-md bg-[#2A2A2A] hover:bg-[#242424] px-2 py-1 text-[12px] font-semibold text-[#FFFFFF]"
+                            className="inline-flex items-center gap-1 rounded-md bg-studio-control-active hover:bg-studio-control px-2 py-1 text-[12px] font-semibold text-studio-primary"
                           >
                             <Download className="h-3.5 w-3.5" />
                             Baixar
                           </a>
 
                           {confirmDeleteFileId === arq.arquivo_id ? (
-                            <div className="inline-flex items-center gap-1 rounded-md bg-[#141414] border border-[#FD2F3B]/40 px-1.5 py-0.5 text-[11px]">
-                              <span className="text-[#FF7675] font-medium">Excluir?</span>
+                            <div className="inline-flex items-center gap-1 rounded-md bg-studio-native-canvas border border-studio-danger/40 px-1.5 py-0.5 text-[11px]">
+                              <span className="text-studio-danger font-medium">Excluir?</span>
                               <button
                                 type="button"
                                 disabled={deletingFileId === arq.arquivo_id}
                                 onClick={() => void handleConfirmDeleteFile(arq.arquivo_id)}
-                                className="rounded px-1.5 py-0.5 bg-[#FD2F3B] text-white font-semibold hover:bg-[#e12732]"
+                                className="rounded px-1.5 py-0.5 bg-studio-danger text-white font-semibold hover:opacity-90"
                               >
                                 Sim
                               </button>
@@ -491,7 +491,7 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                                 type="button"
                                 disabled={deletingFileId === arq.arquivo_id}
                                 onClick={() => setConfirmDeleteFileId(null)}
-                                className="rounded px-1.5 py-0.5 bg-[#2A2A2A] text-[#DCDCDC] hover:bg-[#333336]"
+                                className="rounded px-1.5 py-0.5 bg-studio-control-active text-studio-secondary hover:bg-studio-control-hover"
                               >
                                 Não
                               </button>
@@ -505,7 +505,7 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                                 setDeleteError(null);
                                 setConfirmDeleteFileId(arq.arquivo_id);
                               }}
-                              className="inline-flex items-center justify-center rounded-md bg-[#242424] hover:bg-[#FD2F3B]/20 hover:text-[#FF7675] p-1.5 text-[#979797] transition-colors"
+                              className="inline-flex items-center justify-center rounded-md bg-studio-control hover:bg-studio-danger/20 hover:text-studio-danger p-1.5 text-studio-muted transition-colors"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -517,14 +517,14 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                         <div
                           role="listbox"
                           aria-label="Selecionar pasta de destino"
-                          className="rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.12)] p-2 flex flex-col gap-1 max-h-40 overflow-y-auto"
+                          className="rounded-lg bg-studio-inset border border-studio-strong p-2 flex flex-col gap-1 max-h-40 overflow-y-auto"
                         >
                           <button
                             type="button"
                             role="option"
                             aria-selected={!arq.pasta_id}
                             onClick={() => void handleMoveFile(arq.arquivo_id, null)}
-                            className="w-full text-left rounded px-2 py-1 text-[12px] text-[#DCDCDC] hover:bg-[#242424]"
+                            className="w-full text-left rounded px-2 py-1 text-[12px] text-studio-secondary hover:bg-studio-control"
                           >
                             Raiz (Sem pasta)
                           </button>
@@ -535,7 +535,7 @@ export const FilesVaultPage: React.FC<FilesVaultPageProps> = ({
                               role="option"
                               aria-selected={arq.pasta_id === fld.pasta_id}
                               onClick={() => void handleMoveFile(arq.arquivo_id, fld.pasta_id)}
-                              className="w-full text-left rounded px-2 py-1 text-[12px] text-[#DCDCDC] hover:bg-[#242424] truncate"
+                              className="w-full text-left rounded px-2 py-1 text-[12px] text-studio-secondary hover:bg-studio-control truncate"
                             >
                               {fld.caminho_completo}
                             </button>

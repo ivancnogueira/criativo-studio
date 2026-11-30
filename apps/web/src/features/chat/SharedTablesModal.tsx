@@ -129,26 +129,25 @@ export function SharedTablesModal({
       role="dialog"
       aria-modal="true"
       aria-label="Tabelas SQL Compartilhadas"
-      style={{ backgroundColor: "rgba(0, 0, 0, 0.72)" }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-[1280px] max-h-[90vh] rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between gap-4 border-b border-[rgba(255,255,255,0.06)] p-4">
+      <div className="w-full max-w-[1280px] max-h-[90vh] rounded-[14px] bg-studio-surface border border-studio-strong shadow-studio-dialog flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between gap-4 border-b border-studio p-4">
           <div className="flex items-center gap-2">
-            <Database className="w-5 h-5 text-[#42A0FF]" />
-            <h2 className="text-[20px] font-semibold leading-[1.4] text-[#FFFFFF]">
+            <Database className="w-5 h-5 text-studio-info" />
+            <h2 className="text-[20px] font-semibold leading-[1.4] text-studio-primary">
               Tabelas SQL Compartilhadas
             </h2>
           </div>
 
           <div className="flex items-center gap-2">
             {feedbackMsg && (
-              <span className="text-[12px] font-semibold text-[#31CF76]">{feedbackMsg}</span>
+              <span className="text-[12px] font-semibold text-studio-success">{feedbackMsg}</span>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+              className="inline-flex items-center gap-2 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary"
             >
               <X className="w-4 h-4" />
               Fechar tabelas
@@ -158,13 +157,13 @@ export function SharedTablesModal({
 
         <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
           {/* Coluna esquerda: lista de tabelas */}
-          <aside className="w-full md:w-72 shrink-0 bg-[#1A1A1A] border-b md:border-b-0 md:border-r border-[rgba(255,255,255,0.06)] p-4 flex flex-col gap-2 overflow-y-auto">
+          <aside className="w-full md:w-72 shrink-0 bg-studio-canvas border-b md:border-b-0 md:border-r border-studio p-4 flex flex-col gap-2 overflow-y-auto">
             {loadingList && tables.length === 0 ? (
-              <span className="text-[12px] font-normal text-[#979797]">
+              <span className="text-[12px] font-normal text-studio-muted">
                 Consultando tabelas...
               </span>
             ) : tables.length === 0 ? (
-              <span className="text-[12px] font-normal text-[#979797]">
+              <span className="text-[12px] font-normal text-studio-muted">
                 Sem tabelas registradas.
               </span>
             ) : (
@@ -183,19 +182,19 @@ export function SharedTablesModal({
                     }}
                     className={`w-full text-left rounded-lg p-2 border-l-4 transition-colors flex flex-col gap-1 ${
                       isActive
-                        ? "bg-[#2A2A2A] border-l-[#007CF7]"
-                        : "bg-transparent hover:bg-[#242424] border-l-transparent"
+                        ? "bg-studio-control-active border-l-studio-info"
+                        : "bg-transparent hover:bg-studio-control border-l-transparent"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[14px] font-semibold font-terminal text-[#FFFFFF] truncate">
+                      <span className="text-[14px] font-semibold font-terminal text-studio-primary truncate">
                         {tb.name}
                       </span>
-                      <span className="text-[12px] font-normal text-[#DCDCDC] shrink-0">
+                      <span className="text-[12px] font-normal text-studio-secondary shrink-0">
                         {tb.rowCount ?? 0} linhas
                       </span>
                     </div>
-                    <span className="text-[12px] font-normal text-[#979797] truncate">
+                    <span className="text-[12px] font-normal text-studio-muted truncate">
                       Criador: {tb.ownerAgentId ?? "sistema"}
                     </span>
                   </button>
@@ -205,20 +204,20 @@ export function SharedTablesModal({
           </aside>
 
           {/* Area principal: dados da tabela selecionada */}
-          <main className="flex-1 bg-[#212121] p-6 flex flex-col gap-4 min-w-0 overflow-hidden">
+          <main className="flex-1 bg-studio-surface p-6 flex flex-col gap-4 min-w-0 overflow-hidden">
             {tables.length === 0 && !loadingList && !readError ? (
               <div className="my-8 flex flex-col items-center justify-center text-center gap-2">
-                <Database className="w-8 h-8 text-[#6A6A6A]" />
-                <h3 className="text-[20px] font-semibold leading-[1.4] text-[#FFFFFF]">
+                <Database className="w-8 h-8 text-studio-dim" />
+                <h3 className="text-[20px] font-semibold leading-[1.4] text-studio-primary">
                   Nenhuma tabela SQL compartilhada encontrada
                 </h3>
-                <p className="max-w-md text-[14px] font-normal leading-[1.43] text-[#979797]">
+                <p className="max-w-md text-[14px] font-normal leading-[1.43] text-studio-muted">
                   Peça ao Criativo para estruturar uma tabela de dados durante a conversa. Os registros aparecerão aqui para consulta e exportação.
                 </p>
               </div>
             ) : readError ? (
-              <div className="rounded-lg bg-[#212121] border border-[#FD2F3B] p-4 flex items-center justify-between gap-4 flex-wrap">
-                <span className="text-[14px] font-normal text-[#DCDCDC]">
+              <div className="rounded-lg bg-studio-surface border border-studio-danger p-4 flex items-center justify-between gap-4 flex-wrap">
+                <span className="text-[14px] font-normal text-studio-secondary">
                   Não foi possível consultar esta tabela agora. Verifique se a tabela ainda existe ou feche e reabra o painel.
                 </span>
                 <button
@@ -230,7 +229,7 @@ export function SharedTablesModal({
                       void loadTablesList();
                     }
                   }}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#FFFFFF]"
+                  className="inline-flex items-center gap-2 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-primary"
                 >
                   <RefreshCw className="w-4 h-4" />
                   Recarregar tabela
@@ -240,19 +239,19 @@ export function SharedTablesModal({
               <>
                 <div className="flex items-center justify-between gap-4 flex-wrap">
                   <div className="relative flex-1 min-w-[200px] max-w-sm">
-                    <Search className="w-4 h-4 text-[#6A6A6A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-studio-dim absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={searchFilter}
                       onChange={(e) => setSearchFilter(e.target.value)}
                       placeholder="Filtrar registros..."
-                      className="w-full rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.12)] pl-9 pr-4 py-2 text-[14px] text-[#FFFFFF] placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                      className="w-full rounded-lg bg-studio-inset border border-studio-strong pl-9 pr-4 py-2 text-[14px] text-studio-primary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                     />
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
                     {detail?.truncated && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#242424] px-2 py-1 text-[12px] font-semibold text-[#FF9412]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-studio-control px-2 py-1 text-[12px] font-semibold text-studio-warning">
                         <AlertTriangle className="w-3.5 h-3.5" />
                         Exibindo teto de 500 linhas ({detail.totalRows} no total)
                       </span>
@@ -262,7 +261,7 @@ export function SharedTablesModal({
                       href={daemonApi.getSharedTableExportUrl(selectedName, "csv")}
                       download
                       onClick={() => setFeedbackMsg("Tabela exportada em CSV")}
-                      className="studio-btn-primary inline-flex items-center gap-2 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414]"
+                      className="studio-btn-primary inline-flex items-center gap-2 rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light"
                     >
                       <FileSpreadsheet className="w-4 h-4" />
                       Exportar CSV
@@ -271,7 +270,7 @@ export function SharedTablesModal({
                     <a
                       href={daemonApi.getSharedTableExportUrl(selectedName, "json")}
                       download
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+                      className="inline-flex items-center gap-2 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary"
                     >
                       <Download className="w-4 h-4" />
                       Exportar JSON
@@ -280,7 +279,7 @@ export function SharedTablesModal({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteOpen(true)}
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[#FD2F3B] px-4 py-2 text-[14px] font-semibold text-[#FD2F3B]"
+                      className="inline-flex items-center gap-2 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-danger px-4 py-2 text-[14px] font-semibold text-studio-danger"
                     >
                       <Trash2 className="w-4 h-4" />
                       Excluir tabela
@@ -289,8 +288,8 @@ export function SharedTablesModal({
                 </div>
 
                 {confirmDeleteOpen && (
-                  <div className="rounded-lg bg-[#242424] border border-[#FD2F3B] p-4 flex items-center justify-between gap-4 flex-wrap">
-                    <span className="text-[14px] font-normal text-[#FFFFFF]">
+                  <div className="rounded-lg bg-studio-control border border-studio-danger p-4 flex items-center justify-between gap-4 flex-wrap">
+                    <span className="text-[14px] font-normal text-studio-primary">
                       Remover esta tabela apaga todos os registros estruturados.
                     </span>
                     <div className="flex items-center gap-2">
@@ -298,14 +297,14 @@ export function SharedTablesModal({
                         type="button"
                         disabled={deleting}
                         onClick={() => void handleConfirmDelete()}
-                        className="rounded-lg bg-[#FD2F3B] px-4 py-2 text-[14px] font-semibold text-[#FFFFFF]"
+                        className="rounded-lg bg-studio-danger px-4 py-2 text-[14px] font-semibold text-white hover:opacity-90"
                       >
                         Concluir exclusão
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteOpen(false)}
-                        className="rounded-lg bg-[#1A1A1A] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+                        className="rounded-lg bg-studio-canvas px-4 py-2 text-[14px] font-semibold text-studio-secondary hover:bg-studio-control-active"
                       >
                         Manter tabela
                       </button>
@@ -313,17 +312,17 @@ export function SharedTablesModal({
                   </div>
                 )}
 
-                <div className="flex-1 min-h-0 overflow-auto rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#101010]">
+                <div className="flex-1 min-h-0 overflow-auto rounded-lg border border-studio bg-studio-inset">
                   {loadingDetail && !detail ? (
-                    <div className="p-4 text-[12px] text-[#979797]">Carregando linhas...</div>
+                    <div className="p-4 text-[12px] text-studio-muted">Carregando linhas...</div>
                   ) : detail && detail.columns.length > 0 ? (
                     <table className="w-full border-collapse text-left">
-                      <thead className="sticky top-0 bg-[#242424] z-10">
+                      <thead className="sticky top-0 bg-studio-control z-10">
                         <tr>
                           {detail.columns.map((col) => (
                             <th
                               key={col}
-                              className="px-4 py-2 text-[12px] font-semibold font-terminal text-[#FFFFFF] border-b border-[rgba(255,255,255,0.06)] whitespace-nowrap"
+                              className="px-4 py-2 text-[12px] font-semibold font-terminal text-studio-primary border-b border-studio whitespace-nowrap"
                             >
                               {col}
                             </th>
@@ -334,7 +333,7 @@ export function SharedTablesModal({
                         {detail.rows.map((row, rIdx) => (
                           <tr
                             key={`r-${rIdx}`}
-                            className="border-b border-[rgba(255,255,255,0.06)] hover:bg-[#1A1A1A]"
+                            className="border-b border-studio hover:bg-studio-canvas"
                           >
                             {detail.columns.map((col, cIdx) => {
                               const cellVal = row[cIdx];
@@ -348,7 +347,7 @@ export function SharedTablesModal({
                                 <td
                                   key={`${rIdx}-${col}`}
                                   title={textVal}
-                                  className="px-4 py-2 text-[12px] font-normal font-terminal text-[#DCDCDC] max-w-[280px] truncate"
+                                  className="px-4 py-2 text-[12px] font-normal font-terminal text-studio-secondary max-w-[280px] truncate"
                                 >
                                   {textVal}
                                 </td>
@@ -359,7 +358,7 @@ export function SharedTablesModal({
                       </tbody>
                     </table>
                   ) : (
-                    <div className="p-4 text-[12px] text-[#979797]">
+                    <div className="p-4 text-[12px] text-studio-muted">
                       Nenhum registro encontrado para esta seleção.
                     </div>
                   )}

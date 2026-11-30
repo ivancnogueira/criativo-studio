@@ -46,33 +46,33 @@ export function SkillSuggestionChatCard({
 
   if (sugestao.status === "dispensada") {
     return (
-      <div className="w-full rounded-[14px] bg-[#1A1A1A] border border-[rgba(255,255,255,0.06)] p-4 flex items-center justify-between gap-2">
-        <span className="text-[14px] font-semibold text-[#979797]">{sugestao.nome_skill}</span>
-        <span className="text-[12px] font-semibold text-[#979797]">Sugestão dispensada</span>
+      <div className="w-full rounded-[14px] bg-studio-canvas border border-studio p-4 flex items-center justify-between gap-2">
+        <span className="text-[14px] font-semibold text-studio-muted">{sugestao.nome_skill}</span>
+        <span className="text-[12px] font-semibold text-studio-muted">Sugestão dispensada</span>
       </div>
     );
   }
 
   return (
-    <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] p-4 flex flex-col gap-2">
+    <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong p-4 flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#242424] px-2 py-1 text-[12px] font-semibold text-[#42A0FF]">
+        <span className="inline-flex items-center gap-1 rounded-full bg-studio-control px-2 py-1 text-[12px] font-semibold text-studio-info">
           <Sparkles className="w-3.5 h-3.5" />
           {isUpdate ? "Revisão de habilidade existente" : "Nova habilidade sugerida"}
         </span>
 
         {sugestao.status === "salva" && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#101010] px-2 py-1 text-[12px] font-semibold text-[#31CF76]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-studio-inset px-2 py-1 text-[12px] font-semibold text-studio-success">
             <CheckCircle2 className="w-3.5 h-3.5" />
             {isUpdate ? "Habilidade atualizada" : "Habilidade gravada"}
           </span>
         )}
       </div>
 
-      <h3 className="text-[14px] font-semibold leading-[1.43] text-[#FFFFFF]">
+      <h3 className="text-[14px] font-semibold leading-[1.43] text-studio-primary">
         {sugestao.nome_skill}
       </h3>
-      <p className="text-[14px] font-normal leading-[1.43] text-[#DCDCDC]">
+      <p className="text-[14px] font-normal leading-[1.43] text-studio-secondary">
         {sugestao.pergunta_markdown}
       </p>
 
@@ -80,7 +80,7 @@ export function SkillSuggestionChatCard({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#42A0FF] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] rounded"
+          className="inline-flex items-center gap-1 text-[12px] font-semibold text-studio-info hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info rounded"
         >
           {expanded ? (
             <>
@@ -97,18 +97,18 @@ export function SkillSuggestionChatCard({
       </div>
 
       {expanded && (
-        <pre className="rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.06)] p-4 max-h-60 overflow-y-auto text-[12px] font-normal leading-[1.33] font-terminal text-[#DCDCDC] whitespace-pre-wrap">
+        <pre className="rounded-lg bg-studio-inset border border-studio p-4 max-h-60 overflow-y-auto text-[12px] font-normal leading-[1.33] font-terminal text-studio-secondary whitespace-pre-wrap">
           {previewContent}
         </pre>
       )}
 
       {sugestao.status === "aberta" && (
-        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[rgba(255,255,255,0.06)]">
+        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-studio">
           <button
             type="button"
             disabled={busy}
             onClick={() => void handleSave()}
-            className="studio-btn-primary rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] disabled:opacity-50"
+            className="studio-btn-primary rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light disabled:opacity-50"
           >
             {isUpdate ? "Atualizar habilidade" : "Gravar habilidade"}
           </button>
@@ -116,7 +116,7 @@ export function SkillSuggestionChatCard({
             type="button"
             disabled={busy}
             onClick={() => void handleDismiss()}
-            className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+            className="rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary"
           >
             Dispensar sugestão
           </button>

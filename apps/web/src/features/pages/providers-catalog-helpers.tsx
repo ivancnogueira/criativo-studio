@@ -58,7 +58,7 @@ export const SwitchPill: React.FC<{
     disabled={disabled}
     onClick={onChange}
     className={`relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
-      checked ? "bg-[#42A0FF]" : "bg-[#2C2C30]"
+      checked ? "bg-studio-info" : "bg-studio-control-active"
     }`}
   >
     <span

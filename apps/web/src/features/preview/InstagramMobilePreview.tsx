@@ -25,9 +25,9 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
 
   if (!tarefa) {
     return (
-      <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-[#141414] p-6 text-center">
-        <ImageIcon className="mb-2 h-8 w-8 text-[#6A6A6A]" />
-        <p className="text-[12.5px] text-[#979797]">
+      <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-dashed border-studio-strong bg-studio-native-canvas p-6 text-center">
+        <ImageIcon className="mb-2 h-8 w-8 text-studio-dim" />
+        <p className="text-[12.5px] text-studio-muted">
           Nenhum criativo aguardando aprovação no momento.
         </p>
       </div>
@@ -70,19 +70,19 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
   };
 
   return (
-    <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-2xl border border-white/10 bg-[#141414] shadow-2xl">
+    <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-2xl border border-studio-strong bg-studio-native-canvas shadow-studio-dialog">
       {/* Cabeçalho estilo Instagram */}
-      <div className="flex items-center justify-between border-b border-white/[0.06] px-3 py-2.5">
+      <div className="flex items-center justify-between border-b border-studio px-3 py-2.5">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-tr from-[#31CF76] via-[#42A0FF] to-[#D97757] text-[10px] font-bold text-[#0D0D0D]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-tr from-[#31CF76] via-[#42A0FF] to-[#D97757] text-[10px] font-bold text-white">
             IG
           </div>
           <div>
-            <p className="text-xs font-semibold text-white">@SEU_PERFIL</p>
-            <p className="text-[10px] text-[#979797]">[NOME_DA_MARCA] • Prévia</p>
+            <p className="text-xs font-semibold text-studio-primary">@SEU_PERFIL</p>
+            <p className="text-[10px] text-studio-muted">[NOME_DA_MARCA] • Prévia</p>
           </div>
         </div>
-        <span className="rounded-md bg-[#212121] border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[#DCDCDC]">
+        <span className="rounded-md bg-studio-surface border border-studio-strong px-1.5 py-0.5 font-mono text-[10px] text-studio-secondary">
           {isReels ? "9:16 Reels" : "4:5 Feed"}
         </span>
       </div>
@@ -91,7 +91,7 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className={`relative flex w-full items-center justify-center bg-[#212121] ${
+        className={`relative flex w-full items-center justify-center bg-studio-surface ${
           isReels ? "aspect-[9/16] max-h-[420px]" : "aspect-[4/5]"
         }`}
       >
@@ -111,13 +111,13 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
             />
           )
         ) : (
-          <div className="flex flex-col items-center gap-2 px-4 text-center text-[#979797]">
+          <div className="flex flex-col items-center gap-2 px-4 text-center text-studio-muted">
             {isReels ? (
-              <Film className="h-8 w-8 text-[#42A0FF]" />
+              <Film className="h-8 w-8 text-studio-info" />
             ) : (
-              <ImageIcon className="h-8 w-8 text-[#42A0FF]" />
+              <ImageIcon className="h-8 w-8 text-studio-info" />
             )}
-            <p className="text-xs font-medium text-white">{tarefa.titulo}</p>
+            <p className="text-xs font-medium text-studio-primary">{tarefa.titulo}</p>
             <p className="text-[11px]">
               Prévia estruturada ({tarefa.tipo}) • {tarefa.status}
             </p>
@@ -154,7 +154,7 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
       </div>
 
       {/* Barra de ações simulada */}
-      <div className="flex items-center justify-between px-3 py-2 text-white">
+      <div className="flex items-center justify-between px-3 py-2 text-studio-primary">
         <div className="flex items-center gap-3">
           <Heart className="h-4 w-4" />
           <MessageCircle className="h-4 w-4" />
@@ -166,7 +166,7 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
               <span
                 key={idx}
                 className={`h-1.5 w-1.5 rounded-full ${
-                  idx === activeSlide ? "bg-[#42A0FF]" : "bg-[#2A2A2A]"
+                  idx === activeSlide ? "bg-studio-info" : "bg-studio-control-active"
                 }`}
               />
             ))}
@@ -176,16 +176,16 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
       </div>
 
       {/* Legenda expansível + botão para Editor Visual 4:5 / Safe Zones */}
-      <div className="px-3 pb-3 text-xs text-[#DCDCDC]">
+      <div className="px-3 pb-3 text-xs text-studio-secondary">
         <p className={captionExpanded ? "whitespace-pre-wrap" : "line-clamp-3"}>
-          <span className="mr-1 font-semibold text-white">[@SEU_PERFIL]</span>
+          <span className="mr-1 font-semibold text-studio-primary">[@SEU_PERFIL]</span>
           {copyText}
         </p>
         {copyText.length > 110 && (
           <button
             type="button"
             onClick={() => setCaptionExpanded((prev) => !prev)}
-            className="mt-1 text-[11px] font-medium text-[#979797] hover:text-white"
+            className="mt-1 text-[11px] font-medium text-studio-muted hover:text-studio-primary"
           >
             {captionExpanded ? "Ver menos" : "Ver legenda completa"}
           </button>
@@ -194,9 +194,9 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
         <button
           type="button"
           onClick={() => setVisualEditorOpen(true)}
-          className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[#1D1D1D] px-3 py-1.5 text-[11px] font-medium text-[#DCDCDC] hover:bg-[#272727] hover:text-white transition-colors"
+          className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-studio-strong bg-studio-surface px-3 py-1.5 text-[11px] font-medium text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary transition-colors"
         >
-          <Layers className="h-3.5 w-3.5 text-[#31CF76]" />
+          <Layers className="h-3.5 w-3.5 text-studio-success" />
           <span>Abrir no Editor Visual (4:5 / Safe Zones)</span>
         </button>
       </div>

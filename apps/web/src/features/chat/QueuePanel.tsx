@@ -53,7 +53,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = ({
   };
 
   return (
-    <div className="mb-2 space-y-1 rounded-xl border border-white/[0.06] bg-[#212121] p-2">
+    <div className="mb-2 space-y-1 rounded-xl border border-studio bg-studio-surface p-2">
       <div className="sr-only" aria-live="polite">
         {announcement}
       </div>
@@ -89,23 +89,23 @@ export const QueuePanel: React.FC<QueuePanelProps> = ({
               void moveIndex(idx, 1);
             }
           }}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#242424] p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-studio-control p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
         >
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <ListOrdered className="h-4 w-4 shrink-0 text-[#979797]" />
+            <ListOrdered className="h-4 w-4 shrink-0 text-studio-muted" />
             {item.anexos.length > 0 && (
-              <Paperclip className="h-3 w-3 shrink-0 text-[#979797]" />
+              <Paperclip className="h-3 w-3 shrink-0 text-studio-muted" />
             )}
-            <span className="truncate text-[12px] font-normal text-[#DCDCDC]">
+            <span className="truncate text-[12px] font-normal text-studio-secondary">
               {item.conteudo_markdown}
             </span>
             {item.editando && (
-              <span className="shrink-0 rounded bg-[#007CF7]/20 px-2 py-1 text-[12px] font-semibold text-[#42A0FF]">
+              <span className="shrink-0 rounded bg-studio-info/20 px-2 py-1 text-[12px] font-semibold text-studio-info">
                 Editando na caixa
               </span>
             )}
             {item.steer_fallback && (
-              <span className="shrink-0 rounded bg-[#FF9412]/15 px-2 py-1 text-[12px] font-semibold text-[#FF9412]">
+              <span className="shrink-0 rounded bg-studio-warning/15 px-2 py-1 text-[12px] font-semibold text-studio-warning">
                 Não direcionado
               </span>
             )}
@@ -120,14 +120,14 @@ export const QueuePanel: React.FC<QueuePanelProps> = ({
                     setConfirmRemoveId(null);
                     void onCancelOrDelete(item.entrega_id, true);
                   }}
-                  className="rounded-lg bg-[#FD2F3B]/15 px-2 py-1 text-[12px] font-semibold text-[#FD2F3B] hover:bg-[#FD2F3B]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="rounded-lg bg-studio-danger/15 px-2 py-1 text-[12px] font-semibold text-studio-danger hover:bg-studio-danger/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 >
                   Confirmar remoção
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmRemoveId(null)}
-                  className="rounded-lg bg-[#141414] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="rounded-lg bg-studio-native-canvas px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 >
                   Manter na fila
                 </button>
@@ -137,7 +137,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = ({
                 <button
                   type="button"
                   onClick={() => void onSteer(item.entrega_id)}
-                  className="rounded-lg px-2 py-1 text-[12px] font-semibold text-[#42A0FF] transition hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="rounded-lg px-2 py-1 text-[12px] font-semibold text-studio-info transition hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 >
                   {suportaSteerNativo ? "Direcionar agora" : "Enviar agora"}
                 </button>
@@ -146,7 +146,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = ({
                   type="button"
                   aria-label="Mover para tarefa"
                   onClick={() => void onMoveToTask(item.entrega_id)}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] transition hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-studio-secondary transition hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 >
                   <Plus className="h-3 w-3" />
                   <span>Mover para tarefa</span>
@@ -156,7 +156,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = ({
                   type="button"
                   aria-label="Editar mensagem"
                   onClick={() => void onBeginEdit(item)}
-                  className="rounded-lg p-1 text-[#DCDCDC] transition hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="rounded-lg p-1 text-studio-secondary transition hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 >
                   <Pencil className="h-3 w-3" />
                   <span className="sr-only">Editar mensagem</span>
@@ -172,7 +172,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = ({
                       void onCancelOrDelete(item.entrega_id, false);
                     }
                   }}
-                  className="rounded-lg p-1 text-[#979797] transition hover:bg-[#2A2A2A] hover:text-[#FD2F3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="rounded-lg p-1 text-studio-muted transition hover:bg-studio-control-active hover:text-studio-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 >
                   <Trash2 className="h-3 w-3" />
                   <span className="sr-only">Remover da fila</span>

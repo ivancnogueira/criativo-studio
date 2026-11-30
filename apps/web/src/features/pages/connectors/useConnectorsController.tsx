@@ -1,20 +1,17 @@
 import React, { useMemo, useState } from "react";
 import type {
   ConectorIntegracaoInfo,
-  HabilidadeInstaladaInfo,
   ProviderName,
   ProvedorStatusInfo,
   ShowcaseSiteSummary,
 } from "@criativo/contracts";
 import {
-  Bot,
   Cpu,
   Globe,
   KeyRound,
   LockKeyhole,
   MessageSquare,
   Plug,
-  Sparkles,
 } from "lucide-react";
 import type { ConnectorsPageProps, HubSectionTab } from "./connectors-types";
 
@@ -24,8 +21,6 @@ export function useConnectorsController(props: ConnectorsPageProps) {
     vaultKeys,
     whatsappStatus,
     onSaveVaultSecret,
-    agentes = [],
-    habilidades = [],
     conectores,
     initialDetailProviderId = null,
     onRefreshProviders,
@@ -64,9 +59,6 @@ export function useConnectorsController(props: ConnectorsPageProps) {
   const [refreshingLive, setRefreshingLive] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const [skillQuery, setSkillQuery] = useState("");
-  const [skillFilter, setSkillFilter] = useState<"todas" | "criativo" | "sistema">("todas");
-  const [inspectedSkill, setInspectedSkill] = useState<HabilidadeInstaladaInfo | null>(null);
   const [copiedWebhookId, setCopiedWebhookId] = useState<string | null>(null);
   const [showcaseSlug, setShowcaseSlug] = useState("");
   const [showcaseTitle, setShowcaseTitle] = useState("");
@@ -215,20 +207,6 @@ export function useConnectorsController(props: ConnectorsPageProps) {
     [effectiveConnectors, selectedConnectorId]
   );
 
-  const filteredSkills = useMemo(() => {
-    const q = skillQuery.trim().toLowerCase();
-    return habilidades.filter((sk) => {
-      if (skillFilter === "criativo" && sk.categoria === "sistema") return false;
-      if (skillFilter === "sistema" && sk.categoria !== "sistema") return false;
-      if (!q) return true;
-      return (
-        sk.nome.toLowerCase().includes(q) ||
-        sk.id.toLowerCase().includes(q) ||
-        sk.descricao.toLowerCase().includes(q)
-      );
-    });
-  }, [habilidades, skillQuery, skillFilter]);
-
   const handleRefreshLive = async () => {
     if (!onRefreshProviders || refreshingLive) return;
     setRefreshingLive(true);
@@ -324,13 +302,6 @@ export function useConnectorsController(props: ConnectorsPageProps) {
       icone: <MessageSquare className="h-4 w-4 shrink-0" />,
     },
     {
-      key: "habilidades",
-      rotulo: "Habilidades (Skills)",
-      keywords: "habilidades skills carrossel reels copywriter criativo gsd",
-      contagem: habilidades.length,
-      icone: <Sparkles className="h-4 w-4 shrink-0" />,
-    },
-    {
       key: "showcase",
       rotulo: "Showcase Local",
       keywords: "showcase sites estaticos entregaveis html deploy local",
@@ -398,12 +369,6 @@ export function useConnectorsController(props: ConnectorsPageProps) {
     setRefreshingLive,
     toast,
     setToast,
-    skillQuery,
-    setSkillQuery,
-    skillFilter,
-    setSkillFilter,
-    inspectedSkill,
-    setInspectedSkill,
     copiedWebhookId,
     setCopiedWebhookId,
     showcaseSlug,
@@ -429,7 +394,6 @@ export function useConnectorsController(props: ConnectorsPageProps) {
     showToast,
     effectiveConnectors,
     activeConnector,
-    filteredSkills,
     handleRefreshLive,
     handleSaveConnector,
     handleTest,

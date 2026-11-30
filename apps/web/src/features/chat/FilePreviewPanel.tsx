@@ -85,10 +85,10 @@ export function ImageLightbox({
       role="dialog"
       aria-modal="true"
       aria-label={current.alt ?? alt}
-      className="fixed inset-0 z-50 bg-[#0D0D0D] flex flex-col"
+      className="fixed inset-0 z-50 bg-studio-frame flex flex-col"
     >
-      <div className="flex items-center justify-between gap-4 bg-[#141414] border-b border-[rgba(255,255,255,0.12)] p-4">
-        <span className="text-[12px] font-semibold text-[#DCDCDC] truncate">
+      <div className="flex items-center justify-between gap-4 bg-studio-native-canvas border-b border-studio-strong p-4">
+        <span className="text-[12px] font-semibold text-studio-secondary truncate">
           {current.alt ?? alt}
         </span>
 
@@ -96,16 +96,16 @@ export function ImageLightbox({
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(1))))}
-            className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] p-2 text-[#DCDCDC]"
+            className="rounded-lg bg-studio-control hover:bg-studio-control-active p-2 text-studio-secondary"
             aria-label="Reduzir zoom"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
-          <span className="text-[12px] font-semibold text-[#FFFFFF]">{zoom}x</span>
+          <span className="text-[12px] font-semibold text-studio-primary">{zoom}x</span>
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(4, Number((z + 0.5).toFixed(1))))}
-            className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] p-2 text-[#DCDCDC]"
+            className="rounded-lg bg-studio-control hover:bg-studio-control-active p-2 text-studio-secondary"
             aria-label="Aumentar zoom"
           >
             <ZoomIn className="w-4 h-4" />
@@ -114,7 +114,7 @@ export function ImageLightbox({
           <a
             href={current.url}
             download
-            className="studio-btn-primary inline-flex items-center gap-2 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414]"
+            className="studio-btn-primary inline-flex items-center gap-2 rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light"
           >
             <Download className="w-4 h-4" />
             Baixar arquivo
@@ -123,7 +123,7 @@ export function ImageLightbox({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+            className="inline-flex items-center gap-1 rounded-lg bg-studio-control hover:bg-studio-control-active px-4 py-2 text-[14px] font-semibold text-studio-secondary"
           >
             <X className="w-4 h-4" />
             Fechar prévia
@@ -158,7 +158,7 @@ export function ImageLightbox({
             type="button"
             onClick={() => setActiveIndex((i) => (i - 1 + items.length) % items.length)}
             aria-label="Imagem anterior"
-            className="absolute left-4 z-10 rounded-full bg-[#212121] hover:bg-[#2A2A2A] p-2 text-[#FFFFFF]"
+            className="absolute left-4 z-10 rounded-full bg-studio-surface hover:bg-studio-control-active p-2 text-studio-primary border border-studio-strong shadow-studio-popover"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -178,7 +178,7 @@ export function ImageLightbox({
             type="button"
             onClick={() => setActiveIndex((i) => (i + 1) % items.length)}
             aria-label="Próxima imagem"
-            className="absolute right-4 z-10 rounded-full bg-[#212121] hover:bg-[#2A2A2A] p-2 text-[#FFFFFF]"
+            className="absolute right-4 z-10 rounded-full bg-studio-surface hover:bg-studio-control-active p-2 text-studio-primary border border-studio-strong shadow-studio-popover"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -195,7 +195,7 @@ export interface MediaFilePreviewProps {
 }
 
 /**
- * Players HTML5 nativos estilizados sobre #101010 para video e audio (CHAT-03).
+ * Players HTML5 nativos estilizados sobre bg-studio-inset para video e audio (CHAT-03).
  */
 export function MediaFilePreview({
   url,
@@ -207,14 +207,14 @@ export function MediaFilePreview({
 
   const resolvedUrl = resolveActiveServerUrl(url);
   return (
-    <div className="w-full rounded-[14px] bg-[#101010] border border-[rgba(255,255,255,0.12)] p-4 flex flex-col gap-4">
+    <div className="w-full rounded-[14px] bg-studio-inset border border-studio-strong p-4 flex flex-col gap-4">
       {isVideo ? (
         <video
           controls
           preload="metadata"
           playsInline
           src={resolvedUrl}
-          className="w-full max-h-[420px] rounded-lg bg-[#0D0D0D]"
+          className="w-full max-h-[420px] rounded-lg bg-studio-frame"
         >
           Formato de vídeo não suportado diretamente pelo navegador.
         </video>
@@ -224,11 +224,11 @@ export function MediaFilePreview({
         </audio>
       )}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[12px] font-normal text-[#979797] truncate">{fileName}</span>
+        <span className="text-[12px] font-normal text-studio-muted truncate">{fileName}</span>
         <a
           href={resolvedUrl}
           download={fileName}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[12px] font-semibold text-[#FFFFFF]"
+          className="inline-flex items-center gap-1 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[12px] font-semibold text-studio-primary"
         >
           <Download className="w-3.5 h-3.5" />
           Baixar arquivo
@@ -357,7 +357,7 @@ export function FilePreviewPanel({
 
   const renderBody = (): React.ReactNode => {
     if (loadingText) {
-      return <div className="p-4 text-[12px] text-[#979797]">Carregando arquivo...</div>;
+      return <div className="p-4 text-[12px] text-studio-muted">Carregando arquivo...</div>;
     }
     if (isImage) {
       const resolvedFileUrl = resolveActiveServerUrl(file.url);
@@ -367,15 +367,15 @@ export function FilePreviewPanel({
             src={resolvedFileUrl}
             alt={fileName}
             onClick={() => onOpenImageLightbox?.(resolvedFileUrl, fileName)}
-            className="max-w-full max-h-[540px] rounded-lg object-contain cursor-zoom-in bg-[#101010]"
+            className="max-w-full max-h-[540px] rounded-lg object-contain cursor-zoom-in bg-studio-inset"
           />
           {onOpenImageLightbox && (
             <button
               type="button"
               onClick={() => onOpenImageLightbox(resolvedFileUrl, fileName)}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#FFFFFF]"
+              className="inline-flex items-center gap-2 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-primary"
             >
-              <Maximize2 className="w-4 h-4 text-[#42A0FF]" />
+              <Maximize2 className="w-4 h-4 text-studio-info" />
               Expandir prévia
             </button>
           )}
@@ -400,15 +400,15 @@ export function FilePreviewPanel({
     if (isHtml) {
       return (
         <div className="flex flex-col gap-3 h-full">
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-[#212121] border border-white/[0.08] px-3 py-2">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-studio-surface border border-studio-strong px-3 py-2">
             <div className="inline-flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setHtmlViewMode("preview")}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-semibold transition ${
                   htmlViewMode === "preview"
-                    ? "bg-[#F0F0F0] text-[#141414]"
-                    : "text-[#A1A1A1] hover:text-white"
+                    ? "bg-studio-light text-studio-on-light"
+                    : "text-studio-muted hover:text-studio-primary"
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -419,8 +419,8 @@ export function FilePreviewPanel({
                 onClick={() => setHtmlViewMode("code")}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-semibold transition ${
                   htmlViewMode === "code"
-                    ? "bg-[#F0F0F0] text-[#141414]"
-                    : "text-[#A1A1A1] hover:text-white"
+                    ? "bg-studio-light text-studio-on-light"
+                    : "text-studio-muted hover:text-studio-primary"
                 }`}
               >
                 <Code2 className="w-3.5 h-3.5" />
@@ -431,7 +431,7 @@ export function FilePreviewPanel({
               <button
                 type="button"
                 onClick={() => setHtmlFrameKey((k) => k + 1)}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#2A2A2A] hover:bg-[#333333] px-2.5 py-1 text-[11.5px] font-medium text-[#DCDCDC]"
+                className="inline-flex items-center gap-1 rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-2.5 py-1 text-[11.5px] font-medium text-studio-secondary"
               >
                 <RotateCw className="w-3 h-3" />
                 Recarregar
@@ -446,8 +446,8 @@ export function FilePreviewPanel({
               sandbox="allow-scripts allow-popups"
               className={
                 expandedModal
-                  ? "w-full h-[calc(100vh-190px)] rounded-xl border border-white/10 bg-[#0D0D0D]"
-                  : "w-full h-[540px] rounded-xl border border-white/10 bg-[#0D0D0D]"
+                  ? "w-full h-[calc(100vh-190px)] rounded-xl border border-studio-strong bg-studio-frame"
+                  : "w-full h-[540px] rounded-xl border border-studio-strong bg-studio-frame"
               }
             />
           ) : (
@@ -460,14 +460,14 @@ export function FilePreviewPanel({
       return <CodePreview code={textContent} fileName={fileName} />;
     }
     return (
-      <div className="rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] p-6 flex flex-col items-center gap-4 text-center">
-        <p className="text-[14px] text-[#DCDCDC]">
+      <div className="rounded-[14px] bg-studio-surface border border-studio-strong p-6 flex flex-col items-center gap-4 text-center">
+        <p className="text-[14px] text-studio-secondary">
           Este formato ({file.mime_type || ext}) pode ser baixado diretamente para inspeção.
         </p>
         <a
           href={file.url}
           download={fileName}
-          className="studio-btn-primary inline-flex items-center gap-2 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414]"
+          className="studio-btn-primary inline-flex items-center gap-2 rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light"
         >
           <Download className="w-4 h-4" />
           Baixar arquivo
@@ -482,17 +482,17 @@ export function FilePreviewPanel({
         role="dialog"
         aria-modal="true"
         aria-label={fileName}
-        className="fixed inset-0 z-50 bg-[#0D0D0D] flex flex-col"
+        className="fixed inset-0 z-50 bg-studio-frame flex flex-col"
       >
-        <div className="flex items-center justify-between gap-4 bg-[#141414] border-b border-[rgba(255,255,255,0.12)] p-4">
-          <h2 className="text-[20px] font-semibold leading-[1.4] text-[#FFFFFF] truncate">
+        <div className="flex items-center justify-between gap-4 bg-studio-native-canvas border-b border-studio-strong p-4">
+          <h2 className="text-[20px] font-semibold leading-[1.4] text-studio-primary truncate">
             {fileName}
           </h2>
           <div className="flex items-center gap-2">
             <a
               href={file.url}
               download={fileName}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+              className="inline-flex items-center gap-2 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary"
             >
               <Download className="w-4 h-4" />
               Baixar arquivo
@@ -500,7 +500,7 @@ export function FilePreviewPanel({
             <button
               type="button"
               onClick={() => setExpandedModal(false)}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+              className="inline-flex items-center gap-2 rounded-lg bg-studio-control hover:bg-studio-control-active px-4 py-2 text-[14px] font-semibold text-studio-secondary"
             >
               <Minimize2 className="w-4 h-4" />
               Sair da tela cheia
@@ -508,7 +508,7 @@ export function FilePreviewPanel({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414]"
+              className="inline-flex items-center gap-2 rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light"
             >
               <X className="w-4 h-4" />
               Fechar prévia
@@ -525,24 +525,24 @@ export function FilePreviewPanel({
       style={embedded ? undefined : { width: `${panelWidth}px` }}
       className={
         embedded
-          ? "relative w-full h-full flex flex-col bg-[#161618] overflow-hidden"
-          : "relative h-full max-w-full shrink-0 bg-[#1A1A1A] border-l border-[rgba(255,255,255,0.12)] flex flex-col overflow-hidden"
+          ? "relative w-full h-full flex flex-col bg-studio-canvas overflow-hidden"
+          : "relative h-full max-w-full shrink-0 bg-studio-canvas border-l border-studio-strong flex flex-col overflow-hidden"
       }
     >
       {!embedded && (
         <div
           onPointerDown={startResize}
           title="Redimensionar painel"
-          className="hidden md:block absolute left-0 inset-y-0 w-1 cursor-col-resize hover:bg-[#007CF7]"
+          className="hidden md:block absolute left-0 inset-y-0 w-1 cursor-col-resize hover:bg-studio-info"
         />
       )}
-      <div className="flex items-center justify-between gap-2 border-b border-[rgba(255,255,255,0.06)] bg-[#212121] p-4">
-        <h3 className="text-[14px] font-semibold text-[#FFFFFF] truncate">{fileName}</h3>
+      <div className="flex items-center justify-between gap-2 border-b border-studio bg-studio-surface p-4">
+        <h3 className="text-[14px] font-semibold text-studio-primary truncate">{fileName}</h3>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setExpandedModal(true)}
-            className="inline-flex items-center gap-1 rounded bg-[#242424] hover:bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#42A0FF]"
+            className="inline-flex items-center gap-1 rounded bg-studio-control hover:bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-info"
           >
             <Maximize2 className="w-3.5 h-3.5" />
             Expandir prévia
@@ -550,7 +550,7 @@ export function FilePreviewPanel({
           <a
             href={file.url}
             download={fileName}
-            className="inline-flex items-center gap-1 rounded bg-[#242424] hover:bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+            className="inline-flex items-center gap-1 rounded bg-studio-control hover:bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-secondary"
           >
             <Download className="w-3.5 h-3.5" />
             Baixar arquivo
@@ -558,7 +558,7 @@ export function FilePreviewPanel({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded bg-[#242424] hover:bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+            className="inline-flex items-center gap-1 rounded bg-studio-control hover:bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-secondary"
           >
             <X className="w-3.5 h-3.5" />
             Fechar prévia

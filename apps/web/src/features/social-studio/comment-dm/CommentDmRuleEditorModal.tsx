@@ -98,16 +98,16 @@ export const CommentDmRuleEditorModal: React.FC<CommentDmRuleEditorModalProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay p-4 backdrop-blur-sm">
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-white/15 bg-[#161616] text-white shadow-2xl overflow-hidden"
+        className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-studio-strong bg-studio-native-canvas text-studio-primary shadow-studio-dialog overflow-hidden"
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.08]">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-studio bg-studio-frame">
           <h2 className="text-sm font-semibold">
             {initialRule ? `Editar Regra: ${initialRule.nome}` : "Nova Regra & Fluxo DM [BETA]"}
           </h2>
-          <button type="button" onClick={onClose} className="p-1 text-neutral-400 hover:text-white">
+          <button type="button" onClick={onClose} className="p-1 text-studio-muted hover:text-studio-primary">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -115,17 +115,17 @@ export const CommentDmRuleEditorModal: React.FC<CommentDmRuleEditorModalProps> =
         <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1">
-              <span className="text-neutral-300">Nome da automação</span>
+              <span className="text-studio-secondary">Nome da automação</span>
               <input
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 required
-                className="w-full rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-white"
+                className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
               />
             </label>
 
             <div className="space-y-1">
-              <span className="text-neutral-300">Modo de gatilho</span>
+              <span className="text-studio-secondary">Modo de gatilho</span>
               <CommentDmSelect
                 value={matchMode}
                 onChange={(v) => setMatchMode(v as CommentTriggerMatchMode)}
@@ -139,27 +139,27 @@ export const CommentDmRuleEditorModal: React.FC<CommentDmRuleEditorModalProps> =
 
             {matchMode !== "any" && (
               <label className="space-y-1">
-                <span className="text-neutral-300">Palavras-chave (separadas por vírgula)</span>
+                <span className="text-studio-secondary">Palavras-chave (separadas por vírgula)</span>
                 <input
                   value={keywordsText}
                   onChange={(e) => setKeywordsText(e.target.value)}
-                  className="w-full rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-white"
+                  className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
                 />
               </label>
             )}
 
             <label className="space-y-1">
-              <span className="text-neutral-300">Palavras negativas / exclusão</span>
+              <span className="text-studio-secondary">Palavras negativas / exclusão</span>
               <input
                 value={negativeText}
                 onChange={(e) => setNegativeText(e.target.value)}
                 placeholder="ex.: erro, reclamacao"
-                className="w-full rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-white"
+                className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
               />
             </label>
 
             <div className="space-y-1">
-              <span className="text-neutral-300">Escopo de posts</span>
+              <span className="text-studio-secondary">Escopo de posts</span>
               <CommentDmSelect
                 value={postScope}
                 onChange={(v) => setPostScope(v as CommentRuleScope)}
@@ -173,11 +173,11 @@ export const CommentDmRuleEditorModal: React.FC<CommentDmRuleEditorModalProps> =
 
             {postScope === "specific_posts" && (
               <label className="space-y-1">
-                <span className="text-neutral-300">IDs das mídias (separados por vírgula)</span>
+                <span className="text-studio-secondary">IDs das mídias (separados por vírgula)</span>
                 <input
                   value={mediaIdsText}
                   onChange={(e) => setMediaIdsText(e.target.value)}
-                  className="w-full rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-white"
+                  className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
                 />
               </label>
             )}
@@ -193,7 +193,7 @@ export const CommentDmRuleEditorModal: React.FC<CommentDmRuleEditorModalProps> =
             ].map((item) => (
               <label
                 key={item.label}
-                className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#121212] px-3 py-2 cursor-pointer"
+                className="flex items-center gap-2 rounded-lg border border-studio-strong bg-studio-frame px-3 py-2 cursor-pointer text-studio-secondary"
               >
                 <input
                   type="checkbox"
@@ -207,46 +207,46 @@ export const CommentDmRuleEditorModal: React.FC<CommentDmRuleEditorModalProps> =
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1">
-              <span className="text-neutral-300">Respostas públicas aleatórias (1 por linha · opcional)</span>
+              <span className="text-studio-secondary">Respostas públicas aleatórias (1 por linha · opcional)</span>
               <textarea
                 rows={3}
                 value={publicRepliesText}
                 onChange={(e) => setPublicRepliesText(e.target.value)}
-                className="w-full rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-white"
+                className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
               />
             </label>
             <label className="space-y-1">
-              <span className="text-neutral-300">Tags CRM aplicadas ao contato</span>
+              <span className="text-studio-secondary">Tags CRM aplicadas ao contato</span>
               <input
                 value={crmTagsText}
                 onChange={(e) => setCrmTagsText(e.target.value)}
-                className="w-full rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-white"
+                className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
               />
             </label>
           </div>
 
-          <div className="rounded-xl border border-[#42A0FF]/25 bg-[#42A0FF]/[0.05] p-4 space-y-3">
-            <div className="text-xs font-semibold text-[#42A0FF]">
+          <div className="rounded-xl border border-studio-info/25 bg-studio-info/[0.06] p-4 space-y-3">
+            <div className="text-xs font-semibold text-studio-info">
               Etapa 1 · Private Reply (Âncora comment_id · Janela 7 dias)
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <label className="space-y-1">
-                <span className="text-neutral-300">Mensagem inicial no Direct</span>
+                <span className="text-studio-secondary">Mensagem inicial no Direct</span>
                 <textarea
                   rows={2}
                   required
                   value={openingText}
                   onChange={(e) => setOpeningText(e.target.value)}
-                  className="w-full rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-white"
+                  className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-neutral-300">Texto do botão CTA (abre janela 24h)</span>
+                <span className="text-studio-secondary">Texto do botão CTA (abre janela 24h)</span>
                 <input
                   required
                   value={buttonLabel}
                   onChange={(e) => setButtonLabel(e.target.value)}
-                  className="w-full rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-white"
+                  className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
                 />
               </label>
             </div>
@@ -261,18 +261,18 @@ export const CommentDmRuleEditorModal: React.FC<CommentDmRuleEditorModalProps> =
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-white/[0.08] bg-[#141414]">
+        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-studio bg-studio-frame">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-white/15 px-4 py-2 text-xs text-neutral-300"
+            className="rounded-lg border border-studio-strong bg-studio-surface px-4 py-2 text-xs text-studio-secondary hover:bg-studio-control-hover"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-[#31CF76] px-4 py-2 text-xs font-semibold text-[#08120C]"
+            className="rounded-lg bg-studio-success px-4 py-2 text-xs font-semibold text-white dark:text-[#08120C] hover:opacity-90"
           >
             {saving ? "Salvando..." : "Salvar Regra & Fluxo"}
           </button>

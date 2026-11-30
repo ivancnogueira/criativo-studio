@@ -9,7 +9,7 @@ export function renderCompactLine(line: string, keyPrefix: string): React.ReactN
   return parts.map((part, idx) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={`${keyPrefix}-${idx}`} className="font-semibold text-white">
+        <strong key={`${keyPrefix}-${idx}`} className="font-semibold text-studio-primary">
           {part.slice(2, -2)}
         </strong>
       );
@@ -18,7 +18,7 @@ export function renderCompactLine(line: string, keyPrefix: string): React.ReactN
       return (
         <code
           key={`${keyPrefix}-${idx}`}
-          className="rounded bg-white/10 px-1 py-0.5 font-mono text-[11px] text-[#E5E5EA]"
+          className="rounded bg-studio-control px-1 py-0.5 font-mono text-[11px] text-studio-primary"
         >
           {part.slice(1, -1)}
         </code>
@@ -38,7 +38,7 @@ export function CompactDockMarkdown({ text }: { text: string }) {
         const heading = trimmed.match(/^#{1,4}\s+(.+)$/);
         if (heading) {
           return (
-            <p key={`h-${i}`} className="font-semibold text-white">
+            <p key={`h-${i}`} className="font-semibold text-studio-primary">
               {renderCompactLine(heading[1]!, `h-${i}`)}
             </p>
           );
@@ -47,7 +47,7 @@ export function CompactDockMarkdown({ text }: { text: string }) {
         if (bullet) {
           return (
             <p key={`li-${i}`} className="pl-2 flex gap-1.5">
-              <span className="text-[#8E8E93]">•</span>
+              <span className="text-studio-muted">•</span>
               <span>{renderCompactLine(bullet[1]!, `li-${i}`)}</span>
             </p>
           );

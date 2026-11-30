@@ -88,15 +88,15 @@ export function ApiKeyRequestCard({
         : "Cofre global";
 
     return (
-      <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] p-4 flex items-center justify-between gap-4 flex-wrap">
+      <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong p-4 flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2">
-          <KeyRound className="w-4 h-4 text-[#42A0FF] shrink-0" />
-          <span className="text-[14px] font-semibold font-terminal text-[#FFFFFF]">{keyName}</span>
-          <span className="rounded-full bg-[#242424] px-2 py-1 text-[12px] font-normal text-[#979797]">
+          <KeyRound className="w-4 h-4 text-studio-info shrink-0" />
+          <span className="text-[14px] font-semibold font-terminal text-studio-primary">{keyName}</span>
+          <span className="rounded-full bg-studio-control px-2 py-1 text-[12px] font-normal text-studio-muted">
             {savedScope}
           </span>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#101010] px-4 py-1 text-[12px] font-semibold text-[#31CF76]">
+        <span className="inline-flex items-center gap-1 rounded-full bg-studio-inset px-4 py-1 text-[12px] font-semibold text-studio-success">
           <CheckCircle2 className="w-4 h-4" />
           Chave protegida no Cofre
         </span>
@@ -106,29 +106,29 @@ export function ApiKeyRequestCard({
 
   if (bloco.status !== "pending") {
     return (
-      <div className="w-full rounded-[14px] bg-[#1A1A1A] border border-[rgba(255,255,255,0.06)] p-4 flex items-center justify-between gap-2">
-        <span className="text-[14px] font-semibold font-terminal text-[#DCDCDC]">{keyName}</span>
-        <span className="text-[12px] font-semibold text-[#979797]">Solicitação ignorada</span>
+      <div className="w-full rounded-[14px] bg-studio-canvas border border-studio p-4 flex items-center justify-between gap-2">
+        <span className="text-[14px] font-semibold font-terminal text-studio-secondary">{keyName}</span>
+        <span className="text-[12px] font-semibold text-studio-muted">Solicitação ignorada</span>
       </div>
     );
   }
 
   return (
-    <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] border-l-4 border-l-[#007CF7] p-4 flex flex-col gap-4">
+    <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong border-l-4 border-l-studio-info p-4 flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <KeyRound className="w-4 h-4 text-[#42A0FF] shrink-0" />
-          <span className="text-[14px] font-semibold font-terminal text-[#FFFFFF]">{keyName}</span>
+          <KeyRound className="w-4 h-4 text-studio-info shrink-0" />
+          <span className="text-[14px] font-semibold font-terminal text-studio-primary">{keyName}</span>
         </div>
-        <span className="rounded-full bg-[#242424] px-2 py-1 text-[12px] font-normal text-[#979797]">
+        <span className="rounded-full bg-studio-control px-2 py-1 text-[12px] font-normal text-studio-muted">
           {scope === "agente_especifico" ? "Exclusiva do Criativo" : "Cofre global"}
         </span>
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="text-[14px] font-semibold text-[#FFFFFF]">{label}</span>
+        <span className="text-[14px] font-semibold text-studio-primary">{label}</span>
         {description && (
-          <p className="text-[14px] font-normal text-[#DCDCDC]">{description}</p>
+          <p className="text-[14px] font-normal text-studio-secondary">{description}</p>
         )}
       </div>
 
@@ -142,15 +142,10 @@ export function ApiKeyRequestCard({
           role="radio"
           aria-checked={scope === "todos_agentes"}
           onClick={() => setScope("todos_agentes")}
-          style={
-            scope === "todos_agentes"
-              ? { backgroundColor: "rgba(0, 124, 247, 0.14)", borderColor: "#007CF7" }
-              : undefined
-          }
           className={`rounded-lg px-4 py-2 text-left text-[12px] font-semibold border ${
             scope === "todos_agentes"
-              ? "text-[#FFFFFF] border-[#007CF7]"
-              : "bg-[#242424] hover:bg-[#2A2A2A] text-[#DCDCDC] border-[rgba(255,255,255,0.06)]"
+              ? "bg-studio-info/15 text-studio-primary border-studio-info"
+              : "bg-studio-control hover:bg-studio-control-active text-studio-secondary border-studio"
           }`}
         >
           Cofre global (todos os Criativos)
@@ -160,15 +155,10 @@ export function ApiKeyRequestCard({
           role="radio"
           aria-checked={scope === "agente_especifico"}
           onClick={() => setScope("agente_especifico")}
-          style={
-            scope === "agente_especifico"
-              ? { backgroundColor: "rgba(0, 124, 247, 0.14)", borderColor: "#007CF7" }
-              : undefined
-          }
           className={`rounded-lg px-4 py-2 text-left text-[12px] font-semibold border ${
             scope === "agente_especifico"
-              ? "text-[#FFFFFF] border-[#007CF7]"
-              : "bg-[#242424] hover:bg-[#2A2A2A] text-[#DCDCDC] border-[rgba(255,255,255,0.06)]"
+              ? "bg-studio-info/15 text-studio-primary border-studio-info"
+              : "bg-studio-control hover:bg-studio-control-active text-studio-secondary border-studio"
           }`}
         >
           Exclusiva deste Criativo
@@ -182,12 +172,12 @@ export function ApiKeyRequestCard({
           onChange={(e) => setSecretValue(e.target.value)}
           placeholder={placeholder}
           autoComplete="off"
-          className="flex-1 rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-normal font-terminal text-[#FFFFFF] placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+          className="flex-1 rounded-lg bg-studio-inset border border-studio-strong px-4 py-2 text-[14px] font-normal font-terminal text-studio-primary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
         />
         <button
           type="button"
           onClick={() => setShowSecret((v) => !v)}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[12px] font-semibold text-[#DCDCDC]"
+          className="inline-flex items-center gap-1 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[12px] font-semibold text-studio-secondary"
         >
           {showSecret ? (
             <>
@@ -203,14 +193,14 @@ export function ApiKeyRequestCard({
         </button>
       </div>
 
-      {errorMsg && <p className="text-[12px] font-semibold text-[#FD2F3B]">{errorMsg}</p>}
+      {errorMsg && <p className="text-[12px] font-semibold text-studio-danger">{errorMsg}</p>}
 
-      <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[rgba(255,255,255,0.06)]">
+      <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-studio">
         <button
           type="button"
           disabled={submitting}
           onClick={() => void handleSaveToVault()}
-          className="studio-btn-primary rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] disabled:opacity-50"
+          className="studio-btn-primary rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light disabled:opacity-50"
         >
           Gravar chave no Cofre
         </button>
@@ -218,7 +208,7 @@ export function ApiKeyRequestCard({
           type="button"
           disabled={submitting}
           onClick={() => void handleIgnore()}
-          className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+          className="rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary"
         >
           Ignorar solicitação
         </button>

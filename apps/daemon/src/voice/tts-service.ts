@@ -10,17 +10,17 @@ export interface TtsGenerateInput {
   text: string;
   outputPath: string;
   voiceId?: string;
-  provider?: "elevenlabs" | "openai" | "edge-tts";
+  provider?: "elevenlabs" | "fish-audio" | "openai" | "edge-tts";
 }
 
 export interface TtsGenerateResult {
   outputPath: string;
-  providerUsed: "elevenlabs" | "openai" | "edge-tts" | "local-voice-host";
+  providerUsed: "elevenlabs" | "fish-audio" | "openai" | "edge-tts" | "local-voice-host";
   bytesWritten: number;
 }
 
 /**
- * Serviço de geração de locução MP3 (Voice Engine) para vídeos Reels via Host Local Isolado, ElevenLabs, OpenAI TTS ou edge-tts.
+ * Serviço de geração de locução MP3 (Voice Engine) para vídeos Reels via Host Local Isolado, ElevenLabs, Fish Audio, OpenAI TTS ou edge-tts.
  */
 export class TtsService {
   private readonly vault: VaultService;
@@ -59,12 +59,16 @@ export class TtsService {
       }
     }
 
-    const elevenKey = this.vault.getSecret("ELEVENLABS_API_KEY");
-    const openaiKey = this.vault.getSecret("OPENAI_API_KEY");
+    const elevenKey =
+      this.vault.getSecret("ELEVENLABS_API_KEY") || this.vault.getSecret("elevenlabs_api_key");
+    const fishKey =
+      this.vault.getSecret("FISH_AUDIO_API_KEY") || this.vault.getSecret("fish_audio_api_key");
+    const openaiKey =
+      this.vault.getSecret("OPENAI_API_KEY") || this.vault.getSecret("openai_api_key");
 
     const selected =
       input.provider ??
-      (elevenKey ? "elevenlabs" : openaiKey ? "openai" : "edge-tts");
+      (elevenKey ? "elevenlabs" : fishKey ? "fish-audio" : openaiKey ? "openai" : "edge-tts");
 
     if (selected === "elevenlabs") {
       if (!elevenKey) {
@@ -100,6 +104,40 @@ export class TtsService {
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
         throw new Error(sanitizeProviderError(msg, [elevenKey]));
+      }
+    }
+
+    if (selected === "fish-audio") {
+      if (!fishKey) {
+        throw new Error("FISH_AUDIO_API_KEY ausente no Cofre para síntese de voz.");
+      }
+      try {
+        const res = await this.fetchFn("https://api.fish.audio/v1/tts", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${fishKey}`,
+            "Content-Type": "application/json",
+            Accept: "audio/mpeg",
+          },
+          body: JSON.stringify({
+            text: input.text,
+            format: "mp3",
+            ...(input.voiceId ? { reference_id: input.voiceId } : {}),
+          }),
+        });
+        if (!res.ok) {
+          throw new Error(`Erro Fish Audio HTTP ${res.status}`);
+        }
+        const buf = Buffer.from(await res.arrayBuffer());
+        writeFileSync(input.outputPath, buf);
+        return {
+          outputPath: input.outputPath,
+          providerUsed: "fish-audio",
+          bytesWritten: buf.length,
+        };
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        throw new Error(sanitizeProviderError(msg, [fishKey]));
       }
     }
 

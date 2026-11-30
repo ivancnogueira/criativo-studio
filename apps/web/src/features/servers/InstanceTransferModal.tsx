@@ -65,13 +65,13 @@ export const InstanceTransferModal: React.FC<{
       aria-modal="true"
       aria-label="Migração e Transferência de Instância"
       data-testid="instance-transfer-modal"
-      className="fixed inset-0 z-[75] bg-black/75 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[75] bg-studio-overlay backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-[540px] rounded-2xl bg-[#1E1E22] border border-white/15 shadow-2xl p-5 space-y-4">
+      <div className="w-full max-w-[540px] rounded-2xl bg-studio-surface border border-studio-strong shadow-studio-dialog p-5 space-y-4">
         <header className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ArrowRightLeft className="h-4 w-4 text-[#31CF76]" />
-            <h3 className="text-[14.5px] font-semibold text-white">
+            <ArrowRightLeft className="h-4 w-4 text-studio-success" />
+            <h3 className="text-[14.5px] font-semibold text-studio-primary">
               Migração / Transferência de Instância
             </h3>
           </div>
@@ -79,14 +79,14 @@ export const InstanceTransferModal: React.FC<{
             type="button"
             onClick={onClose}
             aria-label="Fechar transferência"
-            className="text-[#9E9EA6] hover:text-white p-1"
+            className="text-studio-muted hover:text-studio-primary p-1"
           >
             <X className="h-4 w-4" />
           </button>
         </header>
 
-        <div className="rounded-xl bg-[#141414] border border-white/[0.06] p-3 flex items-center gap-2.5 text-[12px] text-[#DCDCDC]">
-          <ShieldCheck className="h-4 w-4 text-[#31CF76] shrink-0" />
+        <div className="rounded-xl bg-studio-native-canvas border border-studio p-3 flex items-center gap-2.5 text-[12px] text-studio-secondary">
+          <ShieldCheck className="h-4 w-4 text-studio-success shrink-0" />
           <span>
             Pacotes gerados em chunks verificados por SHA-256. Chaves e senhas do Cofre são excluídas automaticamente por padrão.
           </span>
@@ -105,7 +105,7 @@ export const InstanceTransferModal: React.FC<{
           ).map(([key, label]) => (
             <label
               key={key}
-              className="flex items-center gap-2 rounded-xl bg-[#141414] border border-white/[0.07] px-3 py-2 text-[12px] text-white cursor-pointer"
+              className="flex items-center gap-2 rounded-xl bg-studio-native-canvas border border-studio px-3 py-2 text-[12px] text-studio-primary cursor-pointer"
             >
               <input
                 type="checkbox"
@@ -113,7 +113,7 @@ export const InstanceTransferModal: React.FC<{
                 onChange={(e) =>
                   setScope((prev) => ({ ...prev, [key]: e.target.checked }))
                 }
-                className="accent-[#31CF76]"
+                className="accent-[var(--studio-success)]"
               />
               <span>{label}</span>
             </label>
@@ -121,14 +121,14 @@ export const InstanceTransferModal: React.FC<{
         </div>
 
         {lastExport && (
-          <div className="rounded-xl bg-[#31CF76]/10 border border-[#31CF76]/30 p-3 text-[11.5px] text-[#31CF76] font-mono">
+          <div className="rounded-xl bg-studio-success/10 border border-studio-success/30 p-3 text-[11.5px] text-studio-success font-mono">
             Exportado {lastExport.jobId} ({lastExport.chunksCount} chunk(s)) · SHA-256:{" "}
             {lastExport.sha256.slice(0, 16)}…
           </div>
         )}
 
         {history.length > 0 && (
-          <div className="max-h-28 overflow-y-auto space-y-1 text-[11px] text-[#9E9EA6]">
+          <div className="max-h-28 overflow-y-auto space-y-1 text-[11px] text-studio-muted">
             {history.slice(0, 5).map((h) => (
               <div key={h.jobId} className="flex justify-between">
                 <span>
@@ -146,7 +146,7 @@ export const InstanceTransferModal: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl px-3.5 py-2 text-[12.5px] text-[#DCDCDC] hover:text-white"
+            className="rounded-xl px-3.5 py-2 text-[12.5px] text-studio-secondary hover:text-studio-primary"
           >
             Fechar
           </button>
@@ -154,7 +154,7 @@ export const InstanceTransferModal: React.FC<{
             type="button"
             disabled={busy}
             onClick={() => void handleExport()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#F0F0F0] hover:bg-white px-4 py-2 text-[12.5px] font-semibold text-[#141414] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[12.5px] font-semibold text-studio-on-light disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
             <span>{busy ? "Gerando pacote..." : "Exportar pacote (.criativo-transfer)"}</span>

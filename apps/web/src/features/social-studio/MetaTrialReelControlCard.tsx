@@ -76,15 +76,15 @@ export const MetaTrialReelControlCard: React.FC<MetaTrialReelControlCardProps> =
   };
 
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-[#1A1A1A] p-3 space-y-2.5">
+    <div className="rounded-xl border border-studio bg-studio-canvas p-3 space-y-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2">
-          <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-[#42A0FF]" />
+          <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-studio-info" />
           <div>
-            <p className="text-xs font-semibold text-white">
+            <p className="text-xs font-semibold text-studio-primary">
               Publicar como Trial Reel (teste com não seguidores)
             </p>
-            <p className="text-[11px] text-[#979797]">
+            <p className="text-[11px] text-studio-muted">
               Testa o Reel primeiro fora da base atual antes de exibir no feed principal.
             </p>
           </div>
@@ -96,7 +96,7 @@ export const MetaTrialReelControlCard: React.FC<MetaTrialReelControlCardProps> =
           aria-label="Ativar publicação como Trial Reel"
           onClick={handleToggle}
           className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-            enabled ? "bg-[#31CF76]" : "bg-[#2A2A2A]"
+            enabled ? "bg-studio-success" : "bg-studio-control-active"
           }`}
         >
           <span
@@ -108,14 +108,14 @@ export const MetaTrialReelControlCard: React.FC<MetaTrialReelControlCardProps> =
       </div>
 
       {enabled && (
-        <div className="space-y-2 border-t border-white/[0.06] pt-2.5">
+        <div className="space-y-2 border-t border-studio pt-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-[#DCDCDC]">Estratégia de graduação</span>
+            <span className="text-[11px] font-medium text-studio-secondary">Estratégia de graduação</span>
             <button
               type="button"
               disabled={checking}
               onClick={() => void runEligibilityCheck()}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#141414] px-2 py-1 text-[10.5px] font-medium text-[#42A0FF] hover:bg-[#212121] disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-studio-strong bg-studio-native-canvas px-2 py-1 text-[10.5px] font-medium text-studio-info hover:bg-studio-surface disabled:opacity-50"
             >
               {checking ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -138,12 +138,12 @@ export const MetaTrialReelControlCard: React.FC<MetaTrialReelControlCardProps> =
                   onClick={() => onChangeStrategy(opt.value)}
                   className={`rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
                     active
-                      ? "border-[#42A0FF]/70 bg-[#42A0FF]/15 text-white"
-                      : "border-white/10 bg-[#141414] text-[#979797] hover:text-white"
+                      ? "border-studio-info/70 bg-studio-info/15 text-studio-primary"
+                      : "border-studio-strong bg-studio-native-canvas text-studio-muted hover:text-studio-primary"
                   }`}
                 >
                   <span className="block text-[11px] font-semibold">{opt.label}</span>
-                  <span className="mt-0.5 block text-[10px] leading-tight text-[#979797]">
+                  <span className="mt-0.5 block text-[10px] leading-tight text-studio-muted">
                     {opt.hint}
                   </span>
                 </button>
@@ -152,7 +152,7 @@ export const MetaTrialReelControlCard: React.FC<MetaTrialReelControlCardProps> =
           </div>
 
           {checkError && (
-            <div className="flex items-start gap-1.5 rounded-lg border border-[#FD2F3B]/35 bg-[#FD2F3B]/10 px-2.5 py-2 text-[11px] text-[#FF8A90]">
+            <div className="flex items-start gap-1.5 rounded-lg border border-studio-danger/35 bg-studio-danger/10 px-2.5 py-2 text-[11px] text-studio-danger">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{checkError}</span>
             </div>
@@ -162,14 +162,14 @@ export const MetaTrialReelControlCard: React.FC<MetaTrialReelControlCardProps> =
             <div
               className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-[11px] ${
                 eligibility.eligible
-                  ? "border-[#31CF76]/35 bg-[#31CF76]/10 text-[#9CF2BE]"
-                  : "border-[#FF9412]/40 bg-[#FF9412]/10 text-[#FFD08A]"
+                  ? "border-studio-success/35 bg-studio-success/10 text-studio-success"
+                  : "border-studio-warning/40 bg-studio-warning/10 text-studio-warning"
               }`}
             >
               {eligibility.eligible ? (
-                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#31CF76]" />
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-studio-success" />
               ) : (
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF9412]" />
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-studio-warning" />
               )}
               <div className="space-y-0.5">
                 <p className="font-medium">{eligibility.reason}</p>

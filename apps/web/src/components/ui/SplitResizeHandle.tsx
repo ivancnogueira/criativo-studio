@@ -119,8 +119,8 @@ export const SplitResizeHandle: React.FC<SplitResizeHandleProps> = ({
       <div
         className={`h-full transition-colors ${
           dragging
-            ? "w-[2px] bg-[#007CF7]"
-            : "w-[1px] bg-transparent group-hover:w-[2px] group-hover:bg-[#007CF7]/70 group-focus:w-[2px] group-focus:bg-[#007CF7]"
+            ? "w-[2px] bg-studio-info"
+            : "w-[1px] bg-transparent group-hover:w-[2px] group-hover:bg-studio-info/70 group-focus:w-[2px] group-focus:bg-studio-info"
         }`}
       />
     </div>

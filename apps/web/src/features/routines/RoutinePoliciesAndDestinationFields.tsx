@@ -30,7 +30,7 @@ export function RoutinePoliciesAndDestinationFields({
       <div className="space-y-1">
         <label
           htmlFor="routine-instruction-input"
-          className="block text-[12px] font-semibold text-[#DCDCDC]"
+          className="block text-[12px] font-semibold text-studio-secondary"
         >
           Instrução da rotina
         </label>
@@ -40,18 +40,18 @@ export function RoutinePoliciesAndDestinationFields({
           value={draft.instrucao}
           onChange={(e) => setDraft((d) => ({ ...d, instrucao: e.target.value }))}
           placeholder="Descreva exatamente o que o Criativo deve analisar ou produzir..."
-          className="w-full rounded-xl bg-[#212121] border border-white/10 focus:border-[#007CF7] px-3 py-2 text-[14px] font-normal text-[#F0F0F0] focus:outline-none"
+          className="w-full rounded-xl bg-studio-surface border border-studio-strong focus:border-studio-info px-3 py-2 text-[14px] font-normal text-studio-primary focus:outline-none"
         />
-        <p className="text-[12px] font-normal text-[#979797]">
+        <p className="text-[12px] font-normal text-studio-muted">
           Execuções automáticas sem novidades podem chamar <code>routine_no_update</code> para não gerar notificação.
         </p>
       </div>
 
       {/* Políticas de Execução e Thread Isolada */}
-      <div className="rounded-xl bg-[#212121] border border-white/[0.06] p-4 space-y-4">
+      <div className="rounded-xl bg-studio-surface border border-studio p-4 space-y-4">
         {!(draft.triggerKind === "schedule" && draft.schedule.kind === "once") && (
           <div className="space-y-1">
-            <span className="block text-[12px] font-semibold text-[#DCDCDC]">
+            <span className="block text-[12px] font-semibold text-studio-secondary">
               Quando a cota do provedor acabar
             </span>
             <CarbonSelect<RoutineLimitPolicy>
@@ -67,7 +67,7 @@ export function RoutinePoliciesAndDestinationFields({
         )}
 
         <div className="space-y-1">
-          <span className="block text-[12px] font-semibold text-[#DCDCDC]">
+          <span className="block text-[12px] font-semibold text-studio-secondary">
             Se o servidor esteve desligado
           </span>
           <CarbonSelect<RoutineMissedPolicy>
@@ -82,7 +82,7 @@ export function RoutinePoliciesAndDestinationFields({
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="text-[14px] font-normal text-[#DCDCDC]">
+          <span className="text-[14px] font-normal text-studio-secondary">
             Executar em conversa isolada (side-thread)
           </span>
           <button
@@ -96,11 +96,11 @@ export function RoutinePoliciesAndDestinationFields({
               }))
             }
             className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-              draft.runIn === "side_thread" ? "bg-[#007CF7]" : "bg-[#2A2A2A]"
+              draft.runIn === "side_thread" ? "bg-studio-info" : "bg-studio-control-active"
             }`}
           >
             <span
-              className={`block h-4 w-4 rounded-full bg-white transition-transform ${
+              className={`block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
                 draft.runIn === "side_thread" ? "translate-x-6" : "translate-x-1"
               }`}
             />
@@ -109,7 +109,7 @@ export function RoutinePoliciesAndDestinationFields({
 
         {/* Destino do resultado (RoutineResultDestinationField agrupado sem controle HTML nativo) */}
         <div className="space-y-1 relative">
-          <span className="block text-[12px] font-semibold text-[#DCDCDC]">
+          <span className="block text-[12px] font-semibold text-studio-secondary">
             Destino do resultado
           </span>
           <button
@@ -117,19 +117,19 @@ export function RoutinePoliciesAndDestinationFields({
             aria-haspopup="listbox"
             aria-expanded={destMenuOpen}
             onClick={() => setDestMenuOpen((o) => !o)}
-            className="w-full h-9 rounded-xl border border-[#2A2A2A] bg-[#141414] px-3 text-[13px] text-[#F0F0F0] flex items-center justify-between gap-2 hover:border-white/20"
+            className="w-full h-9 rounded-xl border border-studio-strong bg-studio-native-canvas px-3 text-[13px] text-studio-primary flex items-center justify-between gap-2 hover:border-studio-accent/50"
           >
             <span className="truncate">
               {destinationDisplayLabel(draft.destinoResultado, destOptions)}
             </span>
-            <ChevronDown className="h-4 w-4 text-[#979797]" />
+            <ChevronDown className="h-4 w-4 text-studio-muted" />
           </button>
 
           {destMenuOpen && (
             <div
               role="listbox"
               aria-label="Selecionar destino do resultado"
-              className="mt-1 rounded-xl border border-[#2A2A2A] bg-[#212121] p-1 space-y-1 max-h-56 overflow-y-auto shadow-2xl"
+              className="mt-1 rounded-xl border border-studio-strong bg-studio-surface p-1 space-y-1 max-h-56 overflow-y-auto shadow-studio-dialog"
             >
               <button
                 type="button"
@@ -139,11 +139,11 @@ export function RoutinePoliciesAndDestinationFields({
                   setDraft((d) => ({ ...d, destinoResultado: { tipo: "none" } }));
                   setDestMenuOpen(false);
                 }}
-                className="w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                className="w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] text-studio-primary hover:bg-studio-control-active"
               >
                 <span>Apenas no histórico/chat</span>
                 {destinationKey(draft.destinoResultado) === "none" && (
-                  <Check className="h-3.5 w-3.5 text-[#007CF7]" />
+                  <Check className="h-3.5 w-3.5 text-studio-info" />
                 )}
               </button>
 
@@ -160,18 +160,18 @@ export function RoutinePoliciesAndDestinationFields({
                     }));
                     setDestMenuOpen(false);
                   }}
-                  className="w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                  className="w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] text-studio-primary hover:bg-studio-control-active"
                 >
                   <span>{opt.nome}</span>
                   {draft.destinoResultado.tipo === "notificacao" && (
-                    <Check className="h-3.5 w-3.5 text-[#007CF7]" />
+                    <Check className="h-3.5 w-3.5 text-studio-info" />
                   )}
                 </button>
               ))}
 
               {groupedDestinationSections.channelOpts.length > 0 && (
                 <div>
-                  <p className="px-2.5 pt-1 text-[11px] font-semibold text-[#979797]">
+                  <p className="px-2.5 pt-1 text-[11px] font-semibold text-studio-muted">
                     Equipes
                   </p>
                   {groupedDestinationSections.channelOpts.map((opt) => {
@@ -195,10 +195,10 @@ export function RoutinePoliciesAndDestinationFields({
                           }));
                           setDestMenuOpen(false);
                         }}
-                        className="w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                        className="w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] text-studio-primary hover:bg-studio-control-active"
                       >
                         <span>{opt.nome}</span>
-                        {selected && <Check className="h-3.5 w-3.5 text-[#007CF7]" />}
+                        {selected && <Check className="h-3.5 w-3.5 text-studio-info" />}
                       </button>
                     );
                   })}
@@ -207,7 +207,7 @@ export function RoutinePoliciesAndDestinationFields({
 
               {groupedDestinationSections.waOpts.length > 0 && (
                 <div>
-                  <p className="px-2.5 pt-1 text-[11px] font-semibold text-[#979797]">WhatsApp</p>
+                  <p className="px-2.5 pt-1 text-[11px] font-semibold text-studio-muted">WhatsApp</p>
                   {groupedDestinationSections.waOpts.map((opt) => {
                     const selected =
                       draft.destinoResultado.tipo === "whatsapp" &&
@@ -229,10 +229,10 @@ export function RoutinePoliciesAndDestinationFields({
                           }));
                           setDestMenuOpen(false);
                         }}
-                        className="w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                        className="w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] text-studio-primary hover:bg-studio-control-active"
                       >
                         <span>{opt.nome}</span>
-                        {selected && <Check className="h-3.5 w-3.5 text-[#007CF7]" />}
+                        {selected && <Check className="h-3.5 w-3.5 text-studio-info" />}
                       </button>
                     );
                   })}
@@ -241,7 +241,7 @@ export function RoutinePoliciesAndDestinationFields({
 
               {groupedDestinationSections.tgOpts.length > 0 && (
                 <div>
-                  <p className="px-2.5 pt-1 text-[11px] font-semibold text-[#979797]">Telegram</p>
+                  <p className="px-2.5 pt-1 text-[11px] font-semibold text-studio-muted">Telegram</p>
                   {groupedDestinationSections.tgOpts.map((opt) => {
                     const selected =
                       draft.destinoResultado.tipo === "telegram" &&
@@ -263,10 +263,10 @@ export function RoutinePoliciesAndDestinationFields({
                           }));
                           setDestMenuOpen(false);
                         }}
-                        className="w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                        className="w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] text-studio-primary hover:bg-studio-control-active"
                       >
                         <span>{opt.nome}</span>
-                        {selected && <Check className="h-3.5 w-3.5 text-[#007CF7]" />}
+                        {selected && <Check className="h-3.5 w-3.5 text-studio-info" />}
                       </button>
                     );
                   })}

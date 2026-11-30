@@ -11,6 +11,94 @@ import {
   type CatalogServiceDeps,
 } from "./catalog-types.ts";
 
+interface HttpNativeValidationSpec {
+  slug: string;
+  envKey: string;
+  vaultAlias: string;
+  endpoint: string;
+  buildHeaders: (apiKey: string) => Record<string, string>;
+  providerLabel: string;
+  extractSuccess: (data: Record<string, unknown>) => {
+    suffix: string;
+    perfilConectado?: NativeAppAccountSummary["perfil_conectado"];
+  };
+}
+
+async function validateHttpNativeAccount(
+  deps: CatalogServiceDeps,
+  targetContaId: string | null,
+  spec: HttpNativeValidationSpec
+): Promise<{
+  ok: boolean;
+  appSlug: string;
+  contaId: string | null;
+  resumo: string;
+  account?: NativeAppAccountSummary | null;
+  nativeAccounts: NativeAppAccountSummary[];
+}> {
+  const creds = deps.nativeStore.getResolvedCredentials(spec.slug, targetContaId);
+  const apiKey =
+    creds.values[spec.envKey]?.trim() ||
+    deps.vault.getSecret(spec.envKey)?.trim() ||
+    deps.vault.getSecret(spec.vaultAlias)?.trim() ||
+    "";
+  if (!apiKey) {
+    const msg = `Chave ${spec.envKey} não configurada no Cofre.`;
+    const updatedAcc = targetContaId
+      ? deps.nativeStore.recordTestResult(targetContaId, { ok: false, error: msg })
+      : null;
+    return {
+      ok: false,
+      appSlug: spec.slug,
+      contaId: targetContaId,
+      resumo: msg,
+      account: updatedAcc,
+      nativeAccounts: deps.nativeStore.listAccounts(spec.slug),
+    };
+  }
+
+  const fetchFn = deps.fetchImpl ?? fetch;
+  let ok = false;
+  let errMsg: string | null = null;
+  let suffix = "";
+  let perfilConectado: NativeAppAccountSummary["perfil_conectado"] = null;
+  try {
+    const res = await fetchFn(spec.endpoint, {
+      method: "GET",
+      headers: { ...spec.buildHeaders(apiKey), Accept: "application/json" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (res.status === 401 || res.status === 403) {
+      errMsg = `Chave ${spec.providerLabel} inválida ou sem autorização (HTTP ${res.status}).`;
+    } else if (!res.ok) {
+      errMsg = `Falha na ${spec.providerLabel} API (HTTP ${res.status}).`;
+    } else {
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      ok = true;
+      const parsed = spec.extractSuccess(data);
+      suffix = parsed.suffix;
+      perfilConectado = parsed.perfilConectado ?? null;
+    }
+  } catch (err) {
+    errMsg = err instanceof Error ? err.message : String(err);
+  }
+
+  const updatedAcc = targetContaId
+    ? deps.nativeStore.recordTestResult(targetContaId, { ok, error: errMsg, perfilConectado })
+    : null;
+
+  return {
+    ok,
+    appSlug: spec.slug,
+    contaId: targetContaId,
+    resumo: ok
+      ? `${spec.providerLabel} validado na API oficial${suffix}.`
+      : errMsg || `Falha ao validar chave de ${spec.providerLabel}.`,
+    account: updatedAcc,
+    nativeAccounts: deps.nativeStore.listAccounts(spec.slug),
+  };
+}
+
 export async function catalog_testNativeApp(
   deps: CatalogServiceDeps,
     slug: string,
@@ -85,11 +173,12 @@ export async function catalog_testNativeApp(
         };
       }
 
+      const fetchFn = deps.fetchImpl ?? fetch;
       let ok = false;
       let errMsg: string | null = null;
       let botUsername: string | null = null;
       try {
-        const res = await fetch(`https://api.telegram.org/bot${token}/getMe`, {
+        const res = await fetchFn(`https://api.telegram.org/bot${token}/getMe`, {
           method: "GET",
           signal: AbortSignal.timeout(10_000),
         });
@@ -155,6 +244,54 @@ export async function catalog_testNativeApp(
         account: updatedAcc,
         nativeAccounts: deps.nativeStore.listAccounts(app.slug),
       };
+    }
+
+    if (app.slug === "fish-audio") {
+      return await validateHttpNativeAccount(deps, targetContaId, {
+        slug: "fish-audio",
+        envKey: "FISH_AUDIO_API_KEY",
+        vaultAlias: "fish_audio_api_key",
+        endpoint: "https://api.fish.audio/wallet/self/api-credit",
+        buildHeaders: (apiKey) => ({ Authorization: `Bearer ${apiKey}` }),
+        providerLabel: "Fish Audio",
+        extractSuccess: (data) => ({
+          suffix:
+            data.credit !== undefined && data.credit !== null
+              ? ` (créditos: ${String(data.credit)})`
+              : "",
+        }),
+      });
+    }
+
+    if (app.slug === "elevenlabs") {
+      return await validateHttpNativeAccount(deps, targetContaId, {
+        slug: "elevenlabs",
+        envKey: "ELEVENLABS_API_KEY",
+        vaultAlias: "elevenlabs_api_key",
+        endpoint: "https://api.elevenlabs.io/v1/user",
+        buildHeaders: (apiKey) => ({ "xi-api-key": apiKey }),
+        providerLabel: "ElevenLabs",
+        extractSuccess: (data) => {
+          const userId = typeof data.user_id === "string" ? data.user_id.trim() : "";
+          const firstName = typeof data.first_name === "string" ? data.first_name.trim() : "";
+          const sub =
+            data.subscription && typeof data.subscription === "object"
+              ? (data.subscription as Record<string, unknown>)
+              : null;
+          const tier = typeof sub?.tier === "string" ? sub.tier.trim() : "";
+          const displayName = firstName || tier || userId;
+          return {
+            suffix: displayName ? ` (${displayName})` : "",
+            perfilConectado:
+              displayName || userId
+                ? {
+                    ...(displayName ? { username: displayName } : {}),
+                    ...(userId ? { account_id: userId } : {}),
+                  }
+                : null,
+          };
+        },
+      });
     }
 
     const creds = deps.nativeStore.getResolvedCredentials(app.slug, targetContaId);

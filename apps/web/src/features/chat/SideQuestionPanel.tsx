@@ -102,9 +102,9 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
   return (
     <aside
       aria-label="Perguntar ao lado"
-      className="flex h-full w-[360px] lg:w-[400px] shrink-0 flex-col border-l border-white/[0.06] bg-[#141414]"
+      className="flex h-full w-[360px] lg:w-[400px] shrink-0 flex-col border-l border-studio bg-studio-native-canvas"
     >
-      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-white/[0.06] px-4">
+      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-studio px-4">
         <div className="flex items-center gap-2">
           {agenteAvatar && (
             <MascoteAvatar
@@ -114,45 +114,45 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
               activity={loading ? "talking" : "idle"}
             />
           )}
-          <span className="text-[14px] font-semibold text-white">Perguntar ao lado</span>
+          <span className="text-[14px] font-semibold text-studio-primary">Perguntar ao lado</span>
         </div>
 
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-[#979797] transition hover:bg-[#212121] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-studio-muted transition hover:bg-studio-surface hover:text-studio-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
         >
           <X className="h-4 w-4" />
           <span>Fechar painel</span>
         </button>
       </header>
 
-      <div className="flex-1 space-y-4 overflow-y-auto bg-[#1A1A1A] p-4">
+      <div className="flex-1 space-y-4 overflow-y-auto bg-studio-canvas p-4">
         {exchanges.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-8 p-8 text-center">
-            <MessageCircleQuestion className="h-8 w-8 text-[#979797]" />
-            <p className="text-[14px] font-normal text-[#979797]">
+            <MessageCircleQuestion className="h-8 w-8 text-studio-muted" />
+            <p className="text-[14px] font-normal text-studio-muted">
               Pergunte ao lado sem poluir a conversa. Tire dúvidas rápidas sobre o contexto de [@SEU_PERFIL]; nada aqui fica salvo ao fechar o painel.
             </p>
           </div>
         ) : (
           exchanges.map((item) => (
             <div key={item.id} className="space-y-2">
-              <div className="rounded-xl border border-white/[0.06] bg-[#242424] p-4">
-                <div className="mb-1 text-[12px] font-semibold text-[#DCDCDC]">Você</div>
-                <p className="whitespace-pre-wrap text-[14px] font-normal text-white">
+              <div className="rounded-xl border border-studio bg-studio-control p-4">
+                <div className="mb-1 text-[12px] font-semibold text-studio-secondary">Você</div>
+                <p className="whitespace-pre-wrap text-[14px] font-normal text-studio-primary">
                   {item.pergunta}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4">
-                <div className="mb-1 text-[12px] font-semibold text-[#DCDCDC]">{agenteNome}</div>
+              <div className="rounded-xl border border-studio bg-studio-surface p-4">
+                <div className="mb-1 text-[12px] font-semibold text-studio-secondary">{agenteNome}</div>
                 {item.resposta === null ? (
-                  <div className="flex items-center gap-2 text-[12px] font-normal text-[#979797]">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#007CF7]" />
+                  <div className="flex items-center gap-2 text-[12px] font-normal text-studio-muted">
+                    <Loader2 className="h-4 w-4 animate-spin text-studio-info" />
                     <span>Consultando contexto...</span>
                   </div>
                 ) : (
-                  <p className="whitespace-pre-wrap text-[14px] font-normal text-[#DCDCDC]">
+                  <p className="whitespace-pre-wrap text-[14px] font-normal text-studio-secondary">
                     {item.resposta}
                   </p>
                 )}
@@ -162,13 +162,13 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
         )}
 
         {errorMsg && (
-          <div className="rounded-xl border border-[#FD2F3B]/40 bg-[#FD2F3B]/10 p-4 space-y-2">
-            <p className="text-[12px] font-normal text-[#FD2F3B]">{errorMsg}</p>
+          <div className="rounded-xl border border-studio-danger/40 bg-studio-danger/10 p-4 space-y-2">
+            <p className="text-[12px] font-normal text-studio-danger">{errorMsg}</p>
             {lastFailedPrompt && (
               <button
                 type="button"
                 onClick={() => void submitQuestion(lastFailedPrompt)}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/[0.06] bg-[#212121] px-2 py-1 text-[12px] font-semibold text-white hover:bg-[#2A2A2A]"
+                className="inline-flex items-center gap-1 rounded-lg border border-studio bg-studio-surface px-2 py-1 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-active"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>Tentar pergunta</span>
@@ -178,7 +178,7 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
         )}
       </div>
 
-      <footer className="shrink-0 border-t border-white/[0.06] bg-[#212121] p-4">
+      <footer className="shrink-0 border-t border-studio bg-studio-surface p-4">
         <div className="flex items-end gap-2">
           <textarea
             rows={2}
@@ -191,13 +191,13 @@ export const SideQuestionPanel: React.FC<SideQuestionPanelProps> = ({
               }
             }}
             placeholder="Faça uma pergunta rápida ao lado..."
-            className="flex-1 resize-none rounded-lg border border-white/[0.06] bg-[#141414] p-2 text-[14px] font-normal text-white placeholder-[#979797] focus:border-[#007CF7] focus:outline-none"
+            className="flex-1 resize-none rounded-lg border border-studio bg-studio-native-canvas p-2 text-[14px] font-normal text-studio-primary placeholder:text-studio-muted focus:border-studio-info focus:outline-none"
           />
           <button
             type="button"
             disabled={loading || !input.trim()}
             onClick={() => void submitQuestion(input)}
-            className="inline-flex items-center gap-1 rounded-full bg-[#F0F0F0] px-4 py-2 text-[12px] font-semibold text-[#141414] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-full bg-studio-light px-4 py-2 text-[12px] font-semibold text-studio-on-light transition hover:bg-studio-light-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info disabled:opacity-40"
           >
             <Send className="h-3 w-3" />
             <span>Enviar pergunta</span>

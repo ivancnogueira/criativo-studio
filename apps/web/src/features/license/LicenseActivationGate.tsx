@@ -128,21 +128,21 @@ export const LicenseActivationGate: React.FC<LicenseActivationGateProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#0D0D0D] text-[#F0F0F0] flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-[520px] rounded-2xl border border-white/[0.08] bg-[#1A1A1A] p-7 shadow-2xl space-y-6">
+    <div className="min-h-screen w-full bg-studio-frame text-studio-primary flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-[520px] rounded-2xl border border-studio-strong bg-studio-canvas p-7 shadow-studio-dialog space-y-6">
         <div className="flex items-start gap-4">
-          <div className="h-12 w-12 rounded-2xl bg-[#141414] border border-white/10 flex items-center justify-center shrink-0 p-1.5">
-            <CriativoSymbolLogo size={32} color="#B9FC01" easterEggOnHover />
+          <div className="h-12 w-12 rounded-2xl bg-studio-native-canvas border border-studio-strong flex items-center justify-center shrink-0 p-1.5">
+            <CriativoSymbolLogo size={32} color="var(--studio-accent)" easterEggOnHover />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#242424] border border-white/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-[#DCDCDC]">
-              <KeyRound className="h-3 w-3 text-[#B9FC01]" />
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-studio-raised border border-studio px-2.5 py-0.5 text-[11px] font-semibold text-studio-secondary">
+              <KeyRound className="h-3 w-3 text-studio-accent" />
               <span>CriativoOS</span>
             </div>
-            <h1 className="text-[20px] font-semibold text-white tracking-tight leading-snug">
+            <h1 className="text-[20px] font-semibold text-studio-primary tracking-tight leading-snug">
               {banner.title}
             </h1>
-            <p className="text-[12.5px] text-[#979797] leading-relaxed">{banner.description}</p>
+            <p className="text-[12.5px] text-studio-muted leading-relaxed">{banner.description}</p>
           </div>
         </div>
 
@@ -151,14 +151,14 @@ export const LicenseActivationGate: React.FC<LicenseActivationGateProps> = ({
             role="alert"
             className={`rounded-xl border px-3.5 py-2.5 flex items-start gap-2.5 text-[12px] ${
               banner.tone === "danger"
-                ? "bg-[#FF7675]/10 border-[#FF7675]/30 text-[#FFB8B8]"
-                : "bg-[#F59E0B]/10 border-[#F59E0B]/30 text-[#FDE68A]"
+                ? "bg-studio-danger/10 border-studio-danger/30 text-studio-danger"
+                : "bg-studio-warning/10 border-studio-warning/30 text-studio-warning"
             }`}
           >
             {banner.tone === "danger" ? (
-              <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-[#FF7675]" />
+              <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-studio-danger" />
             ) : (
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#F59E0B]" />
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-studio-warning" />
             )}
             <span className="leading-relaxed">{errorMsg}</span>
           </div>
@@ -166,7 +166,7 @@ export const LicenseActivationGate: React.FC<LicenseActivationGateProps> = ({
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="license-email" className="block text-[12px] font-semibold text-[#DCDCDC]">
+            <label htmlFor="license-email" className="block text-[12px] font-semibold text-studio-secondary">
               E-mail usado na compra
             </label>
             <input
@@ -175,12 +175,12 @@ export const LicenseActivationGate: React.FC<LicenseActivationGateProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="seu-email@dominio.com"
-              className="w-full rounded-xl border border-white/10 bg-[#141414] px-3.5 py-2.5 text-[13px] text-white placeholder:text-[#6A6A6A] focus:border-[#B9FC01] focus:outline-none"
+              className="w-full rounded-xl border border-studio-strong bg-studio-native-canvas px-3.5 py-2.5 text-[13px] text-studio-primary placeholder:text-studio-dim focus:border-studio-accent focus:outline-none"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="license-key" className="block text-[12px] font-semibold text-[#DCDCDC]">
+            <label htmlFor="license-key" className="block text-[12px] font-semibold text-studio-secondary">
               Chave de licença
             </label>
             <input
@@ -189,7 +189,7 @@ export const LicenseActivationGate: React.FC<LicenseActivationGateProps> = ({
               value={licenseKey}
               onChange={(e) => setLicenseKey(e.target.value)}
               placeholder="CRIA-IND-XXXX-XXXX-XXXX"
-              className="w-full rounded-xl border border-white/10 bg-[#141414] px-3.5 py-2.5 font-mono text-[13px] tracking-wider text-white placeholder:text-[#6A6A6A] focus:border-[#B9FC01] focus:outline-none"
+              className="w-full rounded-xl border border-studio-strong bg-studio-native-canvas px-3.5 py-2.5 font-mono text-[13px] tracking-wider text-studio-primary placeholder:text-studio-dim focus:border-studio-accent focus:outline-none"
             />
           </div>
 
@@ -197,7 +197,7 @@ export const LicenseActivationGate: React.FC<LicenseActivationGateProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#B9FC01] px-4 py-2.5 text-[13px] font-semibold text-[#0D0D0D] hover:bg-[#C9FF2E] transition-colors disabled:opacity-50"
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-studio-accent px-4 py-2.5 text-[13px] font-semibold text-studio-on-accent hover:opacity-90 transition-colors disabled:opacity-50"
             >
               {loading ? (
                 <>
@@ -218,7 +218,7 @@ export const LicenseActivationGate: React.FC<LicenseActivationGateProps> = ({
                 disabled={loading}
                 onClick={() => void onRefreshStatus()}
                 title="Verificar novamente"
-                className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-[#212121] px-3.5 py-2.5 text-[12.5px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A] disabled:opacity-50"
+                className="inline-flex items-center justify-center rounded-xl border border-studio-strong bg-studio-surface px-3.5 py-2.5 text-[12.5px] font-semibold text-studio-secondary hover:bg-studio-control-active disabled:opacity-50"
               >
                 <RefreshCw className="h-4 w-4" />
               </button>
@@ -227,24 +227,24 @@ export const LicenseActivationGate: React.FC<LicenseActivationGateProps> = ({
         </form>
 
         {machineLimitReached && limitDevices.length > 0 && (
-          <div className="rounded-xl border border-white/[0.08] bg-[#141414] p-4 space-y-3">
+          <div className="rounded-xl border border-studio bg-studio-native-canvas p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-white">
+              <span className="text-[12px] font-semibold text-studio-primary">
                 Computadores vinculados nesta licença ({limitDevices.length})
               </span>
-              <span className="text-[11px] text-[#979797]">Troca self-service</span>
+              <span className="text-[11px] text-studio-muted">Troca self-service</span>
             </div>
             <div className="space-y-2 max-h-48 overflow-y-auto">
               {limitDevices.map((dev) => (
                 <div
                   key={dev.machine_id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-[#212121] px-3 py-2"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-studio bg-studio-surface px-3 py-2"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <Laptop className="h-4 w-4 text-[#979797] shrink-0" />
+                    <Laptop className="h-4 w-4 text-studio-muted shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-[12px] font-semibold text-white truncate">{dev.hostname}</div>
-                      <div className="text-[10.5px] text-[#787878] truncate">
+                      <div className="text-[12px] font-semibold text-studio-primary truncate">{dev.hostname}</div>
+                      <div className="text-[10.5px] text-studio-dim truncate">
                         {dev.os_platform} · Ativo em {new Date(dev.last_heartbeat_at).toLocaleDateString("pt-BR")}
                       </div>
                     </div>
@@ -253,9 +253,9 @@ export const LicenseActivationGate: React.FC<LicenseActivationGateProps> = ({
                     type="button"
                     disabled={loading}
                     onClick={() => void handleUnlinkAndRetry(dev.machine_id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#2A2A2A] px-2.5 py-1.5 text-[11px] font-semibold text-[#F0F0F0] hover:bg-[#3A3A3A] shrink-0 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-studio-strong bg-studio-control-active px-2.5 py-1.5 text-[11px] font-semibold text-studio-primary hover:bg-studio-control-hover shrink-0 disabled:opacity-50"
                   >
-                    <Trash2 className="h-3 w-3 text-[#FF7675]" />
+                    <Trash2 className="h-3 w-3 text-studio-danger" />
                     <span>Desvincular e ativar aqui</span>
                   </button>
                 </div>
@@ -264,18 +264,18 @@ export const LicenseActivationGate: React.FC<LicenseActivationGateProps> = ({
           </div>
         )}
 
-        <div className="border-t border-white/[0.06] pt-4 grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl bg-[#141414] border border-white/[0.05] px-2 py-2">
-            <div className="text-[11px] font-semibold text-[#DCDCDC]">Individual</div>
-            <div className="text-[10.5px] text-[#787878]">2 servidores · 2 PCs</div>
+        <div className="border-t border-studio pt-4 grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-xl bg-studio-native-canvas border border-studio px-2 py-2">
+            <div className="text-[11px] font-semibold text-studio-secondary">Individual</div>
+            <div className="text-[10.5px] text-studio-dim">2 servidores · 2 PCs</div>
           </div>
-          <div className="rounded-xl bg-[#141414] border border-white/[0.05] px-2 py-2">
-            <div className="text-[11px] font-semibold text-[#DCDCDC]">Agência 10</div>
-            <div className="text-[10.5px] text-[#787878]">10 servidores · 3 PCs</div>
+          <div className="rounded-xl bg-studio-native-canvas border border-studio px-2 py-2">
+            <div className="text-[11px] font-semibold text-studio-secondary">Agência 10</div>
+            <div className="text-[10.5px] text-studio-dim">10 servidores · 3 PCs</div>
           </div>
-          <div className="rounded-xl bg-[#141414] border border-white/[0.05] px-2 py-2">
-            <div className="text-[11px] font-semibold text-[#B9FC01]">Agência Ilimitada</div>
-            <div className="text-[10.5px] text-[#787878]">∞ servidores · 5 PCs</div>
+          <div className="rounded-xl bg-studio-native-canvas border border-studio px-2 py-2">
+            <div className="text-[11px] font-semibold text-studio-accent">Agência Ilimitada</div>
+            <div className="text-[10.5px] text-studio-dim">∞ servidores · 5 PCs</div>
           </div>
         </div>
       </div>

@@ -12,7 +12,7 @@ export const ProvidersCatalogView: React.FC<ProvidersCatalogViewProps> = (props)
 
   if (ctrl.detailProvider) {
     return (
-      <div className="max-w-[780px] mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <ProviderDetailAccountsSection ctrl={ctrl} />
         <ProviderDetailConfigSection ctrl={ctrl} />
       </div>

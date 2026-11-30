@@ -18,6 +18,30 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.1.9",
+    data: "2026-11-29",
+    added: [
+      "Modo Claro real em todo o aplicativo, com botão circular animado no cabeçalho para alternar entre claro e escuro com transição suave e preferência salva automaticamente.",
+      "Logos reais e locais para os 266 aplicativos da Loja, que funcionam sem internet e aparecem nítidos nos temas claro e escuro.",
+      "Tooltips globais arredondados com desfoque sutil em todo o aplicativo, seguindo o mesmo estilo visual do card de Uso e Cotas, além de popover animado revelando todos os Criativos vinculados em cada habilidade.",
+      "Quatro novos conectores na Loja (CoinMarketCap, Datadog EU, HubSpot e Mem0) e conexão em um clique para os servidores MCP públicos que não exigem login.",
+      "Síntese de voz real com Fish Audio e validação de chave de API para Fish Audio e ElevenLabs direto na Loja.",
+      "Suporte a identificação de cliente por documento de metadados (CIMD) e relay de callback configuráveis, com opção de informar um Client ID próprio nos aplicativos OAuth.",
+      "Descoberta sob demanda de habilidades pelos Criativos com a ferramenta list_skills via tool_search, mantendo o orçamento enxuto de contexto e o respeito às licenças ativas.",
+    ],
+    changed: [
+      "Aba Habilidades redesenhada e unificada em Catálogo, com grade em 3 colunas, cartões em três zonas, ícones por categoria, filtros rápidos, pacotes modulares, inspeção do SKILL.md, contagem sincronizada com o disco e avatares com lista expansiva no hover.",
+      "Modelos prontos de Criativos e importação por repositório foram unificados dentro do Criador de Criativos (Formulário Manual), deixando a Loja dedicada a Apps e Habilidades.",
+      "Páginas secundárias do Cockpit (Biblioteca, Fila, Uso, Integrações, Galeria, Configurações e Automações) padronizadas em largura total e barra lateral com marcador de seleção em destaque.",
+      "GitHub passa a priorizar o Token Pessoal e aplicativos exclusivos do macOS exibem um aviso claro nas demais plataformas.",
+    ],
+    fixed: [
+      "Autenticação corrigida para Omnisend, HighLevel e Tessie, que usam chave de API.",
+      "Configurações de aparência agora aplicam o tema escolhido a toda a interface, e não apenas ao canvas de Fluxos.",
+      "Contagem de Criativos vinculados nas Habilidades agora ignora assistentes internos ocultos para manter o indicador do cartão idêntico ao popover.",
+    ],
+  },
+  {
     versao: "1.1.8",
     data: "2026-11-29",
     added: [

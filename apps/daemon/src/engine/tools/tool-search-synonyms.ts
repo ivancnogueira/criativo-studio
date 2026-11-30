@@ -54,6 +54,7 @@ export const SYNONYM_GROUPS: readonly (readonly string[])[] = [
   ["chave", "segredo", "senha", "token", "key", "vault"],
   ["agente", "equipe", "time", "canal", "agent", "channel", "section"],
   ["instagram", "publicar", "metrica", "meta", "publish", "insights"],
+  ["habilidade", "habilidades", "skill", "skills", "manual", "manuais", "especialidade", "especialidades"],
 ];
 
 const SYNONYM_LOOKUP = new Map<string, string[]>();

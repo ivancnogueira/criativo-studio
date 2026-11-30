@@ -102,17 +102,17 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
   return (
     <section
       aria-label={`Novidades da versão v${activeVersion}`}
-      className="shrink-0 border-b border-[#B9FC01]/25 bg-[#11140E] text-[#E9ECE6]"
+      className="shrink-0 border-b border-studio-accent/25 bg-studio-frame text-studio-primary"
     >
       <div className="px-4 py-1.5 flex items-center justify-between gap-3 text-[12px]">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1 rounded-md border border-[#B9FC01]/40 bg-[#B9FC01]/12 px-2 py-0.5 font-mono text-[10.5px] font-bold text-[#B9FC01] shrink-0">
+          <span className="inline-flex items-center gap-1 rounded-md border border-studio-accent/40 bg-studio-accent/10 px-2 py-0.5 font-mono text-[10.5px] font-bold text-studio-accent shrink-0">
             <Sparkles className="h-3 w-3" />
             <span>Novidades v{activeVersion}</span>
           </span>
-          <span className="truncate text-[#D2D8CC]">{headline}</span>
+          <span className="truncate text-studio-secondary">{headline}</span>
           {totalItems > 1 && (
-            <span className="hidden sm:inline-block shrink-0 font-mono text-[10.5px] text-[#98A48D]">
+            <span className="hidden sm:inline-block shrink-0 font-mono text-[10.5px] text-studio-muted">
               +{totalItems - 1} {totalItems - 1 === 1 ? "item" : "itens"}
             </span>
           )}
@@ -122,20 +122,20 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-md border border-white/12 bg-white/[0.04] hover:bg-white/[0.08] px-2.5 py-0.5 text-[11.5px] font-medium text-white transition-colors"
+            className="inline-flex items-center gap-1 rounded-md border border-studio-strong bg-studio-control hover:bg-studio-control-hover px-2.5 py-0.5 text-[11.5px] font-medium text-studio-primary transition-colors"
           >
             <span>{expanded ? "Ocultar detalhes" : "Ver detalhes"}</span>
             {expanded ? (
-              <ChevronUp className="h-3.5 w-3.5 text-[#B9FC01]" />
+              <ChevronUp className="h-3.5 w-3.5 text-studio-accent" />
             ) : (
-              <ChevronDown className="h-3.5 w-3.5 text-[#B9FC01]" />
+              <ChevronDown className="h-3.5 w-3.5 text-studio-accent" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => openExternalChangelogUrl(changelogUrl)}
-            className="inline-flex items-center gap-1 rounded-md bg-[#B9FC01] hover:bg-[#C8FF29] px-2.5 py-0.5 text-[11.5px] font-bold text-[#07080C] transition-colors"
+            className="inline-flex items-center gap-1 rounded-md bg-studio-accent hover:opacity-90 px-2.5 py-0.5 text-[11.5px] font-bold text-studio-on-accent transition-colors"
           >
             <span>Changelog</span>
             <ExternalLink className="h-3 w-3" />
@@ -145,7 +145,7 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
             type="button"
             onClick={handleDismiss}
             aria-label="Dispensar novidades desta versão"
-            className="rounded p-0.5 text-[#8A9483] hover:text-white transition-colors"
+            className="rounded p-0.5 text-studio-muted hover:text-studio-primary transition-colors"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -153,13 +153,13 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
       </div>
 
       {expanded && (
-        <div className="border-t border-white/[0.07] bg-[#0B0D0F] px-4 py-3 text-[12px] space-y-3">
+        <div className="border-t border-studio bg-studio-canvas px-4 py-3 text-[12px] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="font-semibold text-white">
+              <p className="font-semibold text-studio-primary">
                 O que há de novo no CriativoOS v{activeVersion}
               </p>
-              <p className="text-[11px] text-[#8E968A]">
+              <p className="text-[11px] text-studio-muted">
                 Publicado em {activeNote.data}
               </p>
             </div>
@@ -168,7 +168,7 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
                 <button
                   type="button"
                   onClick={onOpenUpdatesSettings}
-                  className="text-[11.5px] font-medium text-[#A4B0C0] hover:text-white underline underline-offset-2"
+                  className="text-[11.5px] font-medium text-studio-muted hover:text-studio-primary underline underline-offset-2"
                 >
                   Ir para Atualizações
                 </button>
@@ -176,7 +176,7 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
               <button
                 type="button"
                 onClick={() => openExternalChangelogUrl(changelogUrl)}
-                className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#B9FC01] hover:underline underline-offset-2"
+                className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-studio-accent hover:underline underline-offset-2"
               >
                 <span>Abrir página completa de changelogs</span>
                 <ExternalLink className="h-3 w-3" />
@@ -186,15 +186,15 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
 
           <div className="grid gap-3 md:grid-cols-3">
             {added.length > 0 && (
-              <div className="rounded-xl border border-[#B9FC01]/20 bg-[#12160E] p-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#B9FC01]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#B9FC01]" />
+              <div className="rounded-xl border border-studio-accent/25 bg-studio-accent/10 p-3">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-studio-accent">
+                  <span className="h-1.5 w-1.5 rounded-full bg-studio-accent" />
                   <span>Novidades ({added.length})</span>
                 </p>
-                <ul className="mt-2 space-y-1.5 text-[#D8DFD4] leading-relaxed">
+                <ul className="mt-2 space-y-1.5 text-studio-secondary leading-relaxed">
                   {added.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-1.5">
-                      <span className="mt-1.5 h-1 w-1 rounded-full bg-[#B9FC01]/70 shrink-0" />
+                      <span className="mt-1.5 h-1 w-1 rounded-full bg-studio-accent/70 shrink-0" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -203,15 +203,15 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
             )}
 
             {changed.length > 0 && (
-              <div className="rounded-xl border border-sky-400/20 bg-[#0F141A] p-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+              <div className="rounded-xl border border-studio-info/25 bg-studio-info/10 p-3">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-studio-info">
+                  <span className="h-1.5 w-1.5 rounded-full bg-studio-info" />
                   <span>Melhorias ({changed.length})</span>
                 </p>
-                <ul className="mt-2 space-y-1.5 text-[#D0DAE5] leading-relaxed">
+                <ul className="mt-2 space-y-1.5 text-studio-secondary leading-relaxed">
                   {changed.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-1.5">
-                      <span className="mt-1.5 h-1 w-1 rounded-full bg-sky-400/70 shrink-0" />
+                      <span className="mt-1.5 h-1 w-1 rounded-full bg-studio-info/70 shrink-0" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -220,15 +220,15 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
             )}
 
             {fixed.length > 0 && (
-              <div className="rounded-xl border border-emerald-400/20 bg-[#0E1613] p-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <div className="rounded-xl border border-studio-success/25 bg-studio-success/10 p-3">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-studio-success">
+                  <span className="h-1.5 w-1.5 rounded-full bg-studio-success" />
                   <span>Correções ({fixed.length})</span>
                 </p>
-                <ul className="mt-2 space-y-1.5 text-[#CFE0D8] leading-relaxed">
+                <ul className="mt-2 space-y-1.5 text-studio-secondary leading-relaxed">
                   {fixed.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-1.5">
-                      <span className="mt-1.5 h-1 w-1 rounded-full bg-emerald-400/70 shrink-0" />
+                      <span className="mt-1.5 h-1 w-1 rounded-full bg-studio-success/70 shrink-0" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -241,7 +241,7 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
             <button
               type="button"
               onClick={handleDismiss}
-              className="rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] px-3 py-1 text-[11px] font-medium text-[#C8CFC4] hover:text-white"
+              className="rounded-lg border border-studio-strong bg-studio-control hover:bg-studio-control-hover px-3 py-1 text-[11px] font-medium text-studio-secondary hover:text-studio-primary"
             >
               Entendi, dispensar aviso desta versão
             </button>

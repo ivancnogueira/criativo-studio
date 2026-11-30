@@ -500,17 +500,6 @@ describe("Fase 5 — Componentes React do Cockpit Web & Mobile", () => {
         ],
         vaultKeys: [],
         whatsappStatus: "desconectado",
-        habilidades: [
-          {
-            id: "criar-carrossel",
-            nome: "criar-carrossel",
-            descricao: "Criação de carrosséis 4:5",
-            categoria: "conteudo",
-            caminho: "SKILL.md",
-            agentes_vinculados: ["designer_carrossel"],
-            conteudo_preview: "# Carrossel",
-          },
-        ],
         onConnectProvider: async () => {},
         onConnectProviderViaBrowser: async () => ({ ok: true }),
         onDisconnectProvider: async () => {},
@@ -523,7 +512,8 @@ describe("Fase 5 — Componentes React do Cockpit Web & Mobile", () => {
     assert.match(connectorsHtml, /Pesquisar configurações\.\.\./);
     assert.match(connectorsHtml, /Provedores de IA/);
     assert.match(connectorsHtml, /Apps &amp; Canais/);
-    assert.match(connectorsHtml, /Habilidades \(Skills\)/);
+    // Fase 51: Habilidades unificadas em Catálogo → Habilidades; a aba duplicada não existe mais em Integrações.
+    assert.doesNotMatch(connectorsHtml, /Habilidades \(Skills\)/);
     assert.match(connectorsHtml, /Cofre \(Vault\)/);
     assert.match(connectorsHtml, /Provedor padrão/);
     assert.match(connectorsHtml, /Conectados/);
@@ -554,7 +544,6 @@ describe("Fase 5 — Componentes React do Cockpit Web & Mobile", () => {
         ],
         vaultKeys: [],
         whatsappStatus: "desconectado",
-        habilidades: [],
         initialDetailProviderId: "gemini",
         onConnectProvider: async () => {},
         onConnectProviderViaBrowser: async () => ({ ok: true }),
@@ -893,8 +882,8 @@ describe("Fase 5 — Componentes React do Cockpit Web & Mobile", () => {
     );
 
     assert.match(onboardingHtml, /Conecte seu plano/);
-    assert.match(onboardingHtml, /border-white\/15 bg-\[#242428\][^"]*">Reconectar<\/button>/);
-    assert.match(onboardingHtml, /bg-\[#F0F0F0\][^"]*">Conectar<\/button>/);
+    assert.match(onboardingHtml, /border-studio-strong bg-studio-raised[^"]*">Reconectar<\/button>/);
+    assert.match(onboardingHtml, /bg-studio-light[^"]*">Conectar<\/button>/);
     assert.match(onboardingHtml, /max-w-\[165px\]/);
   });
 

@@ -130,26 +130,26 @@ export function ChatComposerBar({
             )}
 
           {!editingQueueItem && editError && (
-            <div className="mb-2 flex items-start justify-between gap-2 rounded-xl border border-[#FD2F3B]/40 bg-[#FD2F3B]/10 px-3 py-2 text-[12px] text-[#FF8A91]">
+            <div className="mb-2 flex items-start justify-between gap-2 rounded-xl border border-studio-danger/40 bg-studio-danger/10 px-3 py-2 text-[12px] text-studio-danger">
               <span>{editError}</span>
               <button
                 type="button"
                 aria-label="Dispensar erro de upload"
                 onClick={() => setEditError(null)}
-                className="shrink-0 font-bold text-[#FF8A91] hover:text-white"
+                className="shrink-0 font-bold text-studio-danger hover:text-studio-primary"
               >
                 ×
               </button>
             </div>
           )}
           {editingQueueItem && (
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#007CF7]/40 bg-[#242424] px-4 py-2">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-studio-info/40 bg-studio-raised px-4 py-2">
               <div className="min-w-0">
-                <div className="text-[12px] font-semibold text-[#42A0FF]">
+                <div className="text-[12px] font-semibold text-studio-info">
                   Editando mensagem na fila (travada contra consumo automático)
                 </div>
                 {editError && (
-                  <div className="text-[12px] font-normal text-[#FD2F3B]">{editError}</div>
+                  <div className="text-[12px] font-normal text-studio-danger">{editError}</div>
                 )}
               </div>
               <div className="flex items-center gap-2">
@@ -163,7 +163,7 @@ export function ChatComposerBar({
                       setDraft("");
                       setPendingAttachments([]);
                     }}
-                    className="rounded-lg border border-white/[0.06] bg-[#141414] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                    className="rounded-lg border border-studio bg-studio-native-canvas px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active"
                   >
                     Descartar edição
                   </button>
@@ -172,7 +172,7 @@ export function ChatComposerBar({
                   type="button"
                   disabled={savingEdit || !draft.trim()}
                   onClick={() => void handleSend()}
-                  className="rounded-lg bg-[#F0F0F0] px-3 py-1 text-[12px] font-semibold text-[#141414] hover:bg-white disabled:opacity-40"
+                  className="rounded-lg bg-studio-light px-3 py-1 text-[12px] font-semibold text-studio-on-light hover:bg-studio-light-hover disabled:opacity-40"
                 >
                   {savingEdit ? "Aplicando edição..." : "Aplicar edição"}
                 </button>
@@ -180,19 +180,19 @@ export function ChatComposerBar({
             </div>
           )}
           {pageContext && (
-            <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-[#242424] border border-white/12 px-3 py-1.5 text-[12px]">
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-studio-raised border border-studio-strong px-3 py-1.5 text-[12px]">
               <div className="flex items-center gap-2 min-w-0">
-                <Sparkles className="h-3.5 w-3.5 text-[#42A0FF] shrink-0" />
-                <span className="font-semibold text-white shrink-0">
+                <Sparkles className="h-3.5 w-3.5 text-studio-info shrink-0" />
+                <span className="font-semibold text-studio-primary shrink-0">
                   Contexto ativo da página
                 </span>
-                <span className="text-[#DCDCDC] truncate">{pageContext}</span>
+                <span className="text-studio-secondary truncate">{pageContext}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setPageContext(null)}
                 aria-label="Remover contexto da página"
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] font-semibold text-[#979797] hover:text-white shrink-0"
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] font-semibold text-studio-muted hover:text-studio-primary shrink-0"
               >
                 <X className="h-3.5 w-3.5" />
                 <span>Limpar contexto</span>
@@ -211,17 +211,17 @@ export function ChatComposerBar({
           />
         </div>
 
-        <div className="max-w-[820px] mx-auto rounded-[22px] bg-[#212121] border border-white/10 px-3 py-2 shadow-lg">
+        <div className="max-w-[820px] mx-auto rounded-[22px] bg-studio-surface border border-studio-strong px-3 py-2 shadow-studio-popover">
           {listeningVoice && (
-            <div className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-[#FD2F3B]/35 bg-[#FD2F3B]/10 px-3 py-2 text-[12px]">
+            <div className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-studio-danger/35 bg-studio-danger/10 px-3 py-2 text-[12px]">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#FD2F3B] animate-pulse shrink-0" />
-                <span className="font-semibold text-[#F8FAFC]">Gravando áudio</span>
-                <span className="font-mono text-[11.5px] text-[#FCA5A5] tabular-nums">
+                <span className="h-2.5 w-2.5 rounded-full bg-studio-danger animate-pulse shrink-0" />
+                <span className="font-semibold text-studio-primary">Gravando áudio</span>
+                <span className="font-mono text-[11.5px] text-studio-danger tabular-nums">
                   {formatRecordingTimer(recordingSeconds)} / {formatRecordingTimer(maxDurationSec)}
                 </span>
                 <span
-                  className={`text-[11px] font-medium ${speechDetected ? "text-[#31CF76]" : "text-[#979797]"}`}
+                  className={`text-[11px] font-medium ${speechDetected ? "text-studio-success" : "text-studio-muted"}`}
                 >
                   {speechDetected ? "Fala detectada" : "Aguardando fala..."}
                 </span>
@@ -236,7 +236,7 @@ export function ChatComposerBar({
                         height: `${Math.max(25, recordingLevel >= bar ? 100 : Math.max(25, Math.round(recordingLevel * 0.9)))}%`,
                       }}
                       className={`w-1 rounded-full transition-all ${
-                        recordingLevel >= bar - 15 ? "bg-[#FD2F3B]" : "bg-[#FD2F3B]/35"
+                        recordingLevel >= bar - 15 ? "bg-studio-danger" : "bg-studio-danger/35"
                       }`}
                     />
                   ))}
@@ -246,7 +246,7 @@ export function ChatComposerBar({
                 <button
                   type="button"
                   onClick={cancelVoiceRecording}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#1B1B1E] px-2.5 py-1 text-[11.5px] font-medium text-[#DCDCDC] hover:bg-[#2A2A2E]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-studio-strong bg-studio-control px-2.5 py-1 text-[11.5px] font-medium text-studio-secondary hover:bg-studio-control-hover"
                 >
                   <X className="h-3.5 w-3.5" />
                   <span>Cancelar</span>
@@ -254,7 +254,7 @@ export function ChatComposerBar({
                 <button
                   type="button"
                   onClick={stopRecordingAndTranscribe}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#F0F0F0] px-2.5 py-1 text-[11.5px] font-semibold text-[#141414] hover:bg-white"
+                  className="inline-flex items-center gap-1 rounded-lg bg-studio-light px-2.5 py-1 text-[11.5px] font-semibold text-studio-on-light hover:bg-studio-light-hover"
                 >
                   <Check className="h-3.5 w-3.5" />
                   <span>Finalizar e transcrever</span>
@@ -264,14 +264,14 @@ export function ChatComposerBar({
           )}
 
           {transcribingVoice && (
-            <div className="mb-2 flex items-center gap-2 rounded-xl border border-[#42A0FF]/35 bg-[#42A0FF]/10 px-3 py-2 text-[12px] text-[#E0F2FE]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#42A0FF]" />
+            <div className="mb-2 flex items-center gap-2 rounded-xl border border-studio-info/35 bg-studio-info/10 px-3 py-2 text-[12px] text-studio-info">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-studio-info" />
               <span>{transcriptionProgress ?? "Transcrevendo áudio..."}</span>
             </div>
           )}
 
           {voiceError && (
-            <div className="mb-2 rounded-xl border border-[#FD2F3B]/35 bg-[#FD2F3B]/10 px-3 py-2 text-[12px] text-[#FECACA]">
+            <div className="mb-2 rounded-xl border border-studio-danger/35 bg-studio-danger/10 px-3 py-2 text-[12px] text-studio-danger">
               <div className="flex items-start justify-between gap-2">
                 <span>{voiceError}</span>
                 <button
@@ -281,7 +281,7 @@ export function ChatComposerBar({
                     setPendingFailedAudio(null);
                   }}
                   aria-label="Fechar aviso de microfone"
-                  className="text-[#FCA5A5] hover:text-white shrink-0"
+                  className="text-studio-danger hover:text-studio-primary shrink-0"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -293,7 +293,7 @@ export function ChatComposerBar({
                       type="button"
                       onClick={() => void handleAttachFailedAudio()}
                       disabled={uploading}
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-[#1B1B1E] px-2.5 py-1 text-[11.5px] font-semibold text-[#F4F4F5] hover:bg-[#27272B]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-studio-strong bg-studio-control px-2.5 py-1 text-[11.5px] font-semibold text-studio-primary hover:bg-studio-control-hover"
                     >
                       Anexar áudio gravado no chat
                     </button>
@@ -305,7 +305,7 @@ export function ChatComposerBar({
                         setVoiceError(null);
                         onOpenConnectors();
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#42A0FF]/40 bg-[#42A0FF]/15 px-2.5 py-1 text-[11.5px] font-semibold text-[#93C5FD] hover:bg-[#42A0FF]/25"
+                      className="inline-flex items-center gap-1 rounded-lg border border-studio-info/40 bg-studio-info/15 px-2.5 py-1 text-[11.5px] font-semibold text-studio-info hover:bg-studio-info/25"
                     >
                       Configurar chave em Conexões
                     </button>
@@ -316,11 +316,11 @@ export function ChatComposerBar({
           )}
 
           {pendingAttachments.length > 0 && (
-            <div className="flex flex-wrap gap-2 px-2 pb-2 mb-2 border-b border-white/[0.06]">
+            <div className="flex flex-wrap gap-2 px-2 pb-2 mb-2 border-b border-studio">
               {pendingAttachments.map((att, idx) => (
                 <div
                   key={`${att.caminho_relativo}-${idx}`}
-                  className="flex items-center gap-2 rounded-lg bg-[#2A2A2A] border border-white/10 px-2.5 py-1 text-[11.5px] text-white"
+                  className="flex items-center gap-2 rounded-lg bg-studio-control-active border border-studio-strong px-2.5 py-1 text-[11.5px] text-studio-primary"
                 >
                   {att.mime_type.startsWith("image/") ? (
                     <img
@@ -329,7 +329,7 @@ export function ChatComposerBar({
                       className="h-5 w-5 rounded object-cover"
                     />
                   ) : (
-                    <FileText className="h-3.5 w-3.5 text-[#42A0FF]" />
+                    <FileText className="h-3.5 w-3.5 text-studio-info" />
                   )}
                   <span className="max-w-[140px] truncate">{att.nome}</span>
                   <button
@@ -338,7 +338,7 @@ export function ChatComposerBar({
                       setPendingAttachments((prev) => prev.filter((_, pIdx) => pIdx !== idx))
                     }
                     aria-label={`Remover anexo ${att.nome}`}
-                    className="text-[#979797] hover:text-white"
+                    className="text-studio-muted hover:text-studio-primary"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -375,20 +375,20 @@ export function ChatComposerBar({
                 }}
                 title="Anexar foto, logo ou referência facial (ImagePaths)"
                 aria-label="Anexar referência ImagePaths"
-                className="h-9 w-9 rounded-full flex items-center justify-center text-[#979797] hover:text-white hover:bg-[#2A2A2A] transition-colors shrink-0"
+                className="h-9 w-9 rounded-full flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control-active transition-colors shrink-0"
               >
                 <Plus className="h-4 w-4" />
               </button>
 
               {plusMenuOpen && (
-                <div className="absolute bottom-full left-0 z-40 mb-2 w-48 rounded-xl border border-white/[0.06] bg-[#141414] p-1 shadow-xl">
+                <div className="absolute bottom-full left-0 z-40 mb-2 w-48 rounded-xl border border-studio-strong bg-studio-native-canvas p-1 shadow-studio-popover">
                   <button
                     type="button"
                     onClick={() => {
                       setPlusMenuOpen(false);
                       fileInputRef.current?.click();
                     }}
-                    className="block w-full rounded-lg px-2 py-2 text-left text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#242424]"
+                    className="block w-full rounded-lg px-2 py-2 text-left text-[12px] font-semibold text-studio-secondary hover:bg-studio-control"
                   >
                     Anexar arquivo
                   </button>
@@ -399,7 +399,7 @@ export function ChatComposerBar({
                         setPlusMenuOpen(false);
                         setSidePanelOpen(true);
                       }}
-                      className="block w-full rounded-lg px-2 py-2 text-left text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#242424]"
+                      className="block w-full rounded-lg px-2 py-2 text-left text-[12px] font-semibold text-studio-secondary hover:bg-studio-control"
                     >
                       Perguntar ao lado
                     </button>
@@ -476,7 +476,7 @@ export function ChatComposerBar({
                       ? `Mensagem para ${titleName} (/ comandos · @ menções · Ctrl/⌘+Enter)`
                       : `Mensagem para ${titleName} (/ comandos · @ menções)`
               }
-              className="flex-1 bg-transparent py-2 text-[13.5px] text-white placeholder-[#6A6A6A] focus:outline-none resize-none max-h-32"
+              className="flex-1 bg-transparent py-2 text-[13.5px] text-studio-primary placeholder:text-studio-dim focus:outline-none resize-none max-h-32"
             />
 
             {liveVoiceEnabled && onToggleLiveVoice && (
@@ -487,8 +487,8 @@ export function ChatComposerBar({
                 title={liveVoiceActive ? "Encerrar voz contínua" : "Iniciar voz contínua"}
                 className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold transition shrink-0 ${
                   liveVoiceActive
-                    ? "border-[#007CF7] bg-[#007CF7]/20 text-[#42A0FF]"
-                    : "border-white/[0.08] bg-[#141414] text-[#DCDCDC] hover:bg-[#242424]"
+                    ? "border-studio-info bg-studio-info/20 text-studio-info"
+                    : "border-studio bg-studio-native-canvas text-studio-secondary hover:bg-studio-control"
                 }`}
               >
                 <Radio className="h-3.5 w-3.5" />
@@ -506,12 +506,12 @@ export function ChatComposerBar({
               }
               className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors shrink-0 disabled:opacity-40 ${
                 listeningVoice
-                  ? "bg-[#FD2F3B]/20 text-[#FD2F3B] ring-1 ring-[#FD2F3B]/50"
-                  : "text-[#979797] hover:text-white hover:bg-[#2A2A2A]"
+                  ? "bg-studio-danger/20 text-studio-danger ring-1 ring-studio-danger/50"
+                  : "text-studio-muted hover:text-studio-primary hover:bg-studio-control-active"
               }`}
             >
               {transcribingVoice ? (
-                <Loader2 className="h-4 w-4 animate-spin text-[#42A0FF]" />
+                <Loader2 className="h-4 w-4 animate-spin text-studio-info" />
               ) : (
                 <Mic className="h-4 w-4" />
               )}
@@ -522,7 +522,7 @@ export function ChatComposerBar({
                 type="button"
                 onClick={() => void onInterruptTurn()}
                 aria-label="Interromper turno"
-                className="inline-flex h-9 items-center gap-1 rounded-full border border-[#FD2F3B]/60 bg-[#FD2F3B]/15 px-3 text-[12px] font-semibold text-[#FD2F3B] transition hover:bg-[#FD2F3B]/25 shrink-0"
+                className="inline-flex h-9 items-center gap-1 rounded-full border border-studio-danger/60 bg-studio-danger/15 px-3 text-[12px] font-semibold text-studio-danger transition hover:bg-studio-danger/25 shrink-0"
               >
                 <Square className="h-3 w-3 fill-current" />
                 <span>Interromper turno</span>
@@ -538,7 +538,7 @@ export function ChatComposerBar({
               }
               onClick={() => void handleSend()}
               aria-label="Enviar mensagem"
-              className="h-9 w-9 rounded-full bg-[#F0F0F0] hover:bg-white disabled:opacity-40 text-[#141414] flex items-center justify-center transition-colors shrink-0"
+              className="h-9 w-9 rounded-full bg-studio-light hover:bg-studio-light-hover disabled:opacity-40 text-studio-on-light flex items-center justify-center transition-colors shrink-0"
             >
               <Send className="h-4 w-4" />
             </button>

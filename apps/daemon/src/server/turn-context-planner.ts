@@ -48,6 +48,7 @@ export interface TurnContextPlannerInput {
 
 const CORE_TOOLS = new Set([
   "load_skill",
+  "list_skills",
   "list_agents",
   "ask_user",
   "ask_ui",

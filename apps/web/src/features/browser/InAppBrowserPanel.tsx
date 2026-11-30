@@ -166,15 +166,15 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
     return (
       <aside
         data-testid="inapp-browser-sidebar"
-        className="w-full h-full flex flex-col bg-[#141416] text-[#F0F0F0] border-l border-white/[0.06] overflow-hidden"
+        className="w-full h-full flex flex-col bg-studio-native-canvas text-studio-primary border-l border-studio overflow-hidden"
       >
         {/* Header da coluna Navegador */}
-        <div className="h-[48px] shrink-0 px-3.5 border-b border-white/[0.06] flex items-center justify-between gap-2 bg-[#111113]">
+        <div className="h-[48px] shrink-0 px-3.5 border-b border-studio flex items-center justify-between gap-2 bg-studio-frame">
           <div className="flex items-center gap-2 min-w-0">
-            <Globe className="h-4 w-4 text-[#42A0FF] shrink-0" />
+            <Globe className="h-4 w-4 text-studio-info shrink-0" />
             <span className="text-[13px] font-semibold truncate">Navegador</span>
             {isUserControlling && (
-              <span className="rounded-full bg-[#007CF7]/15 px-2 py-0.5 text-[10px] font-semibold text-[#42A0FF]">
+              <span className="rounded-full bg-studio-info/15 px-2 py-0.5 text-[10px] font-semibold text-studio-info">
                 Seu controle
               </span>
             )}
@@ -185,7 +185,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
               onClick={onExpand}
               title="Expandir navegador"
               aria-label="Expandir navegador"
-              className="h-7 w-7 rounded-lg flex items-center justify-center text-[#979797] hover:bg-[#242428] hover:text-white transition-colors"
+              className="h-7 w-7 rounded-lg flex items-center justify-center text-studio-muted hover:bg-studio-control-hover hover:text-studio-primary transition-colors"
             >
               <Maximize2 className="h-3.5 w-3.5" />
             </button>
@@ -194,7 +194,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
               onClick={onClosePanel}
               title="Fechar painel do navegador"
               aria-label="Fechar painel do navegador"
-              className="h-7 w-7 rounded-lg flex items-center justify-center text-[#979797] hover:bg-[#242428] hover:text-white transition-colors"
+              className="h-7 w-7 rounded-lg flex items-center justify-center text-studio-muted hover:bg-studio-control-hover hover:text-studio-primary transition-colors"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -216,8 +216,8 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
                     title={tab.unloaded ? `${tab.title || tab.url} (Suspensa)` : tab.title || tab.url}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium truncate max-w-[140px] border transition-colors ${
                       selected
-                        ? "bg-[#212126] border-[#42A0FF]/40 text-white"
-                        : "bg-[#19191C] border-white/[0.06] text-[#979797] hover:text-white"
+                        ? "bg-studio-surface border-studio-info/40 text-studio-primary"
+                        : "bg-studio-canvas border-studio text-studio-muted hover:text-studio-primary"
                     } ${tab.unloaded ? "opacity-65" : ""}`}
                   >
                     {tab.unloaded ? `⏸ ${tab.title || tab.url}` : tab.title || tab.url}
@@ -231,9 +231,9 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
             type="button"
             onClick={onExpand}
             aria-label="Abrir navegador em tela cheia"
-            className="group w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#0D0D0F] text-left transition hover:border-[#42A0FF]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+            className="group w-full overflow-hidden rounded-xl border border-studio bg-studio-inset text-left transition hover:border-studio-info/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
           >
-            <div className="relative aspect-[16/10] w-full bg-[#0A0A0C] flex items-center justify-center overflow-hidden">
+            <div className="relative aspect-[16/10] w-full bg-studio-inset flex items-center justify-center overflow-hidden">
               {liveFrame?.dataUrl ? (
                 <img
                   src={liveFrame.dataUrl}
@@ -243,21 +243,21 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
                 />
               ) : isActiveTabUnloaded ? (
                 <div className="flex flex-col items-center gap-2 p-4 text-center">
-                  <Monitor className="h-6 w-6 text-[#979797]" />
-                  <span className="text-[11.5px] font-medium text-[#DCDCDC]">
+                  <Monitor className="h-6 w-6 text-studio-muted" />
+                  <span className="text-[11.5px] font-medium text-studio-secondary">
                     Aba suspensa para economizar memória
                   </span>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-2 p-4 text-center">
-                  <Monitor className="h-6 w-6 text-[#42A0FF]" />
-                  <span className="text-[11.5px] text-[#979797]">
+                  <Monitor className="h-6 w-6 text-studio-info" />
+                  <span className="text-[11.5px] text-studio-muted">
                     Carregando transmissão ao vivo...
                   </span>
                 </div>
               )}
-              <div className="pointer-events-none absolute inset-0 bg-black/0 group-hover:bg-black/25 transition flex items-center justify-center">
-                <span className="opacity-0 group-hover:opacity-100 transition rounded-full bg-[#141416]/90 border border-white/10 px-3 py-1 text-[11px] font-semibold text-white">
+              <div className="pointer-events-none absolute inset-0 bg-transparent group-hover:bg-studio-overlay transition flex items-center justify-center">
+                <span className="opacity-0 group-hover:opacity-100 transition rounded-full bg-studio-surface/95 border border-studio-strong px-3 py-1 text-[11px] font-semibold text-studio-primary">
                   Clique para expandir e interagir
                 </span>
               </div>
@@ -265,8 +265,8 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
           </button>
 
           <div className="space-y-1 px-0.5">
-            <p className="text-[13px] font-semibold text-white truncate">{currentTitle}</p>
-            <p className="text-[11px] font-mono text-[#979797] truncate">{currentUrl}</p>
+            <p className="text-[13px] font-semibold text-studio-primary truncate">{currentTitle}</p>
+            <p className="text-[11px] font-mono text-studio-muted truncate">{currentUrl}</p>
           </div>
 
           {resolvedTabId && (
@@ -274,7 +274,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
               <button
                 type="button"
                 onClick={onExpand}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#242429] hover:bg-[#2E2E35] border border-white/10 px-3 py-2 text-[12px] font-semibold text-white transition"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-studio-control hover:bg-studio-control-hover border border-studio-strong px-3 py-2 text-[12px] font-semibold text-studio-primary transition"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span>Expandir</span>
@@ -285,7 +285,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
                   type="button"
                   disabled={busy}
                   onClick={() => void onCompleteControl(resolvedTabId)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#31CF76] hover:bg-[#3CE084] px-3 py-2 text-[12px] font-semibold text-[#0B1610] transition disabled:opacity-50"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-studio-success hover:opacity-90 px-3 py-2 text-[12px] font-semibold text-white dark:text-[#0B1610] transition disabled:opacity-50"
                 >
                   <Check className="h-3.5 w-3.5" />
                   <span>Terminei</span>
@@ -298,7 +298,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
                     void onAssumeControl(resolvedTabId);
                     onExpand();
                   }}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#007CF7] hover:bg-[#198BFF] px-3 py-2 text-[12px] font-semibold text-white transition disabled:opacity-50"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-studio-info hover:opacity-90 px-3 py-2 text-[12px] font-semibold text-white transition disabled:opacity-50"
                 >
                   <Monitor className="h-3.5 w-3.5" />
                   <span>Assumir</span>
@@ -317,10 +317,10 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
   return (
     <div
       data-testid="inapp-browser-expanded"
-      className="fixed inset-0 z-40 flex flex-col bg-[#0D0D0F] text-[#F0F0F0]"
+      className="fixed inset-0 z-40 flex flex-col bg-studio-frame text-studio-primary"
     >
       {/* Top Bar com abas + Dynamic Pill do Agente + Voltar ao chat */}
-      <header className="relative h-[46px] shrink-0 border-b border-white/[0.06] bg-[#0D0D0D] px-3 flex items-center justify-between gap-3">
+      <header className="relative h-[46px] shrink-0 border-b border-studio bg-studio-frame px-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
           {orderedTabs.map((tab) => {
             const active = tab.tabId === resolvedTabId;
@@ -333,8 +333,8 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
                 onDrop={() => dropTabBefore(tab.tabId)}
                 className={`group flex items-center gap-1.5 h-[30px] pl-2.5 pr-1.5 rounded-lg text-[12px] max-w-[200px] shrink-0 transition-colors ${
                   active
-                    ? "bg-[#1A1A1E] text-white border border-white/10"
-                    : "text-[#979797] hover:bg-[#1A1A1E]/60 hover:text-white"
+                    ? "bg-studio-canvas text-studio-primary border border-studio-strong"
+                    : "text-studio-muted hover:bg-studio-canvas/60 hover:text-studio-primary"
                 }`}
               >
                 <button
@@ -343,12 +343,12 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
                   title={tab.unloaded ? `${tab.title || tab.url || "Nova aba"} — Suspensa para economizar RAM` : undefined}
                   className={`flex items-center gap-1.5 min-w-0 text-left ${tab.unloaded ? "opacity-65" : ""}`}
                 >
-                  <Globe className={`h-3.5 w-3.5 shrink-0 ${tab.unloaded ? "text-[#979797]" : "text-[#31CF76]"}`} />
+                  <Globe className={`h-3.5 w-3.5 shrink-0 ${tab.unloaded ? "text-studio-muted" : "text-studio-success"}`} />
                   <span className="truncate font-medium">
                     {tab.title || tab.url || "Nova aba"}
                   </span>
                   {tab.unloaded && (
-                    <span className="shrink-0 rounded bg-white/10 px-1 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-[#B4B4BD]">
+                    <span className="shrink-0 rounded bg-studio-control px-1 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-studio-muted">
                       Suspensa
                     </span>
                   )}
@@ -360,7 +360,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
                     void onCloseTab(tab.tabId);
                   }}
                   aria-label={`Fechar aba ${tab.title || tab.url}`}
-                  className="h-4 w-4 rounded flex items-center justify-center text-[#777777] hover:text-white hover:bg-white/10"
+                  className="h-4 w-4 rounded flex items-center justify-center text-studio-dim hover:text-studio-primary hover:bg-studio-control-hover"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -373,14 +373,14 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
             onClick={() => void onNewTab()}
             title="Nova aba do navegador"
             aria-label="Nova aba do navegador"
-            className="h-7 w-7 rounded-lg flex items-center justify-center text-[#979797] hover:bg-[#212121] hover:text-white transition-colors shrink-0"
+            className="h-7 w-7 rounded-lg flex items-center justify-center text-studio-muted hover:bg-studio-surface hover:text-studio-primary transition-colors shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
         </div>
 
         {/* Pill central estilo Dynamic Island com agente + Assumir / Terminei */}
-        <div className="hidden sm:flex items-center gap-2.5 h-[32px] pl-2.5 pr-1.5 rounded-full bg-[#000000] border border-white/10 shadow-[0_6px_20px_rgba(0,0,0,0.65)] shrink-0">
+        <div className="hidden sm:flex items-center gap-2.5 h-[32px] pl-2.5 pr-1.5 rounded-full bg-studio-surface border border-studio-strong shadow-studio-island shrink-0">
           <MascoteAvatar
             avatar={agentAvatar}
             shape={agentAvatarShape}
@@ -390,7 +390,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
             mood={takeoverPending ? "waiting" : agentWorking ? "working" : "idle"}
             activity={takeoverPending ? "approval" : agentWorking ? "research" : "idle"}
           />
-          <span className="text-[12px] font-medium text-[#DCDCDC] max-w-[140px] truncate">
+          <span className="text-[12px] font-medium text-studio-secondary max-w-[140px] truncate">
             {agentName}
           </span>
           {resolvedTabId &&
@@ -399,7 +399,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => void onCompleteControl(resolvedTabId)}
-                className="inline-flex items-center gap-1 h-[24px] px-3 rounded-full bg-[#31CF76] hover:bg-[#3CE084] text-[#0B1610] text-[11.5px] font-semibold transition disabled:opacity-50"
+                className="inline-flex items-center gap-1 h-[24px] px-3 rounded-full bg-studio-success hover:opacity-90 text-white dark:text-[#0B1610] text-[11.5px] font-semibold transition disabled:opacity-50"
               >
                 <Check className="h-3 w-3" />
                 <span>Terminei</span>
@@ -409,7 +409,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => void onAssumeControl(resolvedTabId)}
-                className="inline-flex items-center gap-1 h-[24px] px-3 rounded-full bg-[#007CF7] hover:bg-[#198BFF] text-white text-[11.5px] font-semibold transition disabled:opacity-50"
+                className="inline-flex items-center gap-1 h-[24px] px-3 rounded-full bg-studio-info hover:opacity-90 text-white text-[11.5px] font-semibold transition disabled:opacity-50"
               >
                 <Monitor className="h-3 w-3" />
                 <span>Assumir</span>
@@ -427,8 +427,8 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
               onClick={() => setShowTeachBar((v) => !v)}
               className={`h-[30px] px-2.5 rounded-lg text-[11.5px] font-medium border transition-colors ${
                 teachRecording
-                  ? "bg-[#FD2F3B]/15 border-[#FD2F3B]/40 text-[#FF7675]"
-                  : "bg-[#1C1C20] border-white/10 text-[#CCCCCC] hover:text-white"
+                  ? "bg-studio-danger/15 border-studio-danger/40 text-studio-danger"
+                  : "bg-studio-control border-studio-strong text-studio-secondary hover:text-studio-primary"
               }`}
             >
               {teachRecording ? `Gravando (${teachStepsCount})` : "Ensinar passos"}
@@ -437,7 +437,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
           <button
             type="button"
             onClick={onCollapseToChat}
-            className="inline-flex items-center gap-1.5 h-[30px] rounded-full bg-[#242428] hover:bg-[#2E2E34] border border-white/10 px-3 text-[12px] font-semibold text-[#F0F0F0] transition"
+            className="inline-flex items-center gap-1.5 h-[30px] rounded-full bg-studio-control hover:bg-studio-control-hover border border-studio-strong px-3 text-[12px] font-semibold text-studio-primary transition"
           >
             <Minimize2 className="h-3.5 w-3.5" />
             <span>{detached ? "Fechar janela" : "Voltar ao chat"}</span>
@@ -446,14 +446,14 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
       </header>
 
       {/* Barra de Endereço */}
-      <div className="h-[42px] shrink-0 border-b border-white/[0.06] bg-[#141417] px-3 flex items-center gap-2">
-        <div className="flex items-center gap-1 text-[#979797]">
+      <div className="h-[42px] shrink-0 border-b border-studio bg-studio-native-canvas px-3 flex items-center gap-2">
+        <div className="flex items-center gap-1 text-studio-muted">
           <button
             type="button"
             disabled={!resolvedTabId || busy}
             onClick={() => resolvedTabId && void onGoBack(resolvedTabId)}
             aria-label="Voltar página"
-            className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-[#242428] hover:text-white disabled:opacity-40"
+            className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-studio-control-hover hover:text-studio-primary disabled:opacity-40"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
           </button>
@@ -462,7 +462,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
             disabled={!resolvedTabId || busy}
             onClick={() => resolvedTabId && void onGoForward(resolvedTabId)}
             aria-label="Avançar página"
-            className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-[#242428] hover:text-white disabled:opacity-40"
+            className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-studio-control-hover hover:text-studio-primary disabled:opacity-40"
           >
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
@@ -471,7 +471,7 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
             disabled={!resolvedTabId || busy}
             onClick={() => resolvedTabId && void onReload(resolvedTabId)}
             aria-label="Recarregar página"
-            className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-[#242428] hover:text-white disabled:opacity-40"
+            className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-studio-control-hover hover:text-studio-primary disabled:opacity-40"
           >
             <RotateCw className="h-3.5 w-3.5" />
           </button>
@@ -483,12 +483,12 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
             if (!resolvedTabId) return;
             void onNavigate(resolvedTabId, normalizeUrlInput(addressDraft));
           }}
-          className="flex-1 min-w-0 flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#0B0B0D] px-3 py-1 focus-within:border-[#007CF7]"
+          className="flex-1 min-w-0 flex items-center gap-2 rounded-full border border-studio bg-studio-inset px-3 py-1 focus-within:border-studio-info"
         >
           {isHttps ? (
-            <Lock className="h-3.5 w-3.5 text-[#31CF76] shrink-0" />
+            <Lock className="h-3.5 w-3.5 text-studio-success shrink-0" />
           ) : (
-            <Globe className="h-3.5 w-3.5 text-[#979797] shrink-0" />
+            <Globe className="h-3.5 w-3.5 text-studio-muted shrink-0" />
           )}
           <input
             type="text"
@@ -496,11 +496,11 @@ export const InAppBrowserPanel: React.FC<InAppBrowserPanelProps> = ({
             value={addressDraft}
             onChange={(e) => setAddressDraft(e.target.value)}
             placeholder="Digite uma URL ou pesquisa..."
-            className="w-full bg-transparent text-[12px] font-mono text-[#F0F0F0] outline-none placeholder:text-[#666666]"
+            className="w-full bg-transparent text-[12px] font-mono text-studio-primary outline-none placeholder:text-studio-dim"
           />
         </form>
 
-        <span className="hidden md:inline-flex shrink-0 rounded-full bg-[#212126] px-2.5 py-1 text-[11px] text-[#A8A8B3]">
+        <span className="hidden md:inline-flex shrink-0 rounded-full bg-studio-surface px-2.5 py-1 text-[11px] text-studio-muted">
           {profileLabel}
         </span>
       </div>

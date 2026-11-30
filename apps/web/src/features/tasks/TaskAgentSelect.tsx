@@ -109,9 +109,9 @@ export const TaskAgentSelect: React.FC<TaskAgentSelectProps> = ({
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
         onClick={() => setOpen((prev) => !prev)}
-        className={`inline-flex items-center gap-2 rounded-lg border border-white/[0.06] bg-[#212121] ${
+        className={`inline-flex items-center gap-2 rounded-lg border border-studio bg-studio-surface ${
           compact ? "px-2 py-1" : "px-2 py-2"
-        } text-left text-white transition hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] disabled:opacity-50`}
+        } text-left text-studio-primary transition hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info disabled:opacity-50`}
       >
         <MascoteAvatar
           avatar={currentVisual}
@@ -119,19 +119,19 @@ export const TaskAgentSelect: React.FC<TaskAgentSelectProps> = ({
           size={compact ? 18 : 22}
           mood="idle"
         />
-        <span className={`${compact ? "text-[12px]" : "text-[14px]"} font-semibold text-white truncate max-w-[180px]`}>
+        <span className={`${compact ? "text-[12px]" : "text-[14px]"} font-semibold text-studio-primary truncate max-w-[180px]`}>
           {currentAgent?.nome ?? "Selecionar Criativo"}
         </span>
-        <ChevronDown className="h-4 w-4 text-[#979797]" />
+        <ChevronDown className="h-4 w-4 text-studio-muted" />
       </button>
 
       {open && (
         <div
           onKeyDown={handleKeyDown}
-          className="absolute left-0 top-full z-50 mt-1 w-72 rounded-xl border border-white/[0.06] bg-[#141414] p-2 shadow-2xl"
+          className="absolute left-0 top-full z-50 mt-1 w-72 rounded-xl border border-studio bg-studio-native-canvas p-2 shadow-studio-dialog"
         >
-          <div className="mb-2 flex items-center gap-2 rounded-lg border border-white/[0.06] bg-[#212121] px-2 py-1">
-            <Search className="h-4 w-4 shrink-0 text-[#979797]" />
+          <div className="mb-2 flex items-center gap-2 rounded-lg border border-studio bg-studio-surface px-2 py-1">
+            <Search className="h-4 w-4 shrink-0 text-studio-muted" />
             <input
               ref={searchInputRef}
               type="text"
@@ -141,7 +141,7 @@ export const TaskAgentSelect: React.FC<TaskAgentSelectProps> = ({
                 setHighlightedIdx(0);
               }}
               placeholder="Buscar especialista..."
-              className="w-full bg-transparent text-[14px] font-normal text-white placeholder-[#979797] focus:outline-none"
+              className="w-full bg-transparent text-[14px] font-normal text-studio-primary placeholder:text-studio-muted focus:outline-none"
             />
           </div>
 
@@ -152,7 +152,7 @@ export const TaskAgentSelect: React.FC<TaskAgentSelectProps> = ({
             className="max-h-60 space-y-1 overflow-y-auto"
           >
             {filteredAgents.length === 0 ? (
-              <li className="px-2 py-2 text-[12px] font-normal text-[#979797]">
+              <li className="px-2 py-2 text-[12px] font-normal text-studio-muted">
                 Nenhum especialista encontrado.
               </li>
             ) : (
@@ -173,20 +173,20 @@ export const TaskAgentSelect: React.FC<TaskAgentSelectProps> = ({
                     }}
                     className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-2 transition ${
                       selected
-                        ? "bg-[#2A2A2A] border border-[#007CF7]"
+                        ? "bg-studio-control-active border border-studio-info"
                         : active
-                          ? "bg-[#242424]"
-                          : "hover:bg-[#212121]"
+                          ? "bg-studio-elevated"
+                          : "hover:bg-studio-surface"
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <MascoteAvatar avatar={visual} agentKey={ag.agente_id} size={22} mood="idle" />
                       <div className="min-w-0">
-                        <div className="truncate text-[14px] font-semibold text-white">{ag.nome}</div>
-                        <div className="truncate text-[12px] font-normal text-[#979797]">{ag.papel}</div>
+                        <div className="truncate text-[14px] font-semibold text-studio-primary">{ag.nome}</div>
+                        <div className="truncate text-[12px] font-normal text-studio-muted">{ag.papel}</div>
                       </div>
                     </div>
-                    {selected && <Check className="h-4 w-4 shrink-0 text-[#31CF76]" />}
+                    {selected && <Check className="h-4 w-4 shrink-0 text-studio-success" />}
                   </li>
                 );
               })

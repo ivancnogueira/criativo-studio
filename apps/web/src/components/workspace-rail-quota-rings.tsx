@@ -147,7 +147,7 @@ export const MiniQuotaRing: React.FC<{ percentage: number }> = ({ percentage }) 
   const offset = circ - (clamped / 100) * circ;
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" className="-rotate-90 shrink-0" aria-hidden="true">
-      <circle cx="9" cy="9" r={r} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="2.1" />
+      <circle cx="9" cy="9" r={r} fill="none" stroke="var(--studio-border-strong)" strokeWidth="2.1" />
       <circle
         cx="9"
         cy="9"
@@ -201,7 +201,7 @@ export const ConcentricQuotaRings: React.FC<{
                 cy="18"
                 r={r}
                 fill="none"
-                stroke="rgba(255,255,255,0.12)"
+                stroke="var(--studio-border-strong)"
                 strokeWidth={layout.strokeWidth}
               />
               <circle
@@ -209,7 +209,7 @@ export const ConcentricQuotaRings: React.FC<{
                 cy="18"
                 r={r}
                 fill="none"
-                stroke={inactive ? "rgba(255,255,255,0.28)" : ringStrokeColor(pct)}
+                stroke={inactive ? "var(--studio-text-dim)" : ringStrokeColor(pct)}
                 strokeWidth={layout.strokeWidth}
                 strokeDasharray={circ}
                 strokeDashoffset={offset}

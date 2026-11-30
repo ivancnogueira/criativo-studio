@@ -219,7 +219,7 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay p-4"
       onClick={() => {
         setRotatedSecret(null);
         onClose();
@@ -230,10 +230,10 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
         aria-modal="true"
         aria-label="Configurar gatilho do fluxo"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-white/[0.12] bg-[#212121] p-6 shadow-2xl space-y-4"
+        className="w-full max-w-lg rounded-2xl border border-studio-strong bg-studio-surface p-6 shadow-2xl space-y-4"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[20px] font-semibold text-white">Configurar gatilho do fluxo</h2>
+          <h2 className="text-[20px] font-semibold text-studio-primary">Configurar gatilho do fluxo</h2>
           <button
             type="button"
             aria-label="Fechar painel"
@@ -241,7 +241,7 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
               setRotatedSecret(null);
               onClose();
             }}
-            className="rounded-lg p-1 text-[#979797] hover:bg-[#2A2A2A] hover:text-white"
+            className="rounded-lg p-1 text-studio-muted hover:bg-studio-control-active hover:text-studio-primary"
           >
             <X className="h-4 w-4" />
           </button>
@@ -265,8 +265,8 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
               onClick={() => setKind(val)}
               className={`rounded-lg border px-2 py-1 text-[12px] font-semibold ${
                 kind === val
-                  ? "border-[#007CF7] bg-[#007CF7]/15 text-[#42A0FF]"
-                  : "border-white/[0.06] bg-[#242424] text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                  ? "border-studio-info bg-studio-info/15 text-studio-info"
+                  : "border-studio bg-studio-control text-studio-secondary hover:bg-studio-control-active"
               }`}
             >
               {lbl}
@@ -277,7 +277,7 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
         {kind === "schedule" && (
           <div className="space-y-4">
             <div className="relative">
-              <label className="mb-1 block text-[12px] font-semibold text-[#979797]">
+              <label className="mb-1 block text-[12px] font-semibold text-studio-muted">
                 Frequência
               </label>
               <button
@@ -285,15 +285,15 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
                 aria-expanded={freqMenuOpen}
                 aria-haspopup="listbox"
                 onClick={() => setFreqMenuOpen((v) => !v)}
-                className="flex w-full items-center justify-between rounded-lg border border-white/[0.12] bg-[#242424] px-3 py-2 text-[14px] text-white"
+                className="flex w-full items-center justify-between rounded-lg border border-studio-strong bg-studio-control px-3 py-2 text-[14px] text-studio-primary"
               >
                 <span>{SCHEDULE_FREQUENCIES.find((f) => f.value === freq)?.label}</span>
-                <ChevronDown className="h-4 w-4 text-[#979797]" />
+                <ChevronDown className="h-4 w-4 text-studio-muted" />
               </button>
               {freqMenuOpen && (
                 <div
                   role="listbox"
-                  className="absolute left-0 top-full z-40 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-white/[0.12] bg-[#212121] p-1 shadow-2xl"
+                  className="absolute left-0 top-full z-40 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-studio-strong bg-studio-surface p-1 shadow-2xl"
                 >
                   {SCHEDULE_FREQUENCIES.map((opt) => (
                     <button
@@ -305,10 +305,10 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
                         setFreq(opt.value);
                         setFreqMenuOpen(false);
                       }}
-                      className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12px] text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                      className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12px] text-studio-secondary hover:bg-studio-control-active"
                     >
                       <span>{opt.label}</span>
-                      {freq === opt.value && <Check className="h-3.5 w-3.5 text-[#42A0FF]" />}
+                      {freq === opt.value && <Check className="h-3.5 w-3.5 text-studio-info" />}
                     </button>
                   ))}
                 </div>
@@ -332,8 +332,8 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
                       }
                       className={`rounded-lg border px-2 py-1 text-[12px] font-semibold ${
                         selectedDay
-                          ? "border-[#007CF7] bg-[#007CF7]/15 text-[#42A0FF]"
-                          : "border-white/[0.06] bg-[#242424] text-[#979797]"
+                          ? "border-studio-info bg-studio-info/15 text-studio-info"
+                          : "border-studio bg-studio-control text-studio-muted"
                       }`}
                     >
                       {wd.label}
@@ -346,25 +346,25 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
             {(freq === "daily" || freq === "weekdays" || freq === "weekly" || freq === "monthly") && (
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-[12px] text-[#979797]">Hora (0–23)</label>
+                  <label className="mb-1 block text-[12px] text-studio-muted">Hora (0–23)</label>
                   <input
                     type="number"
                     min={0}
                     max={23}
                     value={hour}
                     onChange={(e) => setHour(Number(e.target.value) || 0)}
-                    className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[14px] text-white"
+                    className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[14px] text-studio-primary"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[12px] text-[#979797]">Minuto (0–59)</label>
+                  <label className="mb-1 block text-[12px] text-studio-muted">Minuto (0–59)</label>
                   <input
                     type="number"
                     min={0}
                     max={59}
                     value={minute}
                     onChange={(e) => setMinute(Number(e.target.value) || 0)}
-                    className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[14px] text-white"
+                    className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[14px] text-studio-primary"
                   />
                 </div>
               </div>
@@ -372,35 +372,35 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
 
             {freq === "hourly" && (
               <div>
-                <label className="mb-1 block text-[12px] text-[#979797]">Minuto da hora</label>
+                <label className="mb-1 block text-[12px] text-studio-muted">Minuto da hora</label>
                 <input
                   type="number"
                   min={0}
                   max={59}
                   value={minute}
                   onChange={(e) => setMinute(Number(e.target.value) || 0)}
-                  className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[14px] text-white"
+                  className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[14px] text-studio-primary"
                 />
               </div>
             )}
 
             {freq === "monthly" && (
               <div>
-                <label className="mb-1 block text-[12px] text-[#979797]">Dia do mês (1–31)</label>
+                <label className="mb-1 block text-[12px] text-studio-muted">Dia do mês (1–31)</label>
                 <input
                   type="number"
                   min={1}
                   max={31}
                   value={dayOfMonth}
                   onChange={(e) => setDayOfMonth(Number(e.target.value) || 1)}
-                  className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[14px] text-white"
+                  className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[14px] text-studio-primary"
                 />
               </div>
             )}
 
             {freq === "interval" && (
               <div>
-                <label className="mb-1 block text-[12px] text-[#979797]">
+                <label className="mb-1 block text-[12px] text-studio-muted">
                   Intervalo em minutos (mínimo 3)
                 </label>
                 <input
@@ -408,59 +408,59 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
                   min={3}
                   value={intervalMinutes}
                   onChange={(e) => setIntervalMinutes(Math.max(3, Number(e.target.value) || 3))}
-                  className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[14px] text-white"
+                  className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[14px] text-studio-primary"
                 />
               </div>
             )}
 
             {freq === "custom" && (
               <div>
-                <label className="mb-1 block text-[12px] text-[#979797]">Expressão Cron (5 campos)</label>
+                <label className="mb-1 block text-[12px] text-studio-muted">Expressão Cron (5 campos)</label>
                 <input
                   type="text"
                   value={cronExpression}
                   onChange={(e) => setCronExpression(e.target.value)}
-                  className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 font-mono text-[14px] text-white"
+                  className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 font-mono text-[14px] text-studio-primary"
                 />
               </div>
             )}
 
             {freq === "once" && (
               <div>
-                <label className="mb-1 block text-[12px] text-[#979797]">Data e hora ISO UTC</label>
+                <label className="mb-1 block text-[12px] text-studio-muted">Data e hora ISO UTC</label>
                 <input
                   type="datetime-local"
                   value={runAt.slice(0, 16)}
                   onChange={(e) =>
                     setRunAt(e.target.value ? new Date(e.target.value).toISOString() : "")
                   }
-                  className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[14px] text-white"
+                  className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[14px] text-studio-primary"
                 />
               </div>
             )}
 
             {/* Seletor pesquisável de fuso IANA */}
             <div className="relative">
-              <label className="mb-1 block text-[12px] font-semibold text-[#979797]">
+              <label className="mb-1 block text-[12px] font-semibold text-studio-muted">
                 Fuso horário IANA
               </label>
               <button
                 type="button"
                 aria-expanded={tzMenuOpen}
                 onClick={() => setTzMenuOpen((v) => !v)}
-                className="flex w-full items-center justify-between rounded-lg border border-white/[0.12] bg-[#242424] px-3 py-2 text-[14px] text-white"
+                className="flex w-full items-center justify-between rounded-lg border border-studio-strong bg-studio-control px-3 py-2 text-[14px] text-studio-primary"
               >
                 <span>{timezone}</span>
-                <ChevronDown className="h-4 w-4 text-[#979797]" />
+                <ChevronDown className="h-4 w-4 text-studio-muted" />
               </button>
               {tzMenuOpen && (
-                <div className="absolute left-0 top-full z-40 mt-1 w-full rounded-xl border border-white/[0.12] bg-[#212121] p-2 shadow-2xl">
+                <div className="absolute left-0 top-full z-40 mt-1 w-full rounded-xl border border-studio-strong bg-studio-surface p-2 shadow-2xl">
                   <input
                     type="text"
                     value={tzQuery}
                     onChange={(e) => setTzQuery(e.target.value)}
                     placeholder="Filtrar fuso horário..."
-                    className="mb-2 w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[12px] text-white"
+                    className="mb-2 w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[12px] text-studio-primary"
                   />
                   <div className="max-h-40 overflow-y-auto">
                     {filteredTimezones.map((tz) => (
@@ -471,10 +471,10 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
                           setTimezone(tz);
                           setTzMenuOpen(false);
                         }}
-                        className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12px] text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                        className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12px] text-studio-secondary hover:bg-studio-control-active"
                       >
                         <span>{tz}</span>
-                        {timezone === tz && <Check className="h-3.5 w-3.5 text-[#42A0FF]" />}
+                        {timezone === tz && <Check className="h-3.5 w-3.5 text-studio-info" />}
                       </button>
                     ))}
                   </div>
@@ -482,7 +482,7 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
               )}
             </div>
 
-            <div className="rounded-lg border border-white/[0.06] bg-[#141414] p-2 text-[12px] text-[#979797]">
+            <div className="rounded-lg border border-studio bg-studio-inset p-2 text-[12px] text-studio-muted">
               Execuções são puladas se o fluxo anterior ainda estiver aberto.
             </div>
           </div>
@@ -491,14 +491,14 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
         {kind === "webhook" && (
           <div className="space-y-4">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-[#979797]">
+              <label className="mb-1 block text-[12px] font-semibold text-studio-muted">
                 Endpoint autenticado HMAC-SHA256
               </label>
               <div className="flex items-center gap-2">
                 <input
                   readOnly
                   value={webhookUrlPreview || "/api/workflows/webhook/(gere o segredo)"}
-                  className="flex-1 rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 font-mono text-[12px] text-[#DCDCDC]"
+                  className="flex-1 rounded-lg border border-studio bg-studio-control px-2 py-1 font-mono text-[12px] text-studio-secondary"
                 />
                 <button
                   type="button"
@@ -507,15 +507,15 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
                       void navigator.clipboard.writeText(webhookUrlPreview);
                     }
                   }}
-                  className="flex items-center gap-1 rounded-lg bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-white"
+                  className="flex items-center gap-1 rounded-lg bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-primary"
                 >
                   <Copy className="h-3.5 w-3.5" />
                   <span>Copiar endereço</span>
                 </button>
               </div>
-              <p className="mt-1 text-[12px] text-[#979797]">
-                Envie o cabeçalho <span className="font-mono text-[#DCDCDC]">X-Criativo-Signature</span> e opcionalmente{" "}
-                <span className="font-mono text-[#DCDCDC]">X-Delivery-Id</span>.
+              <p className="mt-1 text-[12px] text-studio-muted">
+                Envie o cabeçalho <span className="font-mono text-studio-secondary">X-Criativo-Signature</span> e opcionalmente{" "}
+                <span className="font-mono text-studio-secondary">X-Delivery-Id</span>.
               </p>
             </div>
 
@@ -532,20 +532,20 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
                   setRotating(false);
                 }
               }}
-              className="flex items-center gap-2 rounded-lg border border-white/[0.12] bg-[#242424] px-3 py-2 text-[12px] font-semibold text-white hover:bg-[#2A2A2A]"
+              className="flex items-center gap-2 rounded-lg border border-studio-strong bg-studio-control px-3 py-2 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-active"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${rotating ? "animate-spin" : ""}`} />
               <span>{hasExistingSecret ? "Rotacionar segredo" : "Gerar segredo"}</span>
             </button>
 
             {rotatedSecret && (
-              <div className="rounded-xl border border-[#FF9412]/50 bg-[#FF9412]/10 p-4 space-y-2">
-                <div className="flex items-center gap-2 text-[12px] font-semibold text-[#FF9412]">
+              <div className="rounded-xl border border-studio-warning/50 bg-studio-warning/10 p-4 space-y-2">
+                <div className="flex items-center gap-2 text-[12px] font-semibold text-studio-warning">
                   <ShieldAlert className="h-4 w-4" />
                   <span>Copie o segredo agora; ele não será exibido novamente.</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 truncate rounded bg-[#141414] px-2 py-1 font-mono text-[12px] text-white">
+                  <code className="flex-1 truncate rounded bg-studio-inset px-2 py-1 font-mono text-[12px] text-studio-primary">
                     {rotatedSecret}
                   </code>
                   <button
@@ -553,7 +553,7 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
                     onClick={() => {
                       if (navigator.clipboard) void navigator.clipboard.writeText(rotatedSecret);
                     }}
-                    className="rounded-lg bg-[#F0F0F0] px-2 py-1 text-[12px] font-semibold text-[#141414]"
+                    className="rounded-lg bg-studio-light px-2 py-1 text-[12px] font-semibold text-studio-on-light"
                   >
                     Copiar segredo
                   </button>
@@ -568,7 +568,7 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
             {kind === "whatsapp" && (
               <>
                 <div>
-                  <label className="mb-1 block text-[12px] text-[#979797]">
+                  <label className="mb-1 block text-[12px] text-studio-muted">
                     Número ou grupo (opcional)
                   </label>
                   <input
@@ -576,21 +576,21 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
                     value={grupoOuNumero}
                     onChange={(e) => setGrupoOuNumero(e.target.value)}
                     placeholder="Ex.: 5511999999999 ou @g.us"
-                    className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[14px] text-white"
+                    className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[14px] text-studio-primary"
                   />
                 </div>
                 <div className="relative">
-                  <label className="mb-1 block text-[12px] text-[#979797]">Tipo de mídia</label>
+                  <label className="mb-1 block text-[12px] text-studio-muted">Tipo de mídia</label>
                   <button
                     type="button"
                     onClick={() => setMediaMenuOpen((v) => !v)}
-                    className="flex w-full items-center justify-between rounded-lg border border-white/[0.12] bg-[#242424] px-3 py-2 text-[14px] text-white"
+                    className="flex w-full items-center justify-between rounded-lg border border-studio-strong bg-studio-control px-3 py-2 text-[14px] text-studio-primary"
                   >
                     <span>{MEDIA_OPTIONS.find((m) => m.value === tipoMidia)?.label}</span>
-                    <ChevronDown className="h-4 w-4 text-[#979797]" />
+                    <ChevronDown className="h-4 w-4 text-studio-muted" />
                   </button>
                   {mediaMenuOpen && (
-                    <div className="absolute left-0 top-full z-40 mt-1 w-full rounded-xl border border-white/[0.12] bg-[#212121] p-1 shadow-2xl">
+                    <div className="absolute left-0 top-full z-40 mt-1 w-full rounded-xl border border-studio-strong bg-studio-surface p-1 shadow-2xl">
                       {MEDIA_OPTIONS.map((m) => (
                         <button
                           key={m.value}
@@ -599,10 +599,10 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
                             setTipoMidia(m.value);
                             setMediaMenuOpen(false);
                           }}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12px] text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12px] text-studio-secondary hover:bg-studio-control-active"
                         >
                           <span>{m.label}</span>
-                          {tipoMidia === m.value && <Check className="h-3.5 w-3.5 text-[#42A0FF]" />}
+                          {tipoMidia === m.value && <Check className="h-3.5 w-3.5 text-studio-info" />}
                         </button>
                       ))}
                     </div>
@@ -613,13 +613,13 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
 
             {kind === "telegram" && (
               <div>
-                <label className="mb-1 block text-[12px] text-[#979797]">Chat ID Telegram</label>
+                <label className="mb-1 block text-[12px] text-studio-muted">Chat ID Telegram</label>
                 <input
                   type="text"
                   value={chatId}
                   onChange={(e) => setChatId(e.target.value)}
                   placeholder="Opcional (todos os chats se vazio)"
-                  className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[14px] text-white"
+                  className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[14px] text-studio-primary"
                 />
               </div>
             )}
@@ -627,23 +627,23 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
             {kind === "conector" && (
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-[12px] text-[#979797]">ID do conector</label>
+                  <label className="mb-1 block text-[12px] text-studio-muted">ID do conector</label>
                   <input
                     type="text"
                     value={conectorId}
                     onChange={(e) => setConectorId(e.target.value)}
                     placeholder="Ex.: github, instagram"
-                    className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[14px] text-white"
+                    className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[14px] text-studio-primary"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[12px] text-[#979797]">Evento</label>
+                  <label className="mb-1 block text-[12px] text-studio-muted">Evento</label>
                   <input
                     type="text"
                     value={evento}
                     onChange={(e) => setEvento(e.target.value)}
                     placeholder="Ex.: comentario.novo"
-                    className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[14px] text-white"
+                    className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[14px] text-studio-primary"
                   />
                 </div>
               </div>
@@ -651,7 +651,7 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
 
             {(kind === "whatsapp" || kind === "telegram") && (
               <div>
-                <label className="mb-1 block text-[12px] text-[#979797]">
+                <label className="mb-1 block text-[12px] text-studio-muted">
                   Palavra-chave de disparo (opcional)
                 </label>
                 <input
@@ -659,7 +659,7 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
                   value={palavraChave}
                   onChange={(e) => setPalavraChave(e.target.value)}
                   placeholder="Ex.: /gerar"
-                  className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[14px] text-white"
+                  className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[14px] text-studio-primary"
                 />
               </div>
             )}
@@ -673,14 +673,14 @@ export const WorkflowTriggerModal: React.FC<WorkflowTriggerModalProps> = ({
               setRotatedSecret(null);
               onClose();
             }}
-            className="rounded-lg bg-[#2A2A2A] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#333335]"
+            className="rounded-lg bg-studio-control-active px-4 py-2 text-[14px] font-semibold text-studio-primary hover:bg-studio-control-hover"
           >
             Fechar painel
           </button>
           <button
             type="button"
             onClick={handleApply}
-            className="rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] hover:bg-white"
+            className="rounded-lg bg-studio-light px-4 py-2 text-[14px] font-semibold text-studio-on-light hover:bg-studio-light-hover"
           >
             Aplicar gatilho
           </button>

@@ -33,7 +33,12 @@ class BoundedLruCache<V> {
 
 const mermaidSvgCache = new BoundedLruCache<string>(100);
 const katexHtmlCache = new BoundedLruCache<string>(500);
-let mermaidInitialized = false;
+let lastMermaidTheme: "dark" | "default" | null = null;
+
+function readActiveMermaidTheme(): "dark" | "default" {
+  if (typeof document === "undefined" || !document.documentElement) return "dark";
+  return document.documentElement.getAttribute("data-studio-theme") === "light" ? "default" : "dark";
+}
 
 export interface MermaidDiagramProps {
   chart: string;
@@ -49,8 +54,10 @@ export function MermaidDiagram({
   title = "Diagrama Mermaid",
 }: MermaidDiagramProps): React.ReactElement {
   const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const [mermaidTheme, setMermaidTheme] = useState<"dark" | "default">(() => readActiveMermaidTheme());
+  const cacheKey = `${mermaidTheme}:${chart}`;
   const [svgDataUrl, setSvgDataUrl] = useState<string | null>(() => {
-    const cached = mermaidSvgCache.get(chart);
+    const cached = mermaidSvgCache.get(cacheKey);
     return cached ?? null;
   });
   const [parseError, setParseError] = useState<string | null>(null);
@@ -59,8 +66,24 @@ export function MermaidDiagram({
   const [zoom, setZoom] = useState<number>(1);
 
   useEffect(() => {
+    if (typeof document === "undefined" || !document.documentElement || typeof MutationObserver === "undefined") {
+      return;
+    }
+    const syncTheme = () => {
+      const next = readActiveMermaidTheme();
+      setMermaidTheme((prev) => (prev === next ? prev : next));
+    };
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-studio-theme"],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
-    const cached = mermaidSvgCache.get(chart);
+    const cached = mermaidSvgCache.get(cacheKey);
     if (cached) {
       setSvgDataUrl(cached);
       setParseError(null);
@@ -72,19 +95,19 @@ export function MermaidDiagram({
       try {
         const mod = await import("mermaid");
         const mermaid = mod.default;
-        if (!mermaidInitialized) {
+        if (lastMermaidTheme !== mermaidTheme) {
           mermaid.initialize({
             startOnLoad: false,
             securityLevel: "strict",
             htmlLabels: false,
-            theme: "dark",
+            theme: mermaidTheme,
           });
-          mermaidInitialized = true;
+          lastMermaidTheme = mermaidTheme;
         }
         const renderId = `mmd-${reactId}-${Date.now()}`;
         const { svg } = await mermaid.render(renderId, chart);
         const safeDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-        mermaidSvgCache.set(chart, safeDataUrl);
+        mermaidSvgCache.set(cacheKey, safeDataUrl);
         if (!cancelled) {
           setSvgDataUrl(safeDataUrl);
           setParseError(null);
@@ -99,7 +122,7 @@ export function MermaidDiagram({
     return () => {
       cancelled = true;
     };
-  }, [chart, reactId]);
+  }, [cacheKey, chart, mermaidTheme, reactId]);
 
   if (expanded && svgDataUrl) {
     return (
@@ -107,32 +130,32 @@ export function MermaidDiagram({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="fixed inset-0 z-50 bg-[#0D0D0D] flex flex-col"
+        className="fixed inset-0 z-50 bg-studio-frame flex flex-col"
       >
-        <div className="flex items-center justify-between gap-2 bg-[#141414] border-b border-[rgba(255,255,255,0.12)] p-4">
-          <span className="text-[20px] font-semibold text-[#FFFFFF]">{title}</span>
+        <div className="flex items-center justify-between gap-2 bg-studio-native-canvas border-b border-studio-strong p-4">
+          <span className="text-[20px] font-semibold text-studio-primary">{title}</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
-              className="rounded-lg bg-[#242424] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+              className="rounded-lg bg-studio-control hover:bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-secondary"
             >
               <ZoomOut className="w-4 h-4" />
             </button>
-            <span className="text-[12px] font-semibold text-[#DCDCDC]">
+            <span className="text-[12px] font-semibold text-studio-secondary">
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(4, Number((z + 0.25).toFixed(2))))}
-              className="rounded-lg bg-[#242424] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+              className="rounded-lg bg-studio-control hover:bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-secondary"
             >
               <ZoomIn className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setExpanded(false)}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414]"
+              className="inline-flex items-center gap-1 rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light"
             >
               <Minimize2 className="w-4 h-4" />
               Sair da tela cheia
@@ -152,14 +175,14 @@ export function MermaidDiagram({
   }
 
   return (
-    <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] overflow-hidden">
-      <div className="flex items-center justify-between gap-2 border-b border-[rgba(255,255,255,0.06)] px-4 py-2">
-        <span className="text-[12px] font-semibold text-[#DCDCDC]">{title}</span>
+    <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong overflow-hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-studio px-4 py-2">
+        <span className="text-[12px] font-semibold text-studio-secondary">{title}</span>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setShowSource((s) => !s)}
-            className="inline-flex items-center gap-1 rounded bg-[#242424] hover:bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#42A0FF]"
+            className="inline-flex items-center gap-1 rounded bg-studio-control hover:bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-info"
           >
             <Code2 className="w-3.5 h-3.5" />
             Alternar código
@@ -168,7 +191,7 @@ export function MermaidDiagram({
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              className="inline-flex items-center gap-1 rounded bg-[#242424] hover:bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+              className="inline-flex items-center gap-1 rounded bg-studio-control hover:bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-secondary"
             >
               <Maximize2 className="w-3.5 h-3.5" />
               Expandir prévia
@@ -179,7 +202,7 @@ export function MermaidDiagram({
 
       {parseError ? (
         <div className="p-4 flex flex-col gap-2">
-          <span className="text-[12px] font-semibold text-[#FD2F3B]">
+          <span className="text-[12px] font-semibold text-studio-danger">
             Falha ao interpretar diagrama: {parseError}
           </span>
           <CodePreview code={chart} language="mermaid" />
@@ -189,7 +212,7 @@ export function MermaidDiagram({
           <CodePreview code={chart} language="mermaid" />
         </div>
       ) : (
-        <div className="p-4 bg-[#1A1A1A] flex items-center justify-center overflow-x-auto">
+        <div className="p-4 bg-studio-canvas flex items-center justify-center overflow-x-auto">
           <img src={svgDataUrl} alt={title} className="max-w-full h-auto" />
         </div>
       )}
@@ -252,11 +275,11 @@ export function MathFormula({
 
   if (!renderedHtml) {
     return displayMode ? (
-      <pre className="rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.06)] p-4 text-[12px] font-terminal text-[#DCDCDC] overflow-x-auto">
+      <pre className="rounded-lg bg-studio-inset border border-studio p-4 text-[12px] font-terminal text-studio-secondary overflow-x-auto">
         {formula}
       </pre>
     ) : (
-      <code className="rounded bg-[#101010] px-1 font-terminal text-[12px] text-[#DCDCDC]">
+      <code className="rounded bg-studio-inset px-1 font-terminal text-[12px] text-studio-secondary">
         {formula}
       </code>
     );
@@ -264,12 +287,12 @@ export function MathFormula({
 
   return displayMode ? (
     <div
-      className="my-2 overflow-x-auto text-[#FFFFFF]"
+      className="my-2 overflow-x-auto text-studio-primary"
       dangerouslySetInnerHTML={{ __html: renderedHtml }}
     />
   ) : (
     <span
-      className="inline-block text-[#FFFFFF]"
+      className="inline-block text-studio-primary"
       dangerouslySetInnerHTML={{ __html: renderedHtml }}
     />
   );
@@ -285,7 +308,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
       return (
         <code
           key={`c-${idx}`}
-          className="rounded bg-[#101010] px-1 font-terminal text-[12px] text-[#42A0FF]"
+          className="rounded bg-studio-inset px-1 font-terminal text-[12px] text-studio-info"
         >
           {part.slice(1, -1)}
         </code>
@@ -293,7 +316,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
     }
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={`b-${idx}`} className="font-semibold text-[#FFFFFF]">
+        <strong key={`b-${idx}`} className="font-semibold text-studio-primary">
           {part.slice(2, -2)}
         </strong>
       );
@@ -393,15 +416,15 @@ export function MarkdownFilePreview({
         out.push(
           <div
             key={`tbl-${i}`}
-            className="overflow-x-auto rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#101010]"
+            className="overflow-x-auto rounded-lg border border-studio bg-studio-inset"
           >
             <table className="w-full border-collapse text-left">
-              <thead className="bg-[#242424]">
+              <thead className="bg-studio-control">
                 <tr>
                   {headers.map((h, hIdx) => (
                     <th
                       key={`th-${hIdx}`}
-                      className="px-4 py-2 text-[12px] font-semibold text-[#FFFFFF] border-b border-[rgba(255,255,255,0.06)]"
+                      className="px-4 py-2 text-[12px] font-semibold text-studio-primary border-b border-studio"
                     >
                       {h}
                     </th>
@@ -412,12 +435,12 @@ export function MarkdownFilePreview({
                 {rows.map((r, rIdx) => (
                   <tr
                     key={`tr-${rIdx}`}
-                    className="border-b border-[rgba(255,255,255,0.06)]"
+                    className="border-b border-studio"
                   >
                     {headers.map((_, cIdx) => (
                       <td
                         key={`td-${rIdx}-${cIdx}`}
-                        className="px-4 py-2 text-[14px] text-[#DCDCDC]"
+                        className="px-4 py-2 text-[14px] text-studio-secondary"
                       >
                         {renderInlineMarkdown(r[cIdx] ?? "")}
                       </td>
@@ -438,11 +461,11 @@ export function MarkdownFilePreview({
         const contentText = headingMatch[2]!;
         out.push(
           level === 1 ? (
-            <h2 key={`h-${i}`} className="text-[20px] font-semibold text-[#FFFFFF]">
+            <h2 key={`h-${i}`} className="text-[20px] font-semibold text-studio-primary">
               {renderInlineMarkdown(contentText)}
             </h2>
           ) : (
-            <h3 key={`h-${i}`} className="text-[14px] font-semibold text-[#FFFFFF]">
+            <h3 key={`h-${i}`} className="text-[14px] font-semibold text-studio-primary">
               {renderInlineMarkdown(contentText)}
             </h3>
           ),
@@ -456,7 +479,7 @@ export function MarkdownFilePreview({
         out.push(
           <blockquote
             key={`bq-${i}`}
-            className="border-l-4 border-l-[#007CF7] bg-[#1A1A1A] px-4 py-2 text-[14px] text-[#DCDCDC] rounded-r-lg"
+            className="border-l-4 border-l-studio-info bg-studio-canvas px-4 py-2 text-[14px] text-studio-secondary rounded-r-lg"
           >
             {renderInlineMarkdown(line.replace(/^>\s?/, ""))}
           </blockquote>,
@@ -473,7 +496,7 @@ export function MarkdownFilePreview({
           i += 1;
         }
         out.push(
-          <ul key={`ul-${i}`} className="list-disc list-inside flex flex-col gap-1 text-[14px] text-[#DCDCDC]">
+          <ul key={`ul-${i}`} className="list-disc list-inside flex flex-col gap-1 text-[14px] text-studio-secondary">
             {items.map((it, itIdx) => (
               <li key={`li-${itIdx}`}>{renderInlineMarkdown(it)}</li>
             ))}
@@ -488,7 +511,7 @@ export function MarkdownFilePreview({
       }
 
       out.push(
-        <p key={`p-${i}`} className="text-[14px] font-normal leading-[1.43] text-[#DCDCDC]">
+        <p key={`p-${i}`} className="text-[14px] font-normal leading-[1.43] text-studio-secondary">
           {renderInlineMarkdown(line)}
         </p>,
       );
@@ -507,16 +530,16 @@ export function MarkdownFilePreview({
   };
 
   return (
-    <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] overflow-hidden">
+    <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong overflow-hidden">
       {showHeader && (
-        <div className="flex items-center justify-between gap-2 border-b border-[rgba(255,255,255,0.06)] px-4 py-2">
-          <span className="text-[14px] font-semibold text-[#FFFFFF] truncate">
+        <div className="flex items-center justify-between gap-2 border-b border-studio px-4 py-2">
+          <span className="text-[14px] font-semibold text-studio-primary truncate">
             {fileName ?? "Documento Markdown"}
           </span>
           <button
             type="button"
             onClick={() => void handleCopyMarkdown()}
-            className="inline-flex items-center gap-1 rounded bg-[#242424] hover:bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#42A0FF]"
+            className="inline-flex items-center gap-1 rounded bg-studio-control hover:bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-info"
           >
             <Copy className="w-3.5 h-3.5" />
             {copied ? "Conteúdo copiado" : "Copiar Markdown"}

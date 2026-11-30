@@ -150,8 +150,8 @@ export function SidebarPinnedTile({
           }}
           className={`relative h-[48px] w-[48px] rounded-2xl flex items-center justify-center transition-colors border ${
             selected
-              ? "bg-[#252527] border-[#007CF7]/70 ring-1 ring-[#007CF7]/40"
-              : "bg-[#202022] border-white/[0.06] hover:bg-[#2A2A2E] hover:border-white/15"
+              ? "bg-studio-control-active border-studio-info/70 ring-1 ring-studio-info/40"
+              : "bg-studio-surface border-studio hover:bg-studio-control-hover hover:border-studio-strong"
           }`}
         >
           <MascoteAvatar
@@ -166,15 +166,15 @@ export function SidebarPinnedTile({
             activity={agentActivityByAgentId?.[ag.agente_id]?.activity ?? null}
           />
           {unreadCount > 0 ? (
-            <span className="absolute -bottom-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-[#74B9FF] text-[#0D0D0D] text-[10px] font-bold flex items-center justify-center ring-2 ring-[#1A1A1A]">
+            <span className="absolute -bottom-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-studio-info text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-studio-canvas">
               {unreadCount}
             </span>
           ) : markedUnread ? (
-            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#74B9FF] ring-2 ring-[#1A1A1A]" />
+            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-studio-info ring-2 ring-studio-canvas" />
           ) : isWorking ? (
             <span
               title="Trabalhando agora"
-              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#31CF76] ring-2 ring-[#1A1A1A] animate-pulse"
+              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-studio-success ring-2 ring-studio-canvas animate-pulse"
             />
           ) : null}
         </button>
@@ -327,7 +327,7 @@ export function SidebarAgentRow({
         {showDropLine && (
           <div
             data-drop-indicator="true"
-            className="absolute -top-0.5 left-1 right-1 h-[2px] rounded-full bg-[#007CF7] pointer-events-none z-20"
+            className="absolute -top-0.5 left-1 right-1 h-[2px] rounded-full bg-studio-info pointer-events-none z-20"
           />
         )}
         <button
@@ -335,7 +335,7 @@ export function SidebarAgentRow({
           onClick={() => onSelectAgent(ag.agente_id)}
           className={`w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-left transition-colors ${
             canManageRow ? "pr-8" : ""
-          } ${selected ? "bg-[#252527]" : "hover:bg-[#202022]"}`}
+          } ${selected ? "bg-studio-control-active" : "hover:bg-studio-surface"}`}
         >
           <div className="relative shrink-0">
             <MascoteAvatar
@@ -351,40 +351,40 @@ export function SidebarAgentRow({
             />
             {showUnreadBadge && (unreadCount > 0 || markedUnread) ? (
               unreadCount > 0 ? (
-                <span className="absolute -bottom-0.5 -right-0.5 h-4 min-w-[16px] px-1 rounded-full bg-[#74B9FF] text-[#0D0D0D] text-[10px] font-bold flex items-center justify-center ring-2 ring-[#1A1A1A]">
+                <span className="absolute -bottom-0.5 -right-0.5 h-4 min-w-[16px] px-1 rounded-full bg-studio-info text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-studio-canvas">
                   {unreadCount}
                 </span>
               ) : (
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#74B9FF] ring-2 ring-[#1A1A1A]" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-studio-info ring-2 ring-studio-canvas" />
               )
             ) : null}
             {!showUnreadBadge && isWorking && (
               <span
                 title="Trabalhando agora"
-                className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#31CF76] ring-2 ring-[#1A1A1A] animate-pulse"
+                className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-studio-success ring-2 ring-studio-canvas animate-pulse"
               />
             )}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[13.5px] font-medium text-white truncate">
+              <span className="text-[13.5px] font-medium text-studio-primary truncate">
                 {ag.nome}
               </span>
               {effectiveMode === "routines" ? (
                 routineCount > 0 ? (
-                  <span className="text-[11px] font-semibold text-[#42A0FF] bg-[#007CF7]/15 px-1.5 py-0.5 rounded-full tabular-nums shrink-0">
+                  <span className="text-[11px] font-semibold text-studio-info bg-studio-info/15 px-1.5 py-0.5 rounded-full tabular-nums shrink-0">
                     {routineCount}
                   </span>
                 ) : null
               ) : (
                 timeLabel && (
-                  <span className="text-[11px] text-[#737378] tabular-nums shrink-0">
+                  <span className="text-[11px] text-studio-dim tabular-nums shrink-0">
                     {timeLabel}
                   </span>
                 )
               )}
             </div>
-            <p className="text-[12px] text-[#8E8E93] truncate mt-0.5">
+            <p className="text-[12px] text-studio-muted truncate mt-0.5">
               {effectiveMode === "routines"
                 ? routineCount > 0
                   ? routineCountLabel
@@ -404,7 +404,7 @@ export function SidebarAgentRow({
               setAgentMoveSubmenuOpen(false);
               setAgentMenuKey((prev) => (prev === rowKey ? null : rowKey));
             }}
-            className={`absolute right-1.5 top-1/2 -translate-y-1/2 h-6 w-6 rounded-lg flex items-center justify-center text-[#8E8E93] hover:text-white hover:bg-[#303033] transition-opacity ${
+            className={`absolute right-1.5 top-1/2 -translate-y-1/2 h-6 w-6 rounded-lg flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control-hover transition-opacity ${
               showMenu ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
             }`}
           >

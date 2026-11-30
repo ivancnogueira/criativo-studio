@@ -6,9 +6,12 @@ const ALLOWED_TOKEN_KEYS = new Set([
   "--studio-bg-canvas",
   "--studio-bg-surface",
   "--studio-bg-surface-raised",
+  "--studio-bg-control",
+  "--studio-bg-control-hover",
   "--studio-bg-control-active",
   "--studio-bg-sheet-inset",
   "--studio-bg-notch",
+  "--studio-bg-overlay",
   "--studio-border",
   "--studio-border-strong",
   "--studio-border-grouped",
@@ -17,14 +20,23 @@ const ALLOWED_TOKEN_KEYS = new Set([
   "--studio-text-muted",
   "--studio-text-dim",
   "--studio-surface-light",
+  "--studio-surface-light-hover",
   "--studio-text-on-light",
   "--studio-accent",
   "--studio-accent-text",
+  "--studio-text-on-accent",
   "--studio-unread-surface",
+  "--studio-info",
+  "--studio-info-text",
   "--studio-success",
+  "--studio-success-text",
   "--studio-warning",
+  "--studio-warning-text",
   "--studio-danger",
   "--studio-danger-text",
+  "--studio-dot-grid",
+  "--studio-scrollbar-thumb",
+  "--studio-scrollbar-thumb-hover",
 ]);
 
 const appliedCustomKeys = new Set<string>();
@@ -45,8 +57,12 @@ export function applyExternalThemePalette(palette: ExternalThemePalette | null):
   if (!palette) return;
 
   const root = document.documentElement;
+  const isLight = palette.base === "light";
   root.setAttribute("data-studio-external-theme", palette.id);
-  root.setAttribute("data-studio-theme", palette.base === "light" ? "light" : "carbon_dark");
+  root.setAttribute("data-studio-theme", isLight ? "light" : "carbon_dark");
+  root.style.colorScheme = isLight ? "light" : "dark";
+  root.classList.toggle("dark", !isLight);
+  root.classList.toggle("light", isLight);
 
   for (const [key, val] of Object.entries(palette.tokens)) {
     if (!ALLOWED_TOKEN_KEYS.has(key) || typeof val !== "string") continue;

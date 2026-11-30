@@ -196,21 +196,21 @@ export function BackupModelsEditor({
   return (
     <div className="space-y-[16px]">
       <div className="space-y-1">
-        <h3 className="text-[14px] font-semibold text-[#F0F0F0]">
+        <h3 className="text-[14px] font-semibold text-studio-primary">
           Backup Models &amp; Failover
         </h3>
-        <p className="text-[12px] text-[#979797]">
+        <p className="text-[12px] text-studio-muted">
           Quando o modelo principal atingir o limite, o Criativo seguirá esta ordem automaticamente.
         </p>
       </div>
 
       {/* Toggle Perguntar antes de alternar */}
-      <div className="flex items-center justify-between gap-[12px] rounded-xl border border-white/[0.06] bg-[#212121] px-[16px] py-[12px]">
+      <div className="flex items-center justify-between gap-[12px] rounded-xl border border-studio bg-studio-surface px-[16px] py-[12px]">
         <div className="min-w-0">
-          <p className="text-[14px] font-semibold text-[#F0F0F0]">
+          <p className="text-[14px] font-semibold text-studio-primary">
             Perguntar antes de alternar quando atingir limite
           </p>
-          <p className="text-[12px] text-[#979797]">
+          <p className="text-[12px] text-studio-muted">
             {askBeforeSwitch
               ? "Exibe confirmação no chat antes de usar um modelo reserva."
               : "Alterna automaticamente na fila abaixo sem interromper a tarefa."}
@@ -224,11 +224,11 @@ export function BackupModelsEditor({
           aria-label="Perguntar antes de alternar quando atingir limite"
           onClick={handleToggleAskBeforeSwitch}
           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-            askBeforeSwitch ? "bg-[#007CF7]" : "bg-[#2A2A2A]"
+            askBeforeSwitch ? "bg-studio-info" : "bg-studio-control-active"
           }`}
         >
           <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
               askBeforeSwitch ? "translate-x-6" : "translate-x-1"
             }`}
           />
@@ -237,11 +237,11 @@ export function BackupModelsEditor({
 
       {/* Lista ordenada 1..8 */}
       {config.order.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/[0.08] bg-[#212121]/60 p-[16px] text-center">
-          <p className="text-[14px] font-semibold text-[#F0F0F0]">
+        <div className="rounded-xl border border-dashed border-studio-strong bg-studio-surface/60 p-[16px] text-center">
+          <p className="text-[14px] font-semibold text-studio-primary">
             Nenhum modelo reserva adicionado
           </p>
-          <p className="mt-1 text-[12px] text-[#979797]">
+          <p className="mt-1 text-[12px] text-studio-muted">
             Adicione até {MAX_BACKUP_MODEL_ENTRIES} modelos para evitar paradas por cota.
           </p>
         </div>
@@ -251,23 +251,23 @@ export function BackupModelsEditor({
             const st = resolveBackupModelStatus(choice, provedores);
             const badgeStyle =
               st === "pronto"
-                ? { label: "Pronto", cls: "bg-[#31CF76]/15 text-[#31CF76]" }
+                ? { label: "Pronto", cls: "bg-studio-success/15 text-studio-success" }
                 : st === "limite"
-                  ? { label: "Em limite", cls: "bg-[#FF9412]/15 text-[#FF9412]" }
-                  : { label: "Indisponível", cls: "bg-[#FD2F3B]/15 text-[#FD2F3B]" };
+                  ? { label: "Em limite", cls: "bg-studio-warning/15 text-studio-warning" }
+                  : { label: "Indisponível", cls: "bg-studio-danger/15 text-studio-danger" };
 
             return (
               <li
                 key={`${choice.provedor}:${choice.modelo}:${choice.conta_id ?? idx}`}
-                className="flex items-center justify-between gap-[8px] rounded-xl border border-white/[0.06] bg-[#212121] px-[16px] py-[8px]"
+                className="flex items-center justify-between gap-[8px] rounded-xl border border-studio bg-studio-surface px-[16px] py-[8px]"
               >
                 <div className="flex min-w-0 items-center gap-[8px]">
-                  <span className="w-5 shrink-0 font-mono text-[12px] font-semibold text-[#979797]">
+                  <span className="w-5 shrink-0 font-mono text-[12px] font-semibold text-studio-muted">
                     #{idx + 1}
                   </span>
                   <ProviderLogo provider={choice.provedor} size={16} />
                   <div className="min-w-0">
-                    <p className="truncate font-mono text-[12px] font-semibold text-[#F0F0F0]">
+                    <p className="truncate font-mono text-[12px] font-semibold text-studio-primary">
                       {choice.modelo}
                     </p>
                     <div className="flex items-center gap-1.5">
@@ -275,7 +275,7 @@ export function BackupModelsEditor({
                         {badgeStyle.label}
                       </span>
                       {choice.conta_id && (
-                        <span className="truncate text-[11px] text-[#979797]">
+                        <span className="truncate text-[11px] text-studio-muted">
                           {choice.conta_id}
                         </span>
                       )}
@@ -290,7 +290,7 @@ export function BackupModelsEditor({
                     aria-label="Mover modelo acima"
                     title="Mover modelo acima"
                     onClick={() => handleMove(idx, idx - 1)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#979797] hover:bg-[#2A2A2A] hover:text-[#F0F0F0] disabled:opacity-30"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-studio-muted hover:bg-studio-control-active hover:text-studio-primary disabled:opacity-30"
                   >
                     <ArrowUp size={14} />
                   </button>
@@ -300,7 +300,7 @@ export function BackupModelsEditor({
                     aria-label="Mover modelo abaixo"
                     title="Mover modelo abaixo"
                     onClick={() => handleMove(idx, idx + 1)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#979797] hover:bg-[#2A2A2A] hover:text-[#F0F0F0] disabled:opacity-30"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-studio-muted hover:bg-studio-control-active hover:text-studio-primary disabled:opacity-30"
                   >
                     <ArrowDown size={14} />
                   </button>
@@ -309,7 +309,7 @@ export function BackupModelsEditor({
                     aria-label="Remover modelo"
                     title="Remover modelo"
                     onClick={() => handleRemove(idx)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#979797] hover:bg-[#2A2A2A] hover:text-[#FD2F3B]"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-studio-muted hover:bg-studio-control-active hover:text-studio-danger"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -326,29 +326,29 @@ export function BackupModelsEditor({
           type="button"
           disabled={config.order.length >= MAX_BACKUP_MODEL_ENTRIES}
           onClick={() => setPickerOpen((prev) => !prev)}
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] transition hover:bg-white disabled:opacity-40"
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-studio-light px-4 py-2 text-[14px] font-semibold text-studio-on-light transition hover:bg-studio-light-hover disabled:opacity-40"
         >
           <Plus size={15} />
           <span>Adicionar modelo</span>
         </button>
 
         {pickerOpen && (
-          <div className="mt-2 rounded-xl border border-white/[0.08] bg-[#141414] p-2 shadow-2xl">
-            <div className="mb-2 flex items-center gap-2 rounded-lg border border-white/[0.06] bg-[#1A1A1A] px-2.5 py-1.5">
-              <Search size={14} className="text-[#979797]" />
+          <div className="mt-2 rounded-xl border border-studio-strong bg-studio-native-canvas p-2 shadow-studio-popover">
+            <div className="mb-2 flex items-center gap-2 rounded-lg border border-studio bg-studio-canvas px-2.5 py-1.5">
+              <Search size={14} className="text-studio-muted" />
               <input
                 type="text"
                 autoFocus
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar modelo ou provedor conectado..."
-                className="min-w-0 flex-1 bg-transparent text-[13px] text-[#F0F0F0] outline-none placeholder-[#6A6A6A]"
+                className="min-w-0 flex-1 bg-transparent text-[13px] text-studio-primary outline-none placeholder:text-studio-dim"
               />
               <button
                 type="button"
                 aria-label="Fechar busca de modelos"
                 onClick={() => setPickerOpen(false)}
-                className="text-[#979797] hover:text-[#F0F0F0]"
+                className="text-studio-muted hover:text-studio-primary"
               >
                 <X size={14} />
               </button>
@@ -360,7 +360,7 @@ export function BackupModelsEditor({
               className="max-h-56 space-y-1 overflow-y-auto"
             >
               {availableOptions.length === 0 ? (
-                <p className="px-2 py-3 text-center text-[12px] text-[#979797]">
+                <p className="px-2 py-3 text-center text-[12px] text-studio-muted">
                   Nenhum modelo adicional conectado disponível.
                 </p>
               ) : (
@@ -371,15 +371,15 @@ export function BackupModelsEditor({
                     role="option"
                     aria-selected={false}
                     onClick={() => handleAdd(opt.choice)}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-[#242424]"
+                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-studio-control"
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <ProviderLogo provider={opt.choice.provedor} size={15} />
                       <div className="min-w-0">
-                        <p className="truncate text-[13px] font-semibold text-[#F0F0F0]">
+                        <p className="truncate text-[13px] font-semibold text-studio-primary">
                           {opt.rotulo}
                         </p>
-                        <p className="truncate font-mono text-[11px] text-[#979797]">
+                        <p className="truncate font-mono text-[11px] text-studio-muted">
                           {opt.choice.modelo}
                           {opt.contaRotulo ? ` · ${opt.contaRotulo}` : ""}
                         </p>
@@ -388,10 +388,10 @@ export function BackupModelsEditor({
                     <span
                       className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                         opt.status === "pronto"
-                          ? "bg-[#31CF76]/15 text-[#31CF76]"
+                          ? "bg-studio-success/15 text-studio-success"
                           : opt.status === "limite"
-                            ? "bg-[#FF9412]/15 text-[#FF9412]"
-                            : "bg-[#FD2F3B]/15 text-[#FD2F3B]"
+                            ? "bg-studio-warning/15 text-studio-warning"
+                            : "bg-studio-danger/15 text-studio-danger"
                       }`}
                     >
                       {opt.status === "pronto"
@@ -429,16 +429,16 @@ export function UsageLimitAskCard({ ask, busy = false, onResolve }: UsageLimitAs
   const selectedChoice = ask.opcoes[selectedIndex] ?? ask.opcoes[0];
 
   return (
-    <div className="flex flex-col gap-[16px] rounded-xl border border-[#FF9412]/30 bg-[#212121] p-[16px]">
+    <div className="flex flex-col gap-[16px] rounded-xl border border-studio-warning/30 bg-studio-surface p-[16px]">
       <div className="flex items-start gap-[12px]">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FF9412]/15 text-[#FF9412]">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-studio-warning/15 text-studio-warning">
           <AlertTriangle size={18} />
         </div>
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-[14px] font-semibold text-[#F0F0F0]">
+          <p className="text-[14px] font-semibold text-studio-primary">
             A cota deste modelo atingiu o limite. Escolha um modelo reserva para continuar agora.
           </p>
-          <p className="font-mono text-[12px] text-[#979797]">
+          <p className="font-mono text-[12px] text-studio-muted">
             Atual: {ask.modelo_atual} ({ask.provedor_atual}) · {ask.motivo}
           </p>
         </div>
@@ -457,24 +457,24 @@ export function UsageLimitAskCard({ ask, busy = false, onResolve }: UsageLimitAs
                 onClick={() => setSelectedIndex(idx)}
                 className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition ${
                   active
-                    ? "border-[#007CF7] bg-[#007CF7]/10"
-                    : "border-white/[0.06] bg-[#1A1A1A] hover:bg-[#242424]"
+                    ? "border-studio-info bg-studio-info/10"
+                    : "border-studio bg-studio-canvas hover:bg-studio-control"
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <ProviderLogo provider={opt.provedor} size={16} />
                   <div className="min-w-0">
-                    <p className="truncate font-mono text-[13px] font-semibold text-[#F0F0F0]">
+                    <p className="truncate font-mono text-[13px] font-semibold text-studio-primary">
                       {opt.modelo}
                     </p>
-                    <p className="truncate text-[11px] text-[#979797]">
+                    <p className="truncate text-[11px] text-studio-muted">
                       {opt.provedor}
                       {opt.conta_id ? ` · ${opt.conta_id}` : ""}
                     </p>
                   </div>
                 </div>
                 {active && (
-                  <span className="rounded-full bg-[#007CF7]/20 px-2 py-0.5 text-[11px] font-semibold text-[#42A0FF]">
+                  <span className="rounded-full bg-studio-info/20 px-2 py-0.5 text-[11px] font-semibold text-studio-info">
                     Selecionado
                   </span>
                 )}
@@ -484,12 +484,12 @@ export function UsageLimitAskCard({ ask, busy = false, onResolve }: UsageLimitAs
         </div>
       )}
 
-      <label className="flex cursor-pointer items-center gap-[8px] text-[12px] text-[#DCDCDC]">
+      <label className="flex cursor-pointer items-center gap-[8px] text-[12px] text-studio-secondary">
         <input
           type="checkbox"
           checked={remember}
           onChange={(e) => setRemember(e.target.checked)}
-          className="h-4 w-4 accent-[#007CF7]"
+          className="h-4 w-4 accent-[var(--studio-info)]"
         />
         <span>Lembrar e alternar automaticamente nas próximas vezes</span>
       </label>
@@ -507,7 +507,7 @@ export function UsageLimitAskCard({ ask, busy = false, onResolve }: UsageLimitAs
               action: "switch",
             })
           }
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] transition hover:bg-white disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-studio-light px-4 py-2 text-[14px] font-semibold text-studio-on-light transition hover:bg-studio-light-hover disabled:opacity-50"
         >
           <span>Alternar modelo</span>
         </button>
@@ -520,7 +520,7 @@ export function UsageLimitAskCard({ ask, busy = false, onResolve }: UsageLimitAs
               action: "wait",
             })
           }
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A2A2A] px-4 py-2 text-[14px] font-semibold text-[#F0F0F0] transition hover:bg-[#333333] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-studio-control-active px-4 py-2 text-[14px] font-semibold text-studio-primary transition hover:bg-studio-control-hover disabled:opacity-50"
         >
           <Clock size={14} />
           <span>Aguardar janela</span>

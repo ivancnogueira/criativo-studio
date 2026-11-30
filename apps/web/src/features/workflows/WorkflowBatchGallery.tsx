@@ -47,8 +47,8 @@ export function WorkflowBatchGallery({
   return (
     <div className="space-y-2" onPointerDown={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium text-[#979797]">Lote simultâneo:</span>
-        <div className="flex items-center gap-1 rounded-lg bg-[#181818] p-0.5">
+        <span className="text-[11px] font-medium text-studio-muted">Lote simultâneo:</span>
+        <div className="flex items-center gap-1 rounded-lg bg-studio-inset p-0.5">
           {BATCH_OPTIONS.map((count) => (
             <button
               key={count}
@@ -58,8 +58,8 @@ export function WorkflowBatchGallery({
               onClick={() => onChangeBatchCount(count)}
               className={`rounded px-2 py-0.5 text-[11px] font-semibold transition-colors ${
                 batchCount === count
-                  ? "bg-[#007CF7] text-white"
-                  : "text-[#979797] hover:text-white"
+                  ? "bg-studio-info text-white"
+                  : "text-studio-muted hover:text-studio-primary"
               }`}
             >
               {count}x
@@ -69,7 +69,7 @@ export function WorkflowBatchGallery({
       </div>
 
       {retryError && (
-        <p className="rounded bg-[#FD2F3B]/15 px-2 py-1 text-[11px] text-[#FD2F3B]">
+        <p className="rounded bg-studio-danger/15 px-2 py-1 text-[11px] text-studio-danger">
           {retryError}
         </p>
       )}
@@ -86,12 +86,12 @@ export function WorkflowBatchGallery({
             return (
               <div
                 key={v.slotIndex}
-                className={`space-y-1 rounded-lg border bg-[#101010] p-1 ${
+                className={`space-y-1 rounded-lg border bg-studio-inset p-1 ${
                   isPrimary
-                    ? "border-[#31CF76]/60"
+                    ? "border-studio-success/60"
                     : v.status === "failed"
-                      ? "border-[#FD2F3B]/40"
-                      : "border-white/[0.08]"
+                      ? "border-studio-danger/40"
+                      : "border-studio"
                 }`}
               >
                 {v.status === "done" && rawUrl ? (
@@ -111,7 +111,7 @@ export function WorkflowBatchGallery({
                     />
                   )
                 ) : (
-                  <div className="flex h-20 items-center justify-center rounded bg-[#1A1A1A] p-1 text-center text-[10px] text-[#FD2F3B]">
+                  <div className="flex h-20 items-center justify-center rounded bg-studio-canvas p-1 text-center text-[10px] text-studio-danger">
                     {isBusy ? "Gerando..." : v.error || "Falhou"}
                   </div>
                 )}
@@ -123,8 +123,8 @@ export function WorkflowBatchGallery({
                     onClick={() => onSelectPrimaryVariant(v.slotIndex)}
                     className={`flex items-center gap-0.5 rounded px-1.5 py-0.5 font-medium ${
                       isPrimary
-                        ? "bg-[#31CF76]/20 text-[#31CF76]"
-                        : "bg-[#242424] text-[#DCDCDC] hover:bg-[#2A2A2A] disabled:opacity-40"
+                        ? "bg-studio-success/20 text-studio-success"
+                        : "bg-studio-control text-studio-secondary hover:bg-studio-control-active disabled:opacity-40"
                     }`}
                   >
                     {isPrimary && <Check className="h-2.5 w-2.5" />}
@@ -138,7 +138,7 @@ export function WorkflowBatchGallery({
                       title={`Retentar variação #${v.slotIndex + 1}`}
                       aria-label={`Retentar variação #${v.slotIndex + 1}`}
                       onClick={() => void handleRetrySlot(v.slotIndex)}
-                      className="flex items-center gap-0.5 rounded bg-[#242424] px-1.5 py-0.5 text-[#FF9412] hover:bg-[#2A2A2A] disabled:opacity-40"
+                      className="flex items-center gap-0.5 rounded bg-studio-control px-1.5 py-0.5 text-studio-warning hover:bg-studio-control-active disabled:opacity-40"
                     >
                       {isBusy ? (
                         <Loader2 className="h-2.5 w-2.5 animate-spin" />

@@ -82,6 +82,12 @@ const DOMAIN_GUIDANCE_RULES: readonly DomainGuidanceRule[] = [
       "[Guia Mensageria WhatsApp] Respeite formato curto de celular, sem tabelas Markdown complexas, confirmando destinatário e contexto antes de disparos.",
   },
   {
+    id: "skills",
+    matchNames: ["list_skills", "load_skill"],
+    guidance:
+      "[Guia Habilidades] Para tarefas fora do escopo padrão, consulte `list_skills` para descobrir slugs liberados e carregue o manual completo com `load_skill(slug)`.",
+  },
+  {
     id: "agent_creator",
     matchNames: [
       "create_agent",

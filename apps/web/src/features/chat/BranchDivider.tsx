@@ -16,28 +16,28 @@ export const BranchDivider: React.FC<BranchDividerProps> = ({
 }) => {
   return (
     <div className="my-4 flex items-center gap-4">
-      <div className="h-px flex-1 bg-white/[0.06]" />
-      <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.06] bg-[#1A1A1A] px-4 py-1">
-        <GitBranch className="h-3.5 w-3.5 shrink-0 text-[#42A0FF]" />
+      <div className="h-px flex-1 bg-studio-strong" />
+      <div className="inline-flex items-center gap-2 rounded-full border border-studio bg-studio-canvas px-4 py-1">
+        <GitBranch className="h-3.5 w-3.5 shrink-0 text-studio-info" />
         {branch.origem_excluida ? (
-          <span className="text-[12px] font-normal text-[#979797]">
+          <span className="text-[12px] font-normal text-studio-muted">
             Ramificado de conversa removida
           </span>
         ) : onNavigateToOrigin ? (
           <button
             type="button"
             onClick={() => onNavigateToOrigin(branch)}
-            className="text-[12px] font-semibold text-[#42A0FF] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+            className="text-[12px] font-semibold text-studio-info hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
           >
             Ramificado de {branch.origem_titulo ?? "Conversa principal"}
           </button>
         ) : (
-          <span className="text-[12px] font-semibold text-[#42A0FF]">
+          <span className="text-[12px] font-semibold text-studio-info">
             Ramificado de {branch.origem_titulo ?? "Conversa principal"}
           </span>
         )}
       </div>
-      <div className="h-px flex-1 bg-white/[0.06]" />
+      <div className="h-px flex-1 bg-studio-strong" />
     </div>
   );
 };

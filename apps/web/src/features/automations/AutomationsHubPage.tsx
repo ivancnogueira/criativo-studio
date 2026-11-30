@@ -63,15 +63,15 @@ export const AutomationsHubPage: React.FC<AutomationsHubPageProps> = ({
   };
 
   return (
-    <div className="flex h-full w-full min-h-0 bg-[#121212] text-white overflow-hidden">
+    <div className="flex h-full w-full min-h-0 bg-studio-native-canvas text-studio-primary overflow-hidden">
       <aside
-        className={`shrink-0 border-r border-white/[0.08] bg-[#141414] flex flex-col transition-all duration-200 ${
+        className={`shrink-0 border-r border-studio bg-studio-frame flex flex-col transition-all duration-200 ${
           collapsed ? "w-[54px]" : "w-[228px]"
         }`}
       >
-        <div className="flex items-center justify-between px-3 py-3 border-b border-white/[0.06]">
+        <div className="flex items-center justify-between px-3 py-3 border-b border-studio">
           {!collapsed && (
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-studio-muted">
               {t("nav.automations")}
             </span>
           )}
@@ -80,7 +80,7 @@ export const AutomationsHubPage: React.FC<AutomationsHubPageProps> = ({
             onClick={toggleCollapse}
             title={collapsed ? t("automations.expandSubnav") : t("automations.collapseSubnav")}
             aria-label={collapsed ? t("automations.expandSubnav") : t("automations.collapseSubnav")}
-            className="rounded-md p-1.5 text-neutral-400 hover:bg-white/[0.06] hover:text-white transition-colors"
+            className="rounded-md p-1.5 text-studio-muted hover:bg-studio-control-hover hover:text-studio-primary transition-colors"
           >
             {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
@@ -90,12 +90,15 @@ export const AutomationsHubPage: React.FC<AutomationsHubPageProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab("creative_flows")}
-            className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
+            className={`relative w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
               activeTab === "creative_flows"
-                ? "bg-[#42A0FF]/15 text-[#42A0FF] border border-[#42A0FF]/30"
-                : "text-neutral-300 hover:bg-white/[0.05] border border-transparent"
+                ? "bg-studio-info/15 text-studio-info font-semibold border border-studio-info/30 shadow-sm"
+                : "text-studio-secondary hover:bg-studio-control-hover border border-transparent"
             }`}
           >
+            {activeTab === "creative_flows" && (
+              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-studio-info" />
+            )}
             <GitBranch className="h-4 w-4 shrink-0" />
             {!collapsed && <span className="truncate">{t("automations.creativeFlows")}</span>}
           </button>
@@ -103,18 +106,21 @@ export const AutomationsHubPage: React.FC<AutomationsHubPageProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab("instagram_dm")}
-            className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
+            className={`relative w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
               activeTab === "instagram_dm"
-                ? "bg-amber-500/15 text-amber-300 border border-amber-400/30"
-                : "text-neutral-300 hover:bg-white/[0.05] border border-transparent"
+                ? "bg-studio-warning/15 text-studio-warning font-semibold border border-studio-warning/35 shadow-sm"
+                : "text-studio-secondary hover:bg-studio-control-hover border border-transparent"
             }`}
           >
+            {activeTab === "instagram_dm" && (
+              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-studio-warning" />
+            )}
             <div className="flex items-center gap-2.5 min-w-0">
-              <Instagram className="h-4 w-4 shrink-0 text-amber-400" />
+              <Instagram className="h-4 w-4 shrink-0 text-studio-warning" />
               {!collapsed && <span className="truncate">{t("automations.instagramFlows")}</span>}
             </div>
             {!collapsed && (
-              <span className="shrink-0 rounded bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider text-amber-300">
+              <span className="shrink-0 rounded bg-studio-warning/15 border border-studio-warning/35 px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider text-studio-warning">
                 {t("automations.betaBadge")}
               </span>
             )}

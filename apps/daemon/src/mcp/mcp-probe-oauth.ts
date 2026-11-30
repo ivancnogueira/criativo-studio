@@ -134,6 +134,7 @@ export async function discoverOAuthMetadata(
       revocationEndpoint: validateEndpoint(authDoc?.revocation_endpoint),
       scopesSupported: scopesFromPr.length > 0 ? scopesFromPr : scopesFromAs,
       codeChallengeMethodsSupported: codeChallengeMethods,
+      clientIdMetadataDocumentSupported: Boolean(authDoc?.client_id_metadata_document_supported),
     };
   } finally {
     clearTimeout(timer);

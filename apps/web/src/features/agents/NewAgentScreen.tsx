@@ -1,12 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type {
+  AgenteRegistro,
   AvatarShape,
   AvatarStyle,
+  MarketplaceAgentPackage,
   NivelEsforco,
   ProvedorStatusInfo,
   ProviderName,
 } from "@criativo/contracts";
 import { ChevronDown } from "lucide-react";
+import { NewAgentTemplatesSection } from "./NewAgentTemplatesSection";
 import {
   getDefaultVariantForStyle,
   MascoteAppearancePicker,
@@ -38,8 +41,11 @@ export interface NewAgentPayload {
 
 interface NewAgentScreenProps {
   provedores: ProvedorStatusInfo[];
+  agentes?: AgenteRegistro[];
+  initialCatalogAgents?: MarketplaceAgentPackage[];
   onCreateAgent: (payload: NewAgentPayload) => Promise<void>;
   onOpenConnectors?: () => void;
+  onRefreshStudio?: () => Promise<void> | void;
 }
 
 const AGENT_SUGGESTIONS: Array<{
@@ -120,9 +126,13 @@ const EFFORT_LABELS: Record<NivelEsforco, string> = EFFORT_LABELS_MAP;
  */
 export const NewAgentScreen: React.FC<NewAgentScreenProps> = ({
   provedores,
+  agentes = [],
+  initialCatalogAgents,
   onCreateAgent,
   onOpenConnectors,
+  onRefreshStudio,
 }) => {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [nome, setNome] = useState("Novo Criativo");
   const [prompt, setPrompt] = useState("");
   const [color, setColor] = useState("#38bdf8");
@@ -168,7 +178,7 @@ export const NewAgentScreen: React.FC<NewAgentScreenProps> = ({
   };
 
   return (
-    <div className="flex-1 h-full bg-[#1A1A1A] flex flex-col justify-between overflow-y-auto px-6 py-8">
+    <div ref={scrollContainerRef} className="flex-1 h-full bg-studio-canvas flex flex-col justify-between overflow-y-auto px-6 py-8">
       <div className="my-auto mx-auto w-full max-w-[460px] flex flex-col items-center">
         {/* Mascote interativo no centro */}
         <div className="mb-4">
@@ -206,9 +216,9 @@ export const NewAgentScreen: React.FC<NewAgentScreenProps> = ({
           <div>
             <label
               htmlFor="new-agent-name"
-              className="block text-[11.5px] font-medium text-[#979797] mb-1.5"
+              className="block text-[11.5px] font-medium text-studio-muted mb-1.5"
             >
-              Nome <span className="text-[#FD2F3B]">*</span>
+              Nome <span className="text-studio-danger">*</span>
             </label>
             <input
               id="new-agent-name"
@@ -219,14 +229,14 @@ export const NewAgentScreen: React.FC<NewAgentScreenProps> = ({
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               placeholder="Novo Criativo"
-              className="w-full rounded-xl bg-[#212121] border border-white/10 px-3.5 py-2.5 text-[13px] text-white placeholder-[#6A6A6A] focus:outline-none focus:border-white/30"
+              className="w-full rounded-xl bg-studio-surface border border-studio-strong px-3.5 py-2.5 text-[13px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-info"
             />
           </div>
 
           <div>
             <label
               htmlFor="new-agent-prompt"
-              className="block text-[11.5px] font-medium text-[#979797] mb-1.5"
+              className="block text-[11.5px] font-medium text-studio-muted mb-1.5"
             >
               Em que este Criativo deve ajudar?
             </label>
@@ -238,7 +248,7 @@ export const NewAgentScreen: React.FC<NewAgentScreenProps> = ({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Planejar campanhas, revisar carrosséis ou criar variações para [@SEU_PERFIL]."
-              className="w-full rounded-xl bg-[#212121] border border-white/10 px-3.5 py-2.5 text-[13px] text-white placeholder-[#6A6A6A] focus:outline-none focus:border-white/30 resize-none"
+              className="w-full rounded-xl bg-studio-surface border border-studio-strong px-3.5 py-2.5 text-[13px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-info resize-none"
             />
           </div>
 
@@ -251,19 +261,19 @@ export const NewAgentScreen: React.FC<NewAgentScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setPopoverOpen(true)}
-                className="w-full rounded-xl bg-[#212121] hover:bg-[#242424] border border-white/10 px-3.5 py-2.5 flex items-center justify-between transition-colors"
+                className="w-full rounded-xl bg-studio-surface hover:bg-studio-raised border border-studio-strong px-3.5 py-2.5 flex items-center justify-between transition-colors"
               >
-                <span className="text-[12.5px] text-[#979797]">Modelo</span>
-                <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-white">
+                <span className="text-[12.5px] text-studio-muted">Modelo</span>
+                <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-studio-primary">
                   <ProviderLogo provider={activeProvider} size={15} />
                   <span>{modelo}</span>
                   {supportedEfforts.length > 1 && (
                     <>
-                      <span className="text-[#6A6A6A]">·</span>
-                      <span className="text-[#979797]">{EFFORT_LABELS[displayEffort]}</span>
+                      <span className="text-studio-dim">·</span>
+                      <span className="text-studio-muted">{EFFORT_LABELS[displayEffort]}</span>
                     </>
                   )}
-                  <ChevronDown className="h-3.5 w-3.5 text-[#979797]" />
+                  <ChevronDown className="h-3.5 w-3.5 text-studio-muted" />
                 </span>
               </button>
             );
@@ -281,39 +291,38 @@ export const NewAgentScreen: React.FC<NewAgentScreenProps> = ({
         </form>
       </div>
 
-      {/* Faixa inferior de cards de Sugestões (Screenshot 3) */}
-      <div className="w-full max-w-[1120px] mx-auto pt-8">
-        <p className="text-[11.5px] font-medium text-[#6A6A6A] mb-2.5">Sugestões</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
-          {AGENT_SUGGESTIONS.map((sug) => (
-            <button
-              key={sug.nome}
-              type="button"
-              onClick={() => {
-                setNome(sug.nome);
-                setPrompt(sug.prompt);
-                setStyle("classic");
-                setShape(sug.shape);
-                setVariant(sug.shape);
-                setImageUrl(null);
-                setColor(sug.color);
-                setUserPickedModel(false);
-                setModelo(pickDefaultModelFromProviders(provedores, sug.preferredProvider));
-                setEffort(sug.effort);
-              }}
-              className="rounded-xl bg-[#212121] hover:bg-[#262626] border border-white/[0.06] p-3 text-left flex items-start gap-2.5 transition-colors"
-            >
-              <MascoteAvatar shape={sug.shape} color={sug.color} size={32} />
-              <div className="min-w-0">
-                <div className="text-[12.5px] font-semibold text-white truncate">{sug.nome}</div>
-                <p className="text-[11px] text-[#979797] line-clamp-2 mt-0.5 leading-snug">
-                  {sug.descricao}
-                </p>
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Modelos Prontos unificados + Sugestões rápidas */}
+      <NewAgentTemplatesSection
+        quickIdeas={AGENT_SUGGESTIONS}
+        agentes={agentes}
+        initialCatalogAgents={initialCatalogAgents}
+        onRefreshStudio={onRefreshStudio}
+        onApplyIdea={(sug) => {
+          setNome(sug.nome);
+          setPrompt(sug.prompt);
+          setStyle("classic");
+          setShape(sug.shape);
+          setVariant(sug.shape);
+          setImageUrl(null);
+          setColor(sug.color);
+          setUserPickedModel(false);
+          setModelo(pickDefaultModelFromProviders(provedores, sug.preferredProvider));
+          setEffort(sug.effort);
+          scrollContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        onApplyCatalogTemplate={(pkg) => {
+          setNome(pkg.name);
+          setPrompt(pkg.promptBase || pkg.description || pkg.role);
+          setStyle("classic");
+          setShape(pkg.avatarShape);
+          setVariant(pkg.avatarShape);
+          setImageUrl(null);
+          setColor(pkg.avatarColor);
+          setUserPickedModel(false);
+          setModelo(pickDefaultModelFromProviders(provedores));
+          scrollContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
 
       <ModelProviderPopover
         open={popoverOpen}

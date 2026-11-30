@@ -79,7 +79,7 @@ export const SideSplitContainer: React.FC<SideSplitContainerProps> = ({
     <div
       ref={containerRef}
       data-testid="side-split-container"
-      className="flex flex-col h-full w-full overflow-hidden bg-[#141416]"
+      className="flex flex-col h-full w-full overflow-hidden bg-studio-native-canvas"
     >
       {layout.groups.map((group, index) => (
         <React.Fragment key={group.id}>
@@ -87,8 +87,8 @@ export const SideSplitContainer: React.FC<SideSplitContainerProps> = ({
             className="flex flex-col min-h-[140px] overflow-hidden"
             style={{ flexBasis: `${group.ratio * 100}%`, flexGrow: 0, flexShrink: 1 }}
           >
-            <header className="h-[34px] shrink-0 px-2.5 flex items-center justify-between gap-2 border-b border-white/[0.06] bg-[#111113]">
-              <span className="text-[11.5px] font-semibold text-[#DCDCDC] truncate">
+            <header className="h-[34px] shrink-0 px-2.5 flex items-center justify-between gap-2 border-b border-studio bg-studio-inset">
+              <span className="text-[11.5px] font-semibold text-studio-secondary truncate">
                 {GROUP_TITLES[group.kind]}
               </span>
               <div className="flex items-center gap-1 shrink-0">
@@ -100,7 +100,7 @@ export const SideSplitContainer: React.FC<SideSplitContainerProps> = ({
                       aria-haspopup="menu"
                       aria-expanded={menuOpen}
                       onClick={() => setMenuOpen((prev) => !prev)}
-                      className="h-6 px-1.5 rounded-md bg-[#1C1C20] border border-white/10 text-[11px] text-[#CCCCCC] hover:text-white hover:bg-[#242428] inline-flex items-center gap-1"
+                      className="h-6 px-1.5 rounded-md bg-studio-control border border-studio-strong text-[11px] text-studio-secondary hover:text-studio-primary hover:bg-studio-control-hover inline-flex items-center gap-1"
                     >
                       <Plus className="h-3 w-3" />
                       <span>Grupo</span>
@@ -108,7 +108,7 @@ export const SideSplitContainer: React.FC<SideSplitContainerProps> = ({
                     {menuOpen && (
                       <div
                         role="menu"
-                        className="absolute right-0 top-7 z-40 min-w-[148px] rounded-lg border border-white/10 bg-[#1B1B1F] p-1 shadow-xl"
+                        className="absolute right-0 top-7 z-40 min-w-[148px] rounded-lg border border-studio-strong bg-studio-native-canvas p-1 shadow-studio-popover"
                       >
                         {openableKinds.map((k) => (
                           <button
@@ -119,7 +119,7 @@ export const SideSplitContainer: React.FC<SideSplitContainerProps> = ({
                               setMenuOpen(false);
                               onOpenKind(k);
                             }}
-                            className="w-full text-left rounded-md px-2.5 py-1.5 text-[11.5px] text-[#DCDCDC] hover:bg-[#2A2A30] hover:text-white"
+                            className="w-full text-left rounded-md px-2.5 py-1.5 text-[11.5px] text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary"
                           >
                             {GROUP_TITLES[k]}
                           </button>
@@ -133,7 +133,7 @@ export const SideSplitContainer: React.FC<SideSplitContainerProps> = ({
                   disabled={index === 0}
                   onClick={() => onChange(reorderSplitGroup(layout, group.id, "up"))}
                   aria-label="Mover grupo para cima"
-                  className="h-6 w-6 rounded-md flex items-center justify-center text-[#979797] hover:text-white hover:bg-[#242428] disabled:opacity-30"
+                  className="h-6 w-6 rounded-md flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control disabled:opacity-30"
                 >
                   <ArrowUp className="h-3 w-3" />
                 </button>
@@ -142,7 +142,7 @@ export const SideSplitContainer: React.FC<SideSplitContainerProps> = ({
                   disabled={index === layout.groups.length - 1}
                   onClick={() => onChange(reorderSplitGroup(layout, group.id, "down"))}
                   aria-label="Mover grupo para baixo"
-                  className="h-6 w-6 rounded-md flex items-center justify-center text-[#979797] hover:text-white hover:bg-[#242428] disabled:opacity-30"
+                  className="h-6 w-6 rounded-md flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control disabled:opacity-30"
                 >
                   <ArrowDown className="h-3 w-3" />
                 </button>
@@ -150,7 +150,7 @@ export const SideSplitContainer: React.FC<SideSplitContainerProps> = ({
                   type="button"
                   onClick={() => onCloseKind(group.kind)}
                   aria-label="Fechar grupo"
-                  className="h-6 w-6 rounded-md flex items-center justify-center text-[#979797] hover:text-white hover:bg-[#242428]"
+                  className="h-6 w-6 rounded-md flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -165,7 +165,7 @@ export const SideSplitContainer: React.FC<SideSplitContainerProps> = ({
               role="separator"
               aria-orientation="horizontal"
               onPointerDown={(e) => startResize(e, index)}
-              className="h-1 shrink-0 cursor-row-resize bg-white/[0.06] hover:bg-[#007CF7] transition-colors"
+              className="h-1 shrink-0 cursor-row-resize bg-[var(--studio-border)] hover:bg-studio-info transition-colors"
             />
           )}
         </React.Fragment>

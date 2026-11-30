@@ -119,17 +119,17 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
   return (
     <aside
       aria-label="Inspetor de execuções do fluxo"
-      className="fixed inset-y-0 right-0 z-30 flex w-full flex-col border-l border-white/[0.12] bg-[#212121] shadow-2xl lg:w-[360px]"
+      className="fixed inset-y-0 right-0 z-30 flex w-full flex-col border-l border-studio-strong bg-studio-surface shadow-2xl lg:w-[360px]"
     >
       {/* Cabeçalho */}
-      <div className="border-b border-white/[0.06] p-4 space-y-2">
+      <div className="border-b border-studio p-4 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-[20px] font-semibold text-white">
+            <h2 className="text-[20px] font-semibold text-studio-primary">
               {activeRun ? `Execução #${activeRun.numero}` : "Histórico de execuções"}
             </h2>
             {activeRun && activeRunStatus && (
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[#979797]">
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-studio-muted">
                 <span>{WORKFLOW_ORIGIN_LABELS[activeRun.origem]}</span>
                 <span>·</span>
                 <span>{new Date(activeRun.iniciado_em).toLocaleTimeString("pt-BR")}</span>
@@ -145,7 +145,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar inspetor"
-            className="flex items-center gap-1 rounded-lg bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] hover:text-white"
+            className="flex items-center gap-1 rounded-lg bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:text-studio-primary"
           >
             <X className="h-3.5 w-3.5" />
             <span>Fechar inspetor</span>
@@ -156,7 +156,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
           <button
             type="button"
             onClick={() => onStopRun(activeRun.run_id)}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#FD2F3B]/40 bg-[#FD2F3B]/15 px-3 py-1.5 text-[12px] font-semibold text-[#FD2F3B] hover:bg-[#FD2F3B]/25"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-studio-danger/40 bg-studio-danger/15 px-3 py-1.5 text-[12px] font-semibold text-studio-danger hover:bg-studio-danger/25"
           >
             <Square className="h-3.5 w-3.5 fill-current" />
             <span>Interromper execução</span>
@@ -171,19 +171,19 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
               aria-expanded={runPickerOpen}
               aria-haspopup="listbox"
               onClick={() => setRunPickerOpen((v) => !v)}
-              className="flex w-full items-center justify-between rounded-lg border border-white/[0.12] bg-[#242424] px-2 py-1 text-[12px] text-[#DCDCDC]"
+              className="flex w-full items-center justify-between rounded-lg border border-studio-strong bg-studio-control px-2 py-1 text-[12px] text-studio-secondary"
             >
               <span>
                 {activeRun
                   ? `Execução #${activeRun.numero} (${WORKFLOW_STATUS_META[activeRun.status].label})`
                   : "Selecionar execução"}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#979797]" />
+              <ChevronDown className="h-3.5 w-3.5 text-studio-muted" />
             </button>
             {runPickerOpen && (
               <div
                 role="listbox"
-                className="absolute left-0 top-full z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-white/[0.12] bg-[#212121] p-1 shadow-2xl"
+                className="absolute left-0 top-full z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-studio-strong bg-studio-surface p-1 shadow-2xl"
               >
                 {runs.map((entry) => {
                   const st = WORKFLOW_STATUS_META[entry.run.status];
@@ -199,7 +199,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                         setRunPickerOpen(false);
                       }}
                       className={`flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12px] ${
-                        active ? "bg-[#2A2A2A] font-semibold text-white" : "text-[#DCDCDC] hover:bg-[#2A2A2A]/70"
+                        active ? "bg-studio-control-active font-semibold text-studio-primary" : "text-studio-secondary hover:bg-studio-control-active/70"
                       }`}
                     >
                       <span>
@@ -216,7 +216,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                       onLoadMoreRuns();
                       setRunPickerOpen(false);
                     }}
-                    className="mt-1 w-full rounded-lg bg-[#242424] px-2 py-1 text-center text-[12px] font-semibold text-[#42A0FF] hover:bg-[#2A2A2A]"
+                    className="mt-1 w-full rounded-lg bg-studio-control px-2 py-1 text-center text-[12px] font-semibold text-studio-info hover:bg-studio-control-active"
                   >
                     Carregar execuções anteriores
                   </button>
@@ -230,7 +230,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
       {/* Corpo com etapas e execuções isoladas */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {!selectedRun && soloSteps.length === 0 && (
-          <div className="rounded-xl border border-white/[0.06] bg-[#141414] p-4 text-center text-[14px] text-[#979797]">
+          <div className="rounded-xl border border-studio bg-studio-inset p-4 text-center text-[14px] text-studio-muted">
             Aguardando primeira execução deste fluxo.
           </div>
         )}
@@ -246,7 +246,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
               return (
                 <div
                   key={step.step_id}
-                  className="rounded-xl border border-white/[0.06] bg-[#242424] p-2 space-y-2"
+                  className="rounded-xl border border-studio bg-studio-control p-2 space-y-2"
                 >
                   <button
                     type="button"
@@ -258,15 +258,15 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       {isOpen ? (
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#979797]" />
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-studio-muted" />
                       ) : (
-                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#979797]" />
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-studio-muted" />
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-[14px] font-semibold text-white">
+                        <p className="truncate text-[14px] font-semibold text-studio-primary">
                           {nodeTitleById.get(step.node_id) ?? step.node_id}
                         </p>
-                        <p className="text-[12px] text-[#979797]">
+                        <p className="text-[12px] text-studio-muted">
                           {step.kind}
                           {step.tentativa > 1 ? ` · Tentativa #${step.tentativa}` : ""} ·{" "}
                           {formatStepDuration(step.iniciado_em, step.encerrado_em)}
@@ -279,8 +279,8 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                         <span
                           className={`rounded px-1.5 py-0.5 text-[12px] font-semibold ${
                             step.branch === "yes"
-                              ? "bg-[#31CF76]/20 text-[#31CF76]"
-                              : "bg-[#FD2F3B]/20 text-[#FD2F3B]"
+                              ? "bg-studio-success/20 text-studio-success"
+                              : "bg-studio-danger/20 text-studio-danger"
                           }`}
                         >
                           {step.branch === "yes" ? "Sim" : "Não"}
@@ -295,7 +295,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                   </button>
 
                   {step.erro && (
-                    <p className="rounded-lg bg-[#FD2F3B]/10 p-2 text-[12px] text-[#FD2F3B]">
+                    <p className="rounded-lg bg-studio-danger/10 p-2 text-[12px] text-studio-danger">
                       {step.erro}
                     </p>
                   )}
@@ -304,12 +304,12 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                     <div
                       className={`rounded-lg border p-2 text-[12px] ${
                         delivery.status === "sent"
-                          ? "border-[#31CF76]/40 bg-[#31CF76]/10 text-[#31CF76]"
+                          ? "border-studio-success/40 bg-studio-success/10 text-studio-success"
                           : delivery.status === "uncertain"
-                            ? "border-[#FF9412]/40 bg-[#FF9412]/10 text-[#FF9412]"
+                            ? "border-studio-warning/40 bg-studio-warning/10 text-studio-warning"
                             : delivery.status === "failed"
-                              ? "border-[#FD2F3B]/40 bg-[#FD2F3B]/10 text-[#FD2F3B]"
-                              : "border-white/[0.06] bg-[#141414] text-[#DCDCDC]"
+                              ? "border-studio-danger/40 bg-studio-danger/10 text-studio-danger"
+                              : "border-studio bg-studio-inset text-studio-secondary"
                       }`}
                     >
                       {delivery.status === "uncertain" ? (
@@ -329,11 +329,11 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                   )}
 
                   {isOpen && (
-                    <div className="space-y-2 border-t border-white/[0.06] pt-2 text-[12px]">
+                    <div className="space-y-2 border-t border-studio pt-2 text-[12px]">
                       {step.input && (
                         <div>
-                          <span className="font-semibold text-[#979797]">Entrada:</span>
-                          <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-[#101010] p-2 font-mono text-[12px] text-[#DCDCDC]">
+                          <span className="font-semibold text-studio-muted">Entrada:</span>
+                          <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-studio-inset p-2 font-mono text-[12px] text-studio-secondary">
                             {step.input}
                           </pre>
                         </div>
@@ -345,14 +345,14 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                           if (entries.length === 0) return null;
                           return (
                             <div>
-                              <span className="font-semibold text-[#31CF76]">
+                              <span className="font-semibold text-studio-success">
                                 Campos estruturados extraídos:
                               </span>
-                              <div className="mt-1 space-y-1 rounded-lg border border-[#31CF76]/25 bg-[#101010] p-2">
+                              <div className="mt-1 space-y-1 rounded-lg border border-studio-success/25 bg-studio-inset p-2">
                                 {entries.map(([k, v]) => (
                                   <div key={k} className="flex items-start justify-between gap-2 text-[11px]">
-                                    <span className="font-mono text-[#31CF76]">{k}</span>
-                                    <span className="break-all text-right text-[#DCDCDC]">
+                                    <span className="font-mono text-studio-success">{k}</span>
+                                    <span className="break-all text-right text-studio-secondary">
                                       {typeof v === "string" || typeof v === "number" || typeof v === "boolean"
                                         ? String(v)
                                         : JSON.stringify(v)}
@@ -368,8 +368,8 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                       })()}
                       {step.output && (
                         <div>
-                          <span className="font-semibold text-[#979797]">Saída:</span>
-                          <pre className="mt-1 max-h-36 overflow-auto whitespace-pre-wrap rounded-lg bg-[#101010] p-2 font-mono text-[12px] text-[#DCDCDC]">
+                          <span className="font-semibold text-studio-muted">Saída:</span>
+                          <pre className="mt-1 max-h-36 overflow-auto whitespace-pre-wrap rounded-lg bg-studio-inset p-2 font-mono text-[12px] text-studio-secondary">
                             {step.output}
                           </pre>
                         </div>
@@ -382,12 +382,12 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                                 key={art}
                                 src={resolveActiveServerUrl(`/api/arquivos/raw?path=${encodeURIComponent(art)}`)}
                                 alt={art}
-                                className="h-16 w-16 rounded-lg border border-white/[0.06] object-cover"
+                                className="h-16 w-16 rounded-lg border border-studio object-cover"
                               />
                             ) : (
                               <span
                                 key={art}
-                                className="rounded bg-[#101010] px-2 py-1 font-mono text-[12px] text-[#31CF76]"
+                                className="rounded bg-studio-inset px-2 py-1 font-mono text-[12px] text-studio-success"
                               >
                                 {art}
                               </span>
@@ -404,7 +404,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                         <button
                           type="button"
                           onClick={() => onDecideStep(step.step_id, true)}
-                          className="flex items-center gap-1 rounded-lg bg-[#F0F0F0] px-2 py-1 text-[12px] font-semibold text-[#141414]"
+                          className="flex items-center gap-1 rounded-lg bg-studio-light px-2 py-1 text-[12px] font-semibold text-studio-on-light"
                         >
                           <Check className="h-3 w-3" />
                           <span>Aprovar etapa</span>
@@ -412,7 +412,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                         <button
                           type="button"
                           onClick={() => onDecideStep(step.step_id, false)}
-                          className="rounded-lg bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-white hover:bg-[#FD2F3B]/30"
+                          className="rounded-lg bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-primary hover:bg-studio-danger/30"
                         >
                           Rejeitar etapa
                         </button>
@@ -422,7 +422,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                       <button
                         type="button"
                         onClick={() => onRetryStep(step.step_id)}
-                        className="flex items-center gap-1 rounded-lg bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#FF9412]"
+                        className="flex items-center gap-1 rounded-lg bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-warning"
                       >
                         <RotateCcw className="h-3 w-3" />
                         <span>Retentar etapa</span>
@@ -436,8 +436,8 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
         )}
 
         {soloSteps.length > 0 && (
-          <div className="space-y-2 border-t border-white/[0.06] pt-4">
-            <h3 className="text-[14px] font-semibold text-[#DCDCDC]">
+          <div className="space-y-2 border-t border-studio pt-4">
+            <h3 className="text-[14px] font-semibold text-studio-secondary">
               Execuções Isoladas de Etapas
             </h3>
             {soloSteps.slice(0, 12).map((step) => {
@@ -445,13 +445,13 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
               return (
                 <div
                   key={step.step_id}
-                  className="rounded-xl border border-white/[0.06] bg-[#242424] p-2 space-y-1"
+                  className="rounded-xl border border-studio bg-studio-control p-2 space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => onFocusNode(step.node_id)}
-                      className="truncate text-[12px] font-semibold text-white hover:underline"
+                      className="truncate text-[12px] font-semibold text-studio-primary hover:underline"
                     >
                       {nodeTitleById.get(step.node_id) ?? step.node_id}
                     </button>
@@ -460,13 +460,13 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
                     </span>
                   </div>
                   {step.output && (
-                    <p className="line-clamp-2 text-[12px] text-[#979797]">{step.output}</p>
+                    <p className="line-clamp-2 text-[12px] text-studio-muted">{step.output}</p>
                   )}
                   {step.status === "running" && step.run_id === null && (
                     <button
                       type="button"
                       onClick={() => onStopStep(step.step_id)}
-                      className="rounded-lg bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#FD2F3B]"
+                      className="rounded-lg bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-danger"
                     >
                       Interromper etapa
                     </button>

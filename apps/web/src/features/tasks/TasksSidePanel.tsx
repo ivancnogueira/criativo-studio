@@ -223,16 +223,16 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
     <aside
       aria-label="Detalhes da sub-tarefa paralela"
       style={{ width: `${widthPx}px` }}
-      className="relative flex h-full shrink-0 flex-col border-l border-white/[0.06] bg-[#141414]"
+      className="relative flex h-full shrink-0 flex-col border-l border-studio bg-studio-native-canvas"
     >
       <div
         role="separator"
         aria-orientation="vertical"
         onMouseDown={startResize}
-        className="absolute inset-y-0 left-0 w-1 cursor-ew-resize hover:bg-[#007CF7]"
+        className="absolute inset-y-0 left-0 w-1 cursor-ew-resize hover:bg-studio-info"
       />
 
-      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-white/[0.06] bg-[#141414] px-4">
+      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-studio bg-studio-native-canvas px-4">
         <div className="flex min-w-0 items-center gap-2">
           <MascoteAvatar
             avatar={avatarVisual}
@@ -259,13 +259,13 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
                 if (e.key === "Enter") void commitRename();
                 if (e.key === "Escape") setEditingTitle(false);
               }}
-              className="w-40 rounded border border-[#007CF7] bg-[#212121] px-2 py-1 text-[14px] font-semibold text-white focus:outline-none"
+              className="w-40 rounded border border-studio-info bg-studio-surface px-2 py-1 text-[14px] font-semibold text-studio-primary focus:outline-none"
             />
           ) : (
             <button
               type="button"
               onClick={() => thread && setEditingTitle(true)}
-              className="truncate text-left text-[14px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+              className="truncate text-left text-[14px] font-semibold text-studio-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
             >
               {thread?.titulo ?? tarefa?.titulo ?? "Sub-tarefa"}
             </button>
@@ -278,7 +278,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
               <button
                 type="button"
                 onClick={() => void onToggleArchive(thread)}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/[0.06] bg-[#212121] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] transition hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                className="inline-flex items-center gap-1 rounded-lg border border-studio bg-studio-surface px-2 py-1 text-[12px] font-semibold text-studio-secondary transition hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
               >
                 {isArchived ? <ArchiveRestore className="h-3 w-3" /> : <Archive className="h-3 w-3" />}
                 <span>{isArchived ? "Restaurar thread" : "Arquivar thread"}</span>
@@ -287,7 +287,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenInChat(thread)}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#007CF7] px-2 py-1 text-[12px] font-semibold text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                className="inline-flex items-center gap-1 rounded-lg bg-studio-info px-2 py-1 text-[12px] font-semibold text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
               >
                 <MessageSquare className="h-3 w-3" />
                 <span>Abrir no Chat</span>
@@ -299,7 +299,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
             type="button"
             aria-label="Fechar painel"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-[#979797] transition hover:bg-[#242424] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-studio-muted transition hover:bg-studio-elevated hover:text-studio-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
           >
             <X className="h-4 w-4" />
             <span className="sr-only">Fechar painel</span>
@@ -307,13 +307,13 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
         </div>
       </header>
 
-      <div className="flex-1 space-y-4 overflow-y-auto bg-[#1A1A1A] p-4">
+      <div className="flex-1 space-y-4 overflow-y-auto bg-studio-canvas p-4">
         {pagina?.has_older && pagina.older_cursor && thread && onLoadOlder && (
           <div className="flex justify-center">
             <button
               type="button"
               onClick={() => void onLoadOlder(thread.thread_id, pagina.older_cursor!)}
-              className="inline-flex items-center gap-1 rounded-full border border-white/[0.06] bg-[#212121] px-4 py-1 text-[12px] font-semibold text-[#DCDCDC] transition hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+              className="inline-flex items-center gap-1 rounded-full border border-studio bg-studio-surface px-4 py-1 text-[12px] font-semibold text-studio-secondary transition hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
             >
               <ChevronUp className="h-3 w-3" />
               <span>Carregar anteriores</span>
@@ -322,23 +322,23 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
         )}
 
         {loading && messages.length === 0 && (
-          <p className="text-[12px] font-normal text-[#979797]">Carregando histórico da thread...</p>
+          <p className="text-[12px] font-normal text-studio-muted">Carregando histórico da thread...</p>
         )}
 
         {messages.map((msg) => (
           <div
             key={msg.mensagem_id}
-            className={`rounded-xl border border-white/[0.06] p-4 ${
-              msg.autor === "usuario" ? "bg-[#242424]" : "bg-[#212121]"
+            className={`rounded-xl border border-studio p-4 ${
+              msg.autor === "usuario" ? "bg-studio-elevated" : "bg-studio-surface"
             }`}
           >
-            <div className="mb-1 flex items-center justify-between text-[12px] font-normal text-[#979797]">
-              <span className="font-semibold text-[#DCDCDC]">
+            <div className="mb-1 flex items-center justify-between text-[12px] font-normal text-studio-muted">
+              <span className="font-semibold text-studio-secondary">
                 {msg.autor === "usuario" ? "Você" : (msg.autor_nome ?? agente?.nome ?? "Especialista")}
               </span>
               <span>{new Date(msg.criado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
             </div>
-            <div className="whitespace-pre-wrap text-[14px] font-normal text-white">
+            <div className="whitespace-pre-wrap text-[14px] font-normal text-studio-primary">
               {msg.conteudo_markdown}
             </div>
             {msg.anexos.length > 0 && (
@@ -349,7 +349,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
                     href={ax.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded border border-white/[0.06] bg-[#141414] px-2 py-1 text-[12px] font-normal text-[#42A0FF]"
+                    className="inline-flex items-center gap-1 rounded border border-studio bg-studio-native-canvas px-2 py-1 text-[12px] font-normal text-studio-info"
                   >
                     <Paperclip className="h-3 w-3" />
                     <span>{ax.nome}</span>
@@ -382,7 +382,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
               <button
                 type="button"
                 onClick={() => onRetryTask(tarefa.tarefa_id)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#FF9412] bg-[#212121] px-4 py-2 text-[12px] font-semibold text-[#FF9412] transition hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-studio-warning bg-studio-surface px-4 py-2 text-[12px] font-semibold text-studio-warning transition hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
               >
                 <RefreshCw className="h-4 w-4" />
                 <span>Reprocessar tarefa</span>
@@ -399,7 +399,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
                     onCancelTask(tarefa.tarefa_id);
                     onClose();
                   }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#FD2F3B]/45 bg-[#FD2F3B]/10 px-4 py-2 text-[12px] font-semibold text-[#FF7675] transition hover:bg-[#FD2F3B]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-studio-danger/45 bg-studio-danger/10 px-4 py-2 text-[12px] font-semibold text-studio-danger transition hover:bg-studio-danger/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 >
                   <XCircle className="h-4 w-4" />
                   <span>Encerrar tarefa</span>
@@ -410,7 +410,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
       </div>
 
       {thread && (
-        <div className="shrink-0 space-y-2 border-t border-white/[0.06] bg-[#212121] p-4">
+        <div className="shrink-0 space-y-2 border-t border-studio bg-studio-surface p-4">
           {queueSnapshot && queueSnapshot.entregas.length > 0 && onQueueSteer && onQueueCancel && onQueueReorder && onQueueMoveToTask && (
             <QueuePanel
               entregas={queueSnapshot.entregas}
@@ -428,14 +428,14 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
               {anexos.map((ax, idx) => (
                 <span
                   key={`${ax.caminho_relativo}-${idx}`}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#242424] px-2 py-1 text-[12px] font-normal text-[#DCDCDC]"
+                  className="inline-flex items-center gap-1 rounded-lg bg-studio-elevated px-2 py-1 text-[12px] font-normal text-studio-secondary"
                 >
                   <span className="truncate max-w-[140px]">{ax.nome}</span>
                   <button
                     type="button"
                     aria-label="Remover anexo"
                     onClick={() => setAnexos(anexos.filter((_, i) => i !== idx))}
-                    className="text-[#979797] hover:text-white"
+                    className="text-studio-muted hover:text-studio-primary"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -455,7 +455,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
               }
             }}
             placeholder="Envie instruções adicionais nesta sub-tarefa..."
-            className="w-full resize-none rounded-lg border border-white/[0.06] bg-[#141414] p-2 text-[14px] font-normal text-white placeholder-[#979797] focus:border-[#007CF7] focus:outline-none"
+            className="w-full resize-none rounded-lg border border-studio bg-studio-native-canvas p-2 text-[14px] font-normal text-studio-primary placeholder:text-studio-muted focus:border-studio-info focus:outline-none"
           />
 
           <div className="flex items-center justify-between gap-2">
@@ -474,7 +474,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
                 type="button"
                 disabled={!onUploadFile || uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/[0.06] bg-[#141414] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-lg border border-studio bg-studio-native-canvas px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info disabled:opacity-50"
               >
                 <Plus className="h-3 w-3" />
                 <span>Anexar arquivo</span>
@@ -483,8 +483,8 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
               <button
                 type="button"
                 onClick={handleVoice}
-                className={`inline-flex items-center gap-1 rounded-lg border border-white/[0.06] px-2 py-1 text-[12px] font-semibold ${
-                  listeningVoice ? "bg-[#FD2F3B]/20 text-[#FD2F3B]" : "bg-[#141414] text-[#DCDCDC]"
+                className={`inline-flex items-center gap-1 rounded-lg border border-studio px-2 py-1 text-[12px] font-semibold ${
+                  listeningVoice ? "bg-studio-danger/20 text-studio-danger" : "bg-studio-native-canvas text-studio-secondary"
                 }`}
               >
                 <Mic className="h-3 w-3" />
@@ -497,7 +497,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
                 <button
                   type="button"
                   onClick={() => void onStopThread(thread.thread_id)}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#FD2F3B] bg-[#FD2F3B]/15 px-3 py-1 text-[12px] font-semibold text-[#FD2F3B] transition hover:bg-[#FD2F3B]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="inline-flex items-center gap-1 rounded-full border border-studio-danger bg-studio-danger/15 px-3 py-1 text-[12px] font-semibold text-studio-danger transition hover:bg-studio-danger/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 >
                   <Square className="h-3 w-3 fill-current" />
                   <span>Interromper turno</span>
@@ -508,7 +508,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
                 type="button"
                 disabled={sending || (!draft.trim() && anexos.length === 0)}
                 onClick={() => void handleSend()}
-                className="inline-flex items-center gap-1 rounded-full bg-[#F0F0F0] px-4 py-1 text-[12px] font-semibold text-[#141414] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-full bg-studio-light px-4 py-1 text-[12px] font-semibold text-studio-on-light transition hover:bg-studio-light-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info disabled:opacity-40"
               >
                 <Send className="h-3 w-3" />
                 <span>Enviar mensagem</span>

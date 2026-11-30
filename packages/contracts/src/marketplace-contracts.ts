@@ -10,7 +10,7 @@ export type MarketplaceTab = "apps" | "agents" | "skills";
 
 export type MarketplaceSourceFilter = "all" | "verified" | "public";
 
-export type MarketplaceAuthKind = "oauth" | "key" | "local";
+export type MarketplaceAuthKind = "oauth" | "key" | "local" | "none";
 
 export interface MarketplaceAuthField {
   key: string;
@@ -63,6 +63,8 @@ export interface MarketplaceAppItem {
   verified: boolean;
   featured: boolean;
   iconKey: string;
+  logoPath?: string;
+  platforms?: Array<"win32" | "darwin" | "linux">;
   isNative: boolean;
   prompts: MarketplaceAppPrompt[];
   authFlows: MarketplaceAuthFlow[];

@@ -1,49 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import type {
   AgenteRegistro,
-  GithubImportPreview,
-  MarketplaceAgentPackage,
-  MarketplaceAppItem,
-  MarketplaceAuthFlow,
-  MarketplaceSkillItem,
-  MarketplaceSourceFilter,
-  MarketplaceTab,
   McpAcessoAgentes,
-  McpOAuthStatus,
   McpProbeResultado,
   McpServidorConfig,
   McpTransporte,
-  NativeAppAccountSummary,
 } from "@criativo/contracts";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  Blocks,
-  Bot,
-  Check,
-  Copy,
-  Download,
-  ExternalLink,
-  Github,
-  KeyRound,
-  Loader2,
-  Plug,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-  Undo2,
-  X,
-} from "lucide-react";
-import {
-  AppBrandIcon,
-  CarbonSelect,
-  SlidingTabs,
-  type CarbonSelectOption,
-} from "../../components/ui/CarbonControls";
+import { Loader2, Plug, X } from "lucide-react";
+import { SlidingTabs } from "../../components/ui/CarbonControls";
 import { daemonApi } from "../../services/websocket-client";
 import { isHiddenSystemAssistant } from "../../components/sidebar/sidebar-types-helpers";
-import { slugifyLocal, type KeyValuePair, type MarketplaceYourAppEntry } from "./marketplace-helpers";
+import type { KeyValuePair, MarketplaceYourAppEntry } from "./marketplace-helpers";
 
 export interface CustomMcpModalProps {
   open: boolean;
@@ -147,10 +114,7 @@ export function CustomMcpModal({
     for (const pair of headerPairs) {
       if (pair.key.trim()) headers[pair.key.trim()] = pair.value;
     }
-    const args = argsLine
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
+    const args = argsLine.trim().split(/\s+/).filter(Boolean);
     const envPassthrough = envPassthroughText
       .split(",")
       .map((item) => item.trim())
@@ -257,13 +221,13 @@ export function CustomMcpModal({
       role="dialog"
       aria-modal="true"
       aria-label="Registrar servidor MCP personalizado"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D0D0D]/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay p-4 backdrop-blur-sm"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[16px] border border-[#2A2A2A] bg-[#212121] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#2A2A2A] px-6 py-4">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[16px] border border-studio-strong bg-studio-surface shadow-studio-dialog">
+        <div className="flex items-center justify-between border-b border-studio px-6 py-4">
           <div className="flex items-center gap-2">
-            <Plug size={20} className="text-[#007CF7]" />
-            <h2 className="text-[20px] font-semibold leading-[1.3] text-[#F0F0F0]">
+            <Plug size={20} className="text-studio-info" />
+            <h2 className="text-[20px] font-semibold leading-[1.3] text-studio-primary">
               {editingServer ? "Editar servidor MCP" : "Registrar servidor MCP personalizado"}
             </h2>
           </div>
@@ -271,7 +235,7 @@ export function CustomMcpModal({
             type="button"
             aria-label="Fechar janela"
             onClick={onClose}
-            className="rounded-[8px] p-1 text-[#979797] hover:bg-[#2A2A2A] hover:text-[#F0F0F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+            className="rounded-[8px] p-1 text-studio-muted hover:bg-studio-control-hover hover:text-studio-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
           >
             <X size={18} />
           </button>
@@ -279,7 +243,7 @@ export function CustomMcpModal({
 
         <form onSubmit={handleSave} className="flex-1 space-y-4 overflow-y-auto p-6">
           <div className="space-y-2">
-            <span className="block text-[14px] font-semibold text-[#F0F0F0]">
+            <span className="block text-[14px] font-semibold text-studio-primary">
               Tipo de transporte
             </span>
             <SlidingTabs<McpTransporte>
@@ -295,7 +259,7 @@ export function CustomMcpModal({
               ]}
             />
             {autoSwitchedHint && (
-              <p className="text-[12px] text-[#42A0FF]">
+              <p className="text-[12px] text-studio-info">
                 URL detectada no comando: alternamos automaticamente para Streamable HTTP (Remoto).
               </p>
             )}
@@ -303,7 +267,7 @@ export function CustomMcpModal({
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-1">
-              <label htmlFor="custom-mcp-name" className="block text-[14px] font-semibold text-[#F0F0F0]">
+              <label htmlFor="custom-mcp-name" className="block text-[14px] font-semibold text-studio-primary">
                 Nome do servidor
               </label>
               <input
@@ -313,12 +277,12 @@ export function CustomMcpModal({
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 placeholder="Servidor Interno da Marca"
-                className="w-full rounded-[10px] border border-[#2A2A2A] bg-[#242424] px-3 py-2 text-[14px] text-[#F0F0F0] placeholder-[#979797] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                className="w-full rounded-[10px] border border-studio bg-studio-control px-3 py-2 text-[14px] text-studio-primary placeholder:text-studio-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="custom-mcp-label" className="block text-[14px] font-semibold text-[#F0F0F0]">
+              <label htmlFor="custom-mcp-label" className="block text-[14px] font-semibold text-studio-primary">
                 Rótulo da conta (opcional)
               </label>
               <input
@@ -327,15 +291,15 @@ export function CustomMcpModal({
                 value={contaRotulo}
                 onChange={(e) => setContaRotulo(e.target.value)}
                 placeholder="Conta Principal"
-                className="w-full rounded-[10px] border border-[#2A2A2A] bg-[#242424] px-3 py-2 text-[14px] text-[#F0F0F0] placeholder-[#979797] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                className="w-full rounded-[10px] border border-studio bg-studio-control px-3 py-2 text-[14px] text-studio-primary placeholder:text-studio-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
               />
             </div>
           </div>
 
           {transporte === "stdio" ? (
-            <div className="space-y-4 rounded-[12px] border border-[#2A2A2A] bg-[#1A1A1A] p-4">
+            <div className="space-y-4 rounded-[12px] border border-studio bg-studio-canvas p-4">
               <div className="space-y-1">
-                <label htmlFor="custom-mcp-cmd" className="block text-[14px] font-semibold text-[#F0F0F0]">
+                <label htmlFor="custom-mcp-cmd" className="block text-[14px] font-semibold text-studio-primary">
                   Comando executável
                 </label>
                 <input
@@ -344,12 +308,12 @@ export function CustomMcpModal({
                   value={comando}
                   onChange={(e) => handleCommandChange(e.target.value)}
                   placeholder="npx ou cole uma URL https://..."
-                  className="w-full rounded-[10px] border border-[#2A2A2A] bg-[#242424] px-3 py-2 font-mono text-[14px] text-[#F0F0F0] placeholder-[#979797] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="w-full rounded-[10px] border border-studio bg-studio-control px-3 py-2 font-mono text-[14px] text-studio-primary placeholder:text-studio-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="custom-mcp-args" className="block text-[14px] font-semibold text-[#F0F0F0]">
+                <label htmlFor="custom-mcp-args" className="block text-[14px] font-semibold text-studio-primary">
                   Argumentos
                 </label>
                 <input
@@ -358,12 +322,12 @@ export function CustomMcpModal({
                   value={argsLine}
                   onChange={(e) => setArgsLine(e.target.value)}
                   placeholder="-y @modelcontextprotocol/server-filesystem ./saidas"
-                  className="w-full rounded-[10px] border border-[#2A2A2A] bg-[#242424] px-3 py-2 font-mono text-[14px] text-[#F0F0F0] placeholder-[#979797] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="w-full rounded-[10px] border border-studio bg-studio-control px-3 py-2 font-mono text-[14px] text-studio-primary placeholder:text-studio-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="custom-mcp-workdir" className="block text-[14px] font-semibold text-[#F0F0F0]">
+                <label htmlFor="custom-mcp-workdir" className="block text-[14px] font-semibold text-studio-primary">
                   Diretório de trabalho (opcional)
                 </label>
                 <input
@@ -372,10 +336,10 @@ export function CustomMcpModal({
                   value={workingDirectory}
                   onChange={(e) => setWorkingDirectory(e.target.value)}
                   placeholder="C:\projetos\ferramentas-mcp"
-                  className="w-full rounded-[10px] border border-[#2A2A2A] bg-[#242424] px-3 py-2 font-mono text-[14px] text-[#F0F0F0] placeholder-[#979797] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="w-full rounded-[10px] border border-studio bg-studio-control px-3 py-2 font-mono text-[14px] text-studio-primary placeholder:text-studio-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 />
                 {workingDirectory.trim().length > 0 && (
-                  <p className="text-[12px] text-[#FF9412]">
+                  <p className="text-[12px] text-studio-warning">
                     Servidores STDIO com diretório customizado executam apenas no runner nativo e não são injetados em sessões ACP externas.
                   </p>
                 )}
@@ -383,7 +347,7 @@ export function CustomMcpModal({
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[14px] font-semibold text-[#F0F0F0]">
+                  <span className="text-[14px] font-semibold text-studio-primary">
                     Variáveis de ambiente
                   </span>
                   <button
@@ -394,7 +358,7 @@ export function CustomMcpModal({
                         { id: `env-${Date.now()}`, key: "", value: "" },
                       ])
                     }
-                    className="rounded-[8px] border border-[#2A2A2A] bg-[#242424] px-3 py-1 text-[12px] font-semibold text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                    className="rounded-[8px] border border-studio bg-studio-control px-3 py-1 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover"
                   >
                     Adicionar variável
                   </button>
@@ -413,7 +377,7 @@ export function CustomMcpModal({
                         )
                       }
                       placeholder="API_TOKEN"
-                      className="rounded-[8px] border border-[#2A2A2A] bg-[#242424] px-2.5 py-1.5 font-mono text-[12px] text-[#F0F0F0]"
+                      className="rounded-[8px] border border-studio bg-studio-control px-2.5 py-1.5 font-mono text-[12px] text-studio-primary placeholder:text-studio-muted"
                     />
                     <input
                       type="password"
@@ -427,7 +391,7 @@ export function CustomMcpModal({
                         )
                       }
                       placeholder="Valor secreto"
-                      className="rounded-[8px] border border-[#2A2A2A] bg-[#242424] px-2.5 py-1.5 font-mono text-[12px] text-[#F0F0F0]"
+                      className="rounded-[8px] border border-studio bg-studio-control px-2.5 py-1.5 font-mono text-[12px] text-studio-primary placeholder:text-studio-muted"
                     />
                     <button
                       type="button"
@@ -435,14 +399,14 @@ export function CustomMcpModal({
                         setEnvPairs((prev) => prev.filter((item) => item.id !== pair.id))
                       }
                       aria-label="Remover item"
-                      className="rounded-[8px] border border-[#2A2A2A] bg-[#242424] px-2.5 py-1.5 text-[12px] text-[#FD2F3B] hover:bg-[#FD2F3B]/10"
+                      className="rounded-[8px] border border-studio bg-studio-control px-2.5 py-1.5 text-[12px] text-studio-danger hover:bg-studio-danger/10"
                     >
                       Remover item
                     </button>
                   </div>
                 ))}
                 <div className="space-y-1 pt-1">
-                  <label htmlFor="custom-mcp-passthrough" className="block text-[12px] font-semibold text-[#979797]">
+                  <label htmlFor="custom-mcp-passthrough" className="block text-[12px] font-semibold text-studio-muted">
                     Herdar do sistema (nomes separados por vírgula)
                   </label>
                   <input
@@ -451,15 +415,15 @@ export function CustomMcpModal({
                     value={envPassthroughText}
                     onChange={(e) => setEnvPassthroughText(e.target.value)}
                     placeholder="PATH, HOME, USERPROFILE"
-                    className="w-full rounded-[8px] border border-[#2A2A2A] bg-[#242424] px-2.5 py-1.5 font-mono text-[12px] text-[#F0F0F0]"
+                    className="w-full rounded-[8px] border border-studio bg-studio-control px-2.5 py-1.5 font-mono text-[12px] text-studio-primary placeholder:text-studio-muted"
                   />
                 </div>
               </div>
             </div>
           ) : (
-            <div className="space-y-4 rounded-[12px] border border-[#2A2A2A] bg-[#1A1A1A] p-4">
+            <div className="space-y-4 rounded-[12px] border border-studio bg-studio-canvas p-4">
               <div className="space-y-1">
-                <label htmlFor="custom-mcp-url" className="block text-[14px] font-semibold text-[#F0F0F0]">
+                <label htmlFor="custom-mcp-url" className="block text-[14px] font-semibold text-studio-primary">
                   URL do endpoint MCP
                 </label>
                 <input
@@ -468,13 +432,13 @@ export function CustomMcpModal({
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder="https://mcp.exemplo.invalid/mcp"
-                  className="w-full rounded-[10px] border border-[#2A2A2A] bg-[#242424] px-3 py-2 font-mono text-[14px] text-[#F0F0F0] placeholder-[#979797] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="w-full rounded-[10px] border border-studio bg-studio-control px-3 py-2 font-mono text-[14px] text-studio-primary placeholder:text-studio-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[14px] font-semibold text-[#F0F0F0]">
+                  <span className="text-[14px] font-semibold text-studio-primary">
                     Cabeçalhos HTTP
                   </span>
                   <button
@@ -485,12 +449,12 @@ export function CustomMcpModal({
                         { id: `hdr-${Date.now()}`, key: "", value: "" },
                       ])
                     }
-                    className="rounded-[8px] border border-[#2A2A2A] bg-[#242424] px-3 py-1 text-[12px] font-semibold text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                    className="rounded-[8px] border border-studio bg-studio-control px-3 py-1 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover"
                   >
                     Adicionar cabeçalho
                   </button>
                 </div>
-                <p className="text-[12px] text-[#979797]">
+                <p className="text-[12px] text-studio-muted">
                   Servidores compatíveis com OAuth 2.1 não exigem colar Authorization manualmente; faça o login após salvar.
                 </p>
                 {headerPairs.map((pair, idx) => (
@@ -507,7 +471,7 @@ export function CustomMcpModal({
                         )
                       }
                       placeholder="X-Api-Key"
-                      className="rounded-[8px] border border-[#2A2A2A] bg-[#242424] px-2.5 py-1.5 font-mono text-[12px] text-[#F0F0F0]"
+                      className="rounded-[8px] border border-studio bg-studio-control px-2.5 py-1.5 font-mono text-[12px] text-studio-primary placeholder:text-studio-muted"
                     />
                     <input
                       type="password"
@@ -521,7 +485,7 @@ export function CustomMcpModal({
                         )
                       }
                       placeholder="Segredo mascarado"
-                      className="rounded-[8px] border border-[#2A2A2A] bg-[#242424] px-2.5 py-1.5 font-mono text-[12px] text-[#F0F0F0]"
+                      className="rounded-[8px] border border-studio bg-studio-control px-2.5 py-1.5 font-mono text-[12px] text-studio-primary placeholder:text-studio-muted"
                     />
                     <button
                       type="button"
@@ -529,7 +493,7 @@ export function CustomMcpModal({
                         setHeaderPairs((prev) => prev.filter((item) => item.id !== pair.id))
                       }
                       aria-label="Remover item"
-                      className="rounded-[8px] border border-[#2A2A2A] bg-[#242424] px-2.5 py-1.5 text-[12px] text-[#FD2F3B] hover:bg-[#FD2F3B]/10"
+                      className="rounded-[8px] border border-studio bg-studio-control px-2.5 py-1.5 text-[12px] text-studio-danger hover:bg-studio-danger/10"
                     >
                       Remover item
                     </button>
@@ -540,7 +504,7 @@ export function CustomMcpModal({
           )}
 
           <div className="space-y-2">
-            <span className="block text-[14px] font-semibold text-[#F0F0F0]">
+            <span className="block text-[14px] font-semibold text-studio-primary">
               Acesso inicial de Criativos
             </span>
             <SlidingTabs<"everyone" | "agents">
@@ -553,7 +517,7 @@ export function CustomMcpModal({
               ]}
             />
             {accessMode === "agents" && (
-              <div className="grid max-h-36 grid-cols-1 gap-1.5 overflow-y-auto rounded-[10px] border border-[#2A2A2A] bg-[#1A1A1A] p-3 md:grid-cols-2">
+              <div className="grid max-h-36 grid-cols-1 gap-1.5 overflow-y-auto rounded-[10px] border border-studio bg-studio-canvas p-3 md:grid-cols-2">
                 {agentes
                   .filter(
                     (ag) =>
@@ -561,58 +525,58 @@ export function CustomMcpModal({
                       (ag.config as Record<string, unknown>)?.upgrade_desbloqueado !== false
                   )
                   .map((ag) => {
-                  const checked = selectedAgents.includes(ag.agente_id);
-                  return (
-                    <label
-                      key={ag.agente_id}
-                      className="flex cursor-pointer items-center gap-2 rounded-[8px] bg-[#242424] px-2.5 py-1.5 text-[12px] text-[#F0F0F0]"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          setSelectedAgents((prev) =>
-                            checked
-                              ? prev.filter((id) => id !== ag.agente_id)
-                              : [...prev, ag.agente_id]
-                          )
-                        }
-                        className="accent-[#007CF7]"
-                      />
-                      <span className="truncate">{ag.nome}</span>
-                    </label>
-                  );
-                })}
+                    const checked = selectedAgents.includes(ag.agente_id);
+                    return (
+                      <label
+                        key={ag.agente_id}
+                        className="flex cursor-pointer items-center gap-2 rounded-[8px] bg-studio-control px-2.5 py-1.5 text-[12px] text-studio-primary"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setSelectedAgents((prev) =>
+                              checked
+                                ? prev.filter((id) => id !== ag.agente_id)
+                                : [...prev, ag.agente_id]
+                            )
+                          }
+                          className="accent-[var(--studio-info)]"
+                        />
+                        <span className="truncate">{ag.nome}</span>
+                      </label>
+                    );
+                  })}
               </div>
             )}
           </div>
 
           {errorMsg && (
-            <div className="rounded-[10px] border border-[#FD2F3B]/40 bg-[#FD2F3B]/10 px-4 py-2 text-[12px] text-[#FD2F3B]">
+            <div className="rounded-[10px] border border-studio-danger/40 bg-studio-danger/10 px-4 py-2 text-[12px] text-studio-danger">
               {errorMsg}
             </div>
           )}
 
           {confirmRemoveOpen && editingServer && (
-            <div className="space-y-2 rounded-[12px] border border-[#FD2F3B]/40 bg-[#1A1A1A] p-4">
-              <p className="text-[14px] font-semibold text-[#F0F0F0]">
+            <div className="space-y-2 rounded-[12px] border border-studio-danger/40 bg-studio-canvas p-4">
+              <p className="text-[14px] font-semibold text-studio-primary">
                 Remover servidor {editingServer.nome}?
               </p>
-              <p className="text-[12px] text-[#979797]">
+              <p className="text-[12px] text-studio-muted">
                 Os Criativos vinculados perderão acesso imediato às ferramentas deste servidor e os tokens OAuth locais serão revogados.
               </p>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmRemoveOpen(false)}
-                  className="rounded-full border border-[#2A2A2A] bg-[#242424] px-4 py-1.5 text-[12px] font-semibold text-[#F0F0F0]"
+                  className="rounded-full border border-studio bg-studio-control px-4 py-1.5 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover"
                 >
                   Manter registro
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleConfirmDelete()}
-                  className="rounded-full bg-[#FD2F3B] px-4 py-1.5 text-[12px] font-semibold text-[#F0F0F0]"
+                  className="rounded-full border border-studio-danger/40 bg-studio-danger/15 px-4 py-1.5 text-[12px] font-semibold text-studio-danger hover:bg-studio-danger/25"
                 >
                   Remover servidor
                 </button>
@@ -620,28 +584,30 @@ export function CustomMcpModal({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2A2A2A] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-studio pt-4">
             <div className="text-[12px]">
               {probing ? (
-                <span className="inline-flex items-center gap-1.5 text-[#007CF7]">
+                <span className="inline-flex items-center gap-1.5 text-studio-info">
                   <Loader2 size={14} className="animate-spin" /> Testando servidor MCP...
                 </span>
               ) : probeResult ? (
                 probeResult.status === "passed" ? (
-                  <span className="font-semibold text-[#31CF76]">
+                  <span className="font-semibold text-studio-success">
                     {probeResult.toolCount} ferramentas disponíveis
                   </span>
                 ) : probeResult.status === "needs_sign_in" ? (
-                  <span className="font-semibold text-[#FF9412]">
+                  <span className="font-semibold text-studio-warning">
                     Requer autenticação OAuth no navegador após registrar
                   </span>
                 ) : (
-                  <span className="text-[#FD2F3B]">
+                  <span className="text-studio-danger">
                     {probeResult.error ?? "O servidor não respondeu dentro do limite esperado."}
                   </span>
                 )
               ) : (
-                <span className="text-[#979797]">Execute Testar conexão para validar ferramentas.</span>
+                <span className="text-studio-muted">
+                  Execute Testar conexão para validar ferramentas.
+                </span>
               )}
             </div>
 
@@ -650,7 +616,7 @@ export function CustomMcpModal({
                 <button
                   type="button"
                   onClick={() => setConfirmRemoveOpen(true)}
-                  className="rounded-full border border-[#FD2F3B]/40 bg-[#FD2F3B]/10 px-4 py-2 text-[14px] font-semibold text-[#FD2F3B] hover:bg-[#FD2F3B]/20"
+                  className="rounded-full border border-studio-danger/40 bg-studio-danger/10 px-4 py-2 text-[14px] font-semibold text-studio-danger hover:bg-studio-danger/20"
                 >
                   Remover servidor
                 </button>
@@ -658,7 +624,7 @@ export function CustomMcpModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full border border-[#2A2A2A] bg-[#242424] px-4 py-2 text-[14px] font-semibold text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                className="rounded-full border border-studio bg-studio-control px-4 py-2 text-[14px] font-semibold text-studio-primary hover:bg-studio-control-hover"
               >
                 Descartar alterações
               </button>
@@ -666,14 +632,14 @@ export function CustomMcpModal({
                 type="button"
                 disabled={probing}
                 onClick={() => void handleTestConnection()}
-                className="rounded-full border border-[#2A2A2A] bg-[#242424] px-4 py-2 text-[14px] font-semibold text-[#F0F0F0] hover:bg-[#2A2A2A] disabled:opacity-50"
+                className="rounded-full border border-studio bg-studio-control px-4 py-2 text-[14px] font-semibold text-studio-primary hover:bg-studio-control-hover disabled:opacity-50"
               >
                 Testar conexão
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-full bg-[#F0F0F0] px-5 py-2 text-[14px] font-semibold text-[#141414] hover:bg-white disabled:opacity-50"
+                className="studio-btn-primary px-5 py-2 text-[14px] disabled:opacity-50"
               >
                 {saving ? "Salvando..." : "Registrar servidor"}
               </button>
@@ -684,7 +650,3 @@ export function CustomMcpModal({
     </div>
   );
 }
-
-// ====================================================================
-// Modal 2: CreateSkillModal (+ Criar habilidade)
-// ====================================================================

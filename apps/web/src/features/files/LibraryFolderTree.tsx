@@ -146,8 +146,8 @@ export function LibraryFolderTree({
                 }}
                 className={`group rounded-lg py-1 pr-2 border-l-4 flex items-center justify-between gap-1 ${
                   isSelected
-                    ? "bg-[#2A2A2A] border-l-[#007CF7] text-[#FFFFFF]"
-                    : "hover:bg-[#242424] border-l-transparent text-[#DCDCDC]"
+                    ? "bg-studio-control-active border-l-studio-info text-studio-primary"
+                    : "hover:bg-studio-raised border-l-transparent text-studio-secondary"
                 }`}
               >
                 <div className="flex items-center gap-1 min-w-0 flex-1">
@@ -155,7 +155,7 @@ export function LibraryFolderTree({
                     type="button"
                     aria-label={isExpanded ? "Recolher pasta" : "Expandir pasta"}
                     onClick={() => toggleExpand(folder.pasta_id)}
-                    className="p-1 text-[#979797] hover:text-[#FFFFFF]"
+                    className="p-1 text-studio-muted hover:text-studio-primary"
                   >
                     {hasSub ? (
                       isExpanded ? (
@@ -178,7 +178,7 @@ export function LibraryFolderTree({
                         if (e.key === "Enter") void submitRename(folder.pasta_id);
                         if (e.key === "Escape") setRenamingId(null);
                       }}
-                      className="flex-1 rounded bg-[#101010] border border-[#007CF7] px-2 py-1 text-[12px] text-[#FFFFFF]"
+                      className="flex-1 rounded bg-studio-inset border border-studio-info px-2 py-1 text-[12px] text-studio-primary"
                     />
                   ) : (
                     <button
@@ -193,12 +193,12 @@ export function LibraryFolderTree({
                       className="flex items-center gap-1 min-w-0 flex-1 text-left"
                     >
                       {isSelected ? (
-                        <FolderOpen className="w-4 h-4 text-[#42A0FF] shrink-0" />
+                        <FolderOpen className="w-4 h-4 text-studio-info shrink-0" />
                       ) : (
-                        <Folder className="w-4 h-4 text-[#979797] shrink-0" />
+                        <Folder className="w-4 h-4 text-studio-muted shrink-0" />
                       )}
                       <span className="text-[14px] font-normal truncate">{folder.nome}</span>
-                      <span className="text-[12px] font-normal text-[#979797] shrink-0">
+                      <span className="text-[12px] font-normal text-studio-muted shrink-0">
                         {directCount}
                       </span>
                     </button>
@@ -218,7 +218,7 @@ export function LibraryFolderTree({
                         });
                         setNewFolderName("");
                       }}
-                      className="p-1 rounded hover:bg-[#212121] text-[#979797] hover:text-[#FFFFFF]"
+                      className="p-1 rounded hover:bg-studio-surface text-studio-muted hover:text-studio-primary"
                     >
                       <FolderPlus className="w-3.5 h-3.5" />
                     </button>
@@ -231,7 +231,7 @@ export function LibraryFolderTree({
                       setRenamingId(folder.pasta_id);
                       setRenameText(folder.nome);
                     }}
-                    className="p-1 rounded hover:bg-[#212121] text-[#979797] hover:text-[#FFFFFF]"
+                    className="p-1 rounded hover:bg-studio-surface text-studio-muted hover:text-studio-primary"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
@@ -240,7 +240,7 @@ export function LibraryFolderTree({
                     title="Excluir pasta"
                     aria-label="Excluir pasta"
                     onClick={() => setConfirmDeleteId(folder.pasta_id)}
-                    className="p-1 rounded hover:bg-[#212121] text-[#979797] hover:text-[#FD2F3B]"
+                    className="p-1 rounded hover:bg-studio-surface text-studio-muted hover:text-studio-danger"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -248,8 +248,8 @@ export function LibraryFolderTree({
               </div>
 
               {confirmDeleteId === folder.pasta_id && (
-                <div className="ml-4 rounded-lg bg-[#242424] border border-[#FD2F3B] p-2 flex items-center justify-between gap-2">
-                  <span className="text-[12px] text-[#DCDCDC]">Remover pasta?</span>
+                <div className="ml-4 rounded-lg bg-studio-raised border border-studio-danger p-2 flex items-center justify-between gap-2">
+                  <span className="text-[12px] text-studio-secondary">Remover pasta?</span>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
@@ -257,14 +257,14 @@ export function LibraryFolderTree({
                         void onDeleteFolder(folder.pasta_id);
                         setConfirmDeleteId(null);
                       }}
-                      className="rounded bg-[#FD2F3B] px-2 py-1 text-[12px] font-semibold text-[#FFFFFF]"
+                      className="rounded bg-studio-danger px-2 py-1 text-[12px] font-semibold text-white"
                     >
                       Excluir pasta
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(null)}
-                      className="rounded bg-[#1A1A1A] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+                      className="rounded bg-studio-canvas px-2 py-1 text-[12px] font-semibold text-studio-secondary"
                     >
                       Manter
                     </button>
@@ -294,9 +294,9 @@ export function LibraryFolderTree({
   }, [agentes, arquivos, snapshot.folders]);
 
   return (
-    <aside className="w-full md:w-72 shrink-0 bg-[#1A1A1A] border-b md:border-b-0 md:border-r border-[rgba(255,255,255,0.06)] p-4 flex flex-col gap-2">
+    <aside className="w-full md:w-72 shrink-0 bg-studio-canvas border-b md:border-b-0 md:border-r border-studio p-4 flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-[rgba(255,255,255,0.06)]">
-        <h2 className="text-[20px] font-semibold leading-[1.4] text-[#FFFFFF]">Pastas</h2>
+        <h2 className="text-[20px] font-semibold leading-[1.4] text-studio-primary">Pastas</h2>
         <button
           type="button"
           onClick={() => {
@@ -306,15 +306,15 @@ export function LibraryFolderTree({
             });
             setNewFolderName("");
           }}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-2 py-1 text-[12px] font-semibold text-[#FFFFFF]"
+          className="inline-flex items-center gap-1 rounded-lg bg-studio-raised hover:bg-studio-control-active border border-studio-strong px-2 py-1 text-[12px] font-semibold text-studio-primary"
         >
-          <FolderPlus className="w-3.5 h-3.5 text-[#42A0FF]" />
+          <FolderPlus className="w-3.5 h-3.5 text-studio-info" />
           Criar pasta
         </button>
       </div>
 
       {creatingTarget && (
-        <div className="rounded-lg bg-[#212121] border border-[#007CF7] p-2 flex flex-col gap-2">
+        <div className="rounded-lg bg-studio-surface border border-studio-info p-2 flex flex-col gap-2">
           <input
             type="text"
             maxLength={60}
@@ -325,20 +325,20 @@ export function LibraryFolderTree({
               if (e.key === "Enter") void submitCreate();
               if (e.key === "Escape") setCreatingTarget(null);
             }}
-            className="w-full rounded bg-[#101010] border border-[rgba(255,255,255,0.12)] px-2 py-1 text-[14px] text-[#FFFFFF]"
+            className="w-full rounded bg-studio-inset border border-studio-strong px-2 py-1 text-[14px] text-studio-primary"
           />
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => void submitCreate()}
-              className="rounded bg-[#F0F0F0] px-2 py-1 text-[12px] font-semibold text-[#141414]"
+              className="rounded bg-studio-light px-2 py-1 text-[12px] font-semibold text-studio-on-light"
             >
               Criar pasta
             </button>
             <button
               type="button"
               onClick={() => setCreatingTarget(null)}
-              className="rounded bg-[#242424] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+              className="rounded bg-studio-raised px-2 py-1 text-[12px] font-semibold text-studio-secondary"
             >
               Fechar campo
             </button>
@@ -358,15 +358,15 @@ export function LibraryFolderTree({
         onClick={() => onSelect({ kind: "all" })}
         className={`w-full rounded-lg px-4 py-2 border-l-4 flex items-center justify-between gap-2 text-left ${
           selection.kind === "all"
-            ? "bg-[#2A2A2A] border-l-[#007CF7] text-[#FFFFFF]"
-            : "hover:bg-[#242424] border-l-transparent text-[#DCDCDC]"
+            ? "bg-studio-control-active border-l-studio-info text-studio-primary"
+            : "hover:bg-studio-raised border-l-transparent text-studio-secondary"
         }`}
       >
         <span className="inline-flex items-center gap-2 text-[14px] font-semibold">
-          <Layers className="w-4 h-4 text-[#42A0FF]" />
+          <Layers className="w-4 h-4 text-studio-info" />
           Todos os arquivos
         </span>
-        <span className="text-[12px] font-normal text-[#979797]">{arquivos.length}</span>
+        <span className="text-[12px] font-normal text-studio-muted">{arquivos.length}</span>
       </button>
 
       {/* Grupos por agente */}
@@ -388,15 +388,15 @@ export function LibraryFolderTree({
                 }}
                 className={`rounded-lg px-2 py-1 border-l-4 flex items-center justify-between gap-1 ${
                   agSelected
-                    ? "bg-[#2A2A2A] border-l-[#007CF7] text-[#FFFFFF]"
-                    : "hover:bg-[#242424] border-l-transparent text-[#DCDCDC]"
+                    ? "bg-studio-control-active border-l-studio-info text-studio-primary"
+                    : "hover:bg-studio-raised border-l-transparent text-studio-secondary"
                 }`}
               >
                 <div className="flex items-center gap-1 min-w-0 flex-1">
                   <button
                     type="button"
                     onClick={() => toggleExpand(agKey)}
-                    className="p-1 text-[#979797] hover:text-[#FFFFFF]"
+                    className="p-1 text-studio-muted hover:text-studio-primary"
                   >
                     {expanded ? (
                       <ChevronDown className="w-3.5 h-3.5" />
@@ -410,7 +410,7 @@ export function LibraryFolderTree({
                     className="flex items-center justify-between gap-2 min-w-0 flex-1 text-left"
                   >
                     <span className="text-[14px] font-semibold truncate">{ag.nome}</span>
-                    <span className="text-[12px] font-normal text-[#979797] shrink-0">
+                    <span className="text-[12px] font-normal text-studio-muted shrink-0">
                       {agFilesCount}
                     </span>
                   </button>
@@ -428,8 +428,8 @@ export function LibraryFolderTree({
             onClick={() => onSelect({ kind: "removed_agents" })}
             className={`w-full rounded-lg px-4 py-2 border-l-4 flex items-center justify-between gap-2 text-left ${
               selection.kind === "removed_agents"
-                ? "bg-[#2A2A2A] border-l-[#007CF7] text-[#FFFFFF]"
-                : "hover:bg-[#242424] border-l-transparent text-[#979797]"
+                ? "bg-studio-control-active border-l-studio-info text-studio-primary"
+                : "hover:bg-studio-raised border-l-transparent text-studio-muted"
             }`}
           >
             <span className="text-[14px] font-semibold">Criativos removidos</span>

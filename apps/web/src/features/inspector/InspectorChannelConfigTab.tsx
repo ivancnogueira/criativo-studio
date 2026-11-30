@@ -85,7 +85,7 @@ export function InspectorChannelConfigTab({
             className="space-y-4"
           >
             <div>
-              <label htmlFor="ch-cfg-name" className="block text-[11.5px] font-medium text-[#A8A8A8] mb-1">
+              <label htmlFor="ch-cfg-name" className="block text-[11.5px] font-medium text-studio-muted mb-1">
                 Nome
               </label>
               <input
@@ -94,12 +94,12 @@ export function InspectorChannelConfigTab({
                 required
                 value={channelNomeDraft}
                 onChange={(e) => setChannelNomeDraft(e.target.value)}
-                className="w-full rounded-xl bg-[#212121] border border-white/[0.08] px-3 py-2 text-[13px] text-white focus:outline-none focus:border-white/25"
+                className="w-full rounded-xl bg-studio-surface border border-studio-strong px-3 py-2 text-[13px] text-studio-primary focus:outline-none focus:border-studio-info"
               />
             </div>
 
             <div>
-              <label htmlFor="ch-cfg-desc" className="block text-[11.5px] font-medium text-[#A8A8A8] mb-1">
+              <label htmlFor="ch-cfg-desc" className="block text-[11.5px] font-medium text-studio-muted mb-1">
                 Título
               </label>
               <input
@@ -108,12 +108,12 @@ export function InspectorChannelConfigTab({
                 value={channelDescDraft}
                 onChange={(e) => setChannelDescDraft(e.target.value)}
                 placeholder="Descreva o que esta equipe faz"
-                className="w-full rounded-xl bg-[#212121] border border-white/[0.08] px-3 py-2 text-[12.5px] text-white placeholder-[#6A6A6A] focus:outline-none focus:border-white/25"
+                className="w-full rounded-xl bg-studio-surface border border-studio-strong px-3 py-2 text-[12.5px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-info"
               />
             </div>
 
             <div>
-              <label htmlFor="ch-cfg-inst" className="block text-[11.5px] font-medium text-[#A8A8A8] mb-1">
+              <label htmlFor="ch-cfg-inst" className="block text-[11.5px] font-medium text-studio-muted mb-1">
                 Instruções
               </label>
               <textarea
@@ -122,12 +122,12 @@ export function InspectorChannelConfigTab({
                 value={channelInstDraft}
                 onChange={(e) => setChannelInstDraft(e.target.value)}
                 placeholder="Em que esta equipe vai trabalhar?"
-                className="w-full rounded-xl bg-[#212121] border border-white/[0.08] px-3 py-2 text-[12.5px] text-white placeholder-[#6A6A6A] focus:outline-none focus:border-white/25 resize-y"
+                className="w-full rounded-xl bg-studio-surface border border-studio-strong px-3 py-2 text-[12.5px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-info resize-y"
               />
             </div>
 
             <div>
-              <span className="block text-[11.5px] font-medium text-[#A8A8A8] mb-1">
+              <span className="block text-[11.5px] font-medium text-studio-muted mb-1">
                 Navegador
               </span>
               <CarbonSelect
@@ -141,13 +141,13 @@ export function InspectorChannelConfigTab({
               />
             </div>
 
-            <div className="rounded-xl bg-[#212121] border border-white/[0.06] divide-y divide-white/[0.05] overflow-hidden">
+            <div className="rounded-xl bg-studio-surface border border-studio divide-y divide-studio overflow-hidden">
               <div className="px-3.5 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-[12.5px] font-semibold text-white">
+                  <div className="text-[12.5px] font-semibold text-studio-primary">
                     Manter as memórias neste canal
                   </div>
-                  <p className="text-[11px] text-[#8E8E93] mt-0.5 leading-snug">
+                  <p className="text-[11px] text-studio-dim mt-0.5 leading-snug">
                     Os Criativos guardam o que aprendem aqui como memórias do canal. As outras conversas deles não as veem.
                   </p>
                 </div>
@@ -162,11 +162,11 @@ export function InspectorChannelConfigTab({
                     void onSaveChannelSettings?.(canal.canal_id, { manter_memorias: next });
                   }}
                   className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                    channelKeepMemDraft ? "bg-[#007CF7]" : "bg-[#2A2A2A]"
+                    channelKeepMemDraft ? "bg-studio-info" : "bg-studio-control-active"
                   }`}
                 >
                   <span
-                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${
                       channelKeepMemDraft ? "translate-x-4.5" : "translate-x-1"
                     }`}
                   />
@@ -176,42 +176,42 @@ export function InspectorChannelConfigTab({
               <button
                 type="button"
                 onClick={() => setSubView("channel_memories")}
-                className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12.5px] hover:bg-[#262626] transition-colors"
+                className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12.5px] hover:bg-studio-control transition-colors"
               >
-                <span className="font-medium text-white">Memórias</span>
-                <span className="flex items-center gap-1.5 text-[11.5px] text-[#A8A8A8]">
+                <span className="font-medium text-studio-primary">Memórias</span>
+                <span className="flex items-center gap-1.5 text-[11.5px] text-studio-muted">
                   <span>
                     {(canal.memorias_count ?? channelMemories.length) === 1
                       ? "1 salva"
                       : `${Math.max(canal.memorias_count ?? 0, channelMemories.length)} salvas`}
                   </span>
-                  <ChevronRight className="h-3.5 w-3.5 text-[#6A6A6A]" />
+                  <ChevronRight className="h-3.5 w-3.5 text-studio-dim" />
                 </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setSubView("channel_routines")}
-                className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12.5px] hover:bg-[#262626] transition-colors"
+                className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12.5px] hover:bg-studio-control transition-colors"
               >
-                <span className="font-medium text-white">Rotinas</span>
-                <span className="flex items-center gap-1.5 text-[11.5px] text-[#A8A8A8]">
+                <span className="font-medium text-studio-primary">Rotinas</span>
+                <span className="flex items-center gap-1.5 text-[11.5px] text-studio-muted">
                   <span>
                     {(channelRoutineCount || canal.rotinas_count || 0) === 1
                       ? "1 configurada"
                       : `${channelRoutineCount || canal.rotinas_count || 0} configuradas`}
                   </span>
-                  <ChevronRight className="h-3.5 w-3.5 text-[#6A6A6A]" />
+                  <ChevronRight className="h-3.5 w-3.5 text-studio-dim" />
                 </span>
               </button>
             </div>
 
             {/* Ações de conversa e contexto (Nova conversa, Compactar contexto, Excluir histórico) */}
-            <div className="rounded-xl bg-[#212121] border border-white/[0.06] divide-y divide-white/[0.05] overflow-hidden">
+            <div className="rounded-xl bg-studio-surface border border-studio divide-y divide-studio overflow-hidden">
               <div className="px-3.5 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-[12.5px] font-semibold text-white">Nova conversa</div>
-                  <p className="text-[11px] text-[#8E8E93] leading-snug">
+                  <div className="text-[12.5px] font-semibold text-studio-primary">Nova conversa</div>
+                  <p className="text-[11px] text-studio-dim leading-snug">
                     Os membros esquecem as mensagens anteriores. A configuração do canal permanece.
                   </p>
                 </div>
@@ -227,7 +227,7 @@ export function InspectorChannelConfigTab({
                       setChannelActionBusy(null);
                     }
                   }}
-                  className="rounded-lg bg-[#2A2A2E] hover:bg-[#34343A] px-3 py-1.5 text-[11.5px] font-semibold text-white shrink-0 disabled:opacity-50"
+                  className="rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-3 py-1.5 text-[11.5px] font-semibold text-studio-primary shrink-0 disabled:opacity-50"
                 >
                   {channelActionBusy === "new" ? "Iniciando..." : "Iniciar"}
                 </button>
@@ -235,8 +235,8 @@ export function InspectorChannelConfigTab({
 
               <div className="px-3.5 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-[12.5px] font-semibold text-white">Compactar contexto</div>
-                  <p className="text-[11px] text-[#8E8E93] leading-snug">
+                  <div className="text-[12.5px] font-semibold text-studio-primary">Compactar contexto</div>
+                  <p className="text-[11px] text-studio-dim leading-snug">
                     Os membros mantêm um resumo curto da sessão do canal e usam menos tokens.
                   </p>
                 </div>
@@ -252,7 +252,7 @@ export function InspectorChannelConfigTab({
                       setChannelActionBusy(null);
                     }
                   }}
-                  className="rounded-lg bg-[#2A2A2E] hover:bg-[#34343A] px-3 py-1.5 text-[11.5px] font-semibold text-white shrink-0 disabled:opacity-50"
+                  className="rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-3 py-1.5 text-[11.5px] font-semibold text-studio-primary shrink-0 disabled:opacity-50"
                 >
                   {channelActionBusy === "compact" ? "Compactando..." : "Compactar agora"}
                 </button>
@@ -261,8 +261,8 @@ export function InspectorChannelConfigTab({
               <div className="px-3.5 py-3 space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-[12.5px] font-semibold text-white">Excluir histórico</div>
-                    <p className="text-[11px] text-[#8E8E93] leading-snug">
+                    <div className="text-[12.5px] font-semibold text-studio-primary">Excluir histórico</div>
+                    <p className="text-[11px] text-studio-dim leading-snug">
                       As mensagens são excluídas e os membros as esquecem. A configuração do canal continua.
                     </p>
                   </div>
@@ -271,7 +271,7 @@ export function InspectorChannelConfigTab({
                       type="button"
                       disabled={!onClearChannelHistory || channelActionBusy !== null}
                       onClick={() => setConfirmClearChannelHist(true)}
-                      className="rounded-lg bg-[#FD2F3B]/15 hover:bg-[#FD2F3B]/25 border border-[#FD2F3B]/30 px-3 py-1.5 text-[11.5px] font-semibold text-[#FF7675] shrink-0"
+                      className="rounded-lg bg-studio-danger/15 hover:bg-studio-danger/25 border border-studio-danger/30 px-3 py-1.5 text-[11.5px] font-semibold text-studio-danger shrink-0"
                     >
                       Excluir
                     </button>
@@ -282,7 +282,7 @@ export function InspectorChannelConfigTab({
                     <button
                       type="button"
                       onClick={() => setConfirmClearChannelHist(false)}
-                      className="rounded-lg bg-[#2A2A2E] px-2.5 py-1 text-[11px] text-[#DCDCDC]"
+                      className="rounded-lg bg-studio-control-active px-2.5 py-1 text-[11px] text-studio-secondary"
                     >
                       Cancelar
                     </button>
@@ -299,7 +299,7 @@ export function InspectorChannelConfigTab({
                           setChannelActionBusy(null);
                         }
                       }}
-                      className="rounded-lg bg-[#FD2F3B] px-3 py-1 text-[11px] font-semibold text-white"
+                      className="rounded-lg bg-studio-danger px-3 py-1 text-[11px] font-semibold text-white"
                     >
                       {channelActionBusy === "clear" ? "Excluindo..." : "Confirmar"}
                     </button>
@@ -311,13 +311,13 @@ export function InspectorChannelConfigTab({
             {/* Membros da equipe (com Coroa de líder e provedor próprio de cada agente) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between px-1">
-                <span className="text-[11.5px] font-medium text-[#8E8E93]">
+                <span className="text-[11.5px] font-medium text-studio-dim">
                   {`Membros (${channelMembersDraft.length})`}
                 </span>
                 <button
                   type="button"
                   onClick={() => setChannelAddMemberOpen((v) => !v)}
-                  className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#42A0FF] hover:underline"
+                  className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-studio-info hover:underline"
                 >
                   <Plus className="h-3 w-3" />
                   <span>Adicionar membro</span>
@@ -325,7 +325,7 @@ export function InspectorChannelConfigTab({
               </div>
 
               {channelAddMemberOpen && (
-                <div className="rounded-xl bg-[#18181A] border border-white/[0.08] p-2 space-y-1 max-h-40 overflow-y-auto">
+                <div className="rounded-xl bg-studio-canvas border border-studio-strong p-2 space-y-1 max-h-40 overflow-y-auto">
                   {allAgentes
                     .filter(
                       (ag) =>
@@ -344,7 +344,7 @@ export function InspectorChannelConfigTab({
                             membros_agentes: next,
                           });
                         }}
-                        className="w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] text-[#DCDCDC] hover:bg-[#242428] hover:text-white"
+                        className="w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] text-studio-secondary hover:bg-studio-control hover:text-studio-primary"
                       >
                         <span className="flex items-center gap-2 min-w-0">
                           <MascoteAvatar
@@ -354,7 +354,7 @@ export function InspectorChannelConfigTab({
                           />
                           <span className="truncate">{ag.nome}</span>
                         </span>
-                        <span className="text-[10px] text-[#787878] shrink-0">
+                        <span className="text-[10px] text-studio-dim shrink-0">
                           {ag.modelo_padrao}
                         </span>
                       </button>
@@ -362,7 +362,7 @@ export function InspectorChannelConfigTab({
                 </div>
               )}
 
-              <div className="rounded-xl bg-[#212121] border border-white/[0.06] divide-y divide-white/[0.05] overflow-hidden">
+              <div className="rounded-xl bg-studio-surface border border-studio divide-y divide-studio overflow-hidden">
                 {channelMembersDraft.map((mId) => {
                   const ag = allAgentes.find((a) => a.agente_id === mId);
                   const vis = resolveAgentAvatarConfig(ag, mId);
@@ -375,11 +375,11 @@ export function InspectorChannelConfigTab({
                       <div className="flex items-center gap-2.5 min-w-0">
                         <MascoteAvatar avatar={vis} agentKey={mId} size={26} />
                         <div className="min-w-0">
-                          <div className="text-[12.5px] font-medium text-white truncate">
+                          <div className="text-[12.5px] font-medium text-studio-primary truncate">
                             {ag?.nome ?? mId}
                           </div>
                           {ag?.modelo_padrao && (
-                            <div className="text-[10.5px] text-[#787878] truncate">
+                            <div className="text-[10.5px] text-studio-dim truncate">
                               {ag.modelo_padrao}
                             </div>
                           )}
@@ -398,8 +398,8 @@ export function InspectorChannelConfigTab({
                           }}
                           className={`h-7 w-7 rounded-lg flex items-center justify-center transition-colors ${
                             isLeader
-                              ? "text-[#FDCB6E] bg-[#FDCB6E]/10"
-                              : "text-[#6A6A6A] hover:text-white hover:bg-white/[0.06]"
+                              ? "text-studio-warning bg-studio-warning/15"
+                              : "text-studio-dim hover:text-studio-primary hover:bg-studio-control"
                           }`}
                         >
                           <Crown className="h-3.5 w-3.5" />
@@ -420,7 +420,7 @@ export function InspectorChannelConfigTab({
                                 lider_agente_id: nextLeader,
                               });
                             }}
-                            className="h-7 w-7 rounded-lg flex items-center justify-center text-[#787878] hover:text-[#FF7675] hover:bg-[#FD2F3B]/10"
+                            className="h-7 w-7 rounded-lg flex items-center justify-center text-studio-dim hover:text-studio-danger hover:bg-studio-danger/10"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -442,15 +442,15 @@ export function InspectorChannelConfigTab({
 
             {onDeleteChannel && (
               confirmDeleteChannelModal ? (
-                <div className="rounded-xl border border-[#FD2F3B]/40 bg-[#141414] p-3 space-y-2">
-                  <p className="text-[11.5px] text-[#FF7675] font-medium">
+                <div className="rounded-xl border border-studio-danger/40 bg-studio-native-canvas p-3 space-y-2">
+                  <p className="text-[11.5px] text-studio-danger font-medium">
                     Excluir a equipe {canal.nome} permanentemente?
                   </p>
                   <div className="flex items-center justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteChannelModal(false)}
-                      className="rounded-lg bg-[#2A2A2A] px-2.5 py-1 text-[11.5px] text-[#DCDCDC]"
+                      className="rounded-lg bg-studio-control-active px-2.5 py-1 text-[11.5px] text-studio-secondary"
                     >
                       Cancelar
                     </button>
@@ -460,7 +460,7 @@ export function InspectorChannelConfigTab({
                         await onDeleteChannel(canal.canal_id);
                         setConfirmDeleteChannelModal(false);
                       }}
-                      className="rounded-lg bg-[#FD2F3B] px-3 py-1 text-[11.5px] font-semibold text-white"
+                      className="rounded-lg bg-studio-danger px-3 py-1 text-[11.5px] font-semibold text-white"
                     >
                       Excluir equipe
                     </button>
@@ -470,7 +470,7 @@ export function InspectorChannelConfigTab({
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteChannelModal(true)}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#FD2F3B]/30 bg-[#FD2F3B]/10 hover:bg-[#FD2F3B]/20 px-3 py-2 text-[12px] font-semibold text-[#FF7675] transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-studio-danger/30 bg-studio-danger/10 hover:bg-studio-danger/20 px-3 py-2 text-[12px] font-semibold text-studio-danger transition-colors"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Excluir equipe</span>

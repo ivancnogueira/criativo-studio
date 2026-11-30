@@ -88,22 +88,22 @@ export function ChatLiveActivityAndCards({
             {suggestedApps.map((app) => (
               <div
                 key={app.slug}
-                className="flex items-center justify-between gap-3 rounded-[12px] border border-[#2A2A2A] bg-[#212121] p-3.5"
+                className="flex items-center justify-between gap-3 rounded-[12px] border border-studio-strong bg-studio-surface p-3.5"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <AppBrandIcon slug={app.slug} name={app.name} size={32} />
                   <div className="min-w-0">
-                    <p className="text-[14px] font-semibold text-[#F0F0F0] truncate">
+                    <p className="text-[14px] font-semibold text-studio-primary truncate">
                       {app.name}
                     </p>
-                    <p className="text-[12px] text-[#979797] truncate">{app.tagline}</p>
+                    <p className="text-[12px] text-studio-muted truncate">{app.tagline}</p>
                   </div>
                 </div>
                 {onOpenStoreApp && (
                   <button
                     type="button"
                     onClick={() => onOpenStoreApp(app.slug)}
-                    className="shrink-0 rounded-full border border-[#2A2A2A] bg-[#242424] px-3 py-1.5 text-[12px] font-semibold text-[#42A0FF] hover:bg-[#2A2A2A]"
+                    className="shrink-0 rounded-full border border-studio-strong bg-studio-control px-3 py-1.5 text-[12px] font-semibold text-studio-info hover:bg-studio-control-active"
                   >
                     Abrir página
                   </button>
@@ -163,9 +163,9 @@ export function ChatLiveActivityAndCards({
           <div className="flex gap-3 max-w-[820px] mr-auto pt-1" role="status" aria-live="polite">
             <div className="pt-0.5 shrink-0 flex flex-col items-center">
               <div className="flex items-center gap-1 mb-1">
-                <span className="h-1 w-1 rounded-full bg-[#A855F7] animate-bounce [animation-delay:-0.25s]" />
-                <span className="h-1 w-1 rounded-full bg-[#A855F7] animate-bounce [animation-delay:-0.12s]" />
-                <span className="h-1 w-1 rounded-full bg-[#A855F7] animate-bounce" />
+                <span className="h-1 w-1 rounded-full bg-studio-accent animate-bounce [animation-delay:-0.25s]" />
+                <span className="h-1 w-1 rounded-full bg-studio-accent animate-bounce [animation-delay:-0.12s]" />
+                <span className="h-1 w-1 rounded-full bg-studio-accent animate-bounce" />
               </div>
               <MascoteAvatar
                 avatar={liveMascotAvatar}
@@ -179,13 +179,13 @@ export function ChatLiveActivityAndCards({
 
             <div className="flex-1 min-w-0 space-y-2.5">
               <div className="flex items-center gap-2.5 text-[12.5px]">
-                <span className="text-[#DCDCDC] font-medium truncate">
+                <span className="text-studio-secondary font-medium truncate">
                   {liveRun?.statusText ||
                     (mode === "channel"
                       ? `Coordenando ${liveSenderAgent?.nome ?? "equipe"}...`
                       : `Executando ${currentModel}...`)}
                 </span>
-                <span className="text-[11.5px] text-[#7A7A7A] tabular-nums shrink-0">
+                <span className="text-[11.5px] text-studio-dim tabular-nums shrink-0">
                   {formatElapsedClock(elapsedSec)}
                 </span>
               </div>
@@ -195,12 +195,12 @@ export function ChatLiveActivityAndCards({
                   data-testid="image-generating-preview"
                   className={`studio-image-generating-card w-full ${previewAspectClass} flex flex-col items-center justify-end p-4`}
                 >
-                  <div className="relative z-10 w-full rounded-xl bg-[#141414]/80 backdrop-blur-md border border-white/10 px-3 py-2 text-center space-y-1">
-                    <div className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-white">
-                      <Loader2 className="h-3.5 w-3.5 text-[#42A0FF] animate-spin" />
+                  <div className="relative z-10 w-full rounded-xl bg-studio-surface/85 backdrop-blur-md border border-studio-strong px-3 py-2 text-center space-y-1">
+                    <div className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-studio-primary">
+                      <Loader2 className="h-3.5 w-3.5 text-studio-info animate-spin" />
                       <span>Gerando imagem{activeImageStep.formato ? ` (${activeImageStep.formato})` : ""}...</span>
                     </div>
-                    <p className="text-[11px] text-[#979797] truncate">
+                    <p className="text-[11px] text-studio-muted truncate">
                       {activeImageStep.titulo || "Compondo iluminação e referências"}
                     </p>
                   </div>
@@ -210,21 +210,21 @@ export function ChatLiveActivityAndCards({
               {activeVideoStep && (
                 <div
                   data-testid="video-generating-preview"
-                  className={`studio-video-generating-card w-full ${videoPreviewAspectClass} rounded-2xl border border-[#42A0FF]/25 flex flex-col items-center justify-between p-4`}
+                  className={`studio-video-generating-card w-full ${videoPreviewAspectClass} rounded-2xl border border-studio-info/25 flex flex-col items-center justify-between p-4`}
                 >
-                  <div className="relative z-10 w-full flex items-center justify-between text-[11px] text-[#DCDCDC]/90">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-black/45 border border-white/10 px-2 py-0.5 font-medium">
-                      <Film className="h-3 w-3 text-[#B9FC01]" />
+                  <div className="relative z-10 w-full flex items-center justify-between text-[11px] text-studio-secondary">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-studio-surface/80 border border-studio-strong px-2 py-0.5 font-medium">
+                      <Film className="h-3 w-3 text-studio-accent" />
                       <span>{activeVideoStep.formato || "9:16"} · MP4</span>
                     </span>
-                    <span className="h-2 w-2 rounded-full bg-[#B9FC01] animate-pulse" />
+                    <span className="h-2 w-2 rounded-full bg-studio-accent animate-pulse" />
                   </div>
-                  <div className="relative z-10 w-full rounded-xl bg-[#141414]/85 backdrop-blur-md border border-white/10 px-3 py-2 text-center space-y-1">
-                    <div className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-white">
-                      <Loader2 className="h-3.5 w-3.5 text-[#B9FC01] animate-spin" />
+                  <div className="relative z-10 w-full rounded-xl bg-studio-surface/85 backdrop-blur-md border border-studio-strong px-3 py-2 text-center space-y-1">
+                    <div className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-studio-primary">
+                      <Loader2 className="h-3.5 w-3.5 text-studio-accent animate-spin" />
                       <span>Gerando vídeo{activeVideoStep.formato ? ` (${activeVideoStep.formato})` : ""}...</span>
                     </div>
-                    <p className="text-[11px] text-[#A8A8A8] truncate">
+                    <p className="text-[11px] text-studio-muted truncate">
                       {activeVideoStep.titulo || "Renderizando cenas e áudio sincronizado"}
                     </p>
                   </div>
@@ -237,13 +237,13 @@ export function ChatLiveActivityAndCards({
                 )?.chat_color as string | null | undefined;
                 const livePalette = computeBubbleColors(liveAgentColor, "#212121");
                 return (
-                <div className="space-y-1.5 text-[13.5px] leading-relaxed text-[#DCDCDC]">
+                <div className="space-y-1.5 text-[13.5px] leading-relaxed text-studio-secondary">
                   {splitMarkdownBlocks(liveRun.streamingText).map((block, bIdx) =>
                     block.type === "table" && block.headers && block.rows ? (
-                      <div key={bIdx} className="overflow-x-auto rounded-xl border border-[#303030] bg-[#141414]">
+                      <div key={bIdx} className="overflow-x-auto rounded-xl border border-studio-strong bg-studio-native-canvas">
                         <table className="w-full text-left border-collapse text-[12.5px]">
                           <thead>
-                            <tr className="border-b border-[#303030] bg-[#1A1A1A] text-[#A1A1A1]">
+                            <tr className="border-b border-studio-strong bg-studio-canvas text-studio-muted">
                               {block.headers.map((h, hIdx) => (
                                 <th key={hIdx} className="px-3.5 py-2 font-medium">
                                   {renderInlineMarkdown(h)}
@@ -251,7 +251,7 @@ export function ChatLiveActivityAndCards({
                               ))}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#303030]/70 text-[#F5F5F5]">
+                          <tbody className="divide-y divide-studio text-studio-primary">
                             {block.rows.map((row, rIdx) => (
                               <tr key={rIdx}>
                                 {row.map((cell, cIdx) => (
@@ -269,7 +269,7 @@ export function ChatLiveActivityAndCards({
                         isStandaloneHrChunk(chunk) ? (
                           <hr
                             key={`${bIdx}-${cIdx}`}
-                            className="my-1.5 border-0 border-t border-white/10"
+                            className="my-1.5 border-0 border-t border-studio-strong"
                           />
                         ) : (
                           <div
@@ -303,23 +303,23 @@ export function ChatLiveActivityAndCards({
                 const stepsToRender = stepsExpanded ? liveRun.steps : highlightedSteps;
 
                 return (
-                <div className="rounded-xl bg-[#212121] border border-white/[0.06] px-3 py-2 space-y-1.5">
+                <div className="rounded-xl bg-studio-surface border border-studio px-3 py-2 space-y-1.5">
                   {(hiddenCount > 0 || stepsExpanded || errorCount > 0) && (
                     <button
                       type="button"
                       onClick={() => setStepsExpanded((prev) => !prev)}
-                      className="w-full flex items-center justify-between gap-2 text-[11px] text-[#979797] hover:text-white pb-1 border-b border-white/[0.05]"
+                      className="w-full flex items-center justify-between gap-2 text-[11px] text-studio-muted hover:text-studio-primary pb-1 border-b border-studio"
                     >
                       <span className="truncate">
                         {doneCount > 0 ? `${doneCount} concluída(s)` : "Etapas"}
                         {errorCount > 0 ? (
-                          <span className="text-[#FF9B9A]"> · {errorCount} com falha</span>
+                          <span className="text-studio-danger"> · {errorCount} com falha</span>
                         ) : null}
                         {!stepsExpanded && hiddenCount > 0
                           ? ` · Ver todas (${liveRun.steps.length})`
                           : ""}
                       </span>
-                      <span className="inline-flex items-center gap-1 shrink-0 text-[#DCDCDC]">
+                      <span className="inline-flex items-center gap-1 shrink-0 text-studio-secondary">
                         {stepsExpanded ? (
                           <>
                             <span>Recolher</span>
@@ -334,28 +334,28 @@ export function ChatLiveActivityAndCards({
 
                   <div className={stepsExpanded ? "max-h-[260px] overflow-y-auto space-y-1.5 pr-1" : "space-y-1.5"}>
                     {stepsToRender.map((st) => (
-                      <div key={st.id} className="space-y-0.5 text-[11.5px] text-[#DCDCDC]">
+                      <div key={st.id} className="space-y-0.5 text-[11.5px] text-studio-secondary">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             {st.status === "executando" ? (
-                              <Loader2 className="h-3 w-3 text-[#42A0FF] animate-spin shrink-0" />
+                              <Loader2 className="h-3 w-3 text-studio-info animate-spin shrink-0" />
                             ) : st.status === "erro" ? (
-                              <X className="h-3 w-3 text-[#FF7675] shrink-0" />
+                              <X className="h-3 w-3 text-studio-danger shrink-0" />
                             ) : (
-                              <Check className="h-3 w-3 text-[#31CF76] shrink-0" />
+                              <Check className="h-3 w-3 text-studio-success shrink-0" />
                             )}
-                            <span className={`truncate ${st.status === "erro" ? "text-[#FFB3B2]" : ""}`}>
+                            <span className={`truncate ${st.status === "erro" ? "text-studio-danger" : ""}`}>
                               {st.titulo}
                             </span>
                           </div>
                           {st.duracao_ms ? (
-                            <span className="text-[10.5px] text-[#6A6A6A] shrink-0 tabular-nums">
+                            <span className="text-[10.5px] text-studio-dim shrink-0 tabular-nums">
                               {st.duracao_ms}ms
                             </span>
                           ) : null}
                         </div>
                         {st.status === "erro" && st.detalhes && (
-                          <p className="pl-5 text-[11px] text-[#FF9B9A] leading-snug break-words">
+                          <p className="pl-5 text-[11px] text-studio-danger leading-snug break-words">
                             {st.detalhes}
                           </p>
                         )}

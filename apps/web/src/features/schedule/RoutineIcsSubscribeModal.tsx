@@ -67,36 +67,36 @@ export const RoutineIcsSubscribeModal: React.FC<RoutineIcsSubscribeModalProps> =
       role="dialog"
       aria-modal="true"
       aria-label="Assinar Calendário (.ics)"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay p-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#141414] p-5 text-[#F0F0F0] shadow-2xl space-y-4">
-        <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+      <div className="w-full max-w-lg rounded-2xl border border-studio-strong bg-studio-native-canvas p-5 text-studio-primary shadow-studio-dialog space-y-4">
+        <div className="flex items-center justify-between border-b border-studio pb-3">
           <div className="flex items-center gap-2">
-            <Calendar className="h-4.5 w-4.5 text-[#31CF76]" />
-            <h3 className="text-base font-semibold text-white">Assinar Calendário (.ics)</h3>
+            <Calendar className="h-4.5 w-4.5 text-studio-success" />
+            <h3 className="text-base font-semibold text-studio-primary">Assinar Calendário (.ics)</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[#979797] hover:bg-[#212121] hover:text-white"
+            className="rounded-lg p-1 text-studio-muted hover:bg-studio-surface hover:text-studio-primary"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <p className="text-xs leading-relaxed text-[#979797]">
+        <p className="text-xs leading-relaxed text-studio-muted">
           Cole este endereço no Google Calendar ("Por URL"), Apple Calendar ou Outlook para acompanhar as próximas execuções das rotinas ativas em tempo real.
         </p>
 
         {error && (
-          <div className="rounded-xl border border-[#FD2F3B]/30 bg-[#FD2F3B]/10 px-3 py-2 text-xs text-[#FF8A90]">
+          <div className="rounded-xl border border-studio-danger/30 bg-studio-danger/10 px-3 py-2 text-xs text-studio-danger">
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-6 text-xs text-[#979797]">
-            <Loader2 className="h-4 w-4 animate-spin text-[#42A0FF]" />
+          <div className="flex items-center justify-center gap-2 py-6 text-xs text-studio-muted">
+            <Loader2 className="h-4 w-4 animate-spin text-studio-info" />
             <span>Gerando URL de assinatura...</span>
           </div>
         ) : (
@@ -106,15 +106,15 @@ export const RoutineIcsSubscribeModal: React.FC<RoutineIcsSubscribeModalProps> =
                 type="text"
                 readOnly
                 value={fullUrl}
-                className="flex-1 rounded-xl border border-white/10 bg-[#0D0D0D] px-3 py-2 font-mono text-[11px] text-[#DCDCDC]"
+                className="flex-1 rounded-xl border border-studio-strong bg-studio-inset px-3 py-2 font-mono text-[11px] text-studio-secondary"
               />
               <button
                 type="button"
                 onClick={() => void handleCopy()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#212121] px-3 py-2 text-xs font-medium text-white hover:bg-[#2A2A2A]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-studio bg-studio-surface px-3 py-2 text-xs font-medium text-studio-primary hover:bg-studio-control-active"
               >
                 {copied ? (
-                  <Check className="h-3.5 w-3.5 text-[#31CF76]" />
+                  <Check className="h-3.5 w-3.5 text-studio-success" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
@@ -123,7 +123,7 @@ export const RoutineIcsSubscribeModal: React.FC<RoutineIcsSubscribeModalProps> =
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] text-[#6A6A6A]">
+              <span className="text-[11px] text-studio-dim">
                 {info?.updatedAt
                   ? `Token atualizado em ${new Date(info.updatedAt).toLocaleString("pt-BR")}`
                   : "Token ativo"}
@@ -132,7 +132,7 @@ export const RoutineIcsSubscribeModal: React.FC<RoutineIcsSubscribeModalProps> =
                 type="button"
                 disabled={rotating}
                 onClick={() => void handleRotate()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#1A1A1A] px-3 py-1.5 text-xs font-medium text-[#FDCB6E] hover:bg-[#242424] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-studio-strong bg-studio-canvas px-3 py-1.5 text-xs font-medium text-studio-warning hover:bg-studio-elevated disabled:opacity-50"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${rotating ? "animate-spin" : ""}`} />
                 <span>Rotacionar Token</span>

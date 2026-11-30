@@ -200,18 +200,16 @@ export function listInstalledSkills(
       });
 
   const agentsRows = db.connection
-    .prepare(`SELECT agente_id, nome, config_json FROM projecao_agentes ORDER BY ordem_exibicao ASC;`)
-    .all() as Array<{ agente_id: string; nome: string; config_json: string }>;
+    .prepare(`SELECT agente_id, config_json FROM projecao_agentes ORDER BY ordem_exibicao ASC;`)
+    .all() as Array<{ agente_id: string; config_json: string }>;
 
-  const agentNameById = new Map<string, string>();
   const agentsBySkill = new Map<string, Set<string>>();
   for (const a of agentsRows) {
-    agentNameById.set(a.agente_id, a.nome);
     try {
       const cfg = JSON.parse(a.config_json) as { skill_slug?: string };
       if (cfg.skill_slug) {
         const set = agentsBySkill.get(cfg.skill_slug) ?? new Set<string>();
-        set.add(a.nome);
+        set.add(a.agente_id);
         agentsBySkill.set(cfg.skill_slug, set);
       }
     } catch {
@@ -219,7 +217,7 @@ export function listInstalledSkills(
     }
   }
 
-  // Mescla vínculos persistidos em projecao_agente_habilidades (Fase 10)
+  // Mescla vínculos persistidos em projecao_agente_habilidades (Fase 10) usando agente_id canônico
   const linkedBySlugOrId = new Map<string, Set<string>>();
   try {
     const linkRows = db.connection
@@ -231,10 +229,9 @@ export function listInstalledSkills(
       )
       .all() as Array<{ agente_id: string; skill_id: string; slug: string }>;
     for (const link of linkRows) {
-      const agentLabel = agentNameById.get(link.agente_id) ?? link.agente_id;
       for (const key of [link.slug, link.skill_id]) {
         const set = linkedBySlugOrId.get(key) ?? new Set<string>();
-        set.add(agentLabel);
+        set.add(link.agente_id);
         linkedBySlugOrId.set(key, set);
       }
     }

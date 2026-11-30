@@ -153,34 +153,34 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
       role="dialog"
       aria-modal="true"
       aria-label="Novo servidor em outro computador"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay backdrop-blur-sm p-4"
     >
-      <div className="relative w-full max-w-[490px] bg-[#1C1C1C] border border-white/[0.1] rounded-[22px] shadow-[0_24px_70px_rgba(0,0,0,0.85)] p-6 text-[#F0F0F0]">
+      <div className="relative w-full max-w-[490px] bg-studio-surface border border-studio-strong rounded-[22px] shadow-studio-dialog p-6 text-studio-primary">
         <button
           type="button"
           onClick={onClose}
           aria-label="Fechar modal"
-          className="absolute right-4 top-4 text-[#8E8E8E] hover:text-white p-1.5 rounded-lg transition-colors"
+          className="absolute right-4 top-4 text-studio-muted hover:text-studio-primary p-1.5 rounded-lg transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Logo oficial CriativoOS */}
         <div className="flex flex-col items-center text-center pt-1">
-          <div className="w-14 h-14 rounded-2xl bg-[#141414] border border-white/[0.1] flex items-center justify-center shadow-lg">
+          <div className="w-14 h-14 rounded-2xl bg-studio-native-canvas border border-studio-strong flex items-center justify-center shadow-studio-popover">
             <MascoteAvatar shape="hex" color="#31cf76" size={40} />
           </div>
-          <h2 className="mt-4 text-[21px] font-bold text-white tracking-tight">
+          <h2 className="mt-4 text-[21px] font-bold text-studio-primary tracking-tight">
             Novo servidor em outro computador
           </h2>
-          <p className="mt-2 text-[13.5px] text-[#9A9A9A] max-w-[380px] leading-relaxed">
+          <p className="mt-2 text-[13.5px] text-studio-muted max-w-[380px] leading-relaxed">
             Execute este comando em um computador Linux ou VPS que seja seu. Ele instala o CriativoOS e adiciona o servidor a esta conta.
           </p>
         </div>
 
         {quotaCheck.blocked && quotaCheck.message && (
-          <div className="mt-4 rounded-xl bg-[#FF9412]/10 border border-[#FF9412]/30 p-3 text-[12.5px] text-[#FFD79E] flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-[#FF9412] shrink-0 mt-0.5" />
+          <div className="mt-4 rounded-xl bg-studio-warning/10 border border-studio-warning/30 p-3 text-[12.5px] text-studio-warning flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-studio-warning shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p>{quotaCheck.message}</p>
               {onOpenLicenseSettings && (
@@ -190,7 +190,7 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
                     onClose();
                     onOpenLicenseSettings();
                   }}
-                  className="text-[12px] font-semibold text-white underline underline-offset-2"
+                  className="text-[12px] font-semibold text-studio-primary underline underline-offset-2"
                 >
                   Fazer upgrade de plano
                 </button>
@@ -209,29 +209,29 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
             value={serverName}
             onChange={(e) => setServerName(e.target.value)}
             placeholder="Nome do servidor remoto (opcional, ex.: VPS Cliente)"
-            className="w-full rounded-xl bg-[#121212] border border-white/[0.08] focus:border-white/35 outline-none px-3 py-2 text-[12.5px] text-white placeholder:text-[#666666]"
+            className="w-full rounded-xl bg-studio-native-canvas border border-studio focus:border-studio-info outline-none px-3 py-2 text-[12.5px] text-studio-primary placeholder:text-studio-dim"
           />
         </div>
 
         {/* Bloco Shell */}
-        <div className="mt-3 rounded-xl bg-[#121212] border border-white/[0.08] overflow-hidden">
-          <div className="px-3 py-2 border-b border-white/[0.06] flex items-center justify-between gap-2 bg-[#161616]">
-            <span className="text-[11.5px] font-medium px-2 py-0.5 rounded-md bg-white/[0.06] text-[#B8B8B8]">
+        <div className="mt-3 rounded-xl bg-studio-native-canvas border border-studio overflow-hidden">
+          <div className="px-3 py-2 border-b border-studio flex items-center justify-between gap-2 bg-studio-canvas">
+            <span className="text-[11.5px] font-medium px-2 py-0.5 rounded-md bg-studio-control text-studio-muted">
               Shell
             </span>
-            <div className="flex items-center gap-2 text-[11.5px] text-[#B0B0B0]">
+            <div className="flex items-center gap-2 text-[11.5px] text-studio-muted">
               <button
                 type="button"
                 disabled={!claim}
                 onClick={() => void copyText("agent")}
                 className={`flex items-center gap-1.5 rounded-md px-2 py-0.5 transition-colors disabled:opacity-40 ${
                   copiedMode === "agent"
-                    ? "bg-[#31CF76]/15 text-[#31CF76] border border-[#31CF76]/40 font-semibold"
-                    : "hover:text-white border border-transparent hover:bg-white/[0.06]"
+                    ? "bg-studio-success/15 text-studio-success border border-studio-success/40 font-semibold"
+                    : "hover:text-studio-primary border border-transparent hover:bg-studio-control-hover"
                 }`}
               >
                 {copiedMode === "agent" ? (
-                  <Check className="w-3.5 h-3.5 text-[#31CF76]" />
+                  <Check className="w-3.5 h-3.5 text-studio-success" />
                 ) : (
                   <Bot className="w-3.5 h-3.5" />
                 )}
@@ -244,12 +244,12 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
                 onClick={() => void copyText("bash")}
                 className={`flex items-center gap-1.5 rounded-md px-2 py-0.5 transition-colors disabled:opacity-40 ${
                   copiedMode === "bash"
-                    ? "bg-[#31CF76]/15 text-[#31CF76] border border-[#31CF76]/40 font-semibold"
-                    : "hover:text-white border border-transparent hover:bg-white/[0.06]"
+                    ? "bg-studio-success/15 text-studio-success border border-studio-success/40 font-semibold"
+                    : "hover:text-studio-primary border border-transparent hover:bg-studio-control-hover"
                 }`}
               >
                 {copiedMode === "bash" ? (
-                  <Check className="w-3.5 h-3.5 text-[#31CF76]" />
+                  <Check className="w-3.5 h-3.5 text-studio-success" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
@@ -263,9 +263,9 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
               if (claim) void copyText("bash");
             }}
             title={claim ? "Clique para copiar o comando" : undefined}
-            className="px-3.5 py-3 font-mono text-[12px] text-[#E6E6E6] overflow-x-auto whitespace-nowrap flex items-center gap-3 cursor-pointer"
+            className="px-3.5 py-3 font-mono text-[12px] text-studio-primary overflow-x-auto whitespace-nowrap flex items-center gap-3 cursor-pointer"
           >
-            <span className="text-[#5C5C5C] select-none">1</span>
+            <span className="text-studio-dim select-none">1</span>
             <code className="select-all">
               {loading
                 ? "Gerando token único CRIATIVO_CLAIM..."
@@ -275,7 +275,7 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
           {copiedMode && (
             <div
               role="status"
-              className="px-3 py-1.5 border-t border-[#31CF76]/25 bg-[#31CF76]/10 text-[11.5px] font-medium text-[#31CF76] flex items-center gap-1.5"
+              className="px-3 py-1.5 border-t border-studio-success/25 bg-studio-success/10 text-[11.5px] font-medium text-studio-success flex items-center gap-1.5"
             >
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>
@@ -289,14 +289,14 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
 
         {/* Expiração + Novo comando */}
         <div className="mt-2.5 flex items-center justify-between gap-2 text-[12px]">
-          <span className="text-[#969696]">
+          <span className="text-studio-muted">
             Funciona uma vez. Expira em {formatCountdownMMSS(remainingSeconds)}.
           </span>
           <button
             type="button"
             disabled={loading || quotaCheck.blocked}
             onClick={() => void generateNewClaim(serverName)}
-            className="text-[#E5E5E5] hover:text-white font-medium flex items-center gap-1.5 disabled:opacity-40"
+            className="text-studio-secondary hover:text-studio-primary font-medium flex items-center gap-1.5 disabled:opacity-40"
           >
             <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} />
             Novo comando
@@ -307,22 +307,22 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
         <div className="mt-4 flex items-center gap-2.5 text-[13px]">
           {isRedeemed ? (
             <>
-              <CheckCircle2 className="w-4 h-4 text-[#31CF76] shrink-0" />
-              <span className="text-[#31CF76] font-medium">
+              <CheckCircle2 className="w-4 h-4 text-studio-success shrink-0" />
+              <span className="text-studio-success font-medium">
                 Servidor conectado: {claim?.paired_server?.nome}. Pronto para abrir!
               </span>
             </>
           ) : isExpired ? (
             <>
-              <AlertTriangle className="w-4 h-4 text-[#FF9412] shrink-0" />
-              <span className="text-[#FFD79E]">
+              <AlertTriangle className="w-4 h-4 text-studio-warning shrink-0" />
+              <span className="text-studio-warning">
                 Comando expirado. Clique em Novo comando para gerar outro.
               </span>
             </>
           ) : (
             <>
-              <Loader2 className="w-4 h-4 animate-spin text-[#9A9A9A] shrink-0" />
-              <span className="text-[#B8B8B8]">
+              <Loader2 className="w-4 h-4 animate-spin text-studio-muted shrink-0" />
+              <span className="text-studio-muted">
                 Aguardando o comando ser executado no seu servidor...
               </span>
             </>
@@ -348,7 +348,7 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
                 }. Gere ou utilize o comando seguro CRIATIVO_CLAIM e me guie passo a passo.`;
               onConfigureWithAgent(prompt, claim);
             }}
-            className="w-full py-2.5 rounded-xl bg-[#F0F0F0] hover:bg-white text-[#0D0D0D] text-[13.5px] font-semibold transition-colors disabled:opacity-40"
+            className="w-full py-2.5 rounded-xl bg-studio-light hover:bg-studio-light-hover text-studio-on-light text-[13.5px] font-semibold transition-colors disabled:opacity-40"
           >
             Configurar com um Criativo
           </button>
@@ -359,8 +359,8 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
             onClick={() => void handleOpenPaired()}
             className={`w-full py-2.5 rounded-xl text-[13.5px] font-semibold transition-colors flex items-center justify-center gap-2 ${
               isRedeemed
-                ? "bg-[#31CF76] hover:bg-[#3CE085] text-[#081A0F]"
-                : "bg-[#5A5A5A]/70 text-[#191919] cursor-not-allowed"
+                ? "bg-studio-success hover:opacity-90 text-white dark:text-[#081A0F]"
+                : "bg-studio-control text-studio-dim cursor-not-allowed"
             }`}
           >
             {openingServer && <Loader2 className="w-4 h-4 animate-spin" />}

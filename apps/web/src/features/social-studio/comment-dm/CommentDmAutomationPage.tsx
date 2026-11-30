@@ -106,17 +106,17 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
   };
 
   return (
-    <div className="h-full flex flex-col overflow-y-auto bg-[#121212] p-6 text-white">
-      <div className="max-w-6xl w-full mx-auto space-y-5">
+    <div className="h-full flex flex-col overflow-y-auto bg-studio-inset p-6 text-studio-primary">
+      <div className="w-full space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5">
               <h1 className="text-xl font-semibold tracking-tight">{t("commentDm.title")}</h1>
-              <span className="rounded-md bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-300">
+              <span className="rounded-md bg-studio-warning/15 border border-studio-warning/40 px-2 py-0.5 text-[10px] font-bold tracking-wider text-studio-warning">
                 {t("automations.betaBadge")}
               </span>
             </div>
-            <p className="text-xs text-neutral-400">{t("commentDm.betaNotice")}</p>
+            <p className="text-xs text-studio-muted">{t("commentDm.betaNotice")}</p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -124,7 +124,7 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
               <button
                 type="button"
                 onClick={onOpenInstagramConfig}
-                className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-xs text-neutral-200 hover:bg-white/[0.08]"
+                className="rounded-lg border border-studio-strong bg-studio-surface px-3 py-2 text-xs text-studio-secondary hover:bg-studio-control-hover"
               >
                 Credenciais Meta
               </button>
@@ -132,7 +132,7 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
             <button
               type="button"
               onClick={() => void loadAll()}
-              className="rounded-lg border border-white/15 bg-white/[0.04] p-2 text-neutral-300 hover:bg-white/[0.08]"
+              className="rounded-lg border border-studio-strong bg-studio-surface p-2 text-studio-secondary hover:bg-studio-control-hover"
               title="Atualizar dados"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
@@ -140,7 +140,7 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
             <button
               type="button"
               onClick={() => setEditingRule("new")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#31CF76] px-3.5 py-2 text-xs font-semibold text-[#08120C] hover:brightness-105"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-studio-success px-3.5 py-2 text-xs font-semibold text-white dark:text-[#08120C] hover:opacity-90"
             >
               <Plus className="h-4 w-4" />
               Nova Automação
@@ -149,31 +149,31 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="rounded-xl border border-white/[0.08] bg-[#181818] p-3.5">
-            <div className="text-[11px] text-neutral-400">DMs Enviadas</div>
-            <div className="mt-1 text-xl font-semibold text-[#31CF76]">{analytics?.total_sent ?? 0}</div>
+          <div className="rounded-xl border border-studio bg-studio-canvas p-3.5">
+            <div className="text-[11px] text-studio-muted">DMs Enviadas</div>
+            <div className="mt-1 text-xl font-semibold text-studio-success">{analytics?.total_sent ?? 0}</div>
           </div>
-          <div className="rounded-xl border border-white/[0.08] bg-[#181818] p-3.5">
-            <div className="text-[11px] text-neutral-400">Abertura Janela 24h</div>
-            <div className="mt-1 text-xl font-semibold text-[#42A0FF]">
+          <div className="rounded-xl border border-studio bg-studio-canvas p-3.5">
+            <div className="text-[11px] text-studio-muted">Abertura Janela 24h</div>
+            <div className="mt-1 text-xl font-semibold text-studio-info">
               {analytics?.window_24h_open_rate_pct ?? 0}% ({analytics?.window_24h_opened ?? 0})
             </div>
           </div>
-          <div className="rounded-xl border border-white/[0.08] bg-[#181818] p-3.5">
-            <div className="text-[11px] text-neutral-400">Cota Horária Meta</div>
-            <div className="mt-1 text-xl font-semibold text-white">
+          <div className="rounded-xl border border-studio bg-studio-canvas p-3.5">
+            <div className="text-[11px] text-studio-muted">Cota Horária Meta</div>
+            <div className="mt-1 text-xl font-semibold text-studio-primary">
               {analytics?.hourly_requests_used ?? 0} / {analytics?.hourly_requests_limit ?? 200}
             </div>
           </div>
-          <div className="rounded-xl border border-white/[0.08] bg-[#181818] p-3.5">
-            <div className="text-[11px] text-neutral-400">Puladas / Aprovações</div>
-            <div className="mt-1 text-xl font-semibold text-amber-300">
+          <div className="rounded-xl border border-studio bg-studio-canvas p-3.5">
+            <div className="text-[11px] text-studio-muted">Puladas / Aprovações</div>
+            <div className="mt-1 text-xl font-semibold text-studio-warning">
               {analytics?.total_skipped ?? 0} / {approvals.length} pend.
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 border-b border-white/[0.08] pb-2">
+        <div className="flex flex-wrap gap-2 border-b border-studio pb-2">
           {[
             { id: "rules" as const, label: t("commentDm.tab.rules"), Icon: Sparkles },
             { id: "deliverables" as const, label: t("commentDm.tab.deliverables"), Icon: Package },
@@ -187,8 +187,8 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
               onClick={() => setInnerTab(id)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 innerTab === id
-                  ? "bg-white/10 text-white border border-white/15"
-                  : "text-neutral-400 hover:bg-white/[0.04] hover:text-neutral-200 border border-transparent"
+                  ? "bg-studio-control-active text-studio-primary border border-studio-strong"
+                  : "text-studio-muted hover:bg-studio-surface hover:text-studio-primary border border-transparent"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -200,9 +200,9 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
         {innerTab === "rules" && (
           <div className="space-y-3">
             {rules.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-white/15 bg-[#161616] p-8 text-center">
-                <p className="text-sm text-neutral-300">Nenhuma regra Comentário → Direct configurada ainda.</p>
-                <p className="mt-1 text-xs text-neutral-500">
+              <div className="rounded-xl border border-dashed border-studio-strong bg-studio-native-canvas p-8 text-center">
+                <p className="text-sm text-studio-secondary">Nenhuma regra Comentário → Direct configurada ainda.</p>
+                <p className="mt-1 text-xs text-studio-dim">
                   Crie sua primeira regra para responder comentários com abertura de fluxo DM multi-etapa.
                 </p>
               </div>
@@ -210,29 +210,29 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
               rules.map((rule) => (
                 <div
                   key={rule.rule_id}
-                  className="rounded-xl border border-white/[0.08] bg-[#171717] p-4 flex flex-wrap items-center justify-between gap-4"
+                  className="rounded-xl border border-studio bg-studio-native-canvas p-4 flex flex-wrap items-center justify-between gap-4"
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`h-2 w-2 rounded-full ${rule.ativo ? "bg-[#31CF76]" : "bg-neutral-600"}`}
+                        className={`h-2 w-2 rounded-full ${rule.ativo ? "bg-studio-success" : "bg-studio-dim"}`}
                       />
-                      <span className="text-sm font-semibold">{rule.nome}</span>
-                      <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[10px] text-neutral-300">
+                      <span className="text-sm font-semibold text-studio-primary">{rule.nome}</span>
+                      <span className="rounded bg-studio-control px-2 py-0.5 text-[10px] text-studio-secondary">
                         {rule.match_mode === "any"
                           ? "Qualquer comentário"
                           : `${rule.match_mode}: ${rule.keywords.join(", ")}`}
                       </span>
-                      <span className="rounded bg-[#42A0FF]/15 px-2 py-0.5 text-[10px] text-[#42A0FF]">
+                      <span className="rounded bg-studio-info/15 px-2 py-0.5 text-[10px] text-studio-info">
                         {rule.flow_nodes.length} bloco(s) 24h
                       </span>
                       {rule.require_human_approval && (
-                        <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-300">
+                        <span className="rounded bg-studio-warning/15 px-2 py-0.5 text-[10px] text-studio-warning">
                           Aprovação humana
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-neutral-400 truncate max-w-2xl">
+                    <p className="text-xs text-studio-muted truncate max-w-2xl">
                       Etapa 1: “{rule.opening_message.text}” · Botão: [{rule.opening_message.button_label}]
                     </p>
                   </div>
@@ -243,8 +243,8 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
                       onClick={() => void handleToggleRule(rule)}
                       className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs border ${
                         rule.ativo
-                          ? "border-[#31CF76]/30 bg-[#31CF76]/10 text-[#31CF76]"
-                          : "border-white/10 bg-white/[0.04] text-neutral-300"
+                          ? "border-studio-success/30 bg-studio-success/10 text-studio-success"
+                          : "border-studio-strong bg-studio-surface text-studio-secondary"
                       }`}
                     >
                       <Power className="h-3.5 w-3.5" />
@@ -253,14 +253,14 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
                     <button
                       type="button"
                       onClick={() => setEditingRule(rule)}
-                      className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs hover:bg-white/[0.08]"
+                      className="rounded-lg border border-studio-strong bg-studio-surface px-3 py-1.5 text-xs text-studio-primary hover:bg-studio-control-hover"
                     >
                       Editar Fluxo
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleDeleteRule(rule.rule_id)}
-                      className="rounded-lg border border-red-500/20 bg-red-500/10 p-1.5 text-red-400 hover:bg-red-500/20"
+                      className="rounded-lg border border-studio-danger/25 bg-studio-danger/10 p-1.5 text-studio-danger hover:bg-studio-danger/20"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -286,37 +286,37 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
 
         {innerTab === "approvals" && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-white/[0.08] bg-[#171717] p-4 space-y-3">
+            <div className="rounded-xl border border-studio bg-studio-native-canvas p-4 space-y-3">
               <h2 className="text-sm font-semibold flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-amber-400" />
+                <ShieldAlert className="h-4 w-4 text-studio-warning" />
                 Fila de Aprovação Humana ({approvals.length})
               </h2>
               {approvals.length === 0 ? (
-                <p className="text-xs text-neutral-500">Nenhuma resposta aguardando aprovação.</p>
+                <p className="text-xs text-studio-dim">Nenhuma resposta aguardando aprovação.</p>
               ) : (
                 approvals.map((apr) => (
                   <div
                     key={apr.approval_id}
-                    className="rounded-lg border border-white/10 bg-[#121212] p-3 flex flex-wrap items-center justify-between gap-3"
+                    className="rounded-lg border border-studio bg-studio-frame p-3 flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="space-y-1 text-xs">
-                      <div className="font-medium text-white">
+                      <div className="font-medium text-studio-primary">
                         {apr.sender_username || apr.sender_ig_id}: “{apr.comment_text}”
                       </div>
-                      <div className="text-neutral-400">Proposta DM: {apr.proposed_dm_text}</div>
+                      <div className="text-studio-muted">Proposta DM: {apr.proposed_dm_text}</div>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => void handleDecideApproval(apr.approval_id, true)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#31CF76]/20 border border-[#31CF76]/40 px-3 py-1.5 text-xs text-[#31CF76]"
+                        className="inline-flex items-center gap-1 rounded-lg bg-studio-success/15 border border-studio-success/35 px-3 py-1.5 text-xs text-studio-success"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> Aprovar & Enviar
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleDecideApproval(apr.approval_id, false)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-red-500/15 border border-red-500/30 px-3 py-1.5 text-xs text-red-400"
+                        className="inline-flex items-center gap-1 rounded-lg bg-studio-danger/15 border border-studio-danger/30 px-3 py-1.5 text-xs text-studio-danger"
                       >
                         <XCircle className="h-3.5 w-3.5" /> Rejeitar
                       </button>
@@ -326,17 +326,17 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
               )}
             </div>
 
-            <div className="rounded-xl border border-white/[0.08] bg-[#171717] p-4 space-y-2">
+            <div className="rounded-xl border border-studio bg-studio-native-canvas p-4 space-y-2">
               <h2 className="text-sm font-semibold">Logs Auditados Recentes ({logs.length})</h2>
-              <div className="max-h-72 overflow-y-auto divide-y divide-white/[0.05] text-xs">
+              <div className="max-h-72 overflow-y-auto divide-y divide-studio text-xs">
                 {logs.map((l) => (
                   <div key={l.log_id} className="py-2 flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <span className="font-mono text-[10.5px] text-neutral-500 mr-2">{l.event_kind}</span>
-                      <span className="text-neutral-200">{l.outcome}</span>
-                      {l.reason && <span className="text-amber-300 ml-2">({l.reason})</span>}
+                      <span className="font-mono text-[10.5px] text-studio-dim mr-2">{l.event_kind}</span>
+                      <span className="text-studio-secondary">{l.outcome}</span>
+                      {l.reason && <span className="text-studio-warning ml-2">({l.reason})</span>}
                     </div>
-                    <span className="text-[11px] text-neutral-500 shrink-0">
+                    <span className="text-[11px] text-studio-dim shrink-0">
                       {new Date(l.criado_em).toLocaleString()}
                     </span>
                   </div>

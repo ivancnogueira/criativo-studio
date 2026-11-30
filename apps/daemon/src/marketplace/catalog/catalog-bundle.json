@@ -12,6 +12,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "whatsapp",
+      "logoPath": "/logos/whatsapp.svg",
       "isNative": true,
       "prompts": [
         {
@@ -53,6 +54,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "instagram",
+      "logoPath": "/logos/instagram.svg",
       "isNative": true,
       "prompts": [
         {
@@ -109,6 +111,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "telegram",
+      "logoPath": "/logos/telegram.svg",
       "isNative": true,
       "prompts": [
         {
@@ -152,6 +155,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "fish-audio",
+      "logoPath": "/logos/fish-audio.png",
       "isNative": true,
       "prompts": [
         {
@@ -195,6 +199,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "github",
+      "logoPath": "/logos/github.svg",
       "isNative": false,
       "prompts": [
         {
@@ -211,12 +216,6 @@
         }
       ],
       "authFlows": [
-        {
-          "id": "github-oauth",
-          "kind": "oauth",
-          "label": "Conectar conta (OAuth 2.1)",
-          "description": "Autenticação segura no GitHub MCP oficial."
-        },
         {
           "id": "github-pat",
           "kind": "key",
@@ -235,6 +234,12 @@
           ],
           "helpUrl": "https://github.com/settings/tokens",
           "docsLabel": "Criar token no GitHub"
+        },
+        {
+          "id": "github-oauth",
+          "kind": "oauth",
+          "label": "Conectar conta (OAuth 2.1)",
+          "description": "O endpoint oficial api.githubcopilot.com/mcp/ não possui registro dinâmico (DCR/CIMD): informe um Client ID próprio abaixo para usar OAuth ou utilize a aba Token Pessoal (PAT) para conexão imediata."
         }
       ],
       "serverTemplate": {
@@ -255,6 +260,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "slack",
+      "logoPath": "/logos/slack.ico",
       "isNative": false,
       "prompts": [
         {
@@ -315,6 +321,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "google-calendar",
+      "logoPath": "/logos/google-calendar.svg",
       "isNative": false,
       "prompts": [
         {
@@ -366,6 +373,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "google-drive",
+      "logoPath": "/logos/google-drive.svg",
       "isNative": false,
       "prompts": [
         {
@@ -417,6 +425,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "postgresql",
+      "logoPath": "/logos/postgresql.svg",
       "isNative": false,
       "prompts": [
         {
@@ -467,6 +476,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "aave",
+      "logoPath": "/logos/aave.png",
       "isNative": false,
       "prompts": [
         {
@@ -501,6 +511,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "canva",
+      "logoPath": "/logos/canva.png",
       "isNative": false,
       "prompts": [
         {
@@ -542,6 +553,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "linear",
+      "logoPath": "/logos/linear.png",
       "isNative": false,
       "prompts": [
         {
@@ -583,6 +595,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "notion",
+      "logoPath": "/logos/notion.svg",
       "isNative": false,
       "prompts": [
         {
@@ -624,6 +637,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "obsidian",
+      "logoPath": "/logos/obsidian.svg",
       "isNative": false,
       "prompts": [
         {
@@ -680,6 +694,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "atlassian",
+      "logoPath": "/logos/atlassian.png",
       "isNative": false,
       "prompts": [
         {
@@ -721,6 +736,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "todoist",
+      "logoPath": "/logos/todoist.png",
       "isNative": false,
       "prompts": [
         {
@@ -762,6 +778,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "ticktick",
+      "logoPath": "/logos/ticktick.png",
       "isNative": false,
       "prompts": [
         {
@@ -803,6 +820,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "trello",
+      "logoPath": "/logos/trello.svg",
       "isNative": false,
       "prompts": [
         {
@@ -844,6 +862,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "cobrain",
+      "logoPath": "/logos/cobrain.png",
       "isNative": false,
       "prompts": [
         {
@@ -885,6 +904,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "honcho",
+      "logoPath": "/logos/honcho.svg",
       "isNative": false,
       "prompts": [
         {
@@ -945,6 +965,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "hindsight",
+      "logoPath": "/logos/hindsight.png",
       "isNative": false,
       "prompts": [
         {
@@ -1005,6 +1026,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "figma",
+      "logoPath": "/logos/figma.png",
       "isNative": false,
       "prompts": [
         {
@@ -1054,6 +1076,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "paper",
+      "logoPath": "/logos/paper.png",
       "isNative": false,
       "prompts": [
         {
@@ -1079,7 +1102,10 @@
         ]
       },
       "websiteUrl": "https://paper.design",
-      "docsUrl": "https://paper.design"
+      "docsUrl": "https://paper.design",
+      "platforms": [
+        "darwin"
+      ]
     },
     {
       "slug": "higgsfield",
@@ -1091,6 +1117,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "higgsfield",
+      "logoPath": "/logos/higgsfield.png",
       "isNative": false,
       "prompts": [
         {
@@ -1132,6 +1159,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "sunra",
+      "logoPath": "/logos/sunra.png",
       "isNative": false,
       "prompts": [
         {
@@ -1173,6 +1201,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "elevenlabs",
+      "logoPath": "/logos/elevenlabs.png",
       "isNative": true,
       "prompts": [
         {
@@ -1190,10 +1219,28 @@
       ],
       "authFlows": [
         {
+          "id": "elevenlabs-key",
+          "kind": "key",
+          "label": "Chave de API (TTS & Voz)",
+          "description": "Armazene sua API Key no Cofre AES-256-GCM para síntese de voz e validação direta em api.elevenlabs.io/v1/user.",
+          "fields": [
+            {
+              "key": "ELEVENLABS_API_KEY",
+              "label": "API Key ElevenLabs",
+              "target": "env",
+              "secret": true,
+              "placeholder": "sk_...",
+              "required": true
+            }
+          ],
+          "helpUrl": "https://elevenlabs.io/app/settings/api-keys",
+          "docsLabel": "Obter chave na ElevenLabs"
+        },
+        {
           "id": "elevenlabs-oauth",
           "kind": "oauth",
           "label": "Conectar conta (OAuth 2.1)",
-          "description": "Autenticação segura no navegador via OAuth 2.1 com PKCE."
+          "description": "Autenticação via OAuth 2.1 com PKCE/CIMD para ferramentas MCP remotas da ElevenLabs (ou informe um Client ID próprio abaixo)."
         }
       ],
       "serverTemplate": {
@@ -1214,6 +1261,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "apple-apps",
+      "logoPath": "/logos/apple-apps.svg",
       "isNative": false,
       "prompts": [
         {
@@ -1240,7 +1288,10 @@
         ]
       },
       "websiteUrl": "https://github.com/MrGo2/icloud-mcp",
-      "docsUrl": "https://github.com/MrGo2/icloud-mcp"
+      "docsUrl": "https://github.com/MrGo2/icloud-mcp",
+      "platforms": [
+        "darwin"
+      ]
     },
     {
       "slug": "sentry",
@@ -1252,6 +1303,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "sentry",
+      "logoPath": "/logos/sentry.svg",
       "isNative": false,
       "prompts": [
         {
@@ -1293,6 +1345,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "appsignal",
+      "logoPath": "/logos/appsignal.svg",
       "isNative": false,
       "prompts": [
         {
@@ -1334,6 +1387,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "gitlab",
+      "logoPath": "/logos/gitlab.png",
       "isNative": false,
       "prompts": [
         {
@@ -1375,6 +1429,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "vercel",
+      "logoPath": "/logos/vercel.png",
       "isNative": false,
       "prompts": [
         {
@@ -1416,6 +1471,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "cloudflare",
+      "logoPath": "/logos/cloudflare.png",
       "isNative": false,
       "prompts": [
         {
@@ -1457,6 +1513,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "supabase",
+      "logoPath": "/logos/supabase.png",
       "isNative": false,
       "prompts": [
         {
@@ -1498,6 +1555,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "neon",
+      "logoPath": "/logos/neon.png",
       "isNative": false,
       "prompts": [
         {
@@ -1539,6 +1597,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "prisma",
+      "logoPath": "/logos/prisma.png",
       "isNative": false,
       "prompts": [
         {
@@ -1580,6 +1639,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "netlify",
+      "logoPath": "/logos/netlify.svg",
       "isNative": false,
       "prompts": [
         {
@@ -1621,6 +1681,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "railway",
+      "logoPath": "/logos/railway.png",
       "isNative": false,
       "prompts": [
         {
@@ -1662,6 +1723,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "render",
+      "logoPath": "/logos/render.svg",
       "isNative": false,
       "prompts": [
         {
@@ -1716,6 +1778,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "cloud66",
+      "logoPath": "/logos/cloud66.png",
       "isNative": false,
       "prompts": [
         {
@@ -1757,6 +1820,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "context7",
+      "logoPath": "/logos/context7.png",
       "isNative": false,
       "prompts": [
         {
@@ -1791,6 +1855,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "huggingface",
+      "logoPath": "/logos/huggingface.svg",
       "isNative": false,
       "prompts": [
         {
@@ -1825,6 +1890,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "stripe",
+      "logoPath": "/logos/stripe.svg",
       "isNative": false,
       "prompts": [
         {
@@ -1866,6 +1932,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "revenuecat",
+      "logoPath": "/logos/revenuecat.png",
       "isNative": false,
       "prompts": [
         {
@@ -1920,6 +1987,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "posthog",
+      "logoPath": "/logos/posthog.png",
       "isNative": false,
       "prompts": [
         {
@@ -1974,6 +2042,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "airtable",
+      "logoPath": "/logos/airtable.png",
       "isNative": false,
       "prompts": [
         {
@@ -2030,6 +2099,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "firecrawl",
+      "logoPath": "/logos/firecrawl.png",
       "isNative": false,
       "prompts": [
         {
@@ -2086,6 +2156,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "brave-search",
+      "logoPath": "/logos/brave-search.png",
       "isNative": false,
       "prompts": [
         {
@@ -2142,6 +2213,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "resend",
+      "logoPath": "/logos/resend.png",
       "isNative": false,
       "prompts": [
         {
@@ -2198,6 +2270,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "omnisend",
+      "logoPath": "/logos/omnisend.png",
       "isNative": false,
       "prompts": [
         {
@@ -2215,10 +2288,23 @@
       ],
       "authFlows": [
         {
-          "id": "omnisend-oauth",
-          "kind": "oauth",
-          "label": "Conectar conta (OAuth 2.1)",
-          "description": "Autenticação segura no navegador via OAuth 2.1 com PKCE."
+          "id": "omnisend-key",
+          "kind": "key",
+          "label": "Chave de API (X-API-KEY)",
+          "description": "Autentique o servidor MCP oficial da Omnisend usando sua API Key no cabeçalho X-API-KEY.",
+          "fields": [
+            {
+              "key": "X-API-KEY",
+              "label": "API Key Omnisend",
+              "target": "header",
+              "secret": true,
+              "placeholder": "omnisend_...",
+              "hint": "Crie ou copie sua chave em Store Settings -> Integrations -> API keys.",
+              "required": true
+            }
+          ],
+          "helpUrl": "https://support.omnisend.com/en/articles/1061890-generating-api-key",
+          "docsLabel": "Gerar API Key no painel Omnisend"
         }
       ],
       "serverTemplate": {
@@ -2239,6 +2325,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "postiz",
+      "logoPath": "/logos/postiz.svg",
       "isNative": false,
       "prompts": [
         {
@@ -2298,6 +2385,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "trypost",
+      "logoPath": "/logos/trypost.png",
       "isNative": false,
       "prompts": [
         {
@@ -2339,6 +2427,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "composio",
+      "logoPath": "/logos/composio.png",
       "isNative": false,
       "prompts": [
         {
@@ -2399,6 +2488,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "clickup",
+      "logoPath": "/logos/clickup.png",
       "isNative": false,
       "prompts": [
         {
@@ -2440,6 +2530,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "coinbase",
+      "logoPath": "/logos/coinbase.png",
       "isNative": false,
       "prompts": [
         {
@@ -2481,6 +2572,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "robinhood",
+      "logoPath": "/logos/robinhood.svg",
       "isNative": false,
       "prompts": [
         {
@@ -2522,6 +2614,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "1inch",
+      "logoPath": "/logos/1inch.png",
       "isNative": false,
       "prompts": [
         {
@@ -2556,6 +2649,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "21st",
+      "logoPath": "/logos/21st.png",
       "isNative": false,
       "prompts": [
         {
@@ -2597,6 +2691,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "2chat",
+      "logoPath": "/logos/2chat.png",
       "isNative": false,
       "prompts": [
         {
@@ -2638,6 +2733,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "adobe-analytics",
+      "logoPath": "/logos/adobe-analytics.png",
       "isNative": false,
       "prompts": [
         {
@@ -2679,6 +2775,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "adspirer",
+      "logoPath": "/logos/adspirer.png",
       "isNative": false,
       "prompts": [
         {
@@ -2720,6 +2817,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "affinity",
+      "logoPath": "/logos/affinity.png",
       "isNative": false,
       "prompts": [
         {
@@ -2761,6 +2859,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "agentmail",
+      "logoPath": "/logos/agentmail.png",
       "isNative": false,
       "prompts": [
         {
@@ -2802,6 +2901,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "ahrefs",
+      "logoPath": "/logos/ahrefs.svg",
       "isNative": false,
       "prompts": [
         {
@@ -2843,6 +2943,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "airwallex",
+      "logoPath": "/logos/airwallex.png",
       "isNative": false,
       "prompts": [
         {
@@ -2884,6 +2985,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "akiflow",
+      "logoPath": "/logos/akiflow.svg",
       "isNative": false,
       "prompts": [
         {
@@ -2925,6 +3027,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "aleph",
+      "logoPath": "/logos/aleph.png",
       "isNative": false,
       "prompts": [
         {
@@ -2966,6 +3069,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "algolia",
+      "logoPath": "/logos/algolia.svg",
       "isNative": false,
       "prompts": [
         {
@@ -3007,6 +3111,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "allo",
+      "logoPath": "/logos/allo.png",
       "isNative": false,
       "prompts": [
         {
@@ -3048,6 +3153,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "alphavantage",
+      "logoPath": "/logos/alphavantage.png",
       "isNative": false,
       "prompts": [
         {
@@ -3089,6 +3195,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "amplemarket",
+      "logoPath": "/logos/amplemarket.png",
       "isNative": false,
       "prompts": [
         {
@@ -3130,6 +3237,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "amplitude",
+      "logoPath": "/logos/amplitude.png",
       "isNative": false,
       "prompts": [
         {
@@ -3171,6 +3279,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "ando",
+      "logoPath": "/logos/ando.png",
       "isNative": false,
       "prompts": [
         {
@@ -3212,6 +3321,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "apify",
+      "logoPath": "/logos/apify.png",
       "isNative": false,
       "prompts": [
         {
@@ -3253,6 +3363,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "apollo",
+      "logoPath": "/logos/apollo.png",
       "isNative": false,
       "prompts": [
         {
@@ -3294,6 +3405,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "artie",
+      "logoPath": "/logos/artie.svg",
       "isNative": false,
       "prompts": [
         {
@@ -3335,6 +3447,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "atlan",
+      "logoPath": "/logos/atlan.png",
       "isNative": false,
       "prompts": [
         {
@@ -3376,6 +3489,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "attio",
+      "logoPath": "/logos/attio.png",
       "isNative": false,
       "prompts": [
         {
@@ -3417,6 +3531,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "aws-knowledge",
+      "logoPath": "/logos/aws-knowledge.png",
       "isNative": false,
       "prompts": [
         {
@@ -3451,6 +3566,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "base44",
+      "logoPath": "/logos/base44.png",
       "isNative": false,
       "prompts": [
         {
@@ -3492,6 +3608,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "basecamp",
+      "logoPath": "/logos/basecamp.svg",
       "isNative": false,
       "prompts": [
         {
@@ -3533,6 +3650,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "beehiiv",
+      "logoPath": "/logos/beehiiv.png",
       "isNative": false,
       "prompts": [
         {
@@ -3574,6 +3692,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "betterstack",
+      "logoPath": "/logos/betterstack.png",
       "isNative": false,
       "prompts": [
         {
@@ -3615,6 +3734,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "bird",
+      "logoPath": "/logos/bird.svg",
       "isNative": false,
       "prompts": [
         {
@@ -3656,6 +3776,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "blotato",
+      "logoPath": "/logos/blotato.png",
       "isNative": false,
       "prompts": [
         {
@@ -3697,6 +3818,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "brex",
+      "logoPath": "/logos/brex.png",
       "isNative": false,
       "prompts": [
         {
@@ -3738,6 +3860,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "brightdata",
+      "logoPath": "/logos/brightdata.png",
       "isNative": false,
       "prompts": [
         {
@@ -3779,6 +3902,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "browserless",
+      "logoPath": "/logos/browserless.svg",
       "isNative": false,
       "prompts": [
         {
@@ -3820,6 +3944,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "buffer",
+      "logoPath": "/logos/buffer.png",
       "isNative": false,
       "prompts": [
         {
@@ -3861,6 +3986,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "buildkite",
+      "logoPath": "/logos/buildkite.png",
       "isNative": false,
       "prompts": [
         {
@@ -3902,6 +4028,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "calendly",
+      "logoPath": "/logos/calendly.svg",
       "isNative": false,
       "prompts": [
         {
@@ -3943,6 +4070,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "cartesia",
+      "logoPath": "/logos/cartesia.png",
       "isNative": false,
       "prompts": [
         {
@@ -3984,6 +4112,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "circleback",
+      "logoPath": "/logos/circleback.png",
       "isNative": false,
       "prompts": [
         {
@@ -4025,6 +4154,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "clarify",
+      "logoPath": "/logos/clarify.png",
       "isNative": false,
       "prompts": [
         {
@@ -4066,6 +4196,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "clerk",
+      "logoPath": "/logos/clerk.svg",
       "isNative": false,
       "prompts": [
         {
@@ -4107,6 +4238,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "clickhouse",
+      "logoPath": "/logos/clickhouse.png",
       "isNative": false,
       "prompts": [
         {
@@ -4148,6 +4280,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "close",
+      "logoPath": "/logos/close.png",
       "isNative": false,
       "prompts": [
         {
@@ -4189,6 +4322,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "cloudinary",
+      "logoPath": "/logos/cloudinary.png",
       "isNative": false,
       "prompts": [
         {
@@ -4230,6 +4364,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "coda",
+      "logoPath": "/logos/coda.png",
       "isNative": false,
       "prompts": [
         {
@@ -4271,6 +4406,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "coingecko",
+      "logoPath": "/logos/coingecko.png",
       "isNative": false,
       "prompts": [
         {
@@ -4305,6 +4441,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "convex",
+      "logoPath": "/logos/convex.svg",
       "isNative": false,
       "prompts": [
         {
@@ -4339,6 +4476,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "craft",
+      "logoPath": "/logos/craft.png",
       "isNative": false,
       "prompts": [
         {
@@ -4380,6 +4518,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "crustdata",
+      "logoPath": "/logos/crustdata.png",
       "isNative": false,
       "prompts": [
         {
@@ -4421,6 +4560,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "customerio",
+      "logoPath": "/logos/customerio.png",
       "isNative": false,
       "prompts": [
         {
@@ -4462,6 +4602,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "dart",
+      "logoPath": "/logos/dart.png",
       "isNative": false,
       "prompts": [
         {
@@ -4503,6 +4644,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "datadog",
+      "logoPath": "/logos/datadog.svg",
       "isNative": false,
       "prompts": [
         {
@@ -4544,6 +4686,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "dataforseo",
+      "logoPath": "/logos/dataforseo.png",
       "isNative": false,
       "prompts": [
         {
@@ -4585,6 +4728,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "dealroom",
+      "logoPath": "/logos/dealroom.png",
       "isNative": false,
       "prompts": [
         {
@@ -4626,6 +4770,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "deepledger",
+      "logoPath": "/logos/deepledger.png",
       "isNative": false,
       "prompts": [
         {
@@ -4667,6 +4812,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "deepwiki",
+      "logoPath": "/logos/deepwiki.png",
       "isNative": false,
       "prompts": [
         {
@@ -4701,6 +4847,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "dida365",
+      "logoPath": "/logos/dida365.png",
       "isNative": false,
       "prompts": [
         {
@@ -4742,6 +4889,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "digitalocean",
+      "logoPath": "/logos/digitalocean.png",
       "isNative": false,
       "prompts": [
         {
@@ -4783,6 +4931,7 @@
       "verified": true,
       "featured": true,
       "iconKey": "dropbox",
+      "logoPath": "/logos/dropbox.svg",
       "isNative": false,
       "prompts": [
         {
@@ -4824,6 +4973,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "eden",
+      "logoPath": "/logos/eden.png",
       "isNative": false,
       "prompts": [
         {
@@ -4865,6 +5015,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "era",
+      "logoPath": "/logos/era.png",
       "isNative": false,
       "prompts": [
         {
@@ -4906,6 +5057,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "etoro",
+      "logoPath": "/logos/etoro.png",
       "isNative": false,
       "prompts": [
         {
@@ -4947,6 +5099,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "evernote",
+      "logoPath": "/logos/evernote.svg",
       "isNative": false,
       "prompts": [
         {
@@ -4988,6 +5141,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "exa",
+      "logoPath": "/logos/exa.ico",
       "isNative": false,
       "prompts": [
         {
@@ -5022,6 +5176,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "excalidraw",
+      "logoPath": "/logos/excalidraw.png",
       "isNative": false,
       "prompts": [
         {
@@ -5056,6 +5211,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "extend",
+      "logoPath": "/logos/extend.png",
       "isNative": false,
       "prompts": [
         {
@@ -5097,6 +5253,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "fal",
+      "logoPath": "/logos/fal.png",
       "isNative": false,
       "prompts": [
         {
@@ -5138,6 +5295,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "fanvue",
+      "logoPath": "/logos/fanvue.svg",
       "isNative": false,
       "prompts": [
         {
@@ -5179,6 +5337,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "fastmail",
+      "logoPath": "/logos/fastmail.png",
       "isNative": false,
       "prompts": [
         {
@@ -5220,6 +5379,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "fathom",
+      "logoPath": "/logos/fathom.png",
       "isNative": false,
       "prompts": [
         {
@@ -5261,6 +5421,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "feishu",
+      "logoPath": "/logos/feishu.png",
       "isNative": false,
       "prompts": [
         {
@@ -5302,6 +5463,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "fellow",
+      "logoPath": "/logos/fellow.png",
       "isNative": false,
       "prompts": [
         {
@@ -5343,6 +5505,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "fireflies",
+      "logoPath": "/logos/fireflies.png",
       "isNative": false,
       "prompts": [
         {
@@ -5384,6 +5547,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "floot",
+      "logoPath": "/logos/floot.png",
       "isNative": false,
       "prompts": [
         {
@@ -5425,6 +5589,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "folk",
+      "logoPath": "/logos/folk.png",
       "isNative": false,
       "prompts": [
         {
@@ -5466,6 +5631,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "freee",
+      "logoPath": "/logos/freee.png",
       "isNative": false,
       "prompts": [
         {
@@ -5507,6 +5673,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "futu",
+      "logoPath": "/logos/futu.png",
       "isNative": false,
       "prompts": [
         {
@@ -5548,6 +5715,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "gitbook",
+      "logoPath": "/logos/gitbook.svg",
       "isNative": false,
       "prompts": [
         {
@@ -5589,6 +5757,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "godaddy",
+      "logoPath": "/logos/godaddy.svg",
       "isNative": false,
       "prompts": [
         {
@@ -5623,6 +5792,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "gojiberry",
+      "logoPath": "/logos/gojiberry.png",
       "isNative": false,
       "prompts": [
         {
@@ -5664,6 +5834,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "grafana",
+      "logoPath": "/logos/grafana.svg",
       "isNative": false,
       "prompts": [
         {
@@ -5705,6 +5876,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "granola",
+      "logoPath": "/logos/granola.png",
       "isNative": false,
       "prompts": [
         {
@@ -5746,6 +5918,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "greenhouse",
+      "logoPath": "/logos/greenhouse.png",
       "isNative": false,
       "prompts": [
         {
@@ -5787,6 +5960,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "guru",
+      "logoPath": "/logos/guru.png",
       "isNative": false,
       "prompts": [
         {
@@ -5828,6 +6002,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "harmonic",
+      "logoPath": "/logos/harmonic.png",
       "isNative": false,
       "prompts": [
         {
@@ -5869,6 +6044,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "helium10",
+      "logoPath": "/logos/helium10.png",
       "isNative": false,
       "prompts": [
         {
@@ -5910,6 +6086,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "helpscout",
+      "logoPath": "/logos/helpscout.svg",
       "isNative": false,
       "prompts": [
         {
@@ -5951,6 +6128,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "hex",
+      "logoPath": "/logos/hex.svg",
       "isNative": false,
       "prompts": [
         {
@@ -5992,6 +6170,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "heyreach",
+      "logoPath": "/logos/heyreach.png",
       "isNative": false,
       "prompts": [
         {
@@ -6033,6 +6212,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "highlevel",
+      "logoPath": "/logos/highlevel.png",
       "isNative": false,
       "prompts": [
         {
@@ -6050,10 +6230,33 @@
       ],
       "authFlows": [
         {
-          "id": "highlevel-oauth",
-          "kind": "oauth",
-          "label": "Conectar conta (OAuth 2.1)",
-          "description": "Autenticação segura no navegador via OAuth 2.1 com PKCE."
+          "id": "highlevel-key",
+          "kind": "key",
+          "label": "Private Integration Token",
+          "description": "Conecte sua subconta HighLevel usando um Private Integration Token (Bearer) oficial.",
+          "fields": [
+            {
+              "key": "Authorization",
+              "label": "Private Integration Token",
+              "target": "header",
+              "prefix": "Bearer ",
+              "secret": true,
+              "placeholder": "pit-...",
+              "hint": "Gere o token em Settings -> Private Integrations dentro da sua subconta HighLevel.",
+              "required": true
+            },
+            {
+              "key": "locationId",
+              "label": "Location ID (opcional)",
+              "target": "header",
+              "secret": false,
+              "placeholder": "loc_...",
+              "hint": "ID da subconta (Business Profile) quando necessário para escopar as chamadas.",
+              "required": false
+            }
+          ],
+          "helpUrl": "https://marketplace.gohighlevel.com/docs/other/mcp",
+          "docsLabel": "Documentação MCP HighLevel"
         }
       ],
       "serverTemplate": {
@@ -6074,6 +6277,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "hospitable",
+      "logoPath": "/logos/hospitable.png",
       "isNative": false,
       "prompts": [
         {
@@ -6115,6 +6319,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "hostinger",
+      "logoPath": "/logos/hostinger.svg",
       "isNative": false,
       "prompts": [
         {
@@ -6156,6 +6361,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "ibkr",
+      "logoPath": "/logos/ibkr.png",
       "isNative": false,
       "prompts": [
         {
@@ -6197,6 +6403,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "ifttt",
+      "logoPath": "/logos/ifttt.svg",
       "isNative": false,
       "prompts": [
         {
@@ -6238,6 +6445,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "incidentio",
+      "logoPath": "/logos/incidentio.png",
       "isNative": false,
       "prompts": [
         {
@@ -6279,6 +6487,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "instantly",
+      "logoPath": "/logos/instantly.png",
       "isNative": false,
       "prompts": [
         {
@@ -6320,6 +6529,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "intercom",
+      "logoPath": "/logos/intercom.png",
       "isNative": false,
       "prompts": [
         {
@@ -6361,6 +6571,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "invideo",
+      "logoPath": "/logos/invideo.svg",
       "isNative": false,
       "prompts": [
         {
@@ -6402,6 +6613,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "jobtread",
+      "logoPath": "/logos/jobtread.png",
       "isNative": false,
       "prompts": [
         {
@@ -6443,6 +6655,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "kajabi",
+      "logoPath": "/logos/kajabi.png",
       "isNative": false,
       "prompts": [
         {
@@ -6484,6 +6697,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "kensho",
+      "logoPath": "/logos/kensho.png",
       "isNative": false,
       "prompts": [
         {
@@ -6525,6 +6739,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "kit",
+      "logoPath": "/logos/kit.svg",
       "isNative": false,
       "prompts": [
         {
@@ -6566,6 +6781,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "klaviyo",
+      "logoPath": "/logos/klaviyo.png",
       "isNative": false,
       "prompts": [
         {
@@ -6607,6 +6823,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "knowify",
+      "logoPath": "/logos/knowify.png",
       "isNative": false,
       "prompts": [
         {
@@ -6648,6 +6865,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "krisp",
+      "logoPath": "/logos/krisp.png",
       "isNative": false,
       "prompts": [
         {
@@ -6689,6 +6907,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "lark",
+      "logoPath": "/logos/lark.png",
       "isNative": false,
       "prompts": [
         {
@@ -6730,6 +6949,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "launchdarkly",
+      "logoPath": "/logos/launchdarkly.png",
       "isNative": false,
       "prompts": [
         {
@@ -6771,6 +6991,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "lemlist",
+      "logoPath": "/logos/lemlist.png",
       "isNative": false,
       "prompts": [
         {
@@ -6812,6 +7033,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "littlebird",
+      "logoPath": "/logos/littlebird.png",
       "isNative": false,
       "prompts": [
         {
@@ -6853,6 +7075,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "localmcp",
+      "logoPath": "/logos/localmcp.png",
       "isNative": false,
       "prompts": [
         {
@@ -6894,6 +7117,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "longbridge",
+      "logoPath": "/logos/longbridge.png",
       "isNative": false,
       "prompts": [
         {
@@ -6935,6 +7159,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "lovable",
+      "logoPath": "/logos/lovable.png",
       "isNative": false,
       "prompts": [
         {
@@ -6976,6 +7201,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "lusha",
+      "logoPath": "/logos/lusha.png",
       "isNative": false,
       "prompts": [
         {
@@ -7017,6 +7243,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "magicpatterns",
+      "logoPath": "/logos/magicpatterns.ico",
       "isNative": false,
       "prompts": [
         {
@@ -7058,6 +7285,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "magnific",
+      "logoPath": "/logos/magnific.svg",
       "isNative": false,
       "prompts": [
         {
@@ -7099,6 +7327,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "mailerlite",
+      "logoPath": "/logos/mailerlite.png",
       "isNative": false,
       "prompts": [
         {
@@ -7140,6 +7369,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "make",
+      "logoPath": "/logos/make.png",
       "isNative": false,
       "prompts": [
         {
@@ -7181,6 +7411,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "massive",
+      "logoPath": "/logos/massive.png",
       "isNative": false,
       "prompts": [
         {
@@ -7222,6 +7453,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "mem",
+      "logoPath": "/logos/mem.png",
       "isNative": false,
       "prompts": [
         {
@@ -7263,6 +7495,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "mercury",
+      "logoPath": "/logos/mercury.png",
       "isNative": false,
       "prompts": [
         {
@@ -7304,6 +7537,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "meta-ads",
+      "logoPath": "/logos/meta-ads.svg",
       "isNative": false,
       "prompts": [
         {
@@ -7345,6 +7579,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "metricool",
+      "logoPath": "/logos/metricool.png",
       "isNative": false,
       "prompts": [
         {
@@ -7386,6 +7621,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "miro",
+      "logoPath": "/logos/miro.png",
       "isNative": false,
       "prompts": [
         {
@@ -7427,6 +7663,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "mixpanel",
+      "logoPath": "/logos/mixpanel.svg",
       "isNative": false,
       "prompts": [
         {
@@ -7468,6 +7705,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "mobbin",
+      "logoPath": "/logos/mobbin.svg",
       "isNative": false,
       "prompts": [
         {
@@ -7509,6 +7747,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "monarch",
+      "logoPath": "/logos/monarch.png",
       "isNative": false,
       "prompts": [
         {
@@ -7550,6 +7789,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "monday",
+      "logoPath": "/logos/monday.png",
       "isNative": false,
       "prompts": [
         {
@@ -7591,6 +7831,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "moomoo",
+      "logoPath": "/logos/moomoo.png",
       "isNative": false,
       "prompts": [
         {
@@ -7632,6 +7873,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "mural",
+      "logoPath": "/logos/mural.png",
       "isNative": false,
       "prompts": [
         {
@@ -7673,6 +7915,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "navan",
+      "logoPath": "/logos/navan.png",
       "isNative": false,
       "prompts": [
         {
@@ -7714,6 +7957,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "northbeam",
+      "logoPath": "/logos/northbeam.png",
       "isNative": false,
       "prompts": [
         {
@@ -7755,6 +7999,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "omneky",
+      "logoPath": "/logos/omneky.png",
       "isNative": false,
       "prompts": [
         {
@@ -7796,6 +8041,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "openart",
+      "logoPath": "/logos/openart.png",
       "isNative": false,
       "prompts": [
         {
@@ -7837,6 +8083,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "opusclip",
+      "logoPath": "/logos/opusclip.png",
       "isNative": false,
       "prompts": [
         {
@@ -7878,6 +8125,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "otter",
+      "logoPath": "/logos/otter.png",
       "isNative": false,
       "prompts": [
         {
@@ -7919,6 +8167,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "pandadoc",
+      "logoPath": "/logos/pandadoc.png",
       "isNative": false,
       "prompts": [
         {
@@ -7960,6 +8209,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "parallel",
+      "logoPath": "/logos/parallel.png",
       "isNative": false,
       "prompts": [
         {
@@ -7994,6 +8244,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "pennylane",
+      "logoPath": "/logos/pennylane.svg",
       "isNative": false,
       "prompts": [
         {
@@ -8035,6 +8286,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "picsart",
+      "logoPath": "/logos/picsart.svg",
       "isNative": false,
       "prompts": [
         {
@@ -8076,6 +8328,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "pipedrive",
+      "logoPath": "/logos/pipedrive.png",
       "isNative": false,
       "prompts": [
         {
@@ -8117,6 +8370,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "planetscale",
+      "logoPath": "/logos/planetscale.png",
       "isNative": false,
       "prompts": [
         {
@@ -8158,6 +8412,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "planningcenter",
+      "logoPath": "/logos/planningcenter.png",
       "isNative": false,
       "prompts": [
         {
@@ -8199,6 +8454,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "plaud",
+      "logoPath": "/logos/plaud.png",
       "isNative": false,
       "prompts": [
         {
@@ -8240,6 +8496,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "postman",
+      "logoPath": "/logos/postman.png",
       "isNative": false,
       "prompts": [
         {
@@ -8281,6 +8538,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "profound",
+      "logoPath": "/logos/profound.png",
       "isNative": false,
       "prompts": [
         {
@@ -8322,6 +8580,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "public",
+      "logoPath": "/logos/public.png",
       "isNative": false,
       "prompts": [
         {
@@ -8363,6 +8622,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "pylon",
+      "logoPath": "/logos/pylon.png",
       "isNative": false,
       "prompts": [
         {
@@ -8404,6 +8664,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "qonto",
+      "logoPath": "/logos/qonto.png",
       "isNative": false,
       "prompts": [
         {
@@ -8445,6 +8706,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "quo",
+      "logoPath": "/logos/quo.png",
       "isNative": false,
       "prompts": [
         {
@@ -8486,6 +8748,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "raindrop",
+      "logoPath": "/logos/raindrop.png",
       "isNative": false,
       "prompts": [
         {
@@ -8527,6 +8790,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "ramp",
+      "logoPath": "/logos/ramp.png",
       "isNative": false,
       "prompts": [
         {
@@ -8568,6 +8832,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "readai",
+      "logoPath": "/logos/readai.png",
       "isNative": false,
       "prompts": [
         {
@@ -8609,6 +8874,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "readwise",
+      "logoPath": "/logos/readwise.png",
       "isNative": false,
       "prompts": [
         {
@@ -8650,6 +8916,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "refero",
+      "logoPath": "/logos/refero.png",
       "isNative": false,
       "prompts": [
         {
@@ -8691,6 +8958,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "restream",
+      "logoPath": "/logos/restream.png",
       "isNative": false,
       "prompts": [
         {
@@ -8732,6 +9000,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "riverside",
+      "logoPath": "/logos/riverside.png",
       "isNative": false,
       "prompts": [
         {
@@ -8773,6 +9042,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "roam",
+      "logoPath": "/logos/roam.svg",
       "isNative": false,
       "prompts": [
         {
@@ -8814,6 +9084,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "runpod",
+      "logoPath": "/logos/runpod.png",
       "isNative": false,
       "prompts": [
         {
@@ -8855,6 +9126,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "runway",
+      "logoPath": "/logos/runway.png",
       "isNative": false,
       "prompts": [
         {
@@ -8896,6 +9168,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "ryze",
+      "logoPath": "/logos/ryze.png",
       "isNative": false,
       "prompts": [
         {
@@ -8937,6 +9210,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "salesloft",
+      "logoPath": "/logos/salesloft.svg",
       "isNative": false,
       "prompts": [
         {
@@ -8978,6 +9252,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "sanity",
+      "logoPath": "/logos/sanity.png",
       "isNative": false,
       "prompts": [
         {
@@ -9019,6 +9294,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "scrapecreators",
+      "logoPath": "/logos/scrapecreators.png",
       "isNative": false,
       "prompts": [
         {
@@ -9060,6 +9336,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "searchatlas",
+      "logoPath": "/logos/searchatlas.png",
       "isNative": false,
       "prompts": [
         {
@@ -9101,6 +9378,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "semrush",
+      "logoPath": "/logos/semrush.png",
       "isNative": false,
       "prompts": [
         {
@@ -9142,6 +9420,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "seranking",
+      "logoPath": "/logos/seranking.svg",
       "isNative": false,
       "prompts": [
         {
@@ -9183,6 +9462,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "servicem8",
+      "logoPath": "/logos/servicem8.png",
       "isNative": false,
       "prompts": [
         {
@@ -9224,6 +9504,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "smartlead",
+      "logoPath": "/logos/smartlead.png",
       "isNative": false,
       "prompts": [
         {
@@ -9265,6 +9546,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "snaptrade",
+      "logoPath": "/logos/snaptrade.png",
       "isNative": false,
       "prompts": [
         {
@@ -9306,6 +9588,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "sonarqube",
+      "logoPath": "/logos/sonarqube.png",
       "isNative": false,
       "prompts": [
         {
@@ -9347,6 +9630,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "spacefast",
+      "logoPath": "/logos/spacefast.png",
       "isNative": false,
       "prompts": [
         {
@@ -9388,6 +9672,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "speko",
+      "logoPath": "/logos/speko.png",
       "isNative": false,
       "prompts": [
         {
@@ -9429,6 +9714,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "square",
+      "logoPath": "/logos/square.png",
       "isNative": false,
       "prompts": [
         {
@@ -9470,6 +9756,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "statsig",
+      "logoPath": "/logos/statsig.png",
       "isNative": false,
       "prompts": [
         {
@@ -9511,6 +9798,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "sunsama",
+      "logoPath": "/logos/sunsama.png",
       "isNative": false,
       "prompts": [
         {
@@ -9552,6 +9840,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "superhuman",
+      "logoPath": "/logos/superhuman.png",
       "isNative": false,
       "prompts": [
         {
@@ -9593,6 +9882,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "superme",
+      "logoPath": "/logos/superme.png",
       "isNative": false,
       "prompts": [
         {
@@ -9634,6 +9924,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "supermemory",
+      "logoPath": "/logos/supermemory.png",
       "isNative": false,
       "prompts": [
         {
@@ -9675,6 +9966,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "svelte",
+      "logoPath": "/logos/svelte.png",
       "isNative": false,
       "prompts": [
         {
@@ -9708,6 +10000,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "syncro",
+      "logoPath": "/logos/syncro.png",
       "isNative": false,
       "prompts": [
         {
@@ -9749,6 +10042,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "tableau",
+      "logoPath": "/logos/tableau.png",
       "isNative": false,
       "prompts": [
         {
@@ -9790,6 +10084,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "tavily",
+      "logoPath": "/logos/tavily.png",
       "isNative": false,
       "prompts": [
         {
@@ -9831,6 +10126,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "tessie",
+      "logoPath": "/logos/tessie.png",
       "isNative": false,
       "prompts": [
         {
@@ -9848,10 +10144,24 @@
       ],
       "authFlows": [
         {
-          "id": "tessie-oauth",
-          "kind": "oauth",
-          "label": "Conectar conta (OAuth 2.1)",
-          "description": "Autenticação segura no navegador via OAuth 2.1 com PKCE."
+          "id": "tessie-key",
+          "kind": "key",
+          "label": "Token de Acesso Tessie",
+          "description": "Autentique o servidor MCP da Tessie utilizando seu Access Token pessoal.",
+          "fields": [
+            {
+              "key": "Authorization",
+              "label": "Access Token",
+              "target": "header",
+              "prefix": "Bearer ",
+              "secret": true,
+              "placeholder": "tessie_...",
+              "hint": "Gere seu token de acesso no portal de desenvolvedores da Tessie.",
+              "required": true
+            }
+          ],
+          "helpUrl": "https://developer.tessie.com/",
+          "docsLabel": "Obter token no Tessie"
         }
       ],
       "serverTemplate": {
@@ -9872,6 +10182,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "tinyfish",
+      "logoPath": "/logos/tinyfish.svg",
       "isNative": false,
       "prompts": [
         {
@@ -9913,6 +10224,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "tradingview",
+      "logoPath": "/logos/tradingview.png",
       "isNative": false,
       "prompts": [
         {
@@ -9954,6 +10266,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "transcriptapi",
+      "logoPath": "/logos/transcriptapi.png",
       "isNative": false,
       "prompts": [
         {
@@ -9995,6 +10308,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "truthifi",
+      "logoPath": "/logos/truthifi.png",
       "isNative": false,
       "prompts": [
         {
@@ -10036,6 +10350,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "turso",
+      "logoPath": "/logos/turso.png",
       "isNative": false,
       "prompts": [
         {
@@ -10077,6 +10392,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "twilio-docs",
+      "logoPath": "/logos/twilio-docs.png",
       "isNative": false,
       "prompts": [
         {
@@ -10111,6 +10427,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "typeform",
+      "logoPath": "/logos/typeform.png",
       "isNative": false,
       "prompts": [
         {
@@ -10152,6 +10469,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "typefully",
+      "logoPath": "/logos/typefully.png",
       "isNative": false,
       "prompts": [
         {
@@ -10193,6 +10511,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "ubersuggest",
+      "logoPath": "/logos/ubersuggest.png",
       "isNative": false,
       "prompts": [
         {
@@ -10234,6 +10553,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "upwork",
+      "logoPath": "/logos/upwork.svg",
       "isNative": false,
       "prompts": [
         {
@@ -10275,6 +10595,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "videogen",
+      "logoPath": "/logos/videogen.png",
       "isNative": false,
       "prompts": [
         {
@@ -10316,6 +10637,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "vidiq",
+      "logoPath": "/logos/vidiq.png",
       "isNative": false,
       "prompts": [
         {
@@ -10357,6 +10679,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "webflow",
+      "logoPath": "/logos/webflow.png",
       "isNative": false,
       "prompts": [
         {
@@ -10398,6 +10721,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "wellnessproject",
+      "logoPath": "/logos/wellnessproject.png",
       "isNative": false,
       "prompts": [
         {
@@ -10439,6 +10763,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "whop",
+      "logoPath": "/logos/whop.png",
       "isNative": false,
       "prompts": [
         {
@@ -10480,6 +10805,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "windsor",
+      "logoPath": "/logos/windsor.png",
       "isNative": false,
       "prompts": [
         {
@@ -10521,6 +10847,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "withings",
+      "logoPath": "/logos/withings.png",
       "isNative": false,
       "prompts": [
         {
@@ -10562,6 +10889,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "wix",
+      "logoPath": "/logos/wix.png",
       "isNative": false,
       "prompts": [
         {
@@ -10603,6 +10931,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "wordpress",
+      "logoPath": "/logos/wordpress.png",
       "isNative": false,
       "prompts": [
         {
@@ -10644,6 +10973,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "workable",
+      "logoPath": "/logos/workable.png",
       "isNative": false,
       "prompts": [
         {
@@ -10685,6 +11015,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "workos",
+      "logoPath": "/logos/workos.png",
       "isNative": false,
       "prompts": [
         {
@@ -10726,6 +11057,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "wpvibe",
+      "logoPath": "/logos/wpvibe.png",
       "isNative": false,
       "prompts": [
         {
@@ -10767,6 +11099,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "ynab",
+      "logoPath": "/logos/ynab.png",
       "isNative": false,
       "prompts": [
         {
@@ -10808,6 +11141,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "you",
+      "logoPath": "/logos/you.png",
       "isNative": false,
       "prompts": [
         {
@@ -10849,6 +11183,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "zapier",
+      "logoPath": "/logos/zapier.svg",
       "isNative": false,
       "prompts": [
         {
@@ -10890,6 +11225,7 @@
       "verified": true,
       "featured": false,
       "iconKey": "zoominfo",
+      "logoPath": "/logos/zoominfo.png",
       "isNative": false,
       "prompts": [
         {
@@ -10920,6 +11256,218 @@
       },
       "websiteUrl": "https://www.zoominfo.com",
       "docsUrl": "https://www.zoominfo.com"
+    },
+    {
+      "slug": "coinmarketcap",
+      "name": "CoinMarketCap",
+      "tagline": "Cotações, capitalização e métricas de criptoativos em tempo real",
+      "description": "Conecta agentes ao servidor MCP oficial da CoinMarketCap para consultar preços, capitalização de mercado, volume de negociação, rankings e dados históricos de criptomoedas.",
+      "category": "Desenvolvimento & Dados",
+      "creatorName": "CoinMarketCap",
+      "verified": true,
+      "featured": false,
+      "iconKey": "coinmarketcap",
+      "logoPath": "/logos/coinmarketcap.png",
+      "isNative": false,
+      "prompts": [
+        {
+          "id": "cmc-top",
+          "text": "Liste os 10 principais criptoativos por capitalização de mercado e a variação nas últimas 24 horas."
+        },
+        {
+          "id": "cmc-cotacao",
+          "text": "Qual é a cotação atual, dominância e volume diário de Bitcoin e Ethereum na CoinMarketCap?"
+        },
+        {
+          "id": "cmc-resumo",
+          "text": "Compare os indicadores de mercado de Solana, Chainlink e Avalanche hoje."
+        }
+      ],
+      "authFlows": [
+        {
+          "id": "coinmarketcap-key",
+          "kind": "key",
+          "label": "Chave de API CoinMarketCap",
+          "description": "Autentique o servidor MCP oficial da CoinMarketCap utilizando o cabeçalho X-CMC-MCP-API-KEY.",
+          "fields": [
+            {
+              "key": "X-CMC-MCP-API-KEY",
+              "label": "API Key CoinMarketCap",
+              "target": "header",
+              "secret": true,
+              "placeholder": "cmc_...",
+              "hint": "Gere sua chave no Portal de Desenvolvedores da CoinMarketCap (pro.coinmarketcap.com).",
+              "required": true
+            }
+          ],
+          "helpUrl": "https://pro.coinmarketcap.com/",
+          "docsLabel": "Obter API Key na CoinMarketCap"
+        }
+      ],
+      "serverTemplate": {
+        "name": "coinmarketcap",
+        "transport": "http",
+        "url": "https://mcp.coinmarketcap.com/mcp"
+      },
+      "websiteUrl": "https://coinmarketcap.com",
+      "docsUrl": "https://coinmarketcap.com/api/documentation/v1/"
+    },
+    {
+      "slug": "datadog-eu",
+      "name": "Datadog (EU)",
+      "tagline": "Monitoramento, logs e traces para contas na região europeia (EU1)",
+      "description": "Permite que agentes pesquisem logs, métricas, traces, monitores, dashboards e incidentes em organizações Datadog hospedadas na região europeia (datadoghq.eu).",
+      "category": "Desenvolvimento & Dados",
+      "creatorName": "Datadog",
+      "verified": true,
+      "featured": false,
+      "iconKey": "datadog-eu",
+      "logoPath": "/logos/datadog-eu.svg",
+      "isNative": false,
+      "prompts": [
+        {
+          "id": "dd-eu-erros",
+          "text": "Quais serviços registraram mais erros na última hora no Datadog EU?"
+        },
+        {
+          "id": "dd-eu-monitores",
+          "text": "Liste os monitores em alerta e resuma as possíveis causas."
+        },
+        {
+          "id": "dd-eu-incidentes",
+          "text": "Resuma os incidentes abertos atualmente na conta Datadog EU."
+        }
+      ],
+      "authFlows": [
+        {
+          "id": "datadog-eu-oauth",
+          "kind": "oauth",
+          "label": "Conectar conta (OAuth 2.1)",
+          "description": "Autenticação segura no navegador via OAuth 2.1 com PKCE na região europeia do Datadog."
+        }
+      ],
+      "serverTemplate": {
+        "name": "datadog-eu",
+        "transport": "http",
+        "url": "https://mcp.datadoghq.eu/api/unstable/mcp-server/mcp"
+      },
+      "websiteUrl": "https://www.datadoghq.com",
+      "docsUrl": "https://docs.datadoghq.com"
+    },
+    {
+      "slug": "hubspot",
+      "name": "HubSpot",
+      "tagline": "CRM, contatos, empresas, negócios e funis de vendas",
+      "description": "Integra agentes ao CRM HubSpot via servidor MCP oficial (@hubspot/mcp-server) para buscar e atualizar contatos, empresas, negócios, tarefas e histórico de interações.",
+      "category": "Produtividade & Notas",
+      "creatorName": "HubSpot",
+      "verified": true,
+      "featured": false,
+      "iconKey": "hubspot",
+      "logoPath": "/logos/hubspot.svg",
+      "isNative": false,
+      "prompts": [
+        {
+          "id": "hubspot-leads",
+          "text": "Liste os novos contatos adicionados esta semana no HubSpot e destaque os mais qualificados."
+        },
+        {
+          "id": "hubspot-pipeline",
+          "text": "Resuma os negócios abertos por etapa do funil no HubSpot."
+        },
+        {
+          "id": "hubspot-followup",
+          "text": "Quais negócios estão sem atividade há mais de 7 dias e precisam de acompanhamento?"
+        }
+      ],
+      "authFlows": [
+        {
+          "id": "hubspot-key",
+          "kind": "key",
+          "label": "Private App Access Token",
+          "description": "Executa o servidor MCP oficial @hubspot/mcp-server autenticado via Private App Access Token.",
+          "fields": [
+            {
+              "key": "PRIVATE_APP_ACCESS_TOKEN",
+              "label": "Private App Access Token",
+              "target": "env",
+              "secret": true,
+              "placeholder": "pat-na1-...",
+              "hint": "Crie um Private App em Settings -> Integrations -> Private Apps na sua conta HubSpot.",
+              "required": true
+            }
+          ],
+          "helpUrl": "https://developers.hubspot.com/docs/apps/legacy-apps/private-apps/overview",
+          "docsLabel": "Criar Private App no HubSpot"
+        }
+      ],
+      "serverTemplate": {
+        "name": "hubspot",
+        "transport": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@hubspot/mcp-server"
+        ]
+      },
+      "websiteUrl": "https://www.hubspot.com",
+      "docsUrl": "https://developers.hubspot.com"
+    },
+    {
+      "slug": "mem0",
+      "name": "Mem0",
+      "tagline": "Memória persistente e recuperação semântica de longo prazo para IA",
+      "description": "Conecta agentes à camada de memória oficial da Mem0 para registrar preferências, fatos e contexto de projetos de forma persistente e recuperar memórias relevantes entre sessões.",
+      "category": "Automação & Pesquisa",
+      "creatorName": "Mem0",
+      "verified": true,
+      "featured": false,
+      "iconKey": "mem0",
+      "logoPath": "/logos/mem0.svg",
+      "isNative": false,
+      "prompts": [
+        {
+          "id": "mem0-buscar",
+          "text": "Busque na Mem0 as preferências editoriais e decisões registradas para [NOME_DA_MARCA]."
+        },
+        {
+          "id": "mem0-salvar",
+          "text": "Salve na Mem0 as diretrizes de tom de voz e público-alvo definidas nesta conversa."
+        },
+        {
+          "id": "mem0-listar",
+          "text": "Resuma as memórias recentes armazenadas na minha conta Mem0."
+        }
+      ],
+      "authFlows": [
+        {
+          "id": "mem0-key",
+          "kind": "key",
+          "label": "Chave de API Mem0",
+          "description": "Autentique o servidor MCP oficial da Mem0 com sua chave de API.",
+          "fields": [
+            {
+              "key": "Authorization",
+              "label": "Mem0 API Key",
+              "target": "header",
+              "prefix": "Token ",
+              "secret": true,
+              "placeholder": "m0-...",
+              "hint": "Obtenha sua chave em app.mem0.ai na seção API Keys.",
+              "required": true
+            }
+          ],
+          "helpUrl": "https://docs.mem0.ai/openmemory/overview",
+          "docsLabel": "Documentação Mem0 MCP"
+        }
+      ],
+      "serverTemplate": {
+        "name": "mem0",
+        "transport": "http",
+        "url": "https://mcp.mem0.ai/mcp"
+      },
+      "websiteUrl": "https://mem0.ai",
+      "docsUrl": "https://docs.mem0.ai"
     }
   ],
   "agents": [

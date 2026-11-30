@@ -36,87 +36,87 @@ export function OnboardingStep3({ ctrl }: { ctrl: OnboardingController }) {
   return (
         <div className="w-full max-w-[540px] flex flex-col items-center">
           <div className="flex items-center gap-1.5 mb-5" aria-label="Etapa 3 de 4">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#6A6A6A]" />
-            <span className="h-1.5 w-1.5 rounded-full bg-[#6A6A6A]" />
-            <span className="h-1.5 w-5 rounded-full bg-white" />
-            <span className="h-1.5 w-1.5 rounded-full bg-[#3A3A3D]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-studio-dim" />
+            <span className="h-1.5 w-1.5 rounded-full bg-studio-dim" />
+            <span className="h-1.5 w-5 rounded-full bg-studio-primary" />
+            <span className="h-1.5 w-1.5 rounded-full bg-studio-control-active" />
           </div>
 
-          <h2 className="text-[26px] font-bold tracking-tight text-white mb-1.5 text-center">
+          <h2 className="text-[26px] font-bold tracking-tight text-studio-primary mb-1.5 text-center">
             Identidade visual e arquivos
           </h2>
-          <p className="text-[13px] text-[#979797] mb-6 text-center">
+          <p className="text-[13px] text-studio-muted mb-6 text-center">
             Suba logo, fotos, referências ou Ficha PDF para que os Criativos já operem no seu estilo (opcional agora).
           </p>
 
           {errorNote && (
-            <div className="w-full mb-3 rounded-xl bg-[#FF7675]/15 border border-[#FF7675]/30 px-3.5 py-2 text-[12px] text-[#FF7675]">
+            <div className="w-full mb-3 rounded-xl bg-studio-danger/15 border border-studio-danger/30 px-3.5 py-2 text-[12px] text-studio-danger">
               {errorNote}
             </div>
           )}
           {pdfNotice && (
-            <div className="w-full mb-3 rounded-xl bg-[#31CF76]/15 border border-[#31CF76]/30 px-3.5 py-2 text-[12px] text-[#31CF76]">
+            <div className="w-full mb-3 rounded-xl bg-studio-success/15 border border-studio-success/30 px-3.5 py-2 text-[12px] text-studio-success">
               {pdfNotice}
             </div>
           )}
 
-          <div className="w-full rounded-2xl bg-[#1A1A1A] border border-white/10 p-4 space-y-4">
+          <div className="w-full rounded-2xl bg-studio-canvas border border-studio-strong p-4 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-[#8E8E93] mb-1">Nicho / Mercado</label>
+                <label className="block text-[11px] text-studio-muted mb-1">Nicho / Mercado</label>
                 <input
                   type="text"
                   value={nichoInput}
                   onChange={(e) => setNichoInput(e.target.value)}
                   placeholder="Ex.: Saúde, Educação, SaaS..."
-                  className="w-full rounded-lg bg-[#141414] border border-white/10 px-2.5 py-1.5 text-[12px] text-white placeholder-[#5A5A5F] focus:outline-none focus:border-[#42A0FF]"
+                  className="w-full rounded-lg bg-studio-native-canvas border border-studio-strong px-2.5 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-info"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#8E8E93] mb-1">Público-alvo</label>
+                <label className="block text-[11px] text-studio-muted mb-1">Público-alvo</label>
                 <input
                   type="text"
                   value={publicoInput}
                   onChange={(e) => setPublicoInput(e.target.value)}
                   placeholder="Ex.: Empreendedores, Mães..."
-                  className="w-full rounded-lg bg-[#141414] border border-white/10 px-2.5 py-1.5 text-[12px] text-white placeholder-[#5A5A5F] focus:outline-none focus:border-[#42A0FF]"
+                  className="w-full rounded-lg bg-studio-native-canvas border border-studio-strong px-2.5 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-info"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-4 pt-1">
-              <div className="flex items-center gap-1.5 text-[12px] text-[#DCDCDC]">
-                <Palette className="h-3.5 w-3.5 text-[#42A0FF]" />
+              <div className="flex items-center gap-1.5 text-[12px] text-studio-secondary">
+                <Palette className="h-3.5 w-3.5 text-studio-info" />
                 <span>Cores principais:</span>
               </div>
-              <label className="inline-flex items-center gap-1.5 text-[11.5px] text-[#979797]">
+              <label className="inline-flex items-center gap-1.5 text-[11.5px] text-studio-muted">
                 <span>Fundo</span>
                 <input
                   type="color"
                   aria-label="Cor de fundo da marca"
                   value={corFundo}
                   onChange={(e) => setCorFundo(e.target.value)}
-                  className="h-6 w-8 rounded border border-white/15 bg-transparent cursor-pointer"
+                  className="h-6 w-8 rounded border border-studio-strong bg-transparent cursor-pointer"
                 />
               </label>
-              <label className="inline-flex items-center gap-1.5 text-[11.5px] text-[#979797]">
+              <label className="inline-flex items-center gap-1.5 text-[11.5px] text-studio-muted">
                 <span>Primária</span>
                 <input
                   type="color"
                   aria-label="Cor primária da marca"
                   value={corPrimaria}
                   onChange={(e) => setCorPrimaria(e.target.value)}
-                  className="h-6 w-8 rounded border border-white/15 bg-transparent cursor-pointer"
+                  className="h-6 w-8 rounded border border-studio-strong bg-transparent cursor-pointer"
                 />
               </label>
-              <label className="inline-flex items-center gap-1.5 text-[11.5px] text-[#979797]">
+              <label className="inline-flex items-center gap-1.5 text-[11.5px] text-studio-muted">
                 <span>Destaque</span>
                 <input
                   type="color"
                   aria-label="Cor de destaque da marca"
                   value={corAcento}
                   onChange={(e) => setCorAcento(e.target.value)}
-                  className="h-6 w-8 rounded border border-white/15 bg-transparent cursor-pointer"
+                  className="h-6 w-8 rounded border border-studio-strong bg-transparent cursor-pointer"
                 />
               </label>
             </div>
@@ -135,7 +135,7 @@ export function OnboardingStep3({ ctrl }: { ctrl: OnboardingController }) {
                 return (
                   <label
                     key={item.cat}
-                    className="flex items-center gap-3 rounded-xl border border-dashed border-white/15 bg-[#141414] hover:border-[#42A0FF]/60 px-3 py-2.5 cursor-pointer transition-colors"
+                    className="flex items-center gap-3 rounded-xl border border-dashed border-studio-strong bg-studio-native-canvas hover:border-studio-info/60 px-3 py-2.5 cursor-pointer transition-colors"
                   >
                     <input
                       type="file"
@@ -147,7 +147,7 @@ export function OnboardingStep3({ ctrl }: { ctrl: OnboardingController }) {
                         e.currentTarget.value = "";
                       }}
                     />
-                    <div className="h-8 w-8 rounded-lg bg-[#242424] flex items-center justify-center shrink-0 text-[#42A0FF]">
+                    <div className="h-8 w-8 rounded-lg bg-studio-raised flex items-center justify-center shrink-0 text-studio-info">
                       {item.cat === "ficha_pdf" ? (
                         <FileText className="h-4 w-4" />
                       ) : item.cat === "referencia" ? (
@@ -159,15 +159,15 @@ export function OnboardingStep3({ ctrl }: { ctrl: OnboardingController }) {
                       )}
                     </div>
                     <div className="min-w-0 flex-1 text-left">
-                      <div className="text-[12px] font-semibold text-white flex items-center gap-1.5">
+                      <div className="text-[12px] font-semibold text-studio-primary flex items-center gap-1.5">
                         <span className="truncate">{item.label}</span>
                         {count > 0 && (
-                          <span className="rounded-full bg-[#31CF76]/20 px-1.5 py-0.5 text-[10px] text-[#31CF76]">
+                          <span className="rounded-full bg-studio-success/20 px-1.5 py-0.5 text-[10px] text-studio-success">
                             {count}
                           </span>
                         )}
                       </div>
-                      <div className="text-[10.5px] text-[#8E8E93] truncate">
+                      <div className="text-[10.5px] text-studio-muted truncate">
                         {isBusy ? "Enviando..." : item.hint}
                       </div>
                     </div>
@@ -181,9 +181,9 @@ export function OnboardingStep3({ ctrl }: { ctrl: OnboardingController }) {
                 {uploadedItems.map((it, idx) => (
                   <span
                     key={`${it.caminho}-${idx}`}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#242424] border border-white/10 px-2.5 py-1 text-[10.5px] text-[#DCDCDC]"
+                    className="inline-flex items-center gap-1 rounded-full bg-studio-raised border border-studio-strong px-2.5 py-1 text-[10.5px] text-studio-secondary"
                   >
-                    <Check className="h-3 w-3 text-[#31CF76]" />
+                    <Check className="h-3 w-3 text-studio-success" />
                     <span className="truncate max-w-[170px]">{it.nome}</span>
                   </span>
                 ))}
@@ -216,7 +216,7 @@ export function OnboardingStep3({ ctrl }: { ctrl: OnboardingController }) {
             type="button"
             disabled={submitting}
             onClick={() => void handleFinishStudio()}
-            className="mt-4 text-[12px] text-[#979797] hover:text-white underline-offset-4 hover:underline"
+            className="mt-4 text-[12px] text-studio-muted hover:text-studio-primary underline-offset-4 hover:underline"
           >
             Pular e configurar depois
           </button>
@@ -249,33 +249,33 @@ export function OnboardingStep4({
   return (
         <div className="w-full max-w-[500px] flex flex-col items-center">
           <div className="flex items-center gap-1.5 mb-5" aria-label="Etapa 4 de 4">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#6A6A6A]" />
-            <span className="h-1.5 w-1.5 rounded-full bg-[#6A6A6A]" />
-            <span className="h-1.5 w-1.5 rounded-full bg-[#6A6A6A]" />
-            <span className="h-1.5 w-5 rounded-full bg-white" />
+            <span className="h-1.5 w-1.5 rounded-full bg-studio-dim" />
+            <span className="h-1.5 w-1.5 rounded-full bg-studio-dim" />
+            <span className="h-1.5 w-1.5 rounded-full bg-studio-dim" />
+            <span className="h-1.5 w-5 rounded-full bg-studio-primary" />
           </div>
 
-          <h2 className="text-[26px] font-bold tracking-tight text-white mb-1.5 text-center">
+          <h2 className="text-[26px] font-bold tracking-tight text-studio-primary mb-1.5 text-center">
             Conectar Instagram &amp; Canais
           </h2>
-          <p className="text-[13px] text-[#979797] mb-6 text-center">
+          <p className="text-[13px] text-studio-muted mb-6 text-center">
             Salve suas credenciais Meta Graph API v27.0 no Cofre local AES-256-GCM ou conclua depois pelo Assistente de Configuração.
           </p>
 
-          <div className="w-full rounded-2xl bg-[#1A1A1A] border border-white/10 p-4 space-y-3 text-left">
+          <div className="w-full rounded-2xl bg-studio-canvas border border-studio-strong p-4 space-y-3 text-left">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-[#8E8E93] mb-1">Rótulo da conta</label>
+                <label className="block text-[11px] text-studio-muted mb-1">Rótulo da conta</label>
                 <input
                   type="text"
                   value={igLabel}
                   onChange={(e) => setIgLabel(e.target.value)}
                   placeholder="Conta Principal"
-                  className="w-full rounded-lg bg-[#141414] border border-white/10 px-2.5 py-1.5 text-[12px] text-white"
+                  className="w-full rounded-lg bg-studio-native-canvas border border-studio-strong px-2.5 py-1.5 text-[12px] text-studio-primary"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#8E8E93] mb-1">
+                <label className="block text-[11px] text-studio-muted mb-1">
                   ID da Conta Profissional (IG User ID)
                 </label>
                 <input
@@ -283,13 +283,13 @@ export function OnboardingStep4({
                   value={igUserId}
                   onChange={(e) => setIgUserId(e.target.value)}
                   placeholder="17841400000000000"
-                  className="w-full rounded-lg bg-[#141414] border border-white/10 px-2.5 py-1.5 font-mono text-[12px] text-white"
+                  className="w-full rounded-lg bg-studio-native-canvas border border-studio-strong px-2.5 py-1.5 font-mono text-[12px] text-studio-primary"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#8E8E93] mb-1">
+              <label className="block text-[11px] text-studio-muted mb-1">
                 Token de Acesso Longa Duração
               </label>
               <input
@@ -297,7 +297,7 @@ export function OnboardingStep4({
                 value={igToken}
                 onChange={(e) => setIgToken(e.target.value)}
                 placeholder="EAAB..."
-                className="w-full rounded-lg bg-[#141414] border border-white/10 px-2.5 py-1.5 font-mono text-[12px] text-white"
+                className="w-full rounded-lg bg-studio-native-canvas border border-studio-strong px-2.5 py-1.5 font-mono text-[12px] text-studio-primary"
               />
             </div>
 
@@ -306,13 +306,13 @@ export function OnboardingStep4({
                 <button
                   type="button"
                   onClick={() => onOpenWhatsAppModal()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#242424] px-3 py-1.5 text-[11.5px] text-[#DCDCDC] hover:bg-[#2E2E2E]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-raised px-3 py-1.5 text-[11.5px] text-studio-secondary hover:bg-studio-control-hover"
                 >
-                  <Smartphone className="h-3.5 w-3.5 text-[#31CF76]" />
+                  <Smartphone className="h-3.5 w-3.5 text-studio-success" />
                   <span>Parear WhatsApp depois</span>
                 </button>
               ) : (
-                <span className="text-[11px] text-[#6A6A6A]">Cofre AES-256-GCM local</span>
+                <span className="text-[11px] text-studio-dim">Cofre AES-256-GCM local</span>
               )}
 
               {onTestInstagram && (
@@ -320,7 +320,7 @@ export function OnboardingStep4({
                   type="button"
                   disabled={testingIg}
                   onClick={() => void handleValidateInstagramStep()}
-                  className="rounded-lg bg-[#242424] hover:bg-[#303036] border border-white/15 px-3.5 py-1.5 text-[12px] font-semibold text-white disabled:opacity-50"
+                  className="rounded-lg bg-studio-raised hover:bg-studio-control-hover border border-studio-strong px-3.5 py-1.5 text-[12px] font-semibold text-studio-primary disabled:opacity-50"
                 >
                   {testingIg ? "Validando Meta..." : "Salvar e testar Graph API"}
                 </button>
@@ -331,8 +331,8 @@ export function OnboardingStep4({
               <div
                 className={`rounded-lg px-3 py-2 text-[11.5px] ${
                   igTestStatus.ok
-                    ? "bg-[#31CF76]/15 border border-[#31CF76]/30 text-[#31CF76]"
-                    : "bg-[#FF7675]/15 border border-[#FF7675]/30 text-[#FF7675]"
+                    ? "bg-studio-success/15 border border-studio-success/30 text-studio-success"
+                    : "bg-studio-danger/15 border border-studio-danger/30 text-studio-danger"
                 }`}
               >
                 {igTestStatus.msg}
@@ -362,7 +362,7 @@ export function OnboardingStep4({
             type="button"
             disabled={submitting}
             onClick={() => void handleFinishStudio()}
-            className="mt-4 text-[12px] text-[#979797] hover:text-white underline-offset-4 hover:underline"
+            className="mt-4 text-[12px] text-studio-muted hover:text-studio-primary underline-offset-4 hover:underline"
           >
             Pular e configurar depois
           </button>

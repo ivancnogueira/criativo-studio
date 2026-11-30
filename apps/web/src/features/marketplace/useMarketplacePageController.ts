@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import type {
   AgenteRegistro,
   GithubImportPreview,
+  HabilidadeInstaladaInfo,
   MarketplaceAgentPackage,
   MarketplaceAppItem,
   MarketplaceAuthFlow,
@@ -14,6 +15,7 @@ import type {
   McpServidorConfig,
   McpTransporte,
   NativeAppAccountSummary,
+  PacoteUpgradeInfo,
 } from "@criativo/contracts";
 import {
   AppBrandIcon,
@@ -23,7 +25,7 @@ import {
 } from "../../components/ui/CarbonControls";
 import { daemonApi } from "../../services/websocket-client";
 import { isHiddenSystemAssistant } from "../../components/sidebar/sidebar-types-helpers";
-import { groupByCategory, isGithubUrlCandidate, type MarketplaceYourAppEntry } from "./marketplace-helpers";
+import { formatConnectAppFeedback, groupByCategory, isGithubUrlCandidate, type MarketplaceYourAppEntry } from "./marketplace-helpers";
 
 export interface MarketplacePageProps {
   agentes: AgenteRegistro[];
@@ -42,6 +44,9 @@ export interface MarketplacePageProps {
   onTryPromptInChat?: (agentId: string, prompt: string) => void;
   onCreateSkillWithAgent?: (agentId: string, prompt: string) => void;
   onOpenWhatsAppModal?: () => void;
+  upgrades?: PacoteUpgradeInfo[];
+  habilidades?: HabilidadeInstaladaInfo[];
+  onInstallUpgrade?: (pacote: "bonus" | "video") => Promise<void>;
 }
 
 
@@ -59,15 +64,12 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
     onOpenWhatsAppModal,
   } = props;
 
-  const [tab, setTab] = useState<MarketplaceTab>(initialTab);
+  const [tab, setTab] = useState<MarketplaceTab>(initialTab === "skills" ? "skills" : "apps");
   const [sourceFilter, setSourceFilter] = useState<MarketplaceSourceFilter>("all");
   const [query, setQuery] = useState("");
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
   const [apps, setApps] = useState<MarketplaceAppItem[]>(initialCatalog?.apps ?? []);
-  const [agentTemplates, setAgentTemplates] = useState<MarketplaceAgentPackage[]>(
-    initialCatalog?.agents ?? []
-  );
   const [skills, setSkills] = useState<MarketplaceSkillItem[]>(initialCatalog?.skills ?? []);
   const [yourApps, setYourApps] = useState<MarketplaceYourAppEntry[]>(initialYourApps);
 
@@ -99,6 +101,7 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
   const [activeFlowIndex, setActiveFlowIndex] = useState(0);
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
   const [contaRotuloInput, setContaRotuloInput] = useState("");
+  const [clientIdOverride, setClientIdOverride] = useState("");
   const [connectBusy, setConnectBusy] = useState(false);
   const [connectFeedback, setConnectFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [accessFeedback, setAccessFeedback] = useState<string | null>(null);
@@ -129,8 +132,6 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
 
   const [githubPreview, setGithubPreview] = useState<GithubImportPreview | null>(null);
   const [githubLoading, setGithubLoading] = useState(false);
-  const [githubModalOpen, setGithubModalOpen] = useState(false);
-  const [githubUrlInput, setGithubUrlInput] = useState("");
 
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
   const nativeSidebarEntries = useMemo(() => {
@@ -178,7 +179,6 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
         daemonApi.listMcpServers(),
       ]);
       setApps(snap.apps);
-      setAgentTemplates(snap.agents);
       setSkills(snap.skills);
       setYourApps(servers);
       setAllNativeAccounts(snap.nativeAccounts ?? []);
@@ -262,6 +262,8 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
     setLocalInstructions([]);
     setNativeCreatingNew(false);
     setSelectedNativeContaId(null);
+    setActiveFlowIndex(0);
+    setClientIdOverride("");
     if (!selectedAppSlug) {
       setAppDetail(null);
       setAppAccounts([]);
@@ -280,12 +282,11 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
   }, [selectedAppSlug]);
 
   useEffect(() => {
-    if ((tab === "skills" || tab === "agents") && isGithubUrlCandidate(query)) {
-      const kind = tab === "agents" ? "agents" : "skills";
+    if (tab === "skills" && isGithubUrlCandidate(query)) {
       setGithubLoading(true);
       const timer = setTimeout(() => {
         void daemonApi
-          .inspectGithubRepo(query.trim(), kind)
+          .inspectGithubRepo(query.trim(), "skills")
           .then(setGithubPreview)
           .catch(() => setGithubPreview(null))
           .finally(() => setGithubLoading(false));
@@ -316,19 +317,6 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
   }, [apps, normalizedQuery, expandedCategory]);
 
   const appGroups = useMemo(() => groupByCategory(filteredApps), [filteredApps]);
-
-  const filteredAgents = useMemo(() => {
-    return agentTemplates.filter((ag) => {
-      if (sourceFilter === "verified" && !ag.verified) return false;
-      if (sourceFilter === "public" && ag.verified) return false;
-      if (!normalizedQuery || isGithubUrlCandidate(query)) return true;
-      return (
-        ag.name.toLowerCase().includes(normalizedQuery) ||
-        ag.role.toLowerCase().includes(normalizedQuery) ||
-        ag.description.toLowerCase().includes(normalizedQuery)
-      );
-    });
-  }, [agentTemplates, sourceFilter, normalizedQuery, query]);
 
   const filteredSkills = useMemo(() => {
     return skills.filter((sk) => {
@@ -389,57 +377,27 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
     setLocalInstructions([]);
     try {
       const targetContaId =
-        appDetail.isNative && !nativeCreatingNew && selectedNativeContaId
+        appDetail.isNative && flow.kind === "key" && !nativeCreatingNew && selectedNativeContaId
           ? selectedNativeContaId
           : undefined;
-      const res = await daemonApi.connectLojaApp(appDetail.slug, {
+      const trimmedClientId = clientIdOverride.trim();
+      const connectPayload: Parameters<typeof daemonApi.connectLojaApp>[1] = {
         flowId: flow.id,
         kind: flow.kind,
         contaId: targetContaId,
         contaRotulo: contaRotuloInput.trim() || undefined,
-        fields: fieldValues,
-        acesso: {
-          mode: accessMode,
-          agentIds: accessMode === "agents" ? accessAgents : [],
-        },
-      });
-
+        fields: flow.kind === "none" ? undefined : fieldValues,
+        ...(flow.kind === "oauth" && trimmedClientId ? { clientIdOverride: trimmedClientId } : {}),
+        acesso: { mode: accessMode, agentIds: accessMode === "agents" ? accessAgents : [] },
+      };
+      const res = await daemonApi.connectLojaApp(appDetail.slug, connectPayload);
       if (res.authorizeUrl && typeof window !== "undefined") {
         window.open(res.authorizeUrl, "_blank", "noopener,noreferrer");
-        setConnectFeedback({ ok: true, text: "Aguardando autenticação no navegador..." });
-      } else if (res.instructions && res.instructions.length > 0) {
-        setLocalInstructions(res.instructions);
-        setConnectFeedback({
-          ok: res.probe?.status === "passed",
-          text:
-            res.probe?.status === "passed"
-              ? `App local validado (${res.probe.toolCount} ferramentas).`
-              : "Siga os passos abaixo no aplicativo local e execute Testar conexão.",
-        });
-      } else if (res.nativeAccount) {
-        const acc = res.nativeAccount;
-        const ok = Boolean(res.validationReport?.ok ?? acc.testado_ok);
-        const rawHandle = acc.perfil_conectado?.username?.replace(/^@/, "") ?? "";
-        const usernameSuffix = rawHandle ? ` (@${rawHandle})` : "";
-        const resumo = res.validationReport?.resumo ?? "";
-        const resumoHasHandle =
-          Boolean(rawHandle) &&
-          resumo.toLowerCase().includes(rawHandle.toLowerCase());
-        const text = resumo
-          ? `${resumo}${resumoHasHandle ? "" : usernameSuffix}`
-          : ok
-            ? `Conta "${acc.conta_rotulo}" conectada no Cofre${usernameSuffix}.`
-            : acc.ultimo_erro || "Credenciais salvas no Cofre AES-256-GCM. Verifique os dados na Meta.";
-        setConnectFeedback({ ok, text });
-      } else {
-        setConnectFeedback({
-          ok: true,
-          text:
-            res.probe?.status === "passed"
-              ? `Conectado com ${res.probe.toolCount} ferramentas disponíveis.`
-              : "Configuração salva no Cofre AES-256-GCM.",
-        });
       }
+      if (res.instructions && res.instructions.length > 0) {
+        setLocalInstructions(res.instructions);
+      }
+      setConnectFeedback(formatConnectAppFeedback(res));
       await loadCatalogAndApps();
       if (selectedAppSlug) {
         const refreshed = await daemonApi.getLojaAppDetail(selectedAppSlug);
@@ -544,12 +502,6 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
     await loadCatalogAndApps();
   };
 
-  const handleInstallAgentTemplate = async (pkg: MarketplaceAgentPackage) => {
-    const installed = await daemonApi.installLojaAgent(pkg.slug);
-    setFeedbackBanner(`Criativo "${installed.agente.nome}" instalado no estúdio.`);
-    await onRefreshStudio?.();
-  };
-
   const handleConfirmSkillBatch = async (
     skill: MarketplaceSkillItem,
     nextAgentIds: string[]
@@ -622,8 +574,6 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
     setExpandedCategory,
     apps,
     setApps,
-    agentTemplates,
-    setAgentTemplates,
     skills,
     setSkills,
     yourApps,
@@ -652,6 +602,8 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
     setFieldValues,
     contaRotuloInput,
     setContaRotuloInput,
+    clientIdOverride,
+    setClientIdOverride,
     connectBusy,
     setConnectBusy,
     connectFeedback,
@@ -682,10 +634,6 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
     setGithubPreview,
     githubLoading,
     setGithubLoading,
-    githubModalOpen,
-    setGithubModalOpen,
-    githubUrlInput,
-    setGithubUrlInput,
     feedbackBanner,
     setFeedbackBanner,
     undoState,
@@ -698,7 +646,6 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
     normalizedQuery,
     filteredApps,
     appGroups,
-    filteredAgents,
     filteredSkills,
     installedSkills,
     catalogSkillGroups,
@@ -710,7 +657,6 @@ export function useMarketplacePageController(props: MarketplacePageProps) {
     handleTestNativeAccount,
     handleDeleteNativeAccount,
     handleApplyAgentAccess,
-    handleInstallAgentTemplate,
     handleConfirmSkillBatch,
     handleUndoSkillBatch,
     handleInstallGithubItem

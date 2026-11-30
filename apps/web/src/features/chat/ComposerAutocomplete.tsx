@@ -31,7 +31,7 @@ export interface SlashCommandOption {
   label: string;
   description: string;
   category: "acao" | "atalho";
-  action?: "new_chat" | "side_question" | "attach_file" | "open_tables";
+  action?: "new_chat" | "compact" | "side_question" | "attach_file" | "open_tables";
   template?: string;
 }
 
@@ -50,7 +50,7 @@ export const SLASH_COMMANDS: SlashCommandOption[] = [
     label: "/compact",
     description: "Compactar/reiniciar contexto do modelo mantendo o histórico visual",
     category: "acao",
-    action: "new_chat",
+    action: "compact",
   },
   {
     id: "lateral",
@@ -179,6 +179,7 @@ export function buildComposerAutocompleteItems(params: {
   arquivos: ArquivoStudio[];
   capabilities?: {
     allowNewChat?: boolean;
+    allowCompact?: boolean;
     hasSideQuestion?: boolean;
     hasSharedTables?: boolean;
   };
@@ -190,6 +191,12 @@ export function buildComposerAutocompleteItems(params: {
   if (trigger.kind === "slash") {
     return SLASH_COMMANDS.filter((cmd) => {
       if (cmd.action === "new_chat" && capabilities?.allowNewChat === false) return false;
+      if (
+        cmd.action === "compact" &&
+        (capabilities?.allowCompact ?? capabilities?.allowNewChat) === false
+      ) {
+        return false;
+      }
       if (cmd.action === "side_question" && !capabilities?.hasSideQuestion) return false;
       if (cmd.action === "open_tables" && !capabilities?.hasSharedTables) return false;
       if (!q) return true;
@@ -252,29 +259,29 @@ export function buildComposerAutocompleteItems(params: {
 function renderSlashIcon(cmd: SlashCommandOption) {
   switch (cmd.action) {
     case "new_chat":
-      return <RotateCcw className="h-3.5 w-3.5 text-[#42A0FF]" />;
+      return <RotateCcw className="h-3.5 w-3.5 text-studio-info" />;
     case "side_question":
-      return <MessageCircleQuestion className="h-3.5 w-3.5 text-[#42A0FF]" />;
+      return <MessageCircleQuestion className="h-3.5 w-3.5 text-studio-info" />;
     case "attach_file":
-      return <Paperclip className="h-3.5 w-3.5 text-[#31CF76]" />;
+      return <Paperclip className="h-3.5 w-3.5 text-studio-success" />;
     case "open_tables":
-      return <Table2 className="h-3.5 w-3.5 text-[#FF9412]" />;
+      return <Table2 className="h-3.5 w-3.5 text-studio-warning" />;
     default:
-      return <Sparkles className="h-3.5 w-3.5 text-[#A855F7]" />;
+      return <Sparkles className="h-3.5 w-3.5 text-studio-accent" />;
   }
 }
 
 function renderFileIcon(arquivo: ArquivoStudio) {
   if (arquivo.mime_type.startsWith("image/")) {
-    return <ImageIcon className="h-3.5 w-3.5 text-[#31CF76]" />;
+    return <ImageIcon className="h-3.5 w-3.5 text-studio-success" />;
   }
   if (arquivo.mime_type.startsWith("video/") || arquivo.tipo_uso === "video") {
-    return <Video className="h-3.5 w-3.5 text-[#A855F7]" />;
+    return <Video className="h-3.5 w-3.5 text-studio-accent" />;
   }
   if (arquivo.tipo_uso === "documento") {
-    return <FileText className="h-3.5 w-3.5 text-[#42A0FF]" />;
+    return <FileText className="h-3.5 w-3.5 text-studio-info" />;
   }
-  return <FolderOpen className="h-3.5 w-3.5 text-[#FF9412]" />;
+  return <FolderOpen className="h-3.5 w-3.5 text-studio-warning" />;
 }
 
 export interface ComposerAutocompleteProps {
@@ -320,7 +327,7 @@ export const ComposerAutocomplete: React.FC<ComposerAutocompleteProps> = ({
     if (groupItems.length === 0) return null;
     return (
       <div className="py-1">
-        <div className="px-3 py-1 flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-[#7A7A85]">
+        <div className="px-3 py-1 flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-studio-dim">
           <span>{title}</span>
           {badgeLabel && <span className="text-[10px] font-normal normal-case">{badgeLabel}</span>}
         </div>
@@ -339,22 +346,22 @@ export const ComposerAutocomplete: React.FC<ComposerAutocompleteProps> = ({
               onClick={() => onSelect(item)}
               className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition ${
                 isSelected
-                  ? "bg-[#2C2C32] text-white"
-                  : "text-[#DCDCDC] hover:bg-white/[0.05]"
+                  ? "bg-studio-control-active text-studio-primary"
+                  : "text-studio-secondary hover:bg-studio-control"
               }`}
             >
               {item.kind === "slash" && (
                 <>
-                  <div className="h-7 w-7 rounded-lg bg-white/[0.06] flex items-center justify-center shrink-0">
+                  <div className="h-7 w-7 rounded-lg bg-studio-control flex items-center justify-center shrink-0">
                     {renderSlashIcon(item.command)}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[12px] font-semibold text-white">
+                      <span className="font-mono text-[12px] font-semibold text-studio-primary">
                         {item.command.label}
                       </span>
                     </div>
-                    <div className="truncate text-[11.5px] text-[#9A9AA6]">
+                    <div className="truncate text-[11.5px] text-studio-muted">
                       {item.command.description}
                     </div>
                   </div>
@@ -371,14 +378,14 @@ export const ComposerAutocomplete: React.FC<ComposerAutocompleteProps> = ({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-[12.5px] font-semibold text-white">
+                      <span className="truncate text-[12.5px] font-semibold text-studio-primary">
                         @{item.agente.agente_id}
                       </span>
-                      <span className="truncate text-[11.5px] text-[#9A9AA6]">
+                      <span className="truncate text-[11.5px] text-studio-muted">
                         {item.agente.nome}
                       </span>
                     </div>
-                    <div className="truncate text-[11px] text-[#7D7D88]">
+                    <div className="truncate text-[11px] text-studio-dim">
                       {item.agente.papel}
                     </div>
                   </div>
@@ -387,19 +394,19 @@ export const ComposerAutocomplete: React.FC<ComposerAutocompleteProps> = ({
 
               {item.kind === "file" && (
                 <>
-                  <div className="h-7 w-7 rounded-lg bg-white/[0.06] flex items-center justify-center shrink-0">
+                  <div className="h-7 w-7 rounded-lg bg-studio-control flex items-center justify-center shrink-0">
                     {renderFileIcon(item.arquivo)}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-[12.5px] font-medium text-white">
+                      <span className="truncate text-[12.5px] font-medium text-studio-primary">
                         {item.arquivo.nome_original}
                       </span>
-                      <span className="shrink-0 rounded bg-white/[0.08] px-1.5 py-0.5 text-[10px] uppercase text-[#B4B4BE]">
+                      <span className="shrink-0 rounded bg-studio-control-hover px-1.5 py-0.5 text-[10px] uppercase text-studio-secondary">
                         {item.arquivo.tipo_uso}
                       </span>
                     </div>
-                    <div className="truncate text-[11px] text-[#7D7D88]">
+                    <div className="truncate text-[11px] text-studio-dim">
                       {item.arquivo.caminho_relativo}
                     </div>
                   </div>
@@ -416,7 +423,7 @@ export const ComposerAutocomplete: React.FC<ComposerAutocompleteProps> = ({
     <div
       role="listbox"
       aria-label={trigger.kind === "slash" ? "Comandos rápidos" : "Menções de Criativos e arquivos"}
-      className="mb-2 max-h-[280px] overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#161619] p-1.5 shadow-2xl"
+      className="mb-2 max-h-[280px] overflow-y-auto rounded-2xl border border-studio-strong bg-studio-native-canvas p-1.5 shadow-studio-popover"
     >
       {trigger.kind === "slash" ? (
         <>

@@ -72,7 +72,7 @@ export function InspectorAgentExtraTabs({
             <div>
               <label
                 htmlFor="inspector-agent-prompt"
-                className="block text-[12px] font-semibold text-[#E5E5E5] mb-1.5"
+                className="block text-[12px] font-semibold text-studio-secondary mb-1.5"
               >
                 Instruções permanentes
               </label>
@@ -83,7 +83,7 @@ export function InspectorAgentExtraTabs({
                 rows={10}
                 value={promptDraft}
                 onChange={(e) => setPromptDraft(e.target.value)}
-                className="w-full rounded-xl bg-[#212121] border border-white/10 px-3 py-2.5 text-[12.5px] text-white focus:outline-none focus:border-white/30"
+                className="w-full rounded-xl bg-studio-surface border border-studio-strong px-3 py-2.5 text-[12.5px] text-studio-primary focus:outline-none focus:border-studio-info"
               />
             </div>
             <button
@@ -98,12 +98,12 @@ export function InspectorAgentExtraTabs({
 
         {subView === "memories" && agente && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-[#212121] border border-white/[0.06] px-3.5 py-3">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-studio-surface border border-studio px-3.5 py-3">
               <div className="min-w-0">
-                <div className="text-[12.5px] font-semibold text-white">
+                <div className="text-[12.5px] font-semibold text-studio-primary">
                   Memória automática deste Criativo
                 </div>
-                <div className="text-[11px] text-[#8E8E93]">
+                <div className="text-[11px] text-studio-dim">
                   Extrai aprendizados relevantes em segundo plano após as conversas.
                 </div>
               </div>
@@ -118,11 +118,11 @@ export function InspectorAgentExtraTabs({
                   void onSaveAgentSettings(agente.agente_id, { auto_memory_enabled: next });
                 }}
                 className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                  autoMemoryDraft ? "bg-[#007CF7]" : "bg-[#2A2A2A]"
+                  autoMemoryDraft ? "bg-studio-info" : "bg-studio-control-active"
                 }`}
               >
                 <span
-                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${
                     autoMemoryDraft ? "translate-x-4.5" : "translate-x-1"
                   }`}
                 />
@@ -139,26 +139,26 @@ export function InspectorAgentExtraTabs({
                   value={memoryDraft}
                   onChange={(e) => setMemoryDraft(e.target.value)}
                   placeholder="Ex.: Tom direto sem emojis..."
-                  className="flex-1 rounded-xl bg-[#212121] border border-white/10 px-3 py-1.5 text-[12px] text-white placeholder-[#6A6A6A] focus:outline-none"
+                  className="flex-1 rounded-xl bg-studio-surface border border-studio-strong px-3 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => void handleAddMemory()}
-                  className="rounded-xl bg-[#2A2A2A] hover:bg-[#333336] px-3 py-1.5 text-[12px] font-medium text-white"
+                  className="rounded-xl bg-studio-control-active hover:bg-studio-control-hover px-3 py-1.5 text-[12px] font-medium text-studio-primary"
                 >
                   Fixar
                 </button>
               </div>
               <div className="space-y-1.5 max-h-64 overflow-y-auto">
                 {memories.length === 0 ? (
-                  <p className="rounded-xl border border-white/[0.06] bg-[#212121] p-3.5 text-[11.5px] text-[#8E8E93]">
+                  <p className="rounded-xl border border-studio bg-studio-surface p-3.5 text-[11.5px] text-studio-dim">
                     Nenhuma memória salva para este especialista ainda.
                   </p>
                 ) : (
                   memories.map((m) => (
                     <div
                       key={m.memoria_id}
-                      className="rounded-lg bg-[#212121] border border-white/[0.05] px-3 py-2 text-[11.5px] text-[#DCDCDC]"
+                      className="rounded-lg bg-studio-surface border border-studio px-3 py-2 text-[11.5px] text-studio-secondary"
                     >
                       {m.texto}
                     </div>
@@ -171,10 +171,10 @@ export function InspectorAgentExtraTabs({
 
         {subView === "folders" && agente && (
           <div className="space-y-4">
-            <div className="rounded-xl bg-[#212121] border border-white/[0.06] p-3.5 space-y-3">
+            <div className="rounded-xl bg-studio-surface border border-studio p-3.5 space-y-3">
               <div>
-                <div className="text-[12.5px] font-semibold text-white">{authorizedFoldersLabel}</div>
-                <p className="text-[11px] text-[#8E8E93] mt-0.5">
+                <div className="text-[12.5px] font-semibold text-studio-primary">{authorizedFoldersLabel}</div>
+                <p className="text-[11px] text-studio-dim mt-0.5">
                   Conceda acesso a diretórios específicos do seu computador fora do workspace padrão do estúdio.
                 </p>
               </div>
@@ -191,7 +191,7 @@ export function InspectorAgentExtraTabs({
                   <button
                     type="button"
                     onClick={() => void handlePickNativeFolder()}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#007CF7] hover:bg-[#1688FA] px-3 py-2 text-[12px] font-semibold text-white transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-studio-info hover:opacity-90 px-3 py-2 text-[12px] font-semibold text-white transition-colors"
                   >
                     <FolderOpen className="h-3.5 w-3.5" />
                     <span>Escolher pasta do computador</span>
@@ -205,13 +205,13 @@ export function InspectorAgentExtraTabs({
                     onChange={(e) => setNewFolderPath(e.target.value)}
                     placeholder="Ex.: D:\Clientes\MarcaX"
                     aria-label="Caminho da pasta autorizada"
-                    className="flex-1 min-w-0 rounded-xl bg-[#141414] border border-white/10 px-3 py-1.5 text-[12px] text-white placeholder-[#6A6A6A] focus:outline-none focus:border-white/30"
+                    className="flex-1 min-w-0 rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-info"
                   />
                   <button
                     type="button"
                     disabled={!newFolderPath.trim()}
                     onClick={() => void handleAddAllowedFolderPath(newFolderPath, newFolderMode)}
-                    className="rounded-xl bg-[#2A2A2A] hover:bg-[#343438] disabled:opacity-40 px-3 py-1.5 text-[12px] font-semibold text-white shrink-0"
+                    className="rounded-xl bg-studio-control-active hover:bg-studio-control-hover disabled:opacity-40 px-3 py-1.5 text-[12px] font-semibold text-studio-primary shrink-0"
                   >
                     Adicionar
                   </button>
@@ -219,14 +219,14 @@ export function InspectorAgentExtraTabs({
               </div>
 
               {folderError && (
-                <div className="rounded-lg border border-[#FD2F3B]/40 bg-[#FD2F3B]/10 px-2.5 py-2 text-[11.5px] text-[#FF7675]">
+                <div className="rounded-lg border border-studio-danger/40 bg-studio-danger/10 px-2.5 py-2 text-[11.5px] text-studio-danger">
                   {folderError}
                 </div>
               )}
             </div>
 
             {allowedFoldersDraft.length === 0 ? (
-              <p className="rounded-xl border border-white/[0.06] bg-[#212121] p-3.5 text-[11.5px] text-[#8E8E93]">
+              <p className="rounded-xl border border-studio bg-studio-surface p-3.5 text-[11.5px] text-studio-dim">
                 Nenhuma pasta adicional liberada. O Criativo opera apenas no workspace do estúdio.
               </p>
             ) : (
@@ -234,13 +234,13 @@ export function InspectorAgentExtraTabs({
                 {allowedFoldersDraft.map((folder) => (
                   <div
                     key={folder.path}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-[#212121] px-3 py-2.5"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-studio bg-studio-surface px-3 py-2.5"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-[12px] font-mono text-white truncate" title={folder.path}>
+                      <p className="text-[12px] font-mono text-studio-primary truncate" title={folder.path}>
                         {folder.path}
                       </p>
-                      <span className="inline-block mt-0.5 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-[#A8A8A8]">
+                      <span className="inline-block mt-0.5 rounded-md bg-studio-control px-1.5 py-0.5 text-[10px] font-medium text-studio-muted">
                         {folder.mode === "read" ? "Somente leitura" : "Leitura e escrita"}
                       </span>
                     </div>
@@ -248,7 +248,7 @@ export function InspectorAgentExtraTabs({
                       type="button"
                       aria-label={`Remover pasta ${folder.path}`}
                       onClick={() => void handleRemoveAllowedFolder(folder.path)}
-                      className="rounded-lg p-1.5 text-[#979797] hover:bg-[#FD2F3B]/15 hover:text-[#FF7675]"
+                      className="rounded-lg p-1.5 text-studio-muted hover:bg-studio-danger/15 hover:text-studio-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -261,14 +261,14 @@ export function InspectorAgentExtraTabs({
 
         {subView === "advanced" && agente && (
           <div className="space-y-4">
-            <div className="rounded-xl bg-[#212121] border border-white/[0.06] p-4 space-y-3">
+            <div className="rounded-xl bg-studio-surface border border-studio p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#F0F0F0]">
-                  <ShieldCheck size={14} className="text-[#42A0FF]" />
+                <span className="flex items-center gap-1.5 text-[12px] font-semibold text-studio-primary">
+                  <ShieldCheck size={14} className="text-studio-info" />
                   <span>Navegador &amp; Sessões</span>
                 </span>
                 {activeBrowserTabsCount > 0 && (
-                  <span className="rounded-full bg-[#31CF76]/15 px-2 py-0.5 text-[11px] font-semibold text-[#31CF76]">
+                  <span className="rounded-full bg-studio-success/15 px-2 py-0.5 text-[11px] font-semibold text-studio-success">
                     {activeBrowserTabsCount} aba(s)
                   </span>
                 )}
@@ -276,11 +276,11 @@ export function InspectorAgentExtraTabs({
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] text-[#979797]">Perfil de navegador</span>
+                  <span className="text-[12px] text-studio-muted">Perfil de navegador</span>
                   <button
                     type="button"
                     onClick={() => setSubView("browser_profiles")}
-                    className="text-[12px] font-semibold text-[#42A0FF] hover:underline"
+                    className="text-[12px] font-semibold text-studio-info hover:underline"
                   >
                     Gerenciar perfis de navegador
                   </button>
@@ -300,7 +300,7 @@ export function InspectorAgentExtraTabs({
 
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-semibold text-[#F0F0F0]">
+                  <span className="text-[12px] font-semibold text-studio-primary">
                     Permitir iniciar novo chat
                   </span>
                   <button
@@ -314,11 +314,11 @@ export function InspectorAgentExtraTabs({
                       void onSaveAgentSettings(agente.agente_id, { allow_new_chat: next });
                     }}
                     className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                      allowNewChatDraft ? "bg-[#007CF7]" : "bg-[#2A2A2A]"
+                      allowNewChatDraft ? "bg-studio-info" : "bg-studio-control-active"
                     }`}
                   >
                     <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${
                         allowNewChatDraft ? "translate-x-4.5" : "translate-x-1"
                       }`}
                     />
@@ -326,7 +326,7 @@ export function InspectorAgentExtraTabs({
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-semibold text-[#F0F0F0]">
+                  <span className="text-[12px] font-semibold text-studio-primary">
                     Mostrar plano antes de tarefas longas
                   </span>
                   <button
@@ -340,11 +340,11 @@ export function InspectorAgentExtraTabs({
                       void onSaveAgentSettings(agente.agente_id, { allow_quick_ack: next });
                     }}
                     className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                      allowQuickAckDraft ? "bg-[#007CF7]" : "bg-[#2A2A2A]"
+                      allowQuickAckDraft ? "bg-studio-info" : "bg-studio-control-active"
                     }`}
                   >
                     <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${
                         allowQuickAckDraft ? "translate-x-4.5" : "translate-x-1"
                       }`}
                     />
@@ -358,9 +358,9 @@ export function InspectorAgentExtraTabs({
                     <button
                       type="button"
                       onClick={() => void onOpenAgentBrowserTakeover(agente.agente_id)}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#242424] px-3 py-1.5 text-[12px] font-semibold text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-studio-control px-3 py-1.5 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-active"
                     >
-                      <Monitor size={13} className="text-[#42A0FF]" />
+                      <Monitor size={13} className="text-studio-info" />
                       <span>Assumir navegador</span>
                     </button>
                   )}
@@ -368,9 +368,9 @@ export function InspectorAgentExtraTabs({
                     <button
                       type="button"
                       onClick={() => void onInspectAgentBrowsingLog(agente.agente_id)}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#242424] px-3 py-1.5 text-[12px] font-semibold text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-studio-control px-3 py-1.5 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-active"
                     >
-                      <MousePointerClick size={13} className="text-[#31CF76]" />
+                      <MousePointerClick size={13} className="text-studio-success" />
                       <span>Inspecionar log gravado ({userBrowsingStepsCount})</span>
                     </button>
                   )}
@@ -378,8 +378,8 @@ export function InspectorAgentExtraTabs({
               )}
             </div>
 
-            <div className="rounded-xl bg-[#212121] border border-white/[0.06] p-3.5 space-y-2.5">
-              <div className="text-[11.5px] font-semibold text-[#979797]">Manutenção</div>
+            <div className="rounded-xl bg-studio-surface border border-studio p-3.5 space-y-2.5">
+              <div className="text-[11.5px] font-semibold text-studio-muted">Manutenção</div>
 
               {onRestoreAgentDefaults && (
                 <button
@@ -393,7 +393,7 @@ export function InspectorAgentExtraTabs({
                       setSaving(false);
                     }
                   }}
-                  className="w-full rounded-xl bg-[#2A2A2A] hover:bg-[#333338] px-3 py-2 text-[12px] font-semibold text-white transition-colors"
+                  className="w-full rounded-xl bg-studio-control-active hover:bg-studio-control-hover px-3 py-2 text-[12px] font-semibold text-studio-primary transition-colors"
                 >
                   Restaurar padrão do especialista
                 </button>
@@ -401,8 +401,8 @@ export function InspectorAgentExtraTabs({
 
               {onClearChatHistory && (
                 confirmClearHistory ? (
-                  <div className="rounded-xl border border-[#FD2F3B]/40 bg-[#141414] p-3 space-y-2">
-                    <p className="text-[11.5px] text-[#FF7675] font-medium">
+                  <div className="rounded-xl border border-studio-danger/40 bg-studio-native-canvas p-3 space-y-2">
+                    <p className="text-[11.5px] text-studio-danger font-medium">
                       Apagar todas as mensagens da conversa principal com {agente.nome}?
                     </p>
                     <div className="flex items-center justify-end gap-2">
@@ -410,7 +410,7 @@ export function InspectorAgentExtraTabs({
                         type="button"
                         disabled={clearingHistory}
                         onClick={() => setConfirmClearHistory(false)}
-                        className="rounded-lg bg-[#2A2A2A] px-2.5 py-1 text-[11.5px] text-[#DCDCDC] hover:bg-[#343438]"
+                        className="rounded-lg bg-studio-control-active px-2.5 py-1 text-[11.5px] text-studio-secondary hover:bg-studio-control-hover"
                       >
                         Cancelar
                       </button>
@@ -426,7 +426,7 @@ export function InspectorAgentExtraTabs({
                             setClearingHistory(false);
                           }
                         }}
-                        className="rounded-lg bg-[#FD2F3B] px-3 py-1 text-[11.5px] font-semibold text-white hover:bg-[#e12732]"
+                        className="rounded-lg bg-studio-danger px-3 py-1 text-[11.5px] font-semibold text-white hover:opacity-90"
                       >
                         {clearingHistory ? "Apagando..." : "Confirmar exclusão"}
                       </button>
@@ -436,7 +436,7 @@ export function InspectorAgentExtraTabs({
                   <button
                     type="button"
                     onClick={() => setConfirmClearHistory(true)}
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#FD2F3B]/30 bg-[#FD2F3B]/10 hover:bg-[#FD2F3B]/20 px-3 py-2 text-[12px] font-semibold text-[#FF7675] transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-studio-danger/30 bg-studio-danger/10 hover:bg-studio-danger/20 px-3 py-2 text-[12px] font-semibold text-studio-danger transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Apagar histórico do chat</span>

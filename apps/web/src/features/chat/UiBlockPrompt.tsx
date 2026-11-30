@@ -117,11 +117,11 @@ export function UiBlockPrompt({
               : "Ação recusada";
 
     return (
-      <div className="w-full rounded-[14px] bg-[#1A1A1A] border border-[rgba(255,255,255,0.06)] p-4 flex items-center justify-between gap-2">
-        <span className="text-[14px] font-semibold text-[#DCDCDC]">{title}</span>
+      <div className="w-full rounded-[14px] bg-studio-canvas border border-studio p-4 flex items-center justify-between gap-2">
+        <span className="text-[14px] font-semibold text-studio-secondary">{title}</span>
         <span
           className={`text-[12px] font-semibold ${
-            answered ? "text-[#31CF76]" : "text-[#979797]"
+            answered ? "text-studio-success" : "text-studio-muted"
           }`}
         >
           {feedbackLabel}
@@ -134,10 +134,10 @@ export function UiBlockPrompt({
   if (variant === "progress" || variant === "block_run") {
     const stepsList = Array.isArray(spec.steps) ? (spec.steps as Array<{ label?: string; done?: boolean } | string>) : [];
     return (
-      <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] p-4 flex flex-col gap-4">
+      <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong p-4 flex flex-col gap-4">
         <div className="flex items-center gap-2">
-          <Loader2 className="w-4 h-4 text-[#42A0FF] animate-spin" />
-          <h3 className="text-[14px] font-semibold text-[#FFFFFF]">{title}</h3>
+          <Loader2 className="w-4 h-4 text-studio-info animate-spin" />
+          <h3 className="text-[14px] font-semibold text-studio-primary">{title}</h3>
         </div>
         {stepsList.length > 0 && (
           <div className="flex flex-col gap-2">
@@ -147,11 +147,11 @@ export function UiBlockPrompt({
               return (
                 <div key={`prog-${idx}`} className="flex items-center gap-2 text-[14px]">
                   {done ? (
-                    <CheckCircle2 className="w-4 h-4 text-[#31CF76] shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-studio-success shrink-0" />
                   ) : (
-                    <Loader2 className="w-4 h-4 text-[#42A0FF] animate-spin shrink-0" />
+                    <Loader2 className="w-4 h-4 text-studio-info animate-spin shrink-0" />
                   )}
-                  <span className={done ? "text-[#31CF76]" : "text-[#DCDCDC]"}>{label}</span>
+                  <span className={done ? "text-studio-success" : "text-studio-secondary"}>{label}</span>
                 </div>
               );
             })}
@@ -168,9 +168,9 @@ export function UiBlockPrompt({
         ? choiceOptions
         : actions.map((a) => ({ value: a.id, label: a.label }));
     return (
-      <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] border-l-4 border-l-[#007CF7] p-4 flex flex-col gap-4">
-        <h3 className="text-[14px] font-semibold text-[#FFFFFF]">{title}</h3>
-        {description && <p className="text-[14px] font-normal text-[#DCDCDC]">{description}</p>}
+      <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong border-l-4 border-l-studio-info p-4 flex flex-col gap-4">
+        <h3 className="text-[14px] font-semibold text-studio-primary">{title}</h3>
+        {description && <p className="text-[14px] font-normal text-studio-secondary">{description}</p>}
         <div className="flex flex-wrap gap-2">
           {quickItems.map((item) => (
             <button
@@ -178,7 +178,7 @@ export function UiBlockPrompt({
               type="button"
               disabled={submitting}
               onClick={() => void dispatchAction(item.value, { reply: item.label })}
-              className="rounded-full bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#FFFFFF]"
+              className="rounded-full bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-primary"
             >
               {item.label}
             </button>
@@ -202,10 +202,10 @@ export function UiBlockPrompt({
     };
 
     return (
-      <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] border-l-4 border-l-[#007CF7] p-4 flex flex-col gap-4">
+      <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong border-l-4 border-l-studio-info p-4 flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h3 className="text-[14px] font-semibold text-[#FFFFFF]">{title}</h3>
-          {description && <p className="text-[14px] font-normal text-[#DCDCDC]">{description}</p>}
+          <h3 className="text-[14px] font-semibold text-studio-primary">{title}</h3>
+          {description && <p className="text-[14px] font-normal text-studio-secondary">{description}</p>}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -216,35 +216,30 @@ export function UiBlockPrompt({
                 key={opt.value}
                 type="button"
                 onClick={() => toggleChoice(opt.value)}
-                style={
-                  active
-                    ? { backgroundColor: "rgba(0, 124, 247, 0.14)", borderColor: "#007CF7" }
-                    : undefined
-                }
                 className={`rounded-lg p-4 text-left border flex items-start justify-between gap-2 ${
                   active
-                    ? "border-[#007CF7]"
-                    : "bg-[#242424] hover:bg-[#2A2A2A] border-[rgba(255,255,255,0.06)]"
+                    ? "bg-studio-info/15 border-studio-info"
+                    : "bg-studio-control hover:bg-studio-control-active border-studio"
                 }`}
               >
                 <div className="flex flex-col gap-1">
-                  <span className="text-[14px] font-semibold text-[#FFFFFF]">{opt.label}</span>
+                  <span className="text-[14px] font-semibold text-studio-primary">{opt.label}</span>
                   {opt.description && (
-                    <span className="text-[12px] font-normal text-[#979797]">{opt.description}</span>
+                    <span className="text-[12px] font-normal text-studio-muted">{opt.description}</span>
                   )}
                 </div>
-                {active && <Check className="w-4 h-4 text-[#007CF7] shrink-0" />}
+                {active && <Check className="w-4 h-4 text-studio-info shrink-0" />}
               </button>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-2 pt-2 border-t border-[rgba(255,255,255,0.06)]">
+        <div className="flex items-center gap-2 pt-2 border-t border-studio">
           <button
             type="button"
             disabled={submitting || selectedChoices.length === 0}
             onClick={() => void dispatchAction("apply_choice", { selected: selectedChoices })}
-            className="studio-btn-primary rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] disabled:opacity-40"
+            className="studio-btn-primary rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light disabled:opacity-40"
           >
             Aplicar seleção
           </button>
@@ -252,7 +247,7 @@ export function UiBlockPrompt({
             type="button"
             disabled={submitting}
             onClick={() => void dispatchAction("discard", {}, "cancel")}
-            className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+            className="rounded-lg bg-studio-control hover:bg-studio-control-active px-4 py-2 text-[14px] font-semibold text-studio-secondary"
           >
             Descartar bloco
           </button>
@@ -278,10 +273,10 @@ export function UiBlockPrompt({
     };
 
     return (
-      <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] border-l-4 border-l-[#007CF7] p-4 flex flex-col gap-4">
+      <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong border-l-4 border-l-studio-info p-4 flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h3 className="text-[14px] font-semibold text-[#FFFFFF]">{title}</h3>
-          {description && <p className="text-[14px] font-normal text-[#DCDCDC]">{description}</p>}
+          <h3 className="text-[14px] font-semibold text-studio-primary">{title}</h3>
+          {description && <p className="text-[14px] font-normal text-studio-secondary">{description}</p>}
         </div>
 
         <div className="flex flex-col gap-4">
@@ -293,11 +288,11 @@ export function UiBlockPrompt({
               const currentStr = String(val ?? "");
               return (
                 <div key={field.name} className="flex flex-col gap-1">
-                  <span className="text-[12px] font-semibold text-[#DCDCDC]">{field.label}</span>
+                  <span className="text-[12px] font-semibold text-studio-secondary">{field.label}</span>
                   <div
                     role="listbox"
                     aria-label={field.label}
-                    className="rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.12)] p-1 flex flex-col gap-1"
+                    className="rounded-lg bg-studio-inset border border-studio-strong p-1 flex flex-col gap-1"
                   >
                     {opts.map((opt) => {
                       const active = currentStr === opt.value;
@@ -310,19 +305,14 @@ export function UiBlockPrompt({
                           onClick={() =>
                             setFormValues((prev) => ({ ...prev, [field.name]: opt.value }))
                           }
-                          style={
-                            active
-                              ? { backgroundColor: "rgba(0, 124, 247, 0.14)", borderColor: "#007CF7" }
-                              : undefined
-                          }
                           className={`w-full text-left rounded-md px-4 py-2 text-[14px] flex items-center justify-between border ${
                             active
-                              ? "font-semibold text-[#FFFFFF] border-[#007CF7]"
-                              : "font-normal text-[#DCDCDC] border-transparent hover:bg-[#242424]"
+                              ? "font-semibold bg-studio-info/15 text-studio-primary border-studio-info"
+                              : "font-normal text-studio-secondary border-transparent hover:bg-studio-control"
                           }`}
                         >
                           <span>{opt.label}</span>
-                          {active && <Check className="w-4 h-4 text-[#007CF7]" />}
+                          {active && <Check className="w-4 h-4 text-studio-info" />}
                         </button>
                       );
                     })}
@@ -336,16 +326,16 @@ export function UiBlockPrompt({
               return (
                 <label
                   key={field.name}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-[#242424] px-4 py-2 cursor-pointer"
+                  className="flex items-center justify-between gap-2 rounded-lg bg-studio-control px-4 py-2 cursor-pointer"
                 >
-                  <span className="text-[14px] font-normal text-[#FFFFFF]">{field.label}</span>
+                  <span className="text-[14px] font-normal text-studio-primary">{field.label}</span>
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={(e) =>
                       setFormValues((prev) => ({ ...prev, [field.name]: e.target.checked }))
                     }
-                    className="w-4 h-4 accent-[#007CF7]"
+                    className="w-4 h-4 accent-[var(--studio-info)]"
                   />
                 </label>
               );
@@ -354,7 +344,7 @@ export function UiBlockPrompt({
             if (field.type === "textarea") {
               return (
                 <div key={field.name} className="flex flex-col gap-1">
-                  <label className="text-[12px] font-semibold text-[#DCDCDC]">{field.label}</label>
+                  <label className="text-[12px] font-semibold text-studio-secondary">{field.label}</label>
                   <textarea
                     rows={3}
                     value={String(val ?? "")}
@@ -362,7 +352,7 @@ export function UiBlockPrompt({
                     onChange={(e) =>
                       setFormValues((prev) => ({ ...prev, [field.name]: e.target.value }))
                     }
-                    className="rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] text-[#FFFFFF] placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                    className="rounded-lg bg-studio-inset border border-studio-strong px-4 py-2 text-[14px] text-studio-primary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                   />
                 </div>
               );
@@ -370,7 +360,7 @@ export function UiBlockPrompt({
 
             return (
               <div key={field.name} className="flex flex-col gap-1">
-                <label className="text-[12px] font-semibold text-[#DCDCDC]">{field.label}</label>
+                <label className="text-[12px] font-semibold text-studio-secondary">{field.label}</label>
                 <input
                   type={field.type === "number" ? "number" : field.type === "date" ? "date" : "text"}
                   min={field.min}
@@ -384,7 +374,7 @@ export function UiBlockPrompt({
                         field.type === "number" ? Number(e.target.value) : e.target.value,
                     }))
                   }
-                  className="rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] text-[#FFFFFF] placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="rounded-lg bg-studio-inset border border-studio-strong px-4 py-2 text-[14px] text-studio-primary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 />
               </div>
             );
@@ -392,15 +382,15 @@ export function UiBlockPrompt({
         </div>
 
         {formError && (
-          <p className="text-[12px] font-semibold text-[#FD2F3B]">{formError}</p>
+          <p className="text-[12px] font-semibold text-studio-danger">{formError}</p>
         )}
 
-        <div className="flex items-center gap-2 pt-2 border-t border-[rgba(255,255,255,0.06)]">
+        <div className="flex items-center gap-2 pt-2 border-t border-studio">
           <button
             type="button"
             disabled={submitting}
             onClick={() => void handleFormSubmit()}
-            className="studio-btn-primary rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414]"
+            className="studio-btn-primary rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light"
           >
             Submeter formulário
           </button>
@@ -408,7 +398,7 @@ export function UiBlockPrompt({
             type="button"
             disabled={submitting}
             onClick={() => void dispatchAction("discard", {}, "cancel")}
-            className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+            className="rounded-lg bg-studio-control hover:bg-studio-control-active px-4 py-2 text-[14px] font-semibold text-studio-secondary"
           >
             Descartar bloco
           </button>
@@ -422,27 +412,27 @@ export function UiBlockPrompt({
     const planSteps = Array.isArray(spec.steps) ? (spec.steps as string[]) : [];
     const hasAlternative = Boolean(spec.alternativeLabel) || actions.some((a) => a.id === "alternative");
     return (
-      <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] border-l-4 border-l-[#007CF7] p-4 flex flex-col gap-4">
-        <h3 className="text-[20px] font-semibold leading-[1.4] text-[#FFFFFF]">{title}</h3>
-        {description && <p className="text-[14px] font-normal text-[#DCDCDC]">{description}</p>}
+      <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong border-l-4 border-l-studio-info p-4 flex flex-col gap-4">
+        <h3 className="text-[20px] font-semibold leading-[1.4] text-studio-primary">{title}</h3>
+        {description && <p className="text-[14px] font-normal text-studio-secondary">{description}</p>}
         {planSteps.length > 0 && (
-          <ol className="flex flex-col gap-2 list-decimal list-inside text-[14px] text-[#DCDCDC]">
+          <ol className="flex flex-col gap-2 list-decimal list-inside text-[14px] text-studio-secondary">
             {planSteps.map((s, idx) => (
               <li key={`ap-${idx}`}>{s}</li>
             ))}
           </ol>
         )}
         {markdownPreview && (
-          <pre className="rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.06)] p-4 text-[12px] font-terminal text-[#DCDCDC] whitespace-pre-wrap">
+          <pre className="rounded-lg bg-studio-inset border border-studio p-4 text-[12px] font-terminal text-studio-secondary whitespace-pre-wrap">
             {markdownPreview}
           </pre>
         )}
-        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[rgba(255,255,255,0.06)]">
+        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-studio">
           <button
             type="button"
             disabled={submitting}
             onClick={() => void dispatchAction("start")}
-            className="studio-btn-primary rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414]"
+            className="studio-btn-primary rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light"
           >
             Iniciar plano
           </button>
@@ -451,7 +441,7 @@ export function UiBlockPrompt({
               type="button"
               disabled={submitting}
               onClick={() => void dispatchAction("alternative")}
-              className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+              className="rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary"
             >
               Executar alternativa
             </button>
@@ -460,7 +450,7 @@ export function UiBlockPrompt({
             type="button"
             disabled={submitting}
             onClick={() => void dispatchAction("abort", {}, "cancel")}
-            className="rounded-lg bg-transparent hover:bg-[#242424] px-4 py-2 text-[14px] font-semibold text-[#FD2F3B]"
+            className="rounded-lg bg-transparent hover:bg-studio-control px-4 py-2 text-[14px] font-semibold text-studio-danger"
           >
             Abortar plano
           </button>
@@ -480,10 +470,10 @@ export function UiBlockPrompt({
 
   const borderLeftClass =
     tone === "danger"
-      ? "border-l-[#FD2F3B]"
+      ? "border-l-studio-danger"
       : tone === "warning"
-        ? "border-l-[#FF9412]"
-        : "border-l-[#007CF7]";
+        ? "border-l-studio-warning"
+        : "border-l-studio-info";
 
   const rawHold = primaryAction?.confirmHold ?? spec.confirmHold;
   const requiresHold = isDanger || Boolean(rawHold);
@@ -494,29 +484,29 @@ export function UiBlockPrompt({
 
   return (
     <div
-      className={`w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] border-l-4 ${borderLeftClass} p-4 flex flex-col gap-4`}
+      className={`w-full rounded-[14px] bg-studio-surface border border-studio-strong border-l-4 ${borderLeftClass} p-4 flex flex-col gap-4`}
     >
       <div className="flex items-start gap-2">
         {tone === "danger" ? (
-          <ShieldAlert className="w-5 h-5 text-[#FD2F3B] shrink-0" />
+          <ShieldAlert className="w-5 h-5 text-studio-danger shrink-0" />
         ) : tone === "warning" ? (
-          <AlertTriangle className="w-5 h-5 text-[#FF9412] shrink-0" />
+          <AlertTriangle className="w-5 h-5 text-studio-warning shrink-0" />
         ) : null}
         <div className="flex flex-col gap-1">
-          <h3 className="text-[14px] font-semibold leading-[1.43] text-[#FFFFFF]">{title}</h3>
+          <h3 className="text-[14px] font-semibold leading-[1.43] text-studio-primary">{title}</h3>
           {description && (
-            <p className="text-[14px] font-normal leading-[1.43] text-[#DCDCDC]">{description}</p>
+            <p className="text-[14px] font-normal leading-[1.43] text-studio-secondary">{description}</p>
           )}
         </div>
       </div>
 
       {markdownPreview && (
-        <pre className="rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.06)] p-4 text-[12px] font-normal leading-[1.33] font-terminal text-[#DCDCDC] whitespace-pre-wrap overflow-x-auto">
+        <pre className="rounded-lg bg-studio-inset border border-studio p-4 text-[12px] font-normal leading-[1.33] font-terminal text-studio-secondary whitespace-pre-wrap overflow-x-auto">
           {markdownPreview}
         </pre>
       )}
 
-      <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-[rgba(255,255,255,0.06)]">
+      <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-studio">
         {requiresHold ? (
           <UiHoldButton
             label="Segurar para aprovar"
@@ -530,7 +520,7 @@ export function UiBlockPrompt({
             type="button"
             disabled={submitting}
             onClick={() => void dispatchAction(primaryAction?.id ?? "confirm")}
-            className="studio-btn-primary rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] disabled:opacity-50"
+            className="studio-btn-primary rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light disabled:opacity-50"
           >
             Aprovar ação
           </button>
@@ -540,7 +530,7 @@ export function UiBlockPrompt({
           type="button"
           disabled={submitting}
           onClick={() => void dispatchAction("reject", {}, "cancel")}
-          className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+          className="rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary"
         >
           Recusar ação
         </button>

@@ -12,7 +12,6 @@ import type { WorkspaceRailController } from "./useWorkspaceRailController";
 export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailController }) {
   const {
     onSelectSection,
-    uso,
     onRefreshUsage,
     whatsappStatus,
     onOpenWhatsAppModal,
@@ -39,11 +38,11 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
             role="dialog"
             aria-label="Todas as contas conectadas"
             data-testid="rail-all-accounts-menu"
-            className="absolute left-[54px] bottom-14 w-[312px] rounded-2xl bg-[#1C1C1C]/98 backdrop-blur-xl border border-white/[0.11] shadow-2xl p-3 z-50 text-left space-y-2"
+            className="absolute left-[54px] bottom-14 w-[312px] rounded-2xl bg-studio-surface/95 backdrop-blur-xl border border-studio-strong shadow-studio-popover p-3 z-50 text-left space-y-2"
           >
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
-              <span className="flex items-center gap-1.5 text-[12px] font-semibold text-white">
-                <Activity className="h-3.5 w-3.5 text-[#31CF76]" />
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-studio">
+              <span className="flex items-center gap-1.5 text-[12px] font-semibold text-studio-primary">
+                <Activity className="h-3.5 w-3.5 text-studio-success" />
                 <span>Contas conectadas ({orderedAccounts.length})</span>
               </span>
               {onRefreshUsage && (
@@ -51,7 +50,7 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                   type="button"
                   onClick={() => void handleRefresh()}
                   title="Atualizar cotas ao vivo"
-                  className="h-6 w-6 rounded-lg flex items-center justify-center text-[#979797] hover:text-white hover:bg-white/[0.06]"
+                  className="h-6 w-6 rounded-lg flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control-hover"
                 >
                   <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} />
                 </button>
@@ -75,7 +74,7 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                       setActiveAccountId(acc.id);
                       if (!hasQuota) triggerFallbackUsageSync();
                     }}
-                    className="w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-white/[0.06] transition-colors text-left"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-studio-control-hover transition-colors text-left"
                   >
                     <ConcentricQuotaRings
                       percentages={ringPercents}
@@ -84,24 +83,24 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[12px] font-medium text-white truncate">
+                        <span className="text-[12px] font-medium text-studio-primary truncate">
                           {providerShortName(acc.provedor)}
                         </span>
                         <span
                           className={`text-[11px] font-semibold tabular-nums shrink-0 ${
                             minPct === null
-                              ? "text-[#31CF76]"
+                              ? "text-studio-success"
                               : minPct >= 50
-                                ? "text-[#DCDCDC]"
+                                ? "text-studio-secondary"
                                 : minPct >= 20
-                                  ? "text-[#FDCB6E]"
-                                  : "text-[#FF7675]"
+                                  ? "text-studio-warning"
+                                  : "text-studio-danger"
                           }`}
                         >
                           {minPct !== null ? `${minPct}%` : "Conectada"}
                         </span>
                       </div>
-                      <p className="text-[10.5px] text-[#8E8E93] truncate">
+                      <p className="text-[10.5px] text-studio-muted truncate">
                         {acc.email ?? acc.rotulo ?? acc.id}
                       </p>
                     </div>
@@ -117,9 +116,9 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
           <div
             role="dialog"
             aria-label="Resumo de uso e cotas da conta"
-            className="absolute left-[54px] bottom-14 w-[320px] rounded-2xl bg-[#1C1C1C]/98 backdrop-blur-xl border border-white/[0.11] shadow-2xl p-3.5 z-50 text-left"
+            className="absolute left-[54px] bottom-14 w-[320px] rounded-2xl bg-studio-surface/95 backdrop-blur-xl border border-studio-strong shadow-studio-popover p-3.5 z-50 text-left"
           >
-            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-studio">
               <button
                 type="button"
                 onClick={() => {
@@ -128,9 +127,9 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                   setFallbackPopoverOpen(false);
                   onSelectSection("uso");
                 }}
-                className="flex items-center gap-1.5 text-[12.5px] font-semibold text-white hover:text-[#31CF76] transition-colors"
+                className="flex items-center gap-1.5 text-[12.5px] font-semibold text-studio-primary hover:text-studio-success transition-colors"
               >
-                <Activity className="h-3.5 w-3.5 text-[#979797]" />
+                <Activity className="h-3.5 w-3.5 text-studio-muted" />
                 <span>Uso</span>
               </button>
               <div className="flex items-center gap-1.5">
@@ -139,7 +138,7 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                     type="button"
                     onClick={() => void handleRefresh()}
                     title="Atualizar cotas ao vivo"
-                    className="h-6 w-6 rounded-lg flex items-center justify-center text-[#979797] hover:text-white hover:bg-white/[0.06]"
+                    className="h-6 w-6 rounded-lg flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control-hover"
                   >
                     <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} />
                   </button>
@@ -152,7 +151,7 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                     setFallbackPopoverOpen(false);
                     onSelectSection("uso");
                   }}
-                  className="text-[11px] text-[#979797] hover:text-white px-2 py-0.5 rounded-lg bg-white/[0.05]"
+                  className="text-[11px] text-studio-muted hover:text-studio-primary px-2 py-0.5 rounded-lg bg-studio-control"
                 >
                   Ver relatório
                 </button>
@@ -165,13 +164,13 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                   const hasAccountQuotas = acc.grupos_cota && acc.grupos_cota.length > 0;
                   return (
                     <div key={acc.id} className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-white">
+                      <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-studio-primary">
                         <span className="flex items-center gap-1.5 min-w-0">
                           <ProviderLogo provider={acc.provedor} size={13} />
                           <span className="truncate">{providerShortName(acc.provedor)}</span>
                         </span>
                         {acc.email && (
-                          <span className="text-[10.5px] font-normal text-[#787878] truncate max-w-[185px]">
+                          <span className="text-[10.5px] font-normal text-studio-dim truncate max-w-[185px]">
                             {acc.email}
                           </span>
                         )}
@@ -187,7 +186,7 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                             return (
                               <div key={grupo.nome} className="space-y-1.5">
                                 {showHeading && (
-                                  <div className="text-[12px] font-semibold text-white leading-tight">
+                                  <div className="text-[12px] font-semibold text-studio-primary leading-tight">
                                     {grupo.nome}
                                   </div>
                                 )}
@@ -200,11 +199,11 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                                         className="flex items-center justify-between gap-3"
                                       >
                                         <div className="min-w-0">
-                                          <div className="text-[11.5px] text-[#979797] leading-snug">
+                                          <div className="text-[11.5px] text-studio-muted leading-snug">
                                             {formatUsageWindowLabel(win.janela, win.rotulo)}
                                           </div>
                                           {win.reseta_em_texto && (
-                                            <div className="text-[10.5px] text-[#787878] leading-snug">
+                                            <div className="text-[10.5px] text-studio-dim leading-snug">
                                               Reinicia em {win.reseta_em_texto}
                                             </div>
                                           )}
@@ -213,10 +212,10 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                                           <span
                                             className={`text-[11.5px] font-semibold tabular-nums ${
                                               pct >= 50
-                                                ? "text-[#DCDCDC]"
+                                                ? "text-studio-secondary"
                                                 : pct >= 20
-                                                  ? "text-[#FDCB6E]"
-                                                  : "text-[#FF7675]"
+                                                  ? "text-studio-warning"
+                                                  : "text-studio-danger"
                                             }`}
                                           >
                                             {pct}% restante
@@ -234,10 +233,10 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                       ) : (
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between text-[11.5px]">
-                            <span className="text-[#979797]">Status</span>
-                            <span className="text-[#31CF76]">Conectada</span>
+                            <span className="text-studio-muted">Status</span>
+                            <span className="text-studio-success">Conectada</span>
                           </div>
-                          <p className="text-[11px] text-[#787878]">
+                          <p className="text-[11px] text-studio-dim">
                             {refreshing ? (
                               "Sincronizando janelas de cota..."
                             ) : (
@@ -255,14 +254,14 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                 <div className="space-y-2">
                   {allAccounts.map((acc) => (
                     <div key={acc.id} className="flex items-center justify-between text-[11.5px] gap-2">
-                      <div className="flex items-center gap-1.5 text-[#DCDCDC] truncate">
+                      <div className="flex items-center gap-1.5 text-studio-secondary truncate">
                         <ProviderLogo provider={acc.provedor} size={13} />
                         <span className="truncate">{acc.email ?? acc.rotulo ?? acc.id}</span>
                       </div>
-                      <span className="text-[#31CF76] shrink-0">Conectada</span>
+                      <span className="text-studio-success shrink-0">Conectada</span>
                     </div>
                   ))}
-                  <p className="text-[11px] text-[#787878]">
+                  <p className="text-[11px] text-studio-dim">
                     {refreshing ? (
                       "Sincronizando janelas de cota..."
                     ) : (
@@ -274,7 +273,7 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                 </div>
               ) : (
                 <div className="space-y-2.5 py-1">
-                  <p className="text-[11.5px] text-[#979797] leading-relaxed">
+                  <p className="text-[11.5px] text-studio-muted leading-relaxed">
                     Nenhuma conta Google, Claude ou ChatGPT conectada ainda no Studio.
                   </p>
                   <button
@@ -300,16 +299,16 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
           onClick={onOpenWhatsAppModal}
           title={whatsappStatus === "conectado" ? "WhatsApp Conectado" : "Conectar WhatsApp"}
           aria-label="WhatsApp Móvel QR"
-          className="relative h-9 w-9 rounded-xl flex items-center justify-center text-[#979797] hover:text-white hover:bg-[#1A1A1A] transition-colors"
+          className="relative h-9 w-9 rounded-xl flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-canvas transition-colors"
         >
           <Smartphone className="h-[17px] w-[17px]" />
           <span
-            className={`absolute bottom-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-[#0D0D0D] ${
+            className={`absolute bottom-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-studio-frame ${
               whatsappStatus === "conectado"
-                ? "bg-[#31CF76]"
+                ? "bg-studio-success"
                 : whatsappStatus === "aguardando_qrcode"
-                  ? "bg-[#FF9412]"
-                  : "bg-[#6A6A6A]"
+                  ? "bg-studio-warning"
+                  : "bg-studio-dim"
             }`}
           />
         </button>

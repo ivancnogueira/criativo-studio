@@ -99,10 +99,10 @@ function SwitchItem({
   onChange: (next: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.06] bg-[#212121] px-4 py-3">
+    <div className="flex items-center justify-between gap-4 rounded-xl border border-studio bg-studio-surface px-4 py-3">
       <div className="min-w-0">
-        <div className="text-[13px] font-semibold text-white">{label}</div>
-        <div className="text-[11.5px] text-[#979797]">{description}</div>
+        <div className="text-[13px] font-semibold text-studio-primary">{label}</div>
+        <div className="text-[11.5px] text-studio-muted">{description}</div>
       </div>
       <button
         type="button"
@@ -111,11 +111,11 @@ function SwitchItem({
         aria-label={label}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors ${
-          checked ? "border-[#007CF7] bg-[#007CF7]" : "border-white/15 bg-[#141414]"
+          checked ? "border-studio-info bg-studio-info" : "border-studio-strong bg-studio-native-canvas"
         }`}
       >
         <span
-          className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white transition-transform ${
+          className={`pointer-events-none inline-block h-3.5 w-3.5 translate-y-0.5 rounded-full bg-white shadow-sm transition-transform ${
             checked ? "translate-x-4" : "translate-x-0.5"
           }`}
         />
@@ -149,11 +149,11 @@ export const NotificationMatrix: React.FC<NotificationMatrixProps> = ({
   ];
 
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-2.5">
-      <div className="text-[13px] font-semibold text-white">
+    <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-2.5">
+      <div className="text-[13px] font-semibold text-studio-primary">
         Matriz por Criativo e canal
       </div>
-      <div className="max-h-56 overflow-y-auto divide-y divide-white/[0.06]">
+      <div className="max-h-56 overflow-y-auto divide-y divide-studio">
         {rows.map((row) => {
           const current = matriz[row.id] ?? "all";
           return (
@@ -162,12 +162,12 @@ export const NotificationMatrix: React.FC<NotificationMatrixProps> = ({
               className="py-2 flex flex-wrap items-center justify-between gap-2"
             >
               <div className="min-w-0">
-                <span className="text-[12.5px] font-medium text-white truncate block">
+                <span className="text-[12.5px] font-medium text-studio-primary truncate block">
                   {row.nome}
                 </span>
-                <span className="text-[10.5px] text-[#6A6A6A]">{row.kind}</span>
+                <span className="text-[10.5px] text-studio-dim">{row.kind}</span>
               </div>
-              <div className="inline-flex rounded-lg border border-white/[0.06] bg-[#141414] p-0.5 gap-0.5">
+              <div className="inline-flex rounded-lg border border-studio bg-studio-native-canvas p-0.5 gap-0.5">
                 {levels.map((lv) => (
                   <button
                     key={lv.value}
@@ -175,8 +175,8 @@ export const NotificationMatrix: React.FC<NotificationMatrixProps> = ({
                     onClick={() => onChangeLevel(row.id, lv.value)}
                     className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
                       current === lv.value
-                        ? "bg-[#2A2A2A] text-white"
-                        : "text-[#979797] hover:text-white"
+                        ? "bg-studio-control-active text-studio-primary"
+                        : "text-studio-muted hover:text-studio-primary"
                     }`}
                   >
                     {lv.label}
@@ -249,9 +249,9 @@ export const SettingsNotificationsTab: React.FC<SettingsNotificationsTabProps> =
         onChange={(next) => onChange({ ...notificacoes, mostrar_preview: next })}
       />
 
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-2">
-        <div className="text-[13px] font-semibold text-white">Notificações nativas do sistema (Desktop)</div>
-        <div className="text-[11.5px] text-[#979797]">
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-2">
+        <div className="text-[13px] font-semibold text-studio-primary">Notificações nativas do sistema (Desktop)</div>
+        <div className="text-[11.5px] text-studio-muted">
           Define quando o app Electron envia alertas nativos com foco automático ao clicar.
         </div>
         <CarbonSelect<NativeNotificationLevel>
@@ -264,16 +264,16 @@ export const SettingsNotificationsTab: React.FC<SettingsNotificationsTabProps> =
         />
       </div>
 
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-3">
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
-            <Bell className="h-4 w-4 text-[#42A0FF]" />
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-studio-primary">
+            <Bell className="h-4 w-4 text-studio-info" />
             <span>Alertas sonoros locais</span>
           </div>
           <button
             type="button"
             onClick={handleTestNotification}
-            className="rounded-lg bg-[#2A2A2A] px-3 py-1.5 text-[12px] font-semibold text-[#F0F0F0] hover:bg-[#333333]"
+            className="rounded-lg bg-studio-control-active px-3 py-1.5 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover"
           >
             Testar notificação
           </button>
@@ -281,7 +281,7 @@ export const SettingsNotificationsTab: React.FC<SettingsNotificationsTabProps> =
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <span className="block text-[12px] font-medium text-[#DCDCDC]">Som de Tarefa Concluída</span>
+            <span className="block text-[12px] font-medium text-studio-secondary">Som de Tarefa Concluída</span>
             <CarbonSelect
               ariaLabel="Som de Tarefa Concluída"
               value={notificacoes.som_tarefa}
@@ -291,7 +291,7 @@ export const SettingsNotificationsTab: React.FC<SettingsNotificationsTabProps> =
             <button
               type="button"
               onClick={() => playStudioPreviewSound(notificacoes.som_tarefa)}
-              className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#141414] px-2.5 py-1 text-[11px] font-semibold text-[#42A0FF] hover:bg-[#242424]"
+              className="inline-flex items-center gap-1 rounded-md border border-studio-strong bg-studio-native-canvas px-2.5 py-1 text-[11px] font-semibold text-studio-info hover:bg-studio-elevated"
             >
               <Volume2 className="h-3 w-3" />
               <span>Ouvir prévia</span>
@@ -299,7 +299,7 @@ export const SettingsNotificationsTab: React.FC<SettingsNotificationsTabProps> =
           </div>
 
           <div className="space-y-1.5">
-            <span className="block text-[12px] font-medium text-[#DCDCDC]">Som de Feedback</span>
+            <span className="block text-[12px] font-medium text-studio-secondary">Som de Feedback</span>
             <CarbonSelect
               ariaLabel="Som de Feedback"
               value={notificacoes.som_feedback}
@@ -309,7 +309,7 @@ export const SettingsNotificationsTab: React.FC<SettingsNotificationsTabProps> =
             <button
               type="button"
               onClick={() => playStudioPreviewSound(notificacoes.som_feedback)}
-              className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#141414] px-2.5 py-1 text-[11px] font-semibold text-[#42A0FF] hover:bg-[#242424]"
+              className="inline-flex items-center gap-1 rounded-md border border-studio-strong bg-studio-native-canvas px-2.5 py-1 text-[11px] font-semibold text-studio-info hover:bg-studio-elevated"
             >
               <Volume2 className="h-3 w-3" />
               <span>Ouvir prévia</span>
@@ -318,7 +318,7 @@ export const SettingsNotificationsTab: React.FC<SettingsNotificationsTabProps> =
         </div>
 
         {previewBanner && (
-          <div className="rounded-lg border border-[#007CF7]/40 bg-[#007CF7]/10 px-3 py-2 text-[12px] text-[#42A0FF]">
+          <div className="rounded-lg border border-studio-info/40 bg-studio-info/10 px-3 py-2 text-[12px] text-studio-info">
             {previewBanner}
           </div>
         )}
@@ -366,17 +366,17 @@ export const SettingsVoiceTab: React.FC<SettingsVoiceTabProps> = ({ voz, onChang
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-3">
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <div className="text-[13px] font-semibold text-white">
+            <div className="text-[13px] font-semibold text-studio-primary">
               Motor de Voz Local Isolado (STT/TTS Host)
             </div>
-            <div className="text-[11.5px] text-[#979797]">
+            <div className="text-[11.5px] text-studio-muted">
               Executa inferência local em processo filho dedicado com fallback automático para a nuvem.
             </div>
           </div>
-          <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[10.5px] text-[#DCDCDC]">
+          <span className="rounded-full bg-studio-control px-2.5 py-0.5 text-[10.5px] text-studio-secondary">
             {hostStatus?.running ? `Worker PID ${hostStatus.pid}` : "Sob demanda"}
           </span>
         </div>
@@ -398,11 +398,11 @@ export const SettingsVoiceTab: React.FC<SettingsVoiceTabProps> = ({ voz, onChang
             {hostStatus.models.map((m) => (
               <div
                 key={m.modelId}
-                className="flex items-center justify-between gap-2 rounded-lg bg-[#141414] border border-white/[0.05] px-3 py-2 text-[11.5px]"
+                className="flex items-center justify-between gap-2 rounded-lg bg-studio-native-canvas border border-studio px-3 py-2 text-[11.5px]"
               >
                 <div className="min-w-0">
-                  <span className="text-white font-medium">{m.label}</span>
-                  <span className="text-[#8E8E93] ml-2">
+                  <span className="text-studio-primary font-medium">{m.label}</span>
+                  <span className="text-studio-muted ml-2">
                     ({m.kind.toUpperCase()} · {m.sizeMb} MB)
                   </span>
                 </div>
@@ -414,7 +414,7 @@ export const SettingsVoiceTab: React.FC<SettingsVoiceTabProps> = ({ voz, onChang
                       : daemonApi.installLocalVoiceModel(m.modelId);
                     void op.then(() => reloadHost());
                   }}
-                  className="rounded-md bg-[#2A2A2E] hover:bg-[#34343A] px-2.5 py-1 text-[11px] font-medium text-white"
+                  className="rounded-md bg-studio-control-active hover:bg-studio-control-hover px-2.5 py-1 text-[11px] font-medium text-studio-primary"
                 >
                   {m.installed ? "Remover" : "Instalar"}
                 </button>
@@ -424,9 +424,9 @@ export const SettingsVoiceTab: React.FC<SettingsVoiceTabProps> = ({ voz, onChang
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-white/[0.06] bg-[#212121] p-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-studio bg-studio-surface p-4">
         <div className="space-y-1.5">
-          <span className="block text-[12px] font-medium text-[#DCDCDC]">Provedor de ditado</span>
+          <span className="block text-[12px] font-medium text-studio-secondary">Provedor de ditado</span>
           <CarbonSelect
             ariaLabel="Provedor de ditado por voz"
             value={voz.provedor_ditado}
@@ -440,7 +440,7 @@ export const SettingsVoiceTab: React.FC<SettingsVoiceTabProps> = ({ voz, onChang
           />
         </div>
         <div className="space-y-1.5">
-          <span className="block text-[12px] font-medium text-[#DCDCDC]">Síntese de voz (TTS)</span>
+          <span className="block text-[12px] font-medium text-studio-secondary">Síntese de voz (TTS)</span>
           <CarbonSelect
             ariaLabel="Modelo de síntese de voz TTS"
             value={voz.modelo_tts}
@@ -455,13 +455,13 @@ export const SettingsVoiceTab: React.FC<SettingsVoiceTabProps> = ({ voz, onChang
         </div>
       </div>
 
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-2.5">
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-2 text-[13px] font-semibold text-white">
-            <Mic className="h-4 w-4 text-[#42A0FF]" />
+          <span className="flex items-center gap-2 text-[13px] font-semibold text-studio-primary">
+            <Mic className="h-4 w-4 text-studio-info" />
             <span>Velocidade da fala</span>
           </span>
-          <span className="font-mono text-[12px] text-[#42A0FF] tabular-nums">
+          <span className="font-mono text-[12px] text-studio-info tabular-nums">
             {voz.velocidade.toFixed(2)}x
           </span>
         </div>
@@ -473,7 +473,7 @@ export const SettingsVoiceTab: React.FC<SettingsVoiceTabProps> = ({ voz, onChang
           aria-label="Velocidade da fala TTS"
           value={voz.velocidade}
           onChange={(e) => onChange({ ...voz, velocidade: Number(e.target.value) })}
-          className="w-full accent-[#007CF7]"
+          className="w-full accent-[var(--studio-info)]"
         />
       </div>
 

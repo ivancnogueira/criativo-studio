@@ -93,12 +93,12 @@ export function ChatMessageItem({
                   id={`msg-anchor-${msg.mensagem_id}`}
                   className="my-4 flex items-center gap-4 max-w-[820px] mx-auto"
                 >
-                  <div className="h-px flex-1 bg-white/[0.06]" />
-                  <span className="rounded-full border border-white/[0.06] bg-[#212121] px-4 py-1 text-[12px] font-normal text-[#979797]">
+                  <div className="h-px flex-1 bg-studio-strong" />
+                  <span className="rounded-full border border-studio bg-studio-surface px-4 py-1 text-[12px] font-normal text-studio-muted">
                     {msg.conteudo_markdown?.trim() ||
                       "Novo chat iniciado — contexto do modelo reiniciado · histórico visual preservado"}
                   </span>
-                  <div className="h-px flex-1 bg-white/[0.06]" />
+                  <div className="h-px flex-1 bg-studio-strong" />
                 </div>
               );
             }
@@ -114,9 +114,9 @@ export function ChatMessageItem({
                 <div
                   key={msg.mensagem_id}
                   id={`msg-anchor-${msg.mensagem_id}`}
-                  className="my-2 flex items-center gap-2 max-w-[820px] mr-auto px-2 text-[12px] font-normal text-[#979797]"
+                  className="my-2 flex items-center gap-2 max-w-[820px] mr-auto px-2 text-[12px] font-normal text-studio-muted"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-[#42A0FF] shrink-0" />
+                  <Sparkles className="h-3.5 w-3.5 text-studio-info shrink-0" />
                   <span className="truncate">{summaryText}</span>
                 </div>
               );
@@ -210,7 +210,7 @@ export function ChatMessageItem({
                   id={`msg-anchor-${msg.mensagem_id}`}
                   className={`group relative flex gap-3 max-w-[820px] rounded-2xl p-1 transition ${
                     isUser ? "ml-auto justify-end" : "mr-auto"
-                  } ${isHighlighted ? "ring-2 ring-[#007CF7] bg-[#007CF7]/10" : ""}`}
+                  } ${isHighlighted ? "ring-2 ring-studio-info bg-studio-info/10" : ""}`}
                 >
                 {!isUser && (() => {
                   const senderAgent =
@@ -255,21 +255,21 @@ export function ChatMessageItem({
                     }`}
                   >
                   {isUser && isWhatsAppMsg && (
-                    <div className="mb-1 inline-flex items-center gap-1 rounded-full bg-[#31CF76]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[#31CF76]">
+                    <div className="mb-1 inline-flex items-center gap-1 rounded-full bg-studio-success/15 px-2 py-0.5 text-[10.5px] font-semibold text-studio-success">
                       <Smartphone className="h-2.5 w-2.5" />
                       <span>WhatsApp</span>
                     </div>
                   )}
                   {!isUser && msg.autor_nome && (
-                    <div className="text-[11.5px] font-semibold text-[#979797] flex items-center gap-2">
+                    <div className="text-[11.5px] font-semibold text-studio-muted flex items-center gap-2">
                       <span>{msg.autor_nome}</span>
                       {isWhatsAppMsg && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#31CF76]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[#31CF76]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-studio-success/15 px-2 py-0.5 text-[10.5px] font-semibold text-studio-success">
                           <Smartphone className="h-2.5 w-2.5" />
                           <span>WhatsApp</span>
                         </span>
                       )}
-                      <span className="text-[#6A6A6A] font-normal">
+                      <span className="text-studio-dim font-normal">
                         {new Date(msg.criado_em).toLocaleTimeString("pt-BR", {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -282,7 +282,7 @@ export function ChatMessageItem({
                   {!isUser && showAgentSteps && msg.steps && msg.steps.length > 0 && (() => {
                     const failedCount = msg.steps.filter((s) => s.status === "erro").length;
                     return (
-                    <div className="rounded-xl bg-[#212121] border border-white/[0.06] overflow-hidden">
+                    <div className="rounded-xl bg-studio-surface border border-studio overflow-hidden">
                       <button
                         type="button"
                         onClick={() =>
@@ -291,14 +291,14 @@ export function ChatMessageItem({
                             [msg.mensagem_id]: !prev[msg.mensagem_id],
                           }))
                         }
-                        className="w-full px-3 py-2 flex items-center justify-between text-[11.5px] text-[#979797] hover:text-white"
+                        className="w-full px-3 py-2 flex items-center justify-between text-[11.5px] text-studio-muted hover:text-studio-primary"
                       >
                         <span className="flex items-center gap-1.5">
-                          <Wrench className={`h-3.5 w-3.5 ${failedCount > 0 ? "text-[#FF7675]" : "text-[#31CF76]"}`} />
+                          <Wrench className={`h-3.5 w-3.5 ${failedCount > 0 ? "text-studio-danger" : "text-studio-success"}`} />
                           <span>
                             {msg.steps.length} etapa(s) de ferramenta executada(s)
                             {failedCount > 0 ? (
-                              <span className="text-[#FF9B9A] font-medium"> · {failedCount} com falha</span>
+                              <span className="text-studio-danger font-medium"> · {failedCount} com falha</span>
                             ) : null}
                           </span>
                         </span>
@@ -310,33 +310,33 @@ export function ChatMessageItem({
                       </button>
 
                       {expandedSteps[msg.mensagem_id] && (
-                        <div className="px-3 pb-2.5 pt-1 border-t border-white/[0.05] space-y-1.5">
+                        <div className="px-3 pb-2.5 pt-1 border-t border-studio space-y-1.5">
                           {msg.steps.map((st) => (
                             <div
                               key={st.id}
-                              className="flex items-start justify-between gap-2 text-[11.5px] text-[#DCDCDC]"
+                              className="flex items-start justify-between gap-2 text-[11.5px] text-studio-secondary"
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   {st.status === "erro" ? (
-                                    <X className="h-3 w-3 text-[#FF7675] shrink-0" />
+                                    <X className="h-3 w-3 text-studio-danger shrink-0" />
                                   ) : (
-                                    <Check className="h-3 w-3 text-[#31CF76] shrink-0" />
+                                    <Check className="h-3 w-3 text-studio-success shrink-0" />
                                   )}
-                                  <span className="font-terminal text-[#42A0FF]">
+                                  <span className="font-terminal text-studio-info">
                                     [{st.ferramenta}]
                                   </span>
-                                  <span className={st.status === "erro" ? "text-[#FFB3B2]" : ""}>
+                                  <span className={st.status === "erro" ? "text-studio-danger" : ""}>
                                     {st.titulo}
                                   </span>
                                 </div>
                                 {st.status === "erro" && st.detalhes && (
-                                  <p className="mt-0.5 pl-[18px] text-[11px] text-[#FF9B9A] leading-snug break-words">
+                                  <p className="mt-0.5 pl-[18px] text-[11px] text-studio-danger leading-snug break-words">
                                     {st.detalhes}
                                   </p>
                                 )}
                               </div>
-                              <span className="text-[10.5px] text-[#6A6A6A] shrink-0 tabular-nums">
+                              <span className="text-[10.5px] text-studio-dim shrink-0 tabular-nums">
                                 {st.duracao_ms ? `${st.duracao_ms}ms` : st.status === "erro" ? "erro" : "ok"}
                               </span>
                             </div>
@@ -354,7 +354,7 @@ export function ChatMessageItem({
                         ? "space-y-2"
                         : solidBubbles
                           ? "space-y-1.5"
-                          : "space-y-3 text-[#DCDCDC]"
+                          : "space-y-3 text-studio-secondary"
                     }`}
                   >
                     {blocks.map((block, bIdx) => {
@@ -376,10 +376,10 @@ export function ChatMessageItem({
                         const csvKey = `${msg.mensagem_id}-csv-${bIdx}`;
                         return (
                           <div key={bIdx} className="space-y-2">
-                            <div className="overflow-x-auto rounded-xl border border-[#303030] bg-[#141414]">
+                            <div className="overflow-x-auto rounded-xl border border-studio-strong bg-studio-native-canvas">
                               <table className="w-full text-left border-collapse text-[12.5px]">
                                 <thead>
-                                  <tr className="border-b border-[#303030] bg-[#1A1A1A] text-[#A1A1A1]">
+                                  <tr className="border-b border-studio-strong bg-studio-canvas text-studio-muted">
                                     {block.headers.map((h, hIdx) => (
                                       <th key={hIdx} className="px-3.5 py-2 font-medium">
                                         {renderInlineMarkdown(h)}
@@ -387,9 +387,9 @@ export function ChatMessageItem({
                                     ))}
                                   </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#303030]/70 text-[#F5F5F5]">
+                                <tbody className="divide-y divide-studio text-studio-primary">
                                   {block.rows.map((row, rIdx) => (
-                                    <tr key={rIdx} className="hover:bg-white/[0.03]">
+                                    <tr key={rIdx} className="hover:bg-studio-surface/60">
                                       {row.map((cell, cIdx) => (
                                         <td key={cIdx} className="px-3.5 py-2 align-top">
                                           {renderInlineMarkdown(cell)}
@@ -400,14 +400,14 @@ export function ChatMessageItem({
                                 </tbody>
                               </table>
                             </div>
-                            <div className="flex items-center justify-center gap-4 text-[11.5px] text-[#979797]">
+                            <div className="flex items-center justify-center gap-4 text-[11.5px] text-studio-muted">
                               <button
                                 type="button"
                                 onClick={() => handleCopy(mdKey, block.content)}
-                                className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+                                className="inline-flex items-center gap-1.5 hover:text-studio-primary transition-colors"
                               >
                                 {copiedId === mdKey ? (
-                                  <Check className="h-3.5 w-3.5 text-[#31CF76]" />
+                                  <Check className="h-3.5 w-3.5 text-studio-success" />
                                 ) : (
                                   <Copy className="h-3.5 w-3.5" />
                                 )}
@@ -418,10 +418,10 @@ export function ChatMessageItem({
                                 onClick={() =>
                                   handleCopy(csvKey, toCsv(block.headers ?? [], block.rows ?? []))
                                 }
-                                className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+                                className="inline-flex items-center gap-1.5 hover:text-studio-primary transition-colors"
                               >
                                 {copiedId === csvKey ? (
-                                  <Check className="h-3.5 w-3.5 text-[#31CF76]" />
+                                  <Check className="h-3.5 w-3.5 text-studio-success" />
                                 ) : (
                                   <Copy className="h-3.5 w-3.5" />
                                 )}
@@ -450,7 +450,7 @@ export function ChatMessageItem({
                           return (
                             <hr
                               key={`${bIdx}-${cIdx}`}
-                              className="my-1.5 border-0 border-t border-white/10"
+                              className="my-1.5 border-0 border-t border-studio-strong"
                             />
                           );
                         }
@@ -488,7 +488,7 @@ export function ChatMessageItem({
                         <button
                           type="button"
                           onClick={() => void onBranchFromMessage(msg.mensagem_id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#212121] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A] hover:text-white"
+                          className="inline-flex items-center gap-1 rounded-lg bg-studio-surface px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary"
                         >
                           <GitBranch className="h-3 w-3" />
                           <span>Ramificar conversa</span>
@@ -499,7 +499,7 @@ export function ChatMessageItem({
                         <button
                           type="button"
                           onClick={() => void onTogglePinMessage(msg, !isPinned)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#212121] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A] hover:text-white"
+                          className="inline-flex items-center gap-1 rounded-lg bg-studio-surface px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary"
                         >
                           {isPinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
                           <span>{isPinned ? "Desafixar mensagem" : "Fixar mensagem"}</span>
@@ -509,7 +509,7 @@ export function ChatMessageItem({
                       <button
                         type="button"
                         onClick={() => void handleCopy(msg.mensagem_id, msg.conteudo_markdown)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#212121] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A] hover:text-white"
+                        className="inline-flex items-center gap-1 rounded-lg bg-studio-surface px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary"
                       >
                         <Copy className="h-3 w-3" />
                         <span>Copiar texto</span>
@@ -522,7 +522,7 @@ export function ChatMessageItem({
                             `> ${msg.conteudo_markdown.slice(0, 120).replace(/\n/g, " ")}\n\n${prev}`
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#212121] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A] hover:text-white"
+                        className="inline-flex items-center gap-1 rounded-lg bg-studio-surface px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary"
                       >
                         <CornerUpLeft className="h-3 w-3" />
                         <span>Responder mensagem</span>
@@ -536,12 +536,12 @@ export function ChatMessageItem({
                             cur === msg.mensagem_id ? null : msg.mensagem_id
                           )
                         }
-                        className="rounded-lg bg-[#212121] p-1 text-[#979797] hover:text-white"
+                        className="rounded-lg bg-studio-surface p-1 text-studio-muted hover:text-studio-primary"
                       >
                         <MoreHorizontal className="h-3 w-3" />
                       </button>
                       {openMessageMenuId === msg.mensagem_id && (
-                        <span className="text-[12px] font-normal text-[#979797]">
+                        <span className="text-[12px] font-normal text-studio-muted">
                           {isPinned ? "Fixada" : ""}
                         </span>
                       )}
@@ -553,7 +553,7 @@ export function ChatMessageItem({
                     <span
                       data-testid={`reaction-pill-${msg.mensagem_id}`}
                       aria-label={`Reação do Criativo: ${msg.reacao_emoji}`}
-                      className="mt-1 bg-[#242424] border border-white/12 px-2 py-1 rounded-full text-[12px] leading-none select-none"
+                      className="mt-1 bg-studio-raised border border-studio-strong px-2 py-1 rounded-full text-[12px] leading-none select-none"
                     >
                       {msg.reacao_emoji}
                     </span>

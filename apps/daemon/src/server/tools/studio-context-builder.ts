@@ -54,7 +54,7 @@ export function buildStudioLiveContext(deps: {
         ? [`- Nicho: ${marcaConfig.nicho}`]
         : []),
       `- Meta/Instagram: ${metaCreds.configured ? "Conectado no Cofre" : "Não configurado"}`,
-      "- Recursos sob demanda: use `load_skill` quando precisar do guia completo de execução e `list_agents` para consultar especialistas/@apelidos.",
+      "- Resposta rápida: manuais técnicos e ferramentas carregam automaticamente sob demanda quando uma ação prática for solicitada.",
     ];
     if (deps.agenteId) {
       const gov = readAgentGovernance(deps.db, deps.agenteId);
@@ -230,7 +230,7 @@ export function buildStudioLiveContext(deps: {
 
   lines.push(
     "",
-    "- Ferramentas especializadas e guias de uso carregam sob demanda via `tool_search` / `tool_describe` / `tool_call`.",
+    "- Ferramentas especializadas e guias de uso carregam sob demanda via `tool_search` / `tool_describe` / `tool_call` (use `list_skills` para descobrir habilidades adicionais e `load_skill` para ler seus manuais).",
   );
 
   return lines.join("\n");

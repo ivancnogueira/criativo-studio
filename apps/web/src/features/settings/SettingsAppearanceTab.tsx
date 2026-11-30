@@ -110,9 +110,9 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-3">
-        <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
-          <Palette className="h-4 w-4 text-[var(--studio-accent,#B9FC01)]" />
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-3">
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-studio-primary">
+          <Palette className="h-4 w-4 text-studio-accent" />
           <span>{t("settings.appearance.theme")}</span>
         </div>
         <div className="grid grid-cols-3 gap-2.5">
@@ -129,15 +129,15 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
                 onClick={() => onChange({ ...aparencia, tema: theme.id })}
                 className={`rounded-xl border p-2.5 text-left transition-colors ${
                   selected
-                    ? "border-[var(--studio-accent,#B9FC01)] bg-[#2A2A2A]"
-                    : "border-white/[0.06] bg-[#141414] hover:bg-[#242424]"
+                    ? "border-studio-accent bg-studio-control-active"
+                    : "border-studio bg-studio-native-canvas hover:bg-studio-control-hover"
                 }`}
               >
                 <div
-                  className="h-8 w-full rounded-lg border border-white/10 mb-2"
+                  className="h-8 w-full rounded-lg border border-studio-strong mb-2"
                   style={{ backgroundColor: theme.preview }}
                 />
-                <div className="text-[11.5px] font-semibold text-white truncate">
+                <div className="text-[11.5px] font-semibold text-studio-primary truncate">
                   {theme.label}
                 </div>
               </button>
@@ -146,8 +146,8 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
         </div>
       </div>
 
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-3">
-        <div className="text-[13px] font-semibold text-white">{t("settings.appearance.accent")}</div>
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-3">
+        <div className="text-[13px] font-semibold text-studio-primary">{t("settings.appearance.accent")}</div>
         <div className="flex flex-wrap items-center gap-2.5">
           {ACCENT_COLORS.map((c) => {
             const active = aparencia.cor_acento.toUpperCase() === c.hex.toUpperCase();
@@ -159,7 +159,7 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
                 onClick={() => onChange({ ...aparencia, cor_acento: c.hex })}
                 style={{ backgroundColor: c.hex }}
                 className={`h-8 w-8 rounded-full flex items-center justify-center transition-transform ${
-                  active ? "ring-2 ring-white scale-105" : "opacity-80 hover:opacity-100"
+                  active ? "ring-2 ring-studio-primary ring-offset-2 ring-offset-studio-surface scale-105" : "opacity-80 hover:opacity-100"
                 }`}
               >
                 {active && (
@@ -175,15 +175,15 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
         </div>
       </div>
 
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-3">
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <div className="text-[13px] font-semibold text-white">Cor do balão do operador</div>
-            <div className="text-[11.5px] text-[#979797]">
+            <div className="text-[13px] font-semibold text-studio-primary">Cor do balão do operador</div>
+            <div className="text-[11.5px] text-studio-muted">
               Define a cor das suas mensagens no chat. A cor dos balões de cada especialista é configurada no painel do Criativo.
             </div>
           </div>
-          <span className="font-mono text-[11.5px] text-[#A8A8A8]">
+          <span className="font-mono text-[11.5px] text-studio-muted">
             {(aparencia.cor_balao_usuario ?? "#2A2A2A").toUpperCase()}
           </span>
         </div>
@@ -200,8 +200,8 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
                 aria-label={`Balão operador ${c.label}`}
                 onClick={() => onChange({ ...aparencia, cor_balao_usuario: c.hex })}
                 style={{ backgroundColor: c.hex }}
-                className={`h-8 w-8 rounded-full border border-white/15 flex items-center justify-center transition-transform ${
-                  active ? "ring-2 ring-white scale-105" : "opacity-85 hover:opacity-100"
+                className={`h-8 w-8 rounded-full border border-studio-strong flex items-center justify-center transition-transform ${
+                  active ? "ring-2 ring-studio-primary ring-offset-2 ring-offset-studio-surface scale-105" : "opacity-85 hover:opacity-100"
                 }`}
               >
                 {active && (
@@ -216,7 +216,7 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
           })}
           <label
             title="Escolher cor personalizada"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#141414] px-2.5 py-1 text-[11.5px] text-[#DCDCDC] cursor-pointer hover:border-white/30"
+            className="inline-flex items-center gap-1.5 rounded-full border border-studio-strong bg-studio-native-canvas px-2.5 py-1 text-[11.5px] text-studio-secondary cursor-pointer hover:border-studio-accent"
           >
             <span>Personalizada</span>
             <input
@@ -247,7 +247,7 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
           onChange={(next) => onChange({ ...aparencia, baloes_solidos: next })}
         />
 
-        <div className="rounded-xl border border-white/[0.06] bg-[#141414] p-3 space-y-2">
+        <div className="rounded-xl border border-studio bg-studio-native-canvas p-3 space-y-2">
           <div className="flex justify-end">
             <div
               style={{
@@ -264,8 +264,8 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
             <div
               className={
                 aparencia.baloes_solidos !== false
-                  ? "rounded-[18px] bg-[#166534] border border-white/10 px-3.5 py-1.5 text-[12px] text-white"
-                  : "px-1 text-[12px] text-[#DCDCDC]"
+                  ? "rounded-[18px] bg-[#166534] border border-studio-strong px-3.5 py-1.5 text-[12px] text-white"
+                  : "px-1 text-[12px] text-studio-secondary"
               }
             >
               Resposta do especialista em bloco com cor configurável
@@ -274,8 +274,8 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
         </div>
       </div>
 
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-2.5">
-        <div className="text-[13px] font-semibold text-white">Escala da interface</div>
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-2.5">
+        <div className="text-[13px] font-semibold text-studio-primary">Escala da interface</div>
         <div className="grid grid-cols-5 gap-1.5">
           {([80, 90, 100, 110, 120] as const).map((pct) => (
             <button
@@ -284,8 +284,8 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
               onClick={() => onChange({ ...aparencia, escala: pct })}
               className={`rounded-lg border py-1.5 text-[12px] font-semibold tabular-nums transition-colors ${
                 aparencia.escala === pct
-                  ? "border-[#007CF7] bg-[#007CF7]/15 text-white"
-                  : "border-white/[0.06] bg-[#141414] text-[#979797] hover:text-white"
+                  ? "border-studio-info bg-studio-info/15 text-studio-primary"
+                  : "border-studio bg-studio-native-canvas text-studio-muted hover:text-studio-primary"
               }`}
             >
               {pct}%
@@ -294,9 +294,9 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-white/[0.06] bg-[#212121] p-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-studio bg-studio-surface p-4">
         <div className="space-y-1.5">
-          <span className="block text-[12px] font-medium text-[#DCDCDC]">Fonte de interface</span>
+          <span className="block text-[12px] font-medium text-studio-secondary">Fonte de interface</span>
           <CarbonSelect
             ariaLabel="Selecionar fonte de interface"
             value={aparencia.fonte_interface}
@@ -305,7 +305,7 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
           />
         </div>
         <div className="space-y-1.5">
-          <span className="block text-[12px] font-medium text-[#DCDCDC]">Fonte de código</span>
+          <span className="block text-[12px] font-medium text-studio-secondary">Fonte de código</span>
           <CarbonSelect
             ariaLabel="Selecionar fonte de código"
             value={aparencia.fonte_codigo}
@@ -314,7 +314,7 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
           />
         </div>
         <div className="space-y-1.5">
-          <span className="block text-[12px] font-medium text-[#DCDCDC]">{t("settings.appearance.language")}</span>
+          <span className="block text-[12px] font-medium text-studio-secondary">{t("settings.appearance.language")}</span>
           <CarbonSelect
             ariaLabel={t("settings.appearance.language")}
             value={aparencia.idioma}
@@ -323,20 +323,20 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
               onChange({ ...aparencia, idioma: v as StudioUserSettings["aparencia"]["idioma"] })
             }
           />
-          <span className="block text-[10.5px] text-[#8E8E8E]">
+          <span className="block text-[10.5px] text-studio-muted">
             {t("settings.appearance.languageDesc")}
           </span>
         </div>
       </div>
 
-      <div className="rounded-xl border border-white/[0.06] bg-[#212121] p-4 space-y-3">
+      <div className="rounded-xl border border-studio bg-studio-surface p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <div className="text-[13px] font-semibold text-white">
+            <div className="text-[13px] font-semibold text-studio-primary">
               Temas Externos JSON (Hot-Reload) & Backdrop
             </div>
-            <div className="text-[11.5px] text-[#979797]">
-              Carrega arquivos JSON de <code className="text-[#DCDCDC]">dados/themes/</code> com atualização ao vivo.
+            <div className="text-[11.5px] text-studio-muted">
+              Carrega arquivos JSON de <code className="text-studio-secondary">dados/themes/</code> com atualização ao vivo.
             </div>
           </div>
           <div className="flex items-center gap-1.5">
@@ -351,12 +351,12 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
                   })
                   .catch(() => {});
               }}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#2A2A2A] hover:bg-[#333336] px-2.5 py-1 text-[11px] text-[#DCDCDC]"
+              className="inline-flex items-center gap-1 rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-2.5 py-1 text-[11px] text-studio-secondary"
             >
               <RefreshCw className="h-3 w-3" />
               <span>Recarregar</span>
             </button>
-            <label className="inline-flex items-center gap-1 rounded-lg bg-[#007CF7]/20 hover:bg-[#007CF7]/30 border border-[#007CF7]/40 px-2.5 py-1 text-[11px] font-medium text-[#42A0FF] cursor-pointer">
+            <label className="inline-flex items-center gap-1 rounded-lg bg-studio-info/20 hover:bg-studio-info/30 border border-studio-info/40 px-2.5 py-1 text-[11px] font-medium text-studio-info cursor-pointer">
               <Upload className="h-3 w-3" />
               <span>Importar JSON</span>
               <input
@@ -370,7 +370,7 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <span className="block text-[12px] font-medium text-[#DCDCDC]">Tema JSON externo</span>
+            <span className="block text-[12px] font-medium text-studio-secondary">Tema JSON externo</span>
             <CarbonSelect
               ariaLabel="Selecionar tema JSON externo"
               value={aparencia.tema_externo_id ?? ""}
@@ -384,7 +384,7 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
             />
           </div>
           <div className="space-y-1.5">
-            <span className="block text-[12px] font-medium text-[#DCDCDC]">Backdrop do estúdio</span>
+            <span className="block text-[12px] font-medium text-studio-secondary">Backdrop do estúdio</span>
             <CarbonSelect
               ariaLabel="Selecionar backdrop do estúdio"
               value={(aparencia.backdrop_id as StudioBackdropId) || "none"}
@@ -394,7 +394,7 @@ export const SettingsAppearanceTab: React.FC<SettingsAppearanceTabProps> = ({
           </div>
         </div>
         {themeFeedback && (
-          <div className="text-[11px] text-[#42A0FF]">{themeFeedback}</div>
+          <div className="text-[11px] text-studio-info">{themeFeedback}</div>
         )}
       </div>
 

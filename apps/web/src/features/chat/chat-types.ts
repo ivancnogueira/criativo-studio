@@ -92,6 +92,7 @@ export interface AgentConversationViewProps {
     historico: Array<{ pergunta: string; resposta: string }>
   ) => Promise<string>;
   onStartNewChat?: () => Promise<void>;
+  onCompactContext?: () => Promise<void>;
   // Fase 14 — Generative UI, UI Blocks, Sugestões de Habilidade, Tabelas SQL & Previews Ricos
   onSubmitUiBlock?: (payload: UiBlockSubmitPayload) => Promise<void>;
   onSaveSkillSuggestion?: (mensagemId: string) => Promise<void>;

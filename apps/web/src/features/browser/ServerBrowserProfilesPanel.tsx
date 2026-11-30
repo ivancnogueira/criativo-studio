@@ -102,12 +102,12 @@ export function BrowserProxyDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-[16px]">
-      <div className="flex max-h-[85vh] w-full max-w-[520px] flex-col overflow-hidden rounded-xl border border-white/[0.06] bg-[#212121] shadow-2xl">
-        <div className="flex h-[48px] shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#0D0D0D] px-[16px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay backdrop-blur-sm p-[16px]">
+      <div className="flex max-h-[85vh] w-full max-w-[520px] flex-col overflow-hidden rounded-xl border border-studio-strong bg-studio-surface shadow-studio-dialog">
+        <div className="flex h-[48px] shrink-0 items-center justify-between border-b border-studio bg-studio-frame px-[16px]">
           <div className="flex items-center gap-[8px]">
-            <Shield size={16} className="text-[#42A0FF]" />
-            <h3 className="text-[14px] font-semibold text-[#F0F0F0]">
+            <Shield size={16} className="text-studio-info" />
+            <h3 className="text-[14px] font-semibold text-studio-primary">
               Configurar proxy — {profileName}
             </h3>
           </div>
@@ -115,7 +115,7 @@ export function BrowserProxyDialog({
             type="button"
             aria-label="Fechar janela"
             onClick={onClose}
-            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-[#979797] hover:bg-[#2A2A2A] hover:text-[#F0F0F0]"
+            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-studio-muted hover:bg-studio-control-active hover:text-studio-primary"
           >
             <X size={14} />
           </button>
@@ -123,7 +123,7 @@ export function BrowserProxyDialog({
 
         <div className="flex-1 space-y-[16px] overflow-y-auto p-[16px]">
           {tabCount > 0 && (
-            <p className="rounded-lg border border-[#FF9412]/30 bg-[#FF9412]/10 px-3 py-2 text-[12px] text-[#FF9412]">
+            <p className="rounded-lg border border-studio-warning/30 bg-studio-warning/10 px-3 py-2 text-[12px] text-studio-warning">
               A alteração de proxy fechará {tabCount} {tabCount === 1 ? "aba ativa" : "abas ativas"}{" "}
               deste perfil para aplicar o túnel com segurança.
             </p>
@@ -131,20 +131,20 @@ export function BrowserProxyDialog({
 
           {proxies.length > 0 && (
             <div className="space-y-[8px]">
-              <p className="text-[12px] font-semibold text-[#979797]">Proxies salvos no Cofre</p>
+              <p className="text-[12px] font-semibold text-studio-muted">Proxies salvos no Cofre</p>
               <div className="space-y-1.5">
                 {proxies.map((px) => {
                   const isCurrent = currentProxy?.proxy_id === px.proxy_id;
                   return (
                     <div
                       key={px.proxy_id}
-                      className="flex items-center justify-between gap-[8px] rounded-lg border border-white/[0.06] bg-[#1A1A1A] px-3 py-2"
+                      className="flex items-center justify-between gap-[8px] rounded-lg border border-studio bg-studio-canvas px-3 py-2"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-[14px] font-semibold text-[#F0F0F0]">
+                        <p className="truncate text-[14px] font-semibold text-studio-primary">
                           {px.nome}
                         </p>
-                        <p className="truncate font-mono text-[12px] text-[#979797]">
+                        <p className="truncate font-mono text-[12px] text-studio-muted">
                           {px.servidor}
                           {px.senha_configurada ? " · Senha cifrada no Cofre" : ""}
                         </p>
@@ -162,8 +162,8 @@ export function BrowserProxyDialog({
                           }}
                           className={`rounded-lg px-2.5 py-1 text-[12px] font-semibold transition ${
                             isCurrent
-                              ? "bg-[#007CF7] text-white"
-                              : "bg-[#2A2A2A] text-[#F0F0F0] hover:bg-[#333333]"
+                              ? "bg-studio-info text-white"
+                              : "bg-studio-control-active text-studio-primary hover:bg-studio-control-hover"
                           }`}
                         >
                           {isCurrent ? "Vinculado" : "Aplicar proxy"}
@@ -173,7 +173,7 @@ export function BrowserProxyDialog({
                           onClick={() => void onDeleteProxyPreset(px.proxy_id)}
                           aria-label="Remover proxy"
                           title="Remover proxy"
-                          className="rounded-lg bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#FD2F3B] hover:bg-[#333333]"
+                          className="rounded-lg bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-danger hover:bg-studio-control-hover"
                         >
                           Remover proxy
                         </button>
@@ -186,9 +186,9 @@ export function BrowserProxyDialog({
           )}
 
           <form onSubmit={(e) => void handleSubmitNew(e)} className="space-y-[12px]">
-            <p className="text-[12px] font-semibold text-[#979797]">Adicionar novo proxy</p>
+            <p className="text-[12px] font-semibold text-studio-muted">Adicionar novo proxy</p>
 
-            <div className="flex items-center gap-1 rounded-lg bg-[#141414] p-1">
+            <div className="flex items-center gap-1 rounded-lg bg-studio-native-canvas p-1">
               {(["http", "https", "socks5"] as const).map((proto) => (
                 <button
                   key={proto}
@@ -196,8 +196,8 @@ export function BrowserProxyDialog({
                   onClick={() => setProtocol(proto)}
                   className={`flex-1 rounded-md py-1.5 text-[12px] font-semibold uppercase transition ${
                     protocol === proto
-                      ? "bg-[#2A2A2A] text-[#F0F0F0]"
-                      : "text-[#979797] hover:text-[#F0F0F0]"
+                      ? "bg-studio-control-active text-studio-primary"
+                      : "text-studio-muted hover:text-studio-primary"
                   }`}
                 >
                   {proto}
@@ -211,14 +211,14 @@ export function BrowserProxyDialog({
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 placeholder="Nome (ex.: Residencial BR)"
-                className="rounded-lg border border-white/[0.06] bg-[#141414] px-3 py-2 text-[14px] text-[#F0F0F0] outline-none focus:border-[#007CF7]"
+                className="rounded-lg border border-studio bg-studio-native-canvas px-3 py-2 text-[14px] text-studio-primary outline-none focus:border-studio-info"
               />
               <input
                 type="text"
                 value={hostPort}
                 onChange={(e) => setHostPort(e.target.value)}
                 placeholder="host:porta (ex.: 198.51.100.10:8080)"
-                className="rounded-lg border border-white/[0.06] bg-[#141414] px-3 py-2 font-mono text-[12px] text-[#F0F0F0] outline-none focus:border-[#007CF7]"
+                className="rounded-lg border border-studio bg-studio-native-canvas px-3 py-2 font-mono text-[12px] text-studio-primary outline-none focus:border-studio-info"
               />
             </div>
 
@@ -228,7 +228,7 @@ export function BrowserProxyDialog({
                 value={usuario}
                 onChange={(e) => setUsuario(e.target.value)}
                 placeholder="Usuário (opcional)"
-                className="rounded-lg border border-white/[0.06] bg-[#141414] px-3 py-2 text-[14px] text-[#F0F0F0] outline-none focus:border-[#007CF7]"
+                className="rounded-lg border border-studio bg-studio-native-canvas px-3 py-2 text-[14px] text-studio-primary outline-none focus:border-studio-info"
               />
               <input
                 type="password"
@@ -236,11 +236,11 @@ export function BrowserProxyDialog({
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 placeholder="Senha (Armazenada cifrada no Cofre)"
-                className="rounded-lg border border-white/[0.06] bg-[#141414] px-3 py-2 text-[14px] text-[#F0F0F0] outline-none focus:border-[#007CF7]"
+                className="rounded-lg border border-studio bg-studio-native-canvas px-3 py-2 text-[14px] text-studio-primary outline-none focus:border-studio-info"
               />
             </div>
 
-            {errorMsg && <p className="text-[12px] text-[#FD2F3B]">{errorMsg}</p>}
+            {errorMsg && <p className="text-[12px] text-studio-danger">{errorMsg}</p>}
 
             <div className="flex items-center justify-between gap-[8px] pt-2">
               <button
@@ -250,14 +250,14 @@ export function BrowserProxyDialog({
                   await onApplyProxy(null);
                   onClose();
                 }}
-                className="rounded-lg bg-[#2A2A2A] px-3 py-2 text-[12px] font-semibold text-[#F0F0F0] hover:bg-[#333333] disabled:opacity-40"
+                className="rounded-lg bg-studio-control-active px-3 py-2 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover disabled:opacity-40"
               >
                 Remover vínculo
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] hover:bg-white disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-studio-light px-4 py-2 text-[14px] font-semibold text-studio-on-light hover:bg-studio-light-hover disabled:opacity-50"
               >
                 <Check size={14} />
                 <span>Aplicar proxy</span>
@@ -388,29 +388,29 @@ export function ServerBrowserProfilesPanel({
     <div className="space-y-[16px]">
       <div className="space-y-1">
         <div className="flex items-center gap-[8px]">
-          <Globe size={16} className="text-[#42A0FF]" />
-          <h3 className="text-[14px] font-semibold text-[#F0F0F0]">
+          <Globe size={16} className="text-studio-info" />
+          <h3 className="text-[14px] font-semibold text-studio-primary">
             Perfis persistentes e proxies
           </h3>
         </div>
-        <p className="text-[12px] text-[#979797]">
+        <p className="text-[12px] text-studio-muted">
           Perfis isolam sessões, cookies e proxies entre Criativos de pesquisa e publicação.
         </p>
       </div>
 
       {feedback && (
-        <div className="rounded-lg border border-[#31CF76]/30 bg-[#31CF76]/10 px-3 py-2 text-[12px] text-[#31CF76]">
+        <div className="rounded-lg border border-studio-success/30 bg-studio-success/10 px-3 py-2 text-[12px] text-studio-success">
           {feedback}
         </div>
       )}
 
       {errorFeedback && (
-        <div className="rounded-lg border border-[#FD2F3B]/30 bg-[#FD2F3B]/10 px-3 py-2 text-[12px] text-[#FF7675]">
+        <div className="rounded-lg border border-studio-danger/30 bg-studio-danger/10 px-3 py-2 text-[12px] text-studio-danger">
           {errorFeedback}
         </div>
       )}
 
-      <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.06] bg-[#212121]">
+      <div className="divide-y divide-studio rounded-xl border border-studio bg-studio-surface">
         {profiles.map((profile) => {
           const isShared = profile.compartilhado || profile.perfil_id === "shared";
           const isColorOpen = colorMenuProfileId === profile.perfil_id;
@@ -430,11 +430,11 @@ export function ServerBrowserProfilesPanel({
                     onClick={() =>
                       setColorMenuProfileId(isColorOpen ? null : profile.perfil_id)
                     }
-                    className="h-4 w-4 rounded-full border border-white/20 transition hover:scale-110 disabled:cursor-default"
+                    className="h-4 w-4 rounded-full border border-studio-strong transition hover:scale-110 disabled:cursor-default"
                     style={{ backgroundColor: profile.cor_hex || "#979797" }}
                   />
                   {isColorOpen && (
-                    <div className="absolute left-0 top-6 z-40 flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#141414] p-2 shadow-xl">
+                    <div className="absolute left-0 top-6 z-40 flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-native-canvas p-2 shadow-studio-popover">
                       {BROWSER_PROFILE_PALETTE.map((hex) => (
                         <button
                           key={hex}
@@ -444,7 +444,7 @@ export function ServerBrowserProfilesPanel({
                             setColorMenuProfileId(null);
                             void onUpdateProfile(profile.perfil_id, { cor_hex: hex });
                           }}
-                          className="h-4 w-4 rounded-full border border-white/20 transition hover:scale-110"
+                          className="h-4 w-4 rounded-full border border-studio-strong transition hover:scale-110"
                           style={{ backgroundColor: hex }}
                         />
                       ))}
@@ -464,23 +464,23 @@ export function ServerBrowserProfilesPanel({
                           if (e.key === "Enter") void handleCommitRename(profile.perfil_id);
                           if (e.key === "Escape") setRenamingId(null);
                         }}
-                        className="w-full rounded border border-[#007CF7] bg-[#141414] px-2 py-1 text-[14px] text-[#F0F0F0] outline-none"
+                        className="w-full rounded border border-studio-info bg-studio-native-canvas px-2 py-1 text-[14px] text-studio-primary outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => void handleCommitRename(profile.perfil_id)}
-                        className="rounded bg-[#007CF7] px-2 py-1 text-[12px] font-semibold text-white"
+                        className="rounded bg-studio-info px-2 py-1 text-[12px] font-semibold text-white"
                       >
                         Salvar
                       </button>
                     </div>
                   ) : (
-                    <p className="truncate text-[14px] font-semibold text-[#F0F0F0]">
+                    <p className="truncate text-[14px] font-semibold text-studio-primary">
                       {profile.nome}
                     </p>
                   )}
 
-                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-[#979797]">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-studio-muted">
                     <span>
                       {profile.agentes_count ?? 0}{" "}
                       {profile.agentes_count === 1 ? "agente" : "agentes"} ·{" "}
@@ -488,19 +488,19 @@ export function ServerBrowserProfilesPanel({
                       {profile.abas_count === 1 ? "aba" : "abas"}
                     </span>
                     {(profile.proxy_url || profile.proxy?.server) && (
-                      <span className="rounded-full bg-[#42A0FF]/15 px-2 py-0.5 font-mono text-[11px] text-[#42A0FF]">
+                      <span className="rounded-full bg-studio-info/15 px-2 py-0.5 font-mono text-[11px] text-studio-info">
                         Proxy ativo
                       </span>
                     )}
                     {profile.cdp_porta && (
-                      <span className="rounded-full bg-[#31CF76]/15 px-2 py-0.5 font-mono text-[11px] text-[#31CF76]">
+                      <span className="rounded-full bg-studio-success/15 px-2 py-0.5 font-mono text-[11px] text-studio-success">
                         Chrome CDP :{profile.cdp_porta}
                       </span>
                     )}
                   </div>
 
                   {cdpEditingId === profile.perfil_id && (
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#141414] p-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-studio bg-studio-native-canvas p-2">
                       <input
                         type="number"
                         min={1024}
@@ -509,24 +509,24 @@ export function ServerBrowserProfilesPanel({
                         onChange={(e) => setCdpPortDraft(e.target.value)}
                         placeholder="9222"
                         aria-label="Porta CDP loopback"
-                        className="w-28 rounded border border-white/15 bg-[#1A1A1A] px-2 py-1 font-mono text-[12px] text-[#F0F0F0] outline-none focus:border-[#007CF7]"
+                        className="w-28 rounded border border-studio-strong bg-studio-canvas px-2 py-1 font-mono text-[12px] text-studio-primary outline-none focus:border-studio-info"
                       />
                       <button
                         type="button"
                         onClick={() => void handleSaveCdpPort(profile.perfil_id)}
-                        className="rounded bg-[#007CF7] px-2.5 py-1 text-[11.5px] font-semibold text-white hover:bg-[#198BFF]"
+                        className="rounded bg-studio-info px-2.5 py-1 text-[11.5px] font-semibold text-white hover:opacity-90"
                       >
                         Salvar porta
                       </button>
                       <button
                         type="button"
                         onClick={() => setCdpEditingId(null)}
-                        className="rounded bg-[#2A2A2A] px-2 py-1 text-[11.5px] text-[#DCDCDC]"
+                        className="rounded bg-studio-control-active px-2 py-1 text-[11.5px] text-studio-secondary"
                       >
                         Cancelar
                       </button>
-                      <span className="text-[11px] text-[#8E8E8E]">
-                        Inicie seu Chrome com <code className="text-[#DCDCDC]">--remote-debugging-port={cdpPortDraft || "9222"}</code>
+                      <span className="text-[11px] text-studio-muted">
+                        Inicie seu Chrome com <code className="text-studio-secondary">--remote-debugging-port={cdpPortDraft || "9222"}</code>
                       </span>
                     </div>
                   )}
@@ -538,9 +538,9 @@ export function ServerBrowserProfilesPanel({
                   type="button"
                   disabled={openingProfileId === profile.perfil_id}
                   onClick={() => void handleOpenBrowser(profile)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#1A1A1A] px-2.5 text-[12px] font-medium text-[#F0F0F0] transition hover:bg-[#2A2A2A] disabled:opacity-50"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-canvas px-2.5 text-[12px] font-medium text-studio-primary transition hover:bg-studio-control-hover disabled:opacity-50"
                 >
-                  <ExternalLink size={13} className="text-[#42A0FF]" />
+                  <ExternalLink size={13} className="text-studio-info" />
                   <span>{openingProfileId === profile.perfil_id ? "Abrindo..." : "Abrir navegador"}</span>
                 </button>
                 <button
@@ -549,13 +549,13 @@ export function ServerBrowserProfilesPanel({
                   onClick={() =>
                     setActionMenuProfileId(isActionOpen ? null : profile.perfil_id)
                   }
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#979797] transition hover:bg-[#2A2A2A] hover:text-[#F0F0F0]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-studio-muted transition hover:bg-studio-control-hover hover:text-studio-primary"
                 >
                   <MoreHorizontal size={16} />
                 </button>
 
                 {isActionOpen && (
-                  <div className="absolute right-0 top-9 z-40 w-56 space-y-1 rounded-xl border border-white/[0.08] bg-[#1A1A1A] p-1.5 shadow-2xl">
+                  <div className="absolute right-0 top-9 z-40 w-56 space-y-1 rounded-xl border border-studio-strong bg-studio-canvas p-1.5 shadow-studio-popover">
                     {!isShared && (
                       <button
                         type="button"
@@ -564,7 +564,7 @@ export function ServerBrowserProfilesPanel({
                           setRenamingId(profile.perfil_id);
                           setRenameDraft(profile.nome);
                         }}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover"
                       >
                         <Pencil size={13} />
                         <span>Renomear perfil</span>
@@ -577,7 +577,7 @@ export function ServerBrowserProfilesPanel({
                         setCdpEditingId(profile.perfil_id);
                         setCdpPortDraft(profile.cdp_porta ? String(profile.cdp_porta) : "9222");
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover"
                     >
                       <Plug size={13} />
                       <span>Conectar Chrome existente (CDP)</span>
@@ -588,7 +588,7 @@ export function ServerBrowserProfilesPanel({
                         setActionMenuProfileId(null);
                         setProxyDialogProfile(profile);
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-[#F0F0F0] hover:bg-[#2A2A2A]"
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover"
                     >
                       <Shield size={13} />
                       <span>Vincular proxy</span>
@@ -601,7 +601,7 @@ export function ServerBrowserProfilesPanel({
                           setFeedback(`Cookies e cache de "${profile.nome}" limpos.`)
                         );
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-[#FF9412] hover:bg-[#2A2A2A]"
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-studio-warning hover:bg-studio-control-hover"
                     >
                       <Trash2 size={13} />
                       <span>Limpar cookies</span>
@@ -613,7 +613,7 @@ export function ServerBrowserProfilesPanel({
                           setActionMenuProfileId(null);
                           void onDeleteProfile(profile.perfil_id);
                         }}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-[#FD2F3B] hover:bg-[#2A2A2A]"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold text-studio-danger hover:bg-studio-control-hover"
                       >
                         <X size={13} />
                         <span>Excluir perfil</span>
@@ -633,12 +633,12 @@ export function ServerBrowserProfilesPanel({
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Novo perfil (ex.: Pesquisa Concorrência)"
-          className="min-w-0 flex-1 rounded-lg border border-white/[0.06] bg-[#141414] px-3 py-2 text-[14px] text-[#F0F0F0] outline-none focus:border-[#007CF7]"
+          className="min-w-0 flex-1 rounded-lg border border-studio bg-studio-native-canvas px-3 py-2 text-[14px] text-studio-primary outline-none focus:border-studio-info"
         />
         <button
           type="submit"
           disabled={creating || !newName.trim()}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#F0F0F0] px-3 py-2 text-[14px] font-semibold text-[#141414] transition hover:bg-white disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-studio-light px-3 py-2 text-[14px] font-semibold text-studio-on-light transition hover:bg-studio-light-hover disabled:opacity-40"
         >
           <Plus size={15} />
           <span>Criar perfil</span>

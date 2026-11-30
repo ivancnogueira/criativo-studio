@@ -6,19 +6,19 @@ export const FORMAT_META: Record<
   EditorialPostFormato,
   { label: string; colorClass: string; Icon: React.FC<{ className?: string }> }
 > = {
-  feed_4_5: { label: "Feed 4:5", colorClass: "text-[#42A0FF] bg-[#42A0FF]/15", Icon: ImageIcon },
-  carrossel: { label: "Carrossel", colorClass: "text-[#31CF76] bg-[#31CF76]/15", Icon: Layers },
-  reels: { label: "Reels", colorClass: "text-[#D97757] bg-[#D97757]/15", Icon: Film },
-  story: { label: "Story", colorClass: "text-[#FDCB6E] bg-[#FDCB6E]/15", Icon: Smartphone },
+  feed_4_5: { label: "Feed 4:5", colorClass: "text-studio-info bg-studio-info/15", Icon: ImageIcon },
+  carrossel: { label: "Carrossel", colorClass: "text-studio-success bg-studio-success/15", Icon: Layers },
+  reels: { label: "Reels", colorClass: "text-[#B85738] dark:text-[#D97757] bg-[#D97757]/15", Icon: Film },
+  story: { label: "Story", colorClass: "text-studio-warning bg-studio-warning/15", Icon: Smartphone },
 };
 
 export const STATUS_META: Record<EditorialPostStatus, { label: string; badgeClass: string }> = {
-  ideia: { label: "Ideia", badgeClass: "bg-white/10 text-[#DCDCDC]" },
-  rascunho: { label: "Rascunho", badgeClass: "bg-[#42A0FF]/15 text-[#42A0FF]" },
-  em_producao: { label: "Em produção", badgeClass: "bg-[#FF9412]/15 text-[#FF9412]" },
-  aprovacao: { label: "Aprovação", badgeClass: "bg-[#A38BFF]/20 text-[#C4B5FD]" },
-  agendado: { label: "Agendado", badgeClass: "bg-[#31CF76]/15 text-[#31CF76]" },
-  publicado: { label: "Publicado", badgeClass: "bg-[#31CF76]/25 text-[#6EE7B7]" },
+  ideia: { label: "Ideia", badgeClass: "bg-studio-control text-studio-secondary" },
+  rascunho: { label: "Rascunho", badgeClass: "bg-studio-info/15 text-studio-info" },
+  em_producao: { label: "Em produção", badgeClass: "bg-studio-warning/15 text-studio-warning" },
+  aprovacao: { label: "Aprovação", badgeClass: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
+  agendado: { label: "Agendado", badgeClass: "bg-studio-success/15 text-studio-success" },
+  publicado: { label: "Publicado", badgeClass: "bg-studio-success/25 text-studio-success" },
 };
 
 export const WEEK_LABELS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];

@@ -204,9 +204,12 @@ describe("Fase 10 — UI Carbon Dark da Loja Unificada, WhatsApp Multi-Número &
     assert.doesNotMatch(controlsHtml, /<select/i);
   });
 
-  it("2. Renderiza MarketplacePage nas 3 abas (Apps, Agentes, Habilidades), CustomMcpModal e CreateSkillModal sem <select>", async () => {
+  it("2. Renderiza MarketplacePage nas 2 abas (Apps e Habilidades), modelos no Criador de Criativos, CustomMcpModal e CreateSkillModal sem <select>", async () => {
     const { MarketplacePage, CustomMcpModal, CreateSkillModal } = await vite.ssrLoadModule(
       "/src/features/marketplace/MarketplacePage.tsx"
+    );
+    const { NewAgentModeContainer } = await vite.ssrLoadModule(
+      "/src/features/agents/NewAgentModeContainer.tsx"
     );
 
     const catalog = {
@@ -227,6 +230,7 @@ describe("Fase 10 — UI Carbon Dark da Loja Unificada, WhatsApp Multi-Número &
     assert.match(appsHtml, /Figma/);
     assert.match(appsHtml, /Higgsfield/);
     assert.match(appsHtml, /Sunra/);
+    assert.doesNotMatch(appsHtml, />\s*Criativos\s*<\/span>/);
     assert.doesNotMatch(appsHtml, /<select/i);
 
     const appDetailHtml = renderToStaticMarkup(
@@ -243,18 +247,21 @@ describe("Fase 10 — UI Carbon Dark da Loja Unificada, WhatsApp Multi-Número &
     assert.match(appDetailHtml, /Experimentar prompt/);
     assert.doesNotMatch(appDetailHtml, /<select/i);
 
-    const agentsHtml = renderToStaticMarkup(
-      React.createElement(MarketplacePage, {
+    const creatorTemplatesHtml = renderToStaticMarkup(
+      React.createElement(NewAgentModeContainer, {
+        provedores: [],
+        onCreateAgent: async () => {},
+        initialMode: "manual",
         agentes: [SAMPLE_AGENTE],
-        initialCatalog: catalog,
-        initialTab: "agents",
+        initialCatalogAgents: SAMPLE_AGENT_PACKAGES,
       })
     );
-    assert.match(agentsHtml, /Importar repositório/);
-    assert.match(agentsHtml, /Diretor Criativo/);
-    assert.match(agentsHtml, /Instalar Criativo/);
-    assert.match(agentsHtml, /Duplicar Criativo/);
-    assert.doesNotMatch(agentsHtml, /<select/i);
+    assert.match(creatorTemplatesHtml, /Modelos Prontos &amp; Especialistas/);
+    assert.match(creatorTemplatesHtml, /Importar repositório/);
+    assert.match(creatorTemplatesHtml, /Diretor Criativo/);
+    assert.match(creatorTemplatesHtml, /Instalar Criativo/);
+    assert.match(creatorTemplatesHtml, /Duplicar ou exportar Criativo existente \(1\)/);
+    assert.doesNotMatch(creatorTemplatesHtml, /<select/i);
 
     const skillsHtml = renderToStaticMarkup(
       React.createElement(MarketplacePage, {

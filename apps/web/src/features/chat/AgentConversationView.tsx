@@ -66,7 +66,7 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
   return (
     <div
       data-compact-actions={compactActions ? "true" : "false"}
-      className="flex-1 min-w-0 h-full bg-[#1A1A1A] flex overflow-hidden"
+      className="flex-1 min-w-0 h-full bg-studio-canvas flex overflow-hidden"
     >
       <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
         {!hideInlineThreadTabs && mode === "agent" && onSelectThread && onCreateQuickThread && (
@@ -97,7 +97,7 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
                   }
                   await onLoadOlderMessages();
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-white/[0.06] bg-[#212121] px-4 py-1 text-[12px] font-semibold text-[#DCDCDC] transition hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                className="inline-flex items-center gap-1 rounded-full border border-studio bg-studio-surface px-4 py-1 text-[12px] font-semibold text-studio-secondary transition hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
               >
                 <ChevronUp className="h-3.5 w-3.5" />
                 <span>
@@ -126,8 +126,8 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
                   activity={liveActivity}
                 />
               )}
-              <h3 className="text-[17px] font-semibold text-white mt-4">{titleName}</h3>
-              <p className="text-[12.5px] text-[#979797] mt-1 max-w-md">
+              <h3 className="text-[17px] font-semibold text-studio-primary mt-4">{titleName}</h3>
+              <p className="text-[12.5px] text-studio-muted mt-1 max-w-md">
                 {mode === "channel"
                   ? "Envie um briefing para coordenar todos os especialistas deste canal simultaneamente."
                   : `${agente?.papel}. Envie um tema ou anexe referências ImagePaths em + abaixo.`}
@@ -149,7 +149,7 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
               <button
                 type="button"
                 onClick={() => void onJumpToLatest()}
-                className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[#007CF7] bg-[#212121] px-4 py-1 text-[12px] font-semibold text-white shadow-lg hover:bg-[#2A2A2A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-studio-info bg-studio-surface px-4 py-1 text-[12px] font-semibold text-studio-primary shadow-studio-popover hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
               >
                 <span>Voltar ao fim</span>
               </button>

@@ -101,15 +101,15 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
             }
           />
           {triggerState?.proxima_execucao_em && triggerKind === "schedule" && (
-            <p className="text-[12px] text-[#979797]">
+            <p className="text-[12px] text-studio-muted">
               Próxima:{" "}
-              <span className="text-[#DCDCDC]">
+              <span className="text-studio-secondary">
                 {new Date(triggerState.proxima_execucao_em).toLocaleString("pt-BR")}
               </span>
             </p>
           )}
           {triggerKind === "webhook" && triggerState?.webhook_url && (
-            <p className="truncate rounded-lg bg-[#242424] px-2 py-1 font-mono text-[12px] text-[#DCDCDC]">
+            <p className="truncate rounded-lg bg-studio-control px-2 py-1 font-mono text-[12px] text-studio-secondary">
               {triggerState.webhook_url}
             </p>
           )}
@@ -136,7 +136,7 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
               <button
                 type="button"
                 onClick={() => onOpenTriggerModal(node)}
-                className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/[0.12] bg-[#242424] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-studio-strong bg-studio-control px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active"
               >
                 <Settings2 className="h-3.5 w-3.5" />
                 <span>Configurar gatilho</span>
@@ -146,7 +146,7 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
               <button
                 type="button"
                 onClick={() => onExecuteStep(node.id)}
-                className="flex items-center gap-1 rounded-lg bg-[#F0F0F0] px-2 py-1 text-[12px] font-semibold text-[#141414] hover:bg-white"
+                className="flex items-center gap-1 rounded-lg bg-studio-light px-2 py-1 text-[12px] font-semibold text-studio-on-light hover:bg-studio-light-hover"
               >
                 <Play className="h-3 w-3" />
                 <span>Executar etapa</span>
@@ -184,7 +184,7 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
                 setCopiedNotice(true);
                 setTimeout(() => setCopiedNotice(false), 1500);
               }}
-              className="flex items-center gap-1 rounded-lg bg-[#242424] px-2 py-1 text-[12px] text-[#DCDCDC] hover:bg-[#2A2A2A]"
+              className="flex items-center gap-1 rounded-lg bg-studio-control px-2 py-1 text-[12px] text-studio-secondary hover:bg-studio-control-active"
             >
               <Copy className="h-3 w-3" />
               <span>{copiedNotice ? "Conteúdo copiado" : "Copiar conteúdo"}</span>
@@ -206,7 +206,7 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
             }}
           />
           {selectedAsset ? (
-            <div className="overflow-hidden rounded-lg border border-white/[0.06] bg-[#242424]">
+            <div className="overflow-hidden rounded-lg border border-studio bg-studio-control">
               {selectedAsset.mime_type.startsWith("image/") ? (
                 <img
                   src={resolveActiveServerUrl(selectedAsset.url)}
@@ -222,27 +222,27 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
                     playsInline
                     className="aspect-[4/3] w-full rounded bg-black object-contain"
                   />
-                  <p className="truncate px-1 text-[11px] text-[#979797]">
+                  <p className="truncate px-1 text-[11px] text-studio-muted">
                     {selectedAsset.nome_original}
                   </p>
                 </div>
               ) : selectedAsset.mime_type.startsWith("audio/") ? (
                 <div className="space-y-1.5 p-2">
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#DCDCDC]">
-                    <FileText className="h-3.5 w-3.5 shrink-0 text-[#42A0FF]" />
+                  <div className="flex items-center gap-1.5 text-[11px] text-studio-secondary">
+                    <FileText className="h-3.5 w-3.5 shrink-0 text-studio-info" />
                     <span className="truncate">{selectedAsset.nome_original}</span>
                   </div>
                   <audio src={resolveActiveServerUrl(selectedAsset.url)} controls className="h-8 w-full" />
                 </div>
               ) : (
-                <div className="flex items-center gap-2 p-2 text-[12px] text-[#DCDCDC]">
-                  <FileText className="h-4 w-4 text-[#31CF76]" />
+                <div className="flex items-center gap-2 p-2 text-[12px] text-studio-secondary">
+                  <FileText className="h-4 w-4 text-studio-success" />
                   <span className="truncate">{selectedAsset.nome_original}</span>
                 </div>
               )}
             </div>
           ) : (
-            <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed border-white/[0.12] bg-[#242424] p-2 text-center text-[12px] text-[#979797]">
+            <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed border-studio-strong bg-studio-control p-2 text-center text-[12px] text-studio-muted">
               Nenhum arquivo selecionado
             </div>
           )}
@@ -252,16 +252,16 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
               <button
                 type="button"
                 onClick={() => setAssetMenuOpen((v) => !v)}
-                className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#242424] px-2 py-1 text-[12px] font-semibold text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-studio-control px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active"
               >
-                <ImageIcon className="h-3.5 w-3.5 text-[#42A0FF]" />
+                <ImageIcon className="h-3.5 w-3.5 text-studio-info" />
                 <span>Selecionar arquivo</span>
               </button>
               {onUploadFile && (
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center gap-1 rounded-lg bg-[#242424] px-2 py-1 text-[12px] text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                  className="flex items-center gap-1 rounded-lg bg-studio-control px-2 py-1 text-[12px] text-studio-secondary hover:bg-studio-control-active"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   <span>Carregar arquivo</span>
@@ -269,13 +269,13 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
               )}
 
               {assetMenuOpen && (
-                <div className="absolute left-0 top-full z-50 mt-1 w-72 rounded-xl border border-white/[0.12] bg-[#212121] p-2 shadow-2xl">
+                <div className="absolute left-0 top-full z-50 mt-1 w-72 rounded-xl border border-studio-strong bg-studio-surface p-2 shadow-2xl">
                   <input
                     type="text"
                     value={assetSearch}
                     onChange={(e) => setAssetSearch(e.target.value)}
                     placeholder="Buscar na biblioteca..."
-                    className="mb-2 w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[12px] text-white placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                    className="mb-2 w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[12px] text-studio-primary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                   />
                   <div className="mb-2 flex gap-1">
                     {(["recentes", "imagens", "arquivos"] as const).map((tab) => (
@@ -285,8 +285,8 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
                         onClick={() => setAssetTab(tab)}
                         className={`flex-1 rounded-lg px-2 py-1 text-[12px] font-semibold ${
                           assetTab === tab
-                            ? "border border-[#007CF7] bg-[#007CF7]/15 text-[#42A0FF]"
-                            : "bg-[#242424] text-[#979797]"
+                            ? "border border-studio-info bg-studio-info/15 text-studio-info"
+                            : "bg-studio-control text-studio-muted"
                         }`}
                       >
                         {tab === "recentes" ? "Recentes" : tab === "imagens" ? "Imagens" : "Arquivos"}
@@ -305,7 +305,7 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
                           });
                           setAssetMenuOpen(false);
                         }}
-                        className="overflow-hidden rounded-lg border border-white/[0.06] bg-[#242424] p-1 text-left hover:border-[#007CF7]"
+                        className="overflow-hidden rounded-lg border border-studio bg-studio-control p-1 text-left hover:border-studio-info"
                       >
                         {item.mime_type.startsWith("image/") ? (
                           <img
@@ -315,10 +315,10 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
                           />
                         ) : (
                           <div className="flex h-12 items-center justify-center">
-                            <FileText className="h-4 w-4 text-[#31CF76]" />
+                            <FileText className="h-4 w-4 text-studio-success" />
                           </div>
                         )}
-                        <span className="mt-1 block truncate text-[12px] text-[#DCDCDC]">
+                        <span className="mt-1 block truncate text-[12px] text-studio-secondary">
                           {item.nome_original}
                         </span>
                       </button>
@@ -351,7 +351,7 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
           <button
             type="button"
             onClick={() => setSystemPromptOpen((v) => !v)}
-            className="text-[12px] text-[#42A0FF] hover:underline"
+            className="text-[12px] text-studio-info hover:underline"
           >
             {systemPromptOpen ? "Ocultar instruções de sistema" : "Definir instruções de sistema"}
           </button>
@@ -367,7 +367,7 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
                 })
               }
               placeholder="System prompt opcional..."
-              className="w-full resize-none rounded-lg border border-white/[0.06] bg-[#101010] p-2 text-[12px] text-[#DCDCDC] placeholder:text-[#6A6A6A]"
+              className="w-full resize-none rounded-lg border border-studio bg-studio-inset p-2 text-[12px] text-studio-secondary placeholder:text-studio-dim"
             />
           )}
           {(() => {
@@ -438,7 +438,7 @@ export function WorkflowNodeBasicFields(ctx: WorkflowNodeBasicFieldsProps) {
             );
           })()}
           {!node.model && resolveFirstConnectedModel(ctx.props.provedores ?? []) === null && (
-            <p className="text-[11px] text-[#F59E0B]">
+            <p className="text-[11px] text-studio-warning">
               Conecte um provedor em Conectores para usar modelos de IA neste nó.
             </p>
           )}

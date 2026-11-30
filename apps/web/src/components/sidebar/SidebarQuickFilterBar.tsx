@@ -24,7 +24,7 @@ export const SidebarQuickFilterBar: React.FC<SidebarQuickFilterBarProps> = ({
       <div
         role="tablist"
         aria-label="Filtrar conversas"
-        className="grid grid-cols-3 gap-1 rounded-xl bg-[#141414] border border-white/[0.06] p-1"
+        className="grid grid-cols-3 gap-1 rounded-xl bg-studio-native-canvas border border-studio p-1"
       >
         {FILTER_OPTIONS.map((opt) => {
           const active = value === opt.id;
@@ -37,13 +37,13 @@ export const SidebarQuickFilterBar: React.FC<SidebarQuickFilterBarProps> = ({
               onClick={() => onChange(opt.id)}
               className={`inline-flex items-center justify-center gap-1 rounded-lg py-1 px-1.5 text-[11px] font-medium transition-colors ${
                 active
-                  ? "bg-[#27272A] text-white border border-white/10"
-                  : "text-[#8E8E93] hover:text-white border border-transparent"
+                  ? "bg-studio-control-active text-studio-primary border border-studio-strong"
+                  : "text-studio-muted hover:text-studio-primary border border-transparent"
               }`}
             >
               <span className="truncate">{opt.label}</span>
               {opt.id === "unread" && totalUnreadCount > 0 && (
-                <span className="rounded-full bg-[#42A0FF]/20 px-1.5 py-0.2 text-[10px] font-semibold tabular-nums text-[#74B9FF]">
+                <span className="rounded-full bg-studio-info/20 px-1.5 py-0.2 text-[10px] font-semibold tabular-nums text-studio-info">
                   {totalUnreadCount > 99 ? "99+" : totalUnreadCount}
                 </span>
               )}

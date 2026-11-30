@@ -50,10 +50,10 @@ export const PinnedMessagesPopover: React.FC<PinnedMessagesPopoverProps> = ({
         aria-label="Abrir mensagens fixadas"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[12px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] ${
+        className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[12px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info ${
           open
-            ? "border-[#007CF7] bg-[#2A2A2A] text-white"
-            : "border-white/[0.06] bg-[#212121] text-[#DCDCDC] hover:bg-[#242424] hover:text-white"
+            ? "border-studio-info bg-studio-control-active text-studio-primary"
+            : "border-studio bg-studio-surface text-studio-secondary hover:bg-studio-control hover:text-studio-primary"
         }`}
       >
         <Pin className="h-3.5 w-3.5" />
@@ -64,16 +64,16 @@ export const PinnedMessagesPopover: React.FC<PinnedMessagesPopoverProps> = ({
         <div
           role="dialog"
           aria-label="Mensagens fixadas"
-          className="absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-white/[0.06] bg-[#141414] p-2 shadow-2xl"
+          className="absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-studio-strong bg-studio-native-canvas p-2 shadow-studio-popover"
         >
-          <div className="mb-2 border-b border-white/[0.06] px-2 py-1 text-[14px] font-semibold text-white">
+          <div className="mb-2 border-b border-studio px-2 py-1 text-[14px] font-semibold text-studio-primary">
             Mensagens fixadas
           </div>
 
           {pins.length === 0 ? (
             <div className="p-8 text-center">
-              <Pin className="mx-auto mb-2 h-6 w-6 text-[#979797]" />
-              <p className="text-[12px] font-normal text-[#979797]">
+              <Pin className="mx-auto mb-2 h-6 w-6 text-studio-muted" />
+              <p className="text-[12px] font-normal text-studio-muted">
                 Nenhuma mensagem fixada nesta conversa. Use Fixar mensagem no menu de qualquer resposta importante para encontrá-la em um clique.
               </p>
             </div>
@@ -88,7 +88,7 @@ export const PinnedMessagesPopover: React.FC<PinnedMessagesPopoverProps> = ({
                 return (
                   <div
                     key={`${pin.thread_id}:${pin.mensagem_id}`}
-                    className="rounded-lg border border-white/[0.06] bg-[#212121] p-2 transition hover:bg-[#242424]"
+                    className="rounded-lg border border-studio bg-studio-surface p-2 transition hover:bg-studio-control"
                   >
                     <button
                       type="button"
@@ -96,26 +96,26 @@ export const PinnedMessagesPopover: React.FC<PinnedMessagesPopoverProps> = ({
                         setOpen(false);
                         await onJumpToPin(pin);
                       }}
-                      className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                      className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                     >
-                      <div className="mb-1 flex items-center justify-between gap-2 text-[12px] font-normal text-[#979797]">
-                        <span className="font-semibold text-[#DCDCDC]">{pin.autor_nome}</span>
+                      <div className="mb-1 flex items-center justify-between gap-2 text-[12px] font-normal text-studio-muted">
+                        <span className="font-semibold text-studio-secondary">{pin.autor_nome}</span>
                         <span>{timeLabel}</span>
                       </div>
-                      <p className="line-clamp-2 text-[12px] font-normal text-white">
+                      <p className="line-clamp-2 text-[12px] font-normal text-studio-primary">
                         {pin.conteudo_resumo}
                       </p>
                     </button>
 
-                    <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-1">
-                      <div className="flex items-center gap-2 text-[12px] font-normal text-[#979797]">
+                    <div className="mt-2 flex items-center justify-between gap-2 border-t border-studio pt-1">
+                      <div className="flex items-center gap-2 text-[12px] font-normal text-studio-muted">
                         <span>
                           {pin.fixado_por_tipo === "usuario"
                             ? "Fixada por você"
                             : "Fixada pelo Criativo"}
                         </span>
                         {isOtherThread && pin.thread_titulo && (
-                          <span className="truncate rounded bg-[#141414] px-1 text-[#42A0FF] max-w-[90px]">
+                          <span className="truncate rounded bg-studio-native-canvas px-1 text-studio-info max-w-[90px]">
                             {pin.thread_titulo}
                           </span>
                         )}
@@ -132,7 +132,7 @@ export const PinnedMessagesPopover: React.FC<PinnedMessagesPopoverProps> = ({
                             setBusyId(null);
                           }
                         }}
-                        className="inline-flex items-center gap-1 rounded px-1 py-1 text-[12px] font-semibold text-[#979797] hover:text-[#FD2F3B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                        className="inline-flex items-center gap-1 rounded px-1 py-1 text-[12px] font-semibold text-studio-muted hover:text-studio-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                       >
                         <PinOff className="h-3 w-3" />
                         <span>Desafixar mensagem</span>

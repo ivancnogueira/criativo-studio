@@ -49,18 +49,18 @@ export const CommentDmSelect: React.FC<CommentDmSelectProps> = ({
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#141414] px-3 py-2 text-left text-xs text-white hover:border-white/25 transition-colors"
+        className="w-full flex items-center justify-between gap-2 rounded-lg border border-studio-strong bg-studio-native-canvas px-3 py-2 text-left text-xs text-studio-primary hover:border-studio-grouped transition-colors"
       >
-        <span className={current ? "truncate text-white" : "truncate text-neutral-500"}>
+        <span className={current ? "truncate text-studio-primary" : "truncate text-studio-dim"}>
           {current ? current.label : placeholder}
         </span>
-        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-studio-muted" />
       </button>
 
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 z-50 mt-1 max-h-56 overflow-y-auto rounded-lg border border-white/15 bg-[#1B1B1B] py-1 shadow-xl"
+          className="absolute left-0 right-0 z-50 mt-1 max-h-56 overflow-y-auto rounded-lg border border-studio-strong bg-studio-surface py-1 shadow-studio-popover"
         >
           {options.map((opt) => {
             const selected = opt.value === value;
@@ -75,12 +75,12 @@ export const CommentDmSelect: React.FC<CommentDmSelectProps> = ({
                   setOpen(false);
                 }}
                 className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
-                  selected ? "bg-[#42A0FF]/15 text-[#42A0FF]" : "text-neutral-200 hover:bg-white/5"
+                  selected ? "bg-studio-info/15 text-studio-info" : "text-studio-secondary hover:bg-studio-control-hover"
                 }`}
               >
                 <div className="min-w-0">
                   <div className="truncate font-medium">{opt.label}</div>
-                  {opt.hint && <div className="truncate text-[10.5px] text-neutral-400">{opt.hint}</div>}
+                  {opt.hint && <div className="truncate text-[10.5px] text-studio-muted">{opt.hint}</div>}
                 </div>
                 {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
               </button>

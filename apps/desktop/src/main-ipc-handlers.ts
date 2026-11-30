@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { app, BrowserWindow, dialog, screen, shell } from "electron";
+import { app, BrowserWindow, dialog, nativeTheme, screen, shell } from "electron";
 import {
   resolveDesktopProductRoot,
   type EmbeddedDaemonHandle,
@@ -404,5 +404,27 @@ export function registerDesktopIpcHandlers(deps: DesktopIpcDeps): void {
 
   handleTrusted("criativo:browser-detached-displays", () => {
     return deps.detachedBrowserController?.getDisplays() ?? [];
+  });
+
+  handleTrusted("criativo:set-window-theme", (_evt, rawTheme: unknown) => {
+    const theme =
+      rawTheme === "light"
+        ? "light"
+        : rawTheme === "midnight_contrast"
+          ? "midnight_contrast"
+          : "carbon_dark";
+    try {
+      nativeTheme.themeSource = theme === "light" ? "light" : "dark";
+      const mainWin = deps.getMainWindow();
+      const winWithBg = mainWin as (BrowserWindow & { setBackgroundColor?: (color: string) => void }) | null;
+      if (winWithBg && !winWithBg.isDestroyed() && typeof winWithBg.setBackgroundColor === "function") {
+        winWithBg.setBackgroundColor(
+          theme === "light" ? "#E8E8EC" : theme === "midnight_contrast" ? "#050505" : "#0D0D0D"
+        );
+      }
+      return true;
+    } catch {
+      return false;
+    }
   });
 }

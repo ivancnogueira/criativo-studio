@@ -77,19 +77,19 @@ export function BrowserTeachBar({
   return (
     <div
       data-recording={recording ? "true" : "false"}
-      className="flex h-[48px] shrink-0 items-center justify-between gap-[8px] border-b border-white/[0.06] bg-[#242424] px-[16px]"
+      className="flex h-[48px] shrink-0 items-center justify-between gap-[8px] border-b border-studio bg-studio-raised px-[16px]"
     >
       {recording ? (
         <>
           <div className="flex min-w-0 items-center gap-[8px]">
-            <span className="inline-flex h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#FD2F3B]" />
-            <span className="truncate text-[14px] font-semibold text-[#F0F0F0]">
+            <span className="inline-flex h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-studio-danger" />
+            <span className="truncate text-[14px] font-semibold text-studio-primary">
               Gravando fluxo para o Criativo
             </span>
-            <span className="rounded-md bg-[#141414] px-2 py-0.5 font-mono text-[12px] text-[#42A0FF]">
+            <span className="rounded-md bg-studio-native-canvas px-2 py-0.5 font-mono text-[12px] text-studio-info">
               {stepsCount} {stepsCount === 1 ? "passo" : "passos"}
             </span>
-            <span className="font-mono text-[12px] text-[#979797]">
+            <span className="font-mono text-[12px] text-studio-muted">
               {formatTeachElapsed(elapsedMs)}
             </span>
           </div>
@@ -99,7 +99,7 @@ export function BrowserTeachBar({
               type="button"
               disabled={busy}
               onClick={() => void onStopRecording("save")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0F0F0] px-3 py-1.5 text-[12px] font-semibold text-[#141414] transition hover:bg-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-studio-light px-3 py-1.5 text-[12px] font-semibold text-studio-on-light transition hover:bg-studio-light-hover disabled:opacity-50"
             >
               <Square size={12} fill="currentColor" />
               <span>Gravar passos</span>
@@ -108,7 +108,7 @@ export function BrowserTeachBar({
               type="button"
               disabled={busy}
               onClick={() => void onStopRecording("discard")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A2A2A] px-3 py-1.5 text-[12px] font-semibold text-[#F0F0F0] transition hover:bg-[#333333] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-studio-control-active px-3 py-1.5 text-[12px] font-semibold text-studio-primary transition hover:bg-studio-control-hover disabled:opacity-50"
             >
               <Trash2 size={13} />
               <span>Descartar gravação</span>
@@ -117,9 +117,9 @@ export function BrowserTeachBar({
         </>
       ) : (
         <>
-          <p className="min-w-0 truncate text-[12px] font-normal text-[#979797]">
+          <p className="min-w-0 truncate text-[12px] font-normal text-studio-muted">
             Mostre o caminho na página para{" "}
-            <strong className="font-semibold text-[#F0F0F0]">{agentName}</strong> aprender. Senhas
+            <strong className="font-semibold text-studio-primary">{agentName}</strong> aprender. Senhas
             e textos digitados não são gravados.
           </p>
 
@@ -128,7 +128,7 @@ export function BrowserTeachBar({
               type="button"
               disabled={busy}
               onClick={() => void onStartRecording()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FD2F3B] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#e12430] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-studio-danger px-3 py-1.5 text-[12px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
             >
               <Circle size={11} fill="currentColor" />
               <span>Iniciar gravação</span>
@@ -138,7 +138,7 @@ export function BrowserTeachBar({
                 type="button"
                 aria-label="Ocultar barra"
                 onClick={onHideBar}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#2A2A2A] text-[#979797] transition hover:bg-[#333333] hover:text-[#F0F0F0]"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-studio-control-active text-studio-muted transition hover:bg-studio-control-hover hover:text-studio-primary"
               >
                 <X size={14} />
               </button>
@@ -176,15 +176,15 @@ export function UserBrowsingLogInspector({
   const summary = recordedTaskText?.trim() || buildRecordedTaskSummary(steps);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-[16px]">
-      <div className="flex max-h-[82vh] w-full max-w-[680px] flex-col overflow-hidden rounded-xl border border-white/[0.06] bg-[#212121] shadow-2xl">
-        <div className="flex h-[48px] shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#0D0D0D] px-[16px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay backdrop-blur-sm p-[16px]">
+      <div className="flex max-h-[82vh] w-full max-w-[680px] flex-col overflow-hidden rounded-xl border border-studio-strong bg-studio-surface shadow-studio-dialog">
+        <div className="flex h-[48px] shrink-0 items-center justify-between border-b border-studio bg-studio-frame px-[16px]">
           <div className="flex items-center gap-[8px]">
-            <MousePointerClick size={16} className="text-[#42A0FF]" />
-            <h2 className="text-[14px] font-semibold text-[#F0F0F0]">
+            <MousePointerClick size={16} className="text-studio-info" />
+            <h2 className="text-[14px] font-semibold text-studio-primary">
               Passos gravados — {agentName}
             </h2>
-            <span className="rounded-full bg-[#242424] px-2 py-0.5 font-mono text-[12px] text-[#979797]">
+            <span className="rounded-full bg-studio-raised px-2 py-0.5 font-mono text-[12px] text-studio-muted">
               {steps.length}
             </span>
           </div>
@@ -192,7 +192,7 @@ export function UserBrowsingLogInspector({
             type="button"
             aria-label="Fechar painel"
             onClick={onClose}
-            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-[#979797] transition hover:bg-[#2A2A2A] hover:text-[#F0F0F0]"
+            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-studio-muted transition hover:bg-studio-control-active hover:text-studio-primary"
           >
             <X size={15} />
             <span>Fechar painel</span>
@@ -201,13 +201,13 @@ export function UserBrowsingLogInspector({
 
         <div className="flex-1 space-y-[16px] overflow-y-auto p-[16px]">
           {loading ? (
-            <p className="text-[14px] text-[#979797]">Carregando histórico gravado...</p>
+            <p className="text-[14px] text-studio-muted">Carregando histórico gravado...</p>
           ) : steps.length === 0 ? (
-            <div className="rounded-xl border border-white/[0.06] bg-[#1A1A1A] p-[24px] text-center">
-              <p className="text-[14px] font-semibold text-[#F0F0F0]">
+            <div className="rounded-xl border border-studio bg-studio-canvas p-[24px] text-center">
+              <p className="text-[14px] font-semibold text-studio-primary">
                 Nenhum passo gravado ainda
               </p>
-              <p className="mt-1 text-[12px] text-[#979797]">
+              <p className="mt-1 text-[12px] text-studio-muted">
                 Inicie o BrowserTakeover e clique em Iniciar gravação para ensinar rotas repetíveis
                 ao Criativo.
               </p>
@@ -217,29 +217,29 @@ export function UserBrowsingLogInspector({
               {steps.map((step, idx) => (
                 <div
                   key={step.log_id}
-                  className="flex items-start justify-between gap-[8px] rounded-xl border border-white/[0.06] bg-[#1A1A1A] p-[12px]"
+                  className="flex items-start justify-between gap-[8px] rounded-xl border border-studio bg-studio-canvas p-[12px]"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-[8px]">
-                      <span className="rounded bg-[#242424] px-1.5 py-0.5 font-mono text-[12px] text-[#979797]">
+                      <span className="rounded bg-studio-raised px-1.5 py-0.5 font-mono text-[12px] text-studio-muted">
                         #{idx + 1}
                       </span>
                       <span
                         className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                           step.kind === "page"
-                            ? "bg-[#42A0FF]/15 text-[#42A0FF]"
-                            : "bg-[#31CF76]/15 text-[#31CF76]"
+                            ? "bg-studio-info/15 text-studio-info"
+                            : "bg-studio-success/15 text-studio-success"
                         }`}
                       >
                         {step.kind === "page" ? "Página" : `Clique (${step.role ?? "elemento"})`}
                       </span>
-                      <span className="truncate font-mono text-[12px] text-[#F0F0F0]">
+                      <span className="truncate font-mono text-[12px] text-studio-primary">
                         {step.host}
                         {step.path}
                       </span>
                     </div>
                     {(step.name || step.title) && (
-                      <p className="truncate text-[12px] text-[#979797]">
+                      <p className="truncate text-[12px] text-studio-muted">
                         {step.name ?? step.title}
                       </p>
                     )}
@@ -250,25 +250,25 @@ export function UserBrowsingLogInspector({
           )}
 
           {steps.length > 0 && (
-            <div className="rounded-xl border border-white/[0.06] bg-[#141414] p-[12px]">
-              <div className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-[#979797]">
+            <div className="rounded-xl border border-studio bg-studio-native-canvas p-[12px]">
+              <div className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-studio-muted">
                 <FileText size={13} />
                 <span>recorded-task.txt (redação segura)</span>
               </div>
-              <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap font-mono text-[12px] text-[#DCDCDC]">
+              <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap font-mono text-[12px] text-studio-secondary">
                 {summary}
               </pre>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-[8px] border-t border-white/[0.06] bg-[#1A1A1A] px-[16px] py-[12px]">
+        <div className="flex items-center justify-between gap-[8px] border-t border-studio bg-studio-canvas px-[16px] py-[12px]">
           {onClearLog ? (
             <button
               type="button"
               disabled={steps.length === 0}
               onClick={() => void onClearLog()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A2A2A] px-3 py-2 text-[12px] font-semibold text-[#FD2F3B] transition hover:bg-[#333333] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-studio-control-active px-3 py-2 text-[12px] font-semibold text-studio-danger transition hover:bg-studio-control-hover disabled:opacity-40"
             >
               <Trash2 size={14} />
               <span>Limpar histórico gravado</span>
@@ -282,7 +282,7 @@ export function UserBrowsingLogInspector({
               type="button"
               disabled={steps.length === 0}
               onClick={() => void onAttachRecordedTask(summary)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0F0F0] px-4 py-2 text-[12px] font-semibold text-[#141414] transition hover:bg-white disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-studio-light px-4 py-2 text-[12px] font-semibold text-studio-on-light transition hover:bg-studio-light-hover disabled:opacity-40"
             >
               <FileText size={14} />
               <span>Anexar fluxo gravado</span>

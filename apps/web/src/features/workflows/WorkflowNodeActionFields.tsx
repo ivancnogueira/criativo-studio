@@ -132,7 +132,7 @@ export function WorkflowNodeActionFields(ctx: WorkflowNodeActionFieldsProps) {
               aria-haspopup="listbox"
               aria-label="Selecionar especialista do fluxo"
               onClick={() => !readOnly && setAgentMenuOpen((v) => !v)}
-              className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/[0.12] bg-[#242424] px-2 py-1 text-left text-[12px] font-semibold text-white hover:bg-[#2A2A2A]"
+              className="flex w-full items-center justify-between gap-2 rounded-lg border border-studio-strong bg-studio-control px-2 py-1 text-left text-[12px] font-semibold text-studio-primary hover:bg-studio-control-active"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <MascoteAvatar
@@ -142,12 +142,12 @@ export function WorkflowNodeActionFields(ctx: WorkflowNodeActionFieldsProps) {
                 />
                 <span className="truncate">{chosenAgent?.nome ?? chosenAgentId}</span>
               </span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#979797]" />
+              <ChevronDown className="h-3.5 w-3.5 text-studio-muted" />
             </button>
             {agentMenuOpen && (
               <div
                 role="listbox"
-                className="absolute left-0 top-full z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-white/[0.12] bg-[#212121] p-1 shadow-2xl"
+                className="absolute left-0 top-full z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-studio-strong bg-studio-surface p-1 shadow-2xl"
               >
                 {agentes.map((ag) => {
                   return (
@@ -163,7 +163,7 @@ export function WorkflowNodeActionFields(ctx: WorkflowNodeActionFieldsProps) {
                         });
                         setAgentMenuOpen(false);
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[12px] text-[#DCDCDC] hover:bg-[#2A2A2A]"
+                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[12px] text-studio-secondary hover:bg-studio-control-active"
                     >
                       <MascoteAvatar
                         avatar={resolveAgentAvatarConfig(ag)}
@@ -334,9 +334,9 @@ export function WorkflowNodeActionFields(ctx: WorkflowNodeActionFieldsProps) {
                   className={`relative flex items-center justify-between rounded-lg border px-2 py-1 text-[12px] ${
                     chosen
                       ? isYes
-                        ? "border-[#31CF76]/50 bg-[#31CF76]/15 font-semibold text-[#31CF76]"
-                        : "border-[#FD2F3B]/50 bg-[#FD2F3B]/15 font-semibold text-[#FD2F3B]"
-                      : "border-white/[0.06] bg-[#242424] text-[#DCDCDC]"
+                        ? "border-studio-success/50 bg-studio-success/15 font-semibold text-studio-success"
+                        : "border-studio-danger/50 bg-studio-danger/15 font-semibold text-studio-danger"
+                      : "border-studio bg-studio-control text-studio-secondary"
                   }`}
                 >
                   <span className="flex items-center gap-1">
@@ -351,12 +351,12 @@ export function WorkflowNodeActionFields(ctx: WorkflowNodeActionFieldsProps) {
                     }}
                     title={`Saída ${isYes ? "Sim" : "Não"} (Texto)`}
                     aria-label={`Conectar saída ${isYes ? "Sim" : "Não"} de ${node.titulo}`}
-                    className={`-mr-4 flex h-4 w-4 items-center justify-center rounded-full border bg-[#141414] ${
+                    className={`-mr-4 flex h-4 w-4 items-center justify-center rounded-full border bg-studio-inset ${
                       connectingFrom?.nodeId === node.id && connectingFrom?.branch === branchVal
-                        ? "border-[#007CF7] ring-2 ring-[#007CF7]"
+                        ? "border-studio-info ring-2 ring-studio-info"
                         : isYes
-                          ? "border-[#31CF76]"
-                          : "border-[#FD2F3B]"
+                          ? "border-studio-success"
+                          : "border-studio-danger"
                     }`}
                   >
                     <span
@@ -384,25 +384,25 @@ export function WorkflowNodeActionFields(ctx: WorkflowNodeActionFieldsProps) {
               })
             }
             placeholder="Revisar criativo antes da publicação oficial?"
-            className="w-full resize-none rounded-lg border border-white/[0.06] bg-[#242424] p-2 text-[14px] text-[#DCDCDC] placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+            className="w-full resize-none rounded-lg border border-studio bg-studio-control p-2 text-[14px] text-studio-secondary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
           />
           {isApprovalPaused && nodeRunView && onDecideStep && (
-            <div className="space-y-2 rounded-lg border border-[#FF9412]/50 bg-[#FF9412]/10 p-2">
-              <p className="text-[12px] font-semibold text-[#FF9412]">
+            <div className="space-y-2 rounded-lg border border-studio-warning/50 bg-studio-warning/10 p-2">
+              <p className="text-[12px] font-semibold text-studio-warning">
                 Aguardando decisão humana
               </p>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onDecideStep(nodeRunView.stepId, true)}
-                  className="flex-1 rounded-lg bg-[#F0F0F0] px-2 py-1 text-[12px] font-semibold text-[#141414] hover:bg-white"
+                  className="flex-1 rounded-lg bg-studio-light px-2 py-1 text-[12px] font-semibold text-studio-on-light hover:bg-studio-light-hover"
                 >
                   Aprovar etapa
                 </button>
                 <button
                   type="button"
                   onClick={() => onDecideStep(nodeRunView.stepId, false)}
-                  className="flex-1 rounded-lg bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-white hover:bg-[#FD2F3B]/30"
+                  className="flex-1 rounded-lg bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-primary hover:bg-studio-danger/30"
                 >
                   Rejeitar etapa
                 </button>
@@ -410,7 +410,7 @@ export function WorkflowNodeActionFields(ctx: WorkflowNodeActionFieldsProps) {
             </div>
           )}
           {nodeRunView?.status === "done" && nodeRunView.encerradoEm && (
-            <p className="text-[12px] font-semibold text-[#31CF76]">
+            <p className="text-[12px] font-semibold text-studio-success">
               Aprovado às{" "}
               {new Date(nodeRunView.encerradoEm).toLocaleTimeString("pt-BR", {
                 hour: "2-digit",
@@ -419,7 +419,7 @@ export function WorkflowNodeActionFields(ctx: WorkflowNodeActionFieldsProps) {
             </p>
           )}
           {nodeRunView?.status === "stopped" && (
-            <p className="text-[12px] font-semibold text-[#FD2F3B]">Rejeitado</p>
+            <p className="text-[12px] font-semibold text-studio-danger">Rejeitado</p>
           )}
         </div>
       )}
@@ -485,11 +485,11 @@ export function WorkflowNodeActionFields(ctx: WorkflowNodeActionFieldsProps) {
                           ? "owner/repositorio (ex: org/repo)..."
                           : "Nome em saidas/workflows/..."
               }
-              className="w-full rounded-lg border border-white/[0.06] bg-[#242424] px-2 py-1 text-[12px] text-[#DCDCDC] placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+              className="w-full rounded-lg border border-studio bg-studio-control px-2 py-1 text-[12px] text-studio-secondary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
             />
           )}
           {outputTarget === "instagram" && (
-            <p className="rounded-lg border border-[#FF9412]/30 bg-[#FF9412]/10 p-2 text-[12px] text-[#FF9412]">
+            <p className="rounded-lg border border-studio-warning/30 bg-studio-warning/10 p-2 text-[12px] text-studio-warning">
               Exige nó de aprovação humana aprovado a montante antes de publicar na Meta API.
             </p>
           )}

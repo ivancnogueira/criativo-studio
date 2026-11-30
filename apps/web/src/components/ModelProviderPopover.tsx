@@ -87,11 +87,12 @@ function isMediaOnlyModelId(modelId: string): boolean {
  * Escolhe o melhor modelo disponível a partir dos provedores conectados no Frontend.
  */
 export function pickDefaultModelFromProviders(
-  provedores: ProvedorStatusInfo[],
+  provedores: ProvedorStatusInfo[] = [],
   preferredProvider?: ProviderName
 ): string {
+  const safeProviders = Array.isArray(provedores) ? provedores : [];
   const pickFromProvider = (provId: ProviderName): string | null => {
-    const prov = provedores.find((p) => p.provedor === provId);
+    const prov = safeProviders.find((p) => p.provedor === provId);
     if (!prov || !prov.conectado) return null;
     const valid = prov.modelos.filter(
       (m) =>
@@ -138,9 +139,9 @@ export function inferProviderFromModelId(modelId?: string | null): ProviderName 
 }
 
 function quotaTextColor(pct: number): string {
-  if (pct >= 50) return "text-[#31CF76]";
-  if (pct >= 20) return "text-[#FDCB6E]";
-  return "text-[#FF7675]";
+  if (pct >= 50) return "text-studio-success";
+  if (pct >= 20) return "text-studio-warning";
+  return "text-studio-danger";
 }
 
 /**
@@ -229,17 +230,17 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-studio-overlay/40"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-label="Selecionar provedor, modelo e esforço"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[480px] max-h-[82vh] rounded-2xl bg-[#212121] border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.75)] flex overflow-hidden"
+        className="w-full max-w-[480px] max-h-[82vh] rounded-2xl bg-studio-surface border border-studio-strong shadow-studio-dialog flex overflow-hidden"
       >
         {/* Rail vertical à esquerda apenas com provedores conectados */}
-        <div className="w-[50px] shrink-0 bg-[#1A1A1A] border-r border-white/[0.06] py-2.5 flex flex-col items-center justify-between gap-2">
+        <div className="w-[50px] shrink-0 bg-studio-canvas border-r border-studio py-2.5 flex flex-col items-center justify-between gap-2">
           <div className="flex flex-col items-center gap-1.5">
             {connectedProviderOrder.map((provId) => {
               const active = provId === activeProvider;
@@ -256,13 +257,13 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
                   aria-label={`Provedor ${provId}`}
                   className={`relative h-9 w-9 rounded-xl flex items-center justify-center transition-colors ${
                     active
-                      ? "bg-[#2A2A2A] text-white ring-1 ring-white/15"
-                      : "text-[#979797] hover:bg-[#242424] hover:text-white"
+                      ? "bg-studio-control-active text-studio-primary ring-1 ring-studio-strong"
+                      : "text-studio-muted hover:bg-studio-control hover:text-studio-primary"
                   }`}
                 >
                   <ProviderLogo provider={provId} size={17} />
                   {info?.conectado && (
-                    <span className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full bg-[#31CF76]" />
+                    <span className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full bg-studio-success" />
                   )}
                 </button>
               );
@@ -278,7 +279,7 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
               }}
               title="Conectar mais provedores ou contas"
               aria-label="Conectar provedor"
-              className="h-8 w-8 rounded-lg flex items-center justify-center text-[#979797] hover:text-white hover:bg-[#242424]"
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -289,10 +290,10 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
         <div className="flex-1 p-3.5 flex flex-col gap-3 min-w-0">
           {connectedProviderOrder.length === 0 ? (
             <div className="py-8 px-3 text-center space-y-3">
-              <p className="text-[13px] font-semibold text-white">
+              <p className="text-[13px] font-semibold text-studio-primary">
                 Nenhum provedor de IA conectado
               </p>
-              <p className="text-[12px] text-[#979797]">
+              <p className="text-[12px] text-studio-muted">
                 Conecte uma conta (Google Antigravity, Claude, ChatGPT, OpenCode, Ollama ou API Key) para listar os modelos reais disponíveis.
               </p>
               {onOpenConnectors && (
@@ -302,7 +303,7 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
                     onClose();
                     onOpenConnectors();
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#007CF7] px-3.5 py-2 text-[12px] font-semibold text-white hover:bg-[#198BFF]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-studio-info px-3.5 py-2 text-[12px] font-semibold text-white hover:opacity-90"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Conectar provedor</span>
@@ -313,25 +314,25 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
             <>
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-[14px] font-semibold text-white truncate">
+                  <h4 className="text-[14px] font-semibold text-studio-primary truncate">
                     {currentProviderInfo?.rotulo ?? activeProvider}
                   </h4>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-white/[0.06] text-[#DCDCDC] tabular-nums">
+                    <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-studio-control text-studio-secondary tabular-nums">
                       {filteredModels.length} {filteredModels.length === 1 ? "modelo" : "modelos"}
                     </span>
                     <span
                       className={`text-[10.5px] font-medium px-2 py-0.5 rounded-full ${
                         currentProviderInfo?.conectado
-                          ? "bg-[#31CF76]/15 text-[#31CF76]"
-                          : "bg-white/[0.06] text-[#979797]"
+                          ? "bg-studio-success/15 text-studio-success"
+                          : "bg-studio-control text-studio-muted"
                       }`}
                     >
                       {currentProviderInfo?.conectado ? "Conectado" : "Disponível"}
                     </span>
                   </div>
                 </div>
-                <p className="text-[11px] text-[#979797] mt-0.5 truncate">
+                <p className="text-[11px] text-studio-muted mt-0.5 truncate">
                   {connectedAccounts.length > 0
                     ? `${connectedAccounts.length} conta(s): ${connectedAccounts.map((a) => a.email ?? a.rotulo ?? a.id).join(", ")}`
                     : currentProviderInfo?.cli_versao
@@ -343,7 +344,7 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
               </div>
 
               <div className="relative">
-                <Search className="h-3.5 w-3.5 text-[#6A6A6A] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="h-3.5 w-3.5 text-studio-dim absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="popover-search-models"
                   name="buscar_modelos"
@@ -352,7 +353,7 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Buscar modelos"
-                  className="w-full h-[32px] rounded-xl bg-[#2A2A2A] border border-white/[0.06] pl-8 pr-3 text-[12px] text-white placeholder-[#6A6A6A] focus:outline-none focus:border-white/20"
+                  className="w-full h-[32px] rounded-xl bg-studio-control-active border border-studio pl-8 pr-3 text-[12px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-strong"
                 />
               </div>
 
@@ -368,25 +369,25 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
                     onClose();
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors ${
-                    isSelected ? "bg-[#2A2A2A]" : "hover:bg-white/[0.05]"
+                    isSelected ? "bg-studio-control-active" : "hover:bg-studio-control"
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
                       className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
                         isSelected
-                          ? "bg-white border-white text-[#141414]"
-                          : "border-white/25"
+                          ? "bg-studio-light border-studio-light text-studio-on-light"
+                          : "border-studio-strong"
                       }`}
                     >
-                      {isSelected && <span className="h-1.5 w-1.5 rounded-full bg-[#141414]" />}
+                      {isSelected && <span className="h-1.5 w-1.5 rounded-full bg-studio-on-light" />}
                     </span>
                     <div className="min-w-0">
-                      <div className="text-[12.5px] font-medium text-white truncate">
+                      <div className="text-[12.5px] font-medium text-studio-primary truncate">
                         {model.rotulo}
                       </div>
                       {model.suporta_imagem && (
-                        <div className="text-[10px] text-[#74B9FF]">
+                        <div className="text-[10px] text-studio-info">
                           {/(?:gpt-image|dall-e|chatgpt-image|nano-banana|imagen|-image(?:-|$))/i.test(model.id)
                             ? "Geração de imagem"
                             : "Suporta imagem"}
@@ -396,7 +397,7 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {model.gratuito && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#31CF76]/15 text-[#31CF76]">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-studio-success/15 text-studio-success">
                         Grátis
                       </span>
                     )}
@@ -410,14 +411,14 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
                       </span>
                     )}
                     {model.padrao && (
-                      <span className="text-[10.5px] text-[#6A6A6A]">padrão</span>
+                      <span className="text-[10.5px] text-studio-dim">padrão</span>
                     )}
                   </div>
                 </button>
               );
             })}
             {filteredModels.length === 0 && (
-              <div className="py-5 text-center text-[11.5px] text-[#7D7D7D]">
+              <div className="py-5 text-center text-[11.5px] text-studio-muted">
                 Nenhum modelo visível para este provedor. Ajuste em Provedores de IA.
               </div>
             )}
@@ -425,9 +426,9 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
 
           {/* Seletor Esforço dinâmico conforme suporte real do modelo */}
               {supportedEfforts.length > 1 ? (
-                <div className="pt-2.5 border-t border-white/[0.06] flex items-center justify-between gap-3">
-                  <span className="text-[12px] text-[#DCDCDC]">Esforço</span>
-                  <div className="inline-flex items-center rounded-lg bg-[#1A1A1A] border border-white/10 p-0.5">
+                <div className="pt-2.5 border-t border-studio flex items-center justify-between gap-3">
+                  <span className="text-[12px] text-studio-secondary">Esforço</span>
+                  <div className="inline-flex items-center rounded-lg bg-studio-canvas border border-studio-strong p-0.5">
                     {supportedEfforts.map((eff) => (
                       <button
                         key={eff}
@@ -435,8 +436,8 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
                         onClick={() => onSelectModelAndEffort(selectedModel, eff)}
                         className={`px-2.5 py-1 rounded-md text-[11.5px] font-medium transition-colors ${
                           compatibleSelectedEffort === eff
-                            ? "bg-[#2E2E2E] text-white"
-                            : "text-[#888] hover:text-white"
+                            ? "bg-studio-control-active text-studio-primary"
+                            : "text-studio-muted hover:text-studio-primary"
                         }`}
                       >
                         {EFFORT_LABELS_MAP[eff]}
@@ -445,9 +446,9 @@ export const ModelProviderPopover: React.FC<ModelProviderPopoverProps> = ({
                   </div>
                 </div>
               ) : supportedEfforts.length === 1 ? (
-                <div className="pt-2.5 border-t border-white/[0.06] flex items-center justify-between gap-3">
-                  <span className="text-[12px] text-[#DCDCDC]">Esforço</span>
-                  <span className="text-[11.5px] text-[#979797]">
+                <div className="pt-2.5 border-t border-studio flex items-center justify-between gap-3">
+                  <span className="text-[12px] text-studio-secondary">Esforço</span>
+                  <span className="text-[11.5px] text-studio-muted">
                     {EFFORT_LABELS_MAP[supportedEfforts[0]!]} (padrão do modelo)
                   </span>
                 </div>

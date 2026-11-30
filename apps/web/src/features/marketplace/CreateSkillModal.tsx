@@ -1,42 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import type {
-  AgenteRegistro,
-  GithubImportPreview,
-  MarketplaceAgentPackage,
-  MarketplaceAppItem,
-  MarketplaceAuthFlow,
-  MarketplaceSkillItem,
-  MarketplaceSourceFilter,
-  MarketplaceTab,
-  McpAcessoAgentes,
-  McpOAuthStatus,
-  McpProbeResultado,
-  McpServidorConfig,
-  McpTransporte,
-  NativeAppAccountSummary,
-} from "@criativo/contracts";
+import React, { useEffect, useState } from "react";
+import type { AgenteRegistro, MarketplaceSkillItem } from "@criativo/contracts";
+import { Sparkles, X } from "lucide-react";
 import {
-  AlertTriangle,
-  ArrowLeft,
-  Blocks,
-  Bot,
-  Check,
-  Copy,
-  Download,
-  ExternalLink,
-  Github,
-  KeyRound,
-  Loader2,
-  Plug,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-  Undo2,
-  X,
-} from "lucide-react";
-import {
-  AppBrandIcon,
   CarbonSelect,
   SlidingTabs,
   type CarbonSelectOption,
@@ -139,13 +104,13 @@ export function CreateSkillModal({
       role="dialog"
       aria-modal="true"
       aria-label="Criar nova habilidade"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D0D0D]/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay p-4 backdrop-blur-sm"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[16px] border border-[#2A2A2A] bg-[#212121] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#2A2A2A] px-6 py-4">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[16px] border border-studio-strong bg-studio-surface shadow-studio-dialog">
+        <div className="flex items-center justify-between border-b border-studio px-6 py-4">
           <div className="flex items-center gap-2">
-            <Sparkles size={20} className="text-[#007CF7]" />
-            <h2 className="text-[20px] font-semibold text-[#F0F0F0]">
+            <Sparkles size={20} className="text-studio-info" />
+            <h2 className="text-[20px] font-semibold text-studio-primary">
               Criar nova habilidade
             </h2>
           </div>
@@ -153,7 +118,7 @@ export function CreateSkillModal({
             type="button"
             aria-label="Fechar janela"
             onClick={onClose}
-            className="rounded-[8px] p-1 text-[#979797] hover:bg-[#2A2A2A] hover:text-[#F0F0F0]"
+            className="rounded-[8px] p-1 text-studio-muted hover:bg-studio-control-hover hover:text-studio-primary"
           >
             <X size={18} />
           </button>
@@ -171,12 +136,12 @@ export function CreateSkillModal({
           />
 
           {mode === "assisted" ? (
-            <div className="space-y-4 rounded-[12px] border border-[#2A2A2A] bg-[#1A1A1A] p-4">
-              <p className="text-[14px] text-[#DCDCDC]">
+            <div className="space-y-4 rounded-[12px] border border-studio bg-studio-canvas p-4">
+              <p className="text-[14px] text-studio-secondary">
                 Descreva o que a habilidade deve ensinar ao agente. Abriremos uma conversa pronta para gerar e registrar o arquivo `SKILL.md` com `create_skill`.
               </p>
               <div className="space-y-1">
-                <span className="block text-[14px] font-semibold text-[#F0F0F0]">
+                <span className="block text-[14px] font-semibold text-studio-primary">
                   Criativo responsável
                 </span>
                 <CarbonSelect
@@ -187,7 +152,7 @@ export function CreateSkillModal({
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="skill-assisted-goal" className="block text-[14px] font-semibold text-[#F0F0F0]">
+                <label htmlFor="skill-assisted-goal" className="block text-[14px] font-semibold text-studio-primary">
                   Objetivo da habilidade
                 </label>
                 <textarea
@@ -196,21 +161,21 @@ export function CreateSkillModal({
                   value={assistedGoal}
                   onChange={(e) => setAssistedGoal(e.target.value)}
                   placeholder="Ex.: Checklist editorial para revisar carrosséis antes da aprovação humana..."
-                  className="w-full rounded-[10px] border border-[#2A2A2A] bg-[#242424] px-3 py-2 text-[14px] text-[#F0F0F0] placeholder-[#979797] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                  className="w-full rounded-[10px] border border-studio bg-studio-control px-3 py-2 text-[14px] text-studio-primary placeholder:text-studio-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-full border border-[#2A2A2A] bg-[#242424] px-4 py-2 text-[14px] font-semibold text-[#F0F0F0]"
+                  className="rounded-full border border-studio bg-studio-control px-4 py-2 text-[14px] font-semibold text-studio-primary hover:bg-studio-control-hover"
                 >
                   Descartar alterações
                 </button>
                 <button
                   type="button"
                   onClick={handleStartAssisted}
-                  className="rounded-full bg-[#F0F0F0] px-5 py-2 text-[14px] font-semibold text-[#141414]"
+                  className="studio-btn-primary px-5 py-2 text-[14px]"
                 >
                   Criar habilidade
                 </button>
@@ -220,7 +185,7 @@ export function CreateSkillModal({
             <form onSubmit={handleManualSubmit} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-1">
-                  <label htmlFor="skill-name" className="block text-[14px] font-semibold text-[#F0F0F0]">
+                  <label htmlFor="skill-name" className="block text-[14px] font-semibold text-studio-primary">
                     Nome da habilidade
                   </label>
                   <input
@@ -230,11 +195,11 @@ export function CreateSkillModal({
                     value={name}
                     onChange={(e) => handleNameChange(e.target.value)}
                     placeholder="Auditoria de Legendas"
-                    className="w-full rounded-[10px] border border-[#2A2A2A] bg-[#242424] px-3 py-2 text-[14px] text-[#F0F0F0] placeholder-[#979797] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                    className="w-full rounded-[10px] border border-studio bg-studio-control px-3 py-2 text-[14px] text-studio-primary placeholder:text-studio-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="skill-slug" className="block text-[14px] font-semibold text-[#F0F0F0]">
+                  <label htmlFor="skill-slug" className="block text-[14px] font-semibold text-studio-primary">
                     Identificador (slug)
                   </label>
                   <input
@@ -246,14 +211,14 @@ export function CreateSkillModal({
                       setSlug(slugifyLocal(e.target.value));
                     }}
                     placeholder="auditoria-de-legendas"
-                    className="w-full rounded-[10px] border border-[#2A2A2A] bg-[#242424] px-3 py-2 font-mono text-[12px] text-[#F0F0F0] placeholder-[#979797]"
+                    className="w-full rounded-[10px] border border-studio bg-studio-control px-3 py-2 font-mono text-[12px] text-studio-primary placeholder:text-studio-muted"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-1">
-                  <span className="block text-[14px] font-semibold text-[#F0F0F0]">Categoria</span>
+                  <span className="block text-[14px] font-semibold text-studio-primary">Categoria</span>
                   <CarbonSelect
                     ariaLabel="Categoria da habilidade"
                     value={category}
@@ -262,7 +227,7 @@ export function CreateSkillModal({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="skill-desc" className="block text-[14px] font-semibold text-[#F0F0F0]">
+                  <label htmlFor="skill-desc" className="block text-[14px] font-semibold text-studio-primary">
                     Descrição curta
                   </label>
                   <input
@@ -272,13 +237,13 @@ export function CreateSkillModal({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Quando ativar esta habilidade durante a conversa"
-                    className="w-full rounded-[10px] border border-[#2A2A2A] bg-[#242424] px-3 py-2 text-[14px] text-[#F0F0F0] placeholder-[#979797]"
+                    className="w-full rounded-[10px] border border-studio bg-studio-control px-3 py-2 text-[14px] text-studio-primary placeholder:text-studio-muted"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="skill-md" className="block text-[14px] font-semibold text-[#F0F0F0]">
+                <label htmlFor="skill-md" className="block text-[14px] font-semibold text-studio-primary">
                   Instruções completas (SKILL.md)
                 </label>
                 <textarea
@@ -288,21 +253,21 @@ export function CreateSkillModal({
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
                   placeholder="# Regras de execução&#10;1. Verifique gancho inicial..."
-                  className="w-full rounded-[10px] border border-[#2A2A2A] bg-[#242424] px-3 py-2 font-mono text-[12px] text-[#F0F0F0] placeholder-[#979797]"
+                  className="w-full rounded-[10px] border border-studio bg-studio-control px-3 py-2 font-mono text-[12px] text-studio-primary placeholder:text-studio-muted"
                 />
               </div>
 
               <div className="space-y-2">
-                <span className="block text-[14px] font-semibold text-[#F0F0F0]">
+                <span className="block text-[14px] font-semibold text-studio-primary">
                   Vincular aos Criativos ({selectedAgents.length})
                 </span>
-                <div className="grid max-h-32 grid-cols-1 gap-1.5 overflow-y-auto rounded-[10px] border border-[#2A2A2A] bg-[#1A1A1A] p-3 md:grid-cols-2">
+                <div className="grid max-h-32 grid-cols-1 gap-1.5 overflow-y-auto rounded-[10px] border border-studio bg-studio-canvas p-3 md:grid-cols-2">
                   {agentes.map((ag) => {
                     const checked = selectedAgents.includes(ag.agente_id);
                     return (
                       <label
                         key={ag.agente_id}
-                        className="flex cursor-pointer items-center gap-2 rounded-[8px] bg-[#242424] px-2.5 py-1.5 text-[12px] text-[#F0F0F0]"
+                        className="flex cursor-pointer items-center gap-2 rounded-[8px] bg-studio-control px-2.5 py-1.5 text-[12px] text-studio-primary"
                       >
                         <input
                           type="checkbox"
@@ -314,7 +279,7 @@ export function CreateSkillModal({
                                 : [...prev, ag.agente_id]
                             )
                           }
-                          className="accent-[#007CF7]"
+                          className="accent-[var(--studio-info)]"
                         />
                         <span className="truncate">{ag.nome}</span>
                       </label>
@@ -324,23 +289,23 @@ export function CreateSkillModal({
               </div>
 
               {errorMsg && (
-                <div className="rounded-[10px] border border-[#FD2F3B]/40 bg-[#FD2F3B]/10 px-4 py-2 text-[12px] text-[#FD2F3B]">
+                <div className="rounded-[10px] border border-studio-danger/40 bg-studio-danger/10 px-4 py-2 text-[12px] text-studio-danger">
                   {errorMsg}
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 border-t border-[#2A2A2A] pt-4">
+              <div className="flex justify-end gap-2 border-t border-studio pt-4">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-full border border-[#2A2A2A] bg-[#242424] px-4 py-2 text-[14px] font-semibold text-[#F0F0F0]"
+                  className="rounded-full border border-studio bg-studio-control px-4 py-2 text-[14px] font-semibold text-studio-primary hover:bg-studio-control-hover"
                 >
                   Descartar alterações
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-full bg-[#F0F0F0] px-5 py-2 text-[14px] font-semibold text-[#141414] disabled:opacity-50"
+                  className="studio-btn-primary px-5 py-2 text-[14px] disabled:opacity-50"
                 >
                   {saving ? "Salvando..." : "Criar habilidade"}
                 </button>
@@ -352,7 +317,3 @@ export function CreateSkillModal({
     </div>
   );
 }
-
-// ====================================================================
-// Dialog auxiliar: AddToAgentsDialog (vinculação em lote + 6s Undo)
-// ====================================================================

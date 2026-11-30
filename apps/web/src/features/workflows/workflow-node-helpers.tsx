@@ -77,19 +77,19 @@ export function CarbonMenuPicker<T extends string>({
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => !disabled && setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/[0.12] bg-[#242424] px-2 py-1 text-left text-[12px] font-normal text-[#DCDCDC] hover:bg-[#2A2A2A] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+        className="flex w-full items-center justify-between gap-2 rounded-lg border border-studio-strong bg-studio-control px-2 py-1 text-left text-[12px] font-normal text-studio-secondary hover:bg-studio-control-active disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
       >
         <span className="truncate">
           {renderTrigger ? renderTrigger(selected) : (selected?.label ?? String(value))}
         </span>
-        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#979797]" />
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-studio-muted" />
       </button>
 
       {open && (
         <div
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute left-0 top-full z-50 mt-1 max-h-60 w-full min-w-[210px] overflow-y-auto rounded-xl border border-white/[0.12] bg-[#212121] p-1 shadow-2xl"
+          className="absolute left-0 top-full z-50 mt-1 max-h-60 w-full min-w-[210px] overflow-y-auto rounded-xl border border-studio-strong bg-studio-surface p-1 shadow-2xl"
         >
           {options.map((opt) => {
             const active = opt.value === value;
@@ -105,19 +105,19 @@ export function CarbonMenuPicker<T extends string>({
                 }}
                 className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[12px] ${
                   active
-                    ? "bg-[#2A2A2A] font-semibold text-white"
-                    : "font-normal text-[#DCDCDC] hover:bg-[#2A2A2A]/70"
+                    ? "bg-studio-control-active font-semibold text-studio-primary"
+                    : "font-normal text-studio-secondary hover:bg-studio-control-active/70"
                 }`}
               >
                 <span className="min-w-0 truncate">
                   <span className="block truncate">{opt.label}</span>
                   {opt.subtitle && (
-                    <span className="block truncate text-[12px] text-[#979797]">
+                    <span className="block truncate text-[12px] text-studio-muted">
                       {opt.subtitle}
                     </span>
                   )}
                 </span>
-                {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#42A0FF]" />}
+                {active && <Check className="h-3.5 w-3.5 shrink-0 text-studio-info" />}
               </button>
             );
           })}
@@ -166,10 +166,10 @@ export const SHAPE_OPTIONS: Array<PopoverOption<WorkflowShapeKind>> = [
 ];
 
 export const NOTE_PALETTE = [
-  { id: "amber", bg: "bg-[#2A2418] border-[#FF9412]/30 text-[#FDE68A]" },
-  { id: "emerald", bg: "bg-[#192822] border-[#31CF76]/30 text-[#BBF7D0]" },
-  { id: "blue", bg: "bg-[#19222E] border-[#42A0FF]/30 text-[#BFDBFE]" },
-  { id: "neutral", bg: "bg-[#242424] border-white/[0.12] text-[#DCDCDC]" },
+  { id: "amber", bg: "bg-studio-warning/15 border-studio-warning/30 text-studio-warning" },
+  { id: "emerald", bg: "bg-studio-success/15 border-studio-success/30 text-studio-success" },
+  { id: "blue", bg: "bg-studio-info/15 border-studio-info/30 text-studio-info" },
+  { id: "neutral", bg: "bg-studio-control border-studio-strong text-studio-secondary" },
 ];
 
 export function renderShapeSvg(shape: WorkflowShapeKind, color: string) {
@@ -204,30 +204,30 @@ export function NodeHeaderIcon({ tipo }: { tipo: WorkflowNo["tipo"] }) {
   const kind = normalizeNodeKind(tipo);
   switch (kind) {
     case "gatilho":
-      return <Zap className="h-4 w-4 text-[#FF9412]" />;
+      return <Zap className="h-4 w-4 text-studio-warning" />;
     case "prompt":
-      return <FileText className="h-4 w-4 text-[#DCDCDC]" />;
+      return <FileText className="h-4 w-4 text-studio-secondary" />;
     case "asset":
-      return <ImageIcon className="h-4 w-4 text-[#42A0FF]" />;
+      return <ImageIcon className="h-4 w-4 text-studio-info" />;
     case "llm":
-      return <Sparkles className="h-4 w-4 text-[#42A0FF]" />;
+      return <Sparkles className="h-4 w-4 text-studio-info" />;
     case "agente":
-      return <Bot className="h-4 w-4 text-[#31CF76]" />;
+      return <Bot className="h-4 w-4 text-studio-success" />;
     case "gerar_imagem":
-      return <ImageIcon className="h-4 w-4 text-[#42A0FF]" />;
+      return <ImageIcon className="h-4 w-4 text-studio-info" />;
     case "render_video":
-      return <Film className="h-4 w-4 text-[#FF9412]" />;
+      return <Film className="h-4 w-4 text-studio-warning" />;
     case "condition":
-      return <GitBranch className="h-4 w-4 text-[#31CF76]" />;
+      return <GitBranch className="h-4 w-4 text-studio-success" />;
     case "approval":
-      return <CheckCircle2 className="h-4 w-4 text-[#FF9412]" />;
+      return <CheckCircle2 className="h-4 w-4 text-studio-warning" />;
     case "output":
-      return <Send className="h-4 w-4 text-[#31CF76]" />;
+      return <Send className="h-4 w-4 text-studio-success" />;
     case "nota":
-      return <StickyNote className="h-4 w-4 text-[#FF9412]" />;
+      return <StickyNote className="h-4 w-4 text-studio-warning" />;
     case "text":
-      return <Type className="h-4 w-4 text-[#DCDCDC]" />;
+      return <Type className="h-4 w-4 text-studio-secondary" />;
     default:
-      return <Sparkles className="h-4 w-4 text-[#DCDCDC]" />;
+      return <Sparkles className="h-4 w-4 text-studio-secondary" />;
   }
 }

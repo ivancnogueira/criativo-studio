@@ -65,7 +65,7 @@ export function SidebarAgentContextMenu({
         role="menu"
         aria-label={`Opções de ${ag.nome}`}
         onClick={(e) => e.stopPropagation()}
-        className={`absolute ${alignLeft ? "left-0" : "right-1"} top-full mt-1 z-50 w-56 rounded-xl bg-[#242424] border border-white/10 shadow-[0_14px_35px_rgba(0,0,0,0.75)] p-1 space-y-0.5`}
+        className={`absolute ${alignLeft ? "left-0" : "right-1"} top-full mt-1 z-50 w-56 rounded-xl bg-studio-raised border border-studio-strong shadow-studio-popover p-1 space-y-0.5`}
       >
         {onMutateSidebar && (
           <button
@@ -79,12 +79,12 @@ export function SidebarAgentContextMenu({
                 pinned: !isPinned,
               });
             }}
-            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center gap-2"
+            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center gap-2"
           >
             {isPinned ? (
-              <PinOff className="h-3.5 w-3.5 text-[#42A0FF]" />
+              <PinOff className="h-3.5 w-3.5 text-studio-info" />
             ) : (
-              <Pin className="h-3.5 w-3.5 text-[#42A0FF]" />
+              <Pin className="h-3.5 w-3.5 text-studio-info" />
             )}
             <span>{isPinned ? "Desafixar" : "Fixar"}</span>
           </button>
@@ -98,9 +98,9 @@ export function SidebarAgentContextMenu({
               setAgentMenuKey(null);
               await onToggleUnreadAgent(ag.agente_id, !markedUnread);
             }}
-            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center gap-2"
+            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center gap-2"
           >
-            <CircleDot className="h-3.5 w-3.5 text-[#74B9FF]" />
+            <CircleDot className="h-3.5 w-3.5 text-studio-info" />
             <span>{markedUnread ? "Marcar como lido" : "Marcar como não lido"}</span>
           </button>
         )}
@@ -113,12 +113,12 @@ export function SidebarAgentContextMenu({
               setAgentMenuKey(null);
               await onToggleMuteAgent(ag.agente_id, isMuted ? "all" : "muted");
             }}
-            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center gap-2"
+            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center gap-2"
           >
             {isMuted ? (
-              <Bell className="h-3.5 w-3.5 text-[#31CF76]" />
+              <Bell className="h-3.5 w-3.5 text-studio-success" />
             ) : (
-              <BellOff className="h-3.5 w-3.5 text-[#979797]" />
+              <BellOff className="h-3.5 w-3.5 text-studio-muted" />
             )}
             <span>{isMuted ? "Ativar alertas" : "Silenciar Criativo"}</span>
           </button>
@@ -132,9 +132,9 @@ export function SidebarAgentContextMenu({
               setAgentMenuKey(null);
               await onNewSubconversation(ag.agente_id);
             }}
-            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center gap-2"
+            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center gap-2"
           >
-            <GitFork className="h-3.5 w-3.5 text-[#42A0FF]" />
+            <GitFork className="h-3.5 w-3.5 text-studio-info" />
             <span>Nova Subconversa</span>
           </button>
         )}
@@ -147,9 +147,9 @@ export function SidebarAgentContextMenu({
               setAgentMenuKey(null);
               await onOpenAgentNewWindow(ag.agente_id);
             }}
-            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center gap-2"
+            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center gap-2"
           >
-            <ExternalLink className="h-3.5 w-3.5 text-[#979797]" />
+            <ExternalLink className="h-3.5 w-3.5 text-studio-muted" />
             <span>Abrir em nova janela</span>
           </button>
         )}
@@ -160,10 +160,10 @@ export function SidebarAgentContextMenu({
               type="button"
               role="menuitem"
               onClick={() => setAgentMoveSubmenuOpen((v) => !v)}
-              className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center justify-between gap-2"
+              className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center justify-between gap-2"
             >
               <span className="flex items-center gap-2">
-                <FolderPlus className="h-3.5 w-3.5 text-[#979797]" />
+                <FolderPlus className="h-3.5 w-3.5 text-studio-muted" />
                 <span>Mover para</span>
               </span>
               <ChevronRight
@@ -183,7 +183,7 @@ export function SidebarAgentContextMenu({
                       sectionId: null,
                     });
                   }}
-                  className="w-full px-2 py-1 rounded-md text-left text-[11.5px] text-[#979797] hover:bg-[#303033] hover:text-white truncate"
+                  className="w-full px-2 py-1 rounded-md text-left text-[11.5px] text-studio-muted hover:bg-studio-control-hover hover:text-studio-primary truncate"
                 >
                   Sem diretório (padrão)
                 </button>
@@ -200,7 +200,7 @@ export function SidebarAgentContextMenu({
                         sectionId: sec.section_id,
                       });
                     }}
-                    className="w-full px-2 py-1 rounded-md text-left text-[11.5px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white truncate"
+                    className="w-full px-2 py-1 rounded-md text-left text-[11.5px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary truncate"
                     style={{ paddingLeft: `${Math.max(0, sec.nivel - 1) * 10 + 8}px` }}
                   >
                     {sec.nome}
@@ -219,9 +219,9 @@ export function SidebarAgentContextMenu({
               setAgentMenuKey(null);
               onEditAgent(ag.agente_id);
             }}
-            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center gap-2"
+            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center gap-2"
           >
-            <Pencil className="h-3.5 w-3.5 text-[#979797]" />
+            <Pencil className="h-3.5 w-3.5 text-studio-muted" />
             <span>Editar Criativo</span>
           </button>
         )}
@@ -234,9 +234,9 @@ export function SidebarAgentContextMenu({
               setAgentMenuKey(null);
               await onDuplicateAgent(ag.agente_id);
             }}
-            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center gap-2"
+            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center gap-2"
           >
-            <Copy className="h-3.5 w-3.5 text-[#31CF76]" />
+            <Copy className="h-3.5 w-3.5 text-studio-success" />
             <span>Duplicar Criativo</span>
           </button>
         )}
@@ -253,19 +253,19 @@ export function SidebarAgentContextMenu({
                 hidden: !isHidden,
               });
             }}
-            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center gap-2"
+            className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center gap-2"
           >
             {isHidden ? (
-              <Eye className="h-3.5 w-3.5 text-[#31CF76]" />
+              <Eye className="h-3.5 w-3.5 text-studio-success" />
             ) : (
-              <EyeOff className="h-3.5 w-3.5 text-[#979797]" />
+              <EyeOff className="h-3.5 w-3.5 text-studio-muted" />
             )}
             <span>{isHidden ? "Reexibir Criativo" : "Ocultar Criativo"}</span>
           </button>
         )}
 
         {onDeleteAgent && (
-          <div className="border-t border-white/[0.06] pt-0.5 mt-0.5">
+          <div className="border-t border-studio pt-0.5 mt-0.5">
             <button
               type="button"
               role="menuitem"
@@ -275,7 +275,7 @@ export function SidebarAgentContextMenu({
                 setAgentMoveSubmenuOpen(false);
                 setConfirmDeleteAgent(ag);
               }}
-              className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#FF7675] hover:bg-[#FD2F3B]/15 flex items-center gap-2"
+              className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-danger hover:bg-studio-danger/15 flex items-center gap-2"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Excluir Criativo</span>

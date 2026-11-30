@@ -29,7 +29,7 @@ export function RoutineTriggerConfigFields({
 
   return (
       <div className="space-y-3">
-        <span className="block text-[12px] font-semibold text-[#DCDCDC]">Quando executar</span>
+        <span className="block text-[12px] font-semibold text-studio-secondary">Quando executar</span>
         <SlidingTabs<"schedule" | "webhook">
           ariaLabel="Tipo de gatilho da rotina"
           value={draft.triggerKind}
@@ -41,9 +41,9 @@ export function RoutineTriggerConfigFields({
         />
 
         {draft.triggerKind === "schedule" ? (
-          <div className="rounded-xl bg-[#212121] border border-white/[0.06] p-4 space-y-4">
+          <div className="rounded-xl bg-studio-surface border border-studio p-4 space-y-4">
             <div className="space-y-1">
-              <span className="block text-[12px] font-semibold text-[#DCDCDC]">Frequência</span>
+              <span className="block text-[12px] font-semibold text-studio-secondary">Frequência</span>
               <CarbonSelect<ScheduleKind>
                 ariaLabel="Frequência da rotina"
                 value={draft.schedule.kind}
@@ -55,7 +55,7 @@ export function RoutineTriggerConfigFields({
             </div>
 
             <div className="space-y-1">
-              <span className="block text-[12px] font-semibold text-[#DCDCDC]">
+              <span className="block text-[12px] font-semibold text-studio-secondary">
                 Fuso horário (IANA)
               </span>
               <CarbonSelect<string>
@@ -68,7 +68,7 @@ export function RoutineTriggerConfigFields({
 
             {draft.schedule.kind === "hourly" && (
               <div className="space-y-1">
-                <label className="block text-[12px] font-semibold text-[#DCDCDC]">
+                <label className="block text-[12px] font-semibold text-studio-secondary">
                   Minuto da hora (0–59)
                 </label>
                 <input
@@ -85,14 +85,14 @@ export function RoutineTriggerConfigFields({
                       },
                     }))
                   }
-                  className="w-full rounded-xl bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-2 text-[14px] text-[#F0F0F0] focus:outline-none"
+                  className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-2 text-[14px] text-studio-primary focus:outline-none"
                 />
               </div>
             )}
 
             {(draft.schedule.kind === "daily" || draft.schedule.kind === "weekdays") && (
               <div className="space-y-1">
-                <label className="block text-[12px] font-semibold text-[#DCDCDC]">Horário</label>
+                <label className="block text-[12px] font-semibold text-studio-secondary">Horário</label>
                 <input
                   type="time"
                   value={draft.schedule.time}
@@ -103,14 +103,14 @@ export function RoutineTriggerConfigFields({
                       schedule: { kind, time: e.target.value || "09:00" },
                     }));
                   }}
-                  className="w-full rounded-xl bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-2 text-[14px] text-[#F0F0F0] focus:outline-none"
+                  className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-2 text-[14px] text-studio-primary focus:outline-none"
                 />
               </div>
             )}
 
             {draft.schedule.kind === "weekly" && (
               <div className="space-y-2">
-                <span className="block text-[12px] font-semibold text-[#DCDCDC]">
+                <span className="block text-[12px] font-semibold text-studio-secondary">
                   Dia da semana
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -133,8 +133,8 @@ export function RoutineTriggerConfigFields({
                         }
                         className={`rounded-lg px-2.5 py-1 text-[12px] font-semibold ${
                           active
-                            ? "bg-[#007CF7] text-white"
-                            : "bg-[#141414] text-[#979797] hover:text-white"
+                            ? "bg-studio-info text-white"
+                            : "bg-studio-native-canvas text-studio-muted hover:text-studio-primary"
                         }`}
                       >
                         {wd.label}
@@ -155,7 +155,7 @@ export function RoutineTriggerConfigFields({
                       },
                     }))
                   }
-                  className="w-full rounded-xl bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-2 text-[14px] text-[#F0F0F0] focus:outline-none"
+                  className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-2 text-[14px] text-studio-primary focus:outline-none"
                 />
               </div>
             )}
@@ -163,7 +163,7 @@ export function RoutineTriggerConfigFields({
             {draft.schedule.kind === "monthly" && (
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[12px] font-semibold text-[#DCDCDC] mb-1">
+                  <label className="block text-[12px] font-semibold text-studio-secondary mb-1">
                     Dia do mês (1–31)
                   </label>
                   <input
@@ -181,11 +181,11 @@ export function RoutineTriggerConfigFields({
                         },
                       }))
                     }
-                    className="w-full rounded-xl bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-2 text-[14px] text-[#F0F0F0] focus:outline-none"
+                    className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-2 text-[14px] text-studio-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[12px] font-semibold text-[#DCDCDC] mb-1">
+                  <label className="block text-[12px] font-semibold text-studio-secondary mb-1">
                     Horário
                   </label>
                   <input
@@ -201,7 +201,7 @@ export function RoutineTriggerConfigFields({
                         },
                       }))
                     }
-                    className="w-full rounded-xl bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-2 text-[14px] text-[#F0F0F0] focus:outline-none"
+                    className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-2 text-[14px] text-studio-primary focus:outline-none"
                   />
                 </div>
               </div>
@@ -210,7 +210,7 @@ export function RoutineTriggerConfigFields({
             {draft.schedule.kind === "interval" && (
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[12px] font-semibold text-[#DCDCDC] mb-1">
+                  <label className="block text-[12px] font-semibold text-studio-secondary mb-1">
                     Repetir a cada
                   </label>
                   <input
@@ -231,11 +231,11 @@ export function RoutineTriggerConfigFields({
                         },
                       }))
                     }
-                    className="w-full rounded-xl bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-2 text-[14px] text-[#F0F0F0] focus:outline-none"
+                    className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-2 text-[14px] text-studio-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <span className="block text-[12px] font-semibold text-[#DCDCDC] mb-1">
+                  <span className="block text-[12px] font-semibold text-studio-secondary mb-1">
                     Unidade
                   </span>
                   <CarbonSelect<"minutes" | "hours" | "days">
@@ -298,8 +298,8 @@ export function RoutineTriggerConfigFields({
                         }}
                         className={`rounded-lg px-2.5 py-1 text-[12px] font-semibold ${
                           isOn
-                            ? "bg-[#007CF7] text-white"
-                            : "bg-[#141414] text-[#979797] hover:text-white"
+                            ? "bg-studio-info text-white"
+                            : "bg-studio-native-canvas text-studio-muted hover:text-studio-primary"
                         }`}
                       >
                         {wd.label}
@@ -328,14 +328,14 @@ export function RoutineTriggerConfigFields({
                       },
                     }))
                   }
-                  className="w-full rounded-xl bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-2 text-[14px] text-[#F0F0F0] focus:outline-none"
+                  className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-2 text-[14px] text-studio-primary focus:outline-none"
                 />
               </div>
             )}
 
             {draft.schedule.kind === "custom" && (
               <div className="space-y-1">
-                <label className="block text-[12px] font-semibold text-[#DCDCDC]">
+                <label className="block text-[12px] font-semibold text-studio-secondary">
                   Expressão Cron (5 campos)
                 </label>
                 <input
@@ -347,7 +347,7 @@ export function RoutineTriggerConfigFields({
                       schedule: { kind: "custom", expression: e.target.value },
                     }))
                   }
-                  className="w-full rounded-xl bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-2 font-terminal text-[12px] text-[#F0F0F0] focus:outline-none"
+                  className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-2 font-terminal text-[12px] text-studio-primary focus:outline-none"
                 />
               </div>
             )}
@@ -355,7 +355,7 @@ export function RoutineTriggerConfigFields({
             {draft.schedule.kind === "once" && (
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[12px] font-semibold text-[#DCDCDC] mb-1">
+                  <label className="block text-[12px] font-semibold text-studio-secondary mb-1">
                     Data
                   </label>
                   <input
@@ -371,11 +371,11 @@ export function RoutineTriggerConfigFields({
                         },
                       }))
                     }
-                    className="w-full rounded-xl bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-2 text-[14px] text-[#F0F0F0] focus:outline-none"
+                    className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-2 text-[14px] text-studio-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[12px] font-semibold text-[#DCDCDC] mb-1">
+                  <label className="block text-[12px] font-semibold text-studio-secondary mb-1">
                     Horário
                   </label>
                   <input
@@ -391,7 +391,7 @@ export function RoutineTriggerConfigFields({
                         },
                       }))
                     }
-                    className="w-full rounded-xl bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-2 text-[14px] text-[#F0F0F0] focus:outline-none"
+                    className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-2 text-[14px] text-studio-primary focus:outline-none"
                   />
                 </div>
               </div>

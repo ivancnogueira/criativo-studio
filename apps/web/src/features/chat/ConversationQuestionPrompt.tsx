@@ -170,9 +170,9 @@ export function ConversationQuestionPrompt({
     const wasAnswered = bloco.status === "answered";
 
     return (
-      <div className="w-full rounded-[14px] bg-[#1A1A1A] border border-[rgba(255,255,255,0.06)] p-4 flex flex-col gap-2">
+      <div className="w-full rounded-[14px] bg-studio-canvas border border-studio p-4 flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-semibold leading-[1.33] text-[#31CF76]">
+          <span className="text-[12px] font-semibold leading-[1.33] text-studio-success">
             {wasAnswered ? "Respostas registradas" : "Questionário ignorado"}
           </span>
         </div>
@@ -188,8 +188,8 @@ export function ConversationQuestionPrompt({
                   : "—";
             return (
               <div key={q.id} className="flex flex-col gap-1">
-                <span className="text-[12px] font-semibold text-[#979797]">{q.question}</span>
-                <span className="text-[14px] font-normal text-[#DCDCDC]">{displayVal}</span>
+                <span className="text-[12px] font-semibold text-studio-muted">{q.question}</span>
+                <span className="text-[14px] font-normal text-studio-secondary">{displayVal}</span>
               </div>
             );
           })}
@@ -210,15 +210,15 @@ export function ConversationQuestionPrompt({
   const showSecret = Boolean(showSecretByQuestion[activeQuestion.id]);
 
   return (
-    <div className="w-full rounded-[14px] bg-[#212121] border border-[rgba(255,255,255,0.12)] border-l-4 border-l-[#007CF7] p-4 flex flex-col gap-4">
+    <div className="w-full rounded-[14px] bg-studio-surface border border-studio-strong border-l-4 border-l-studio-info p-4 flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <HelpCircle className="w-4 h-4 text-[#42A0FF]" />
-          <span className="rounded-full bg-[#242424] px-2 py-1 text-[12px] font-semibold leading-[1.33] text-[#42A0FF]">
+          <HelpCircle className="w-4 h-4 text-studio-info" />
+          <span className="rounded-full bg-studio-control px-2 py-1 text-[12px] font-semibold leading-[1.33] text-studio-info">
             Aguardando resposta
           </span>
           {questions.length > 1 && (
-            <span className="rounded-full bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold leading-[1.33] text-[#FFFFFF]">
+            <span className="rounded-full bg-studio-control-active px-2 py-1 text-[12px] font-semibold leading-[1.33] text-studio-primary">
               {safeIndex + 1} de {questions.length}
             </span>
           )}
@@ -230,7 +230,7 @@ export function ConversationQuestionPrompt({
               type="button"
               disabled={safeIndex === 0}
               onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-              className="inline-flex items-center gap-1 rounded-md bg-[#242424] hover:bg-[#2A2A2A] disabled:opacity-40 px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+              className="inline-flex items-center gap-1 rounded-md bg-studio-control hover:bg-studio-control-active disabled:opacity-40 px-2 py-1 text-[12px] font-semibold text-studio-secondary"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               Voltar pergunta
@@ -239,7 +239,7 @@ export function ConversationQuestionPrompt({
               type="button"
               disabled={safeIndex >= questions.length - 1}
               onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}
-              className="inline-flex items-center gap-1 rounded-md bg-[#242424] hover:bg-[#2A2A2A] disabled:opacity-40 px-2 py-1 text-[12px] font-semibold text-[#DCDCDC]"
+              className="inline-flex items-center gap-1 rounded-md bg-studio-control hover:bg-studio-control-active disabled:opacity-40 px-2 py-1 text-[12px] font-semibold text-studio-secondary"
             >
               Avançar pergunta
               <ChevronRight className="w-3.5 h-3.5" />
@@ -250,15 +250,15 @@ export function ConversationQuestionPrompt({
 
       <div className="flex flex-col gap-2">
         {activeQuestion.header && (
-          <span className="text-[12px] font-semibold uppercase tracking-wide text-[#979797]">
+          <span className="text-[12px] font-semibold uppercase tracking-wide text-studio-muted">
             {activeQuestion.header}
           </span>
         )}
-        <h3 className="text-[14px] font-semibold leading-[1.43] text-[#FFFFFF]">
+        <h3 className="text-[14px] font-semibold leading-[1.43] text-studio-primary">
           {activeQuestion.question}
         </h3>
         {activeQuestion.detail && (
-          <p className="text-[12px] font-normal leading-[1.33] text-[#979797]">
+          <p className="text-[12px] font-normal leading-[1.33] text-studio-muted">
             {activeQuestion.detail}
           </p>
         )}
@@ -274,27 +274,22 @@ export function ConversationQuestionPrompt({
                 key={`${activeQuestion.id}-${opt.label}`}
                 type="button"
                 onClick={() => toggleOption(activeQuestion, opt.label)}
-                style={
+                className={`w-full text-left rounded-lg px-4 py-2 border transition-colors flex items-start justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info ${
                   isSelected
-                    ? { backgroundColor: "rgba(0, 124, 247, 0.14)", borderColor: "#007CF7" }
-                    : undefined
-                }
-                className={`w-full text-left rounded-lg px-4 py-2 border transition-colors flex items-start justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] ${
-                  isSelected
-                    ? "border-[#007CF7]"
-                    : "bg-[#242424] hover:bg-[#2A2A2A] border-[rgba(255,255,255,0.06)]"
+                    ? "bg-studio-info/15 border-studio-info"
+                    : "bg-studio-control hover:bg-studio-control-active border-studio"
                 }`}
               >
                 <div className="flex items-start gap-2 min-w-0">
-                  <span className="inline-flex items-center justify-center rounded bg-[#101010] px-2 py-1 text-[12px] font-semibold text-[#979797] font-terminal shrink-0">
+                  <span className="inline-flex items-center justify-center rounded bg-studio-inset px-2 py-1 text-[12px] font-semibold text-studio-muted font-terminal shrink-0">
                     {shortcutLetter}
                   </span>
                   <div className="flex flex-col gap-1 min-w-0">
-                    <span className="text-[14px] font-semibold leading-[1.43] text-[#FFFFFF]">
+                    <span className="text-[14px] font-semibold leading-[1.43] text-studio-primary">
                       {opt.label}
                     </span>
                     {opt.description && (
-                      <span className="text-[12px] font-normal leading-[1.33] text-[#979797]">
+                      <span className="text-[12px] font-normal leading-[1.33] text-studio-muted">
                         {opt.description}
                       </span>
                     )}
@@ -305,8 +300,8 @@ export function ConversationQuestionPrompt({
                     activeQuestion.multiSelect ? "rounded" : "rounded-full"
                   } ${
                     isSelected
-                      ? "bg-[#007CF7] border-[#007CF7] text-[#FFFFFF]"
-                      : "border-[rgba(255,255,255,0.12)]"
+                      ? "bg-studio-info border-studio-info text-white"
+                      : "border-studio-strong"
                   }`}
                 >
                   {isSelected && <Check className="w-3 h-3" />}
@@ -321,7 +316,7 @@ export function ConversationQuestionPrompt({
               onClick={() =>
                 setCustomOpenByQuestion((prev) => ({ ...prev, [activeQuestion.id]: true }))
               }
-              className="w-full text-left rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.06)] px-4 py-2 text-[14px] font-normal text-[#DCDCDC]"
+              className="w-full text-left rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio px-4 py-2 text-[14px] font-normal text-studio-secondary"
             >
               Escrever outra resposta
             </button>
@@ -346,7 +341,7 @@ export function ConversationQuestionPrompt({
                 ? "Digite o valor secreto protegido..."
                 : "Digite sua resposta..."
             }
-            className="flex-1 rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-normal text-[#FFFFFF] placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+            className="flex-1 rounded-lg bg-studio-inset border border-studio-strong px-4 py-2 text-[14px] font-normal text-studio-primary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
           />
           {activeQuestion.isSecret && (
             <button
@@ -357,7 +352,7 @@ export function ConversationQuestionPrompt({
                   [activeQuestion.id]: !showSecret,
                 }))
               }
-              className="inline-flex items-center gap-1 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[12px] font-semibold text-[#DCDCDC]"
+              className="inline-flex items-center gap-1 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[12px] font-semibold text-studio-secondary"
             >
               {showSecret ? (
                 <>
@@ -375,13 +370,13 @@ export function ConversationQuestionPrompt({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-[rgba(255,255,255,0.06)]">
+      <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-studio">
         <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={submitting}
             onClick={() => void handleSubmitAll()}
-            className="studio-btn-primary rounded-lg bg-[#F0F0F0] px-4 py-2 text-[14px] font-semibold text-[#141414] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+            className="studio-btn-primary rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
           >
             Submeter respostas
           </button>
@@ -389,7 +384,7 @@ export function ConversationQuestionPrompt({
             type="button"
             disabled={submitting}
             onClick={() => void handleSkipCurrentOrAll()}
-            className="rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-[rgba(255,255,255,0.12)] px-4 py-2 text-[14px] font-semibold text-[#DCDCDC]"
+            className="rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary"
           >
             Pular pergunta
           </button>
@@ -399,7 +394,7 @@ export function ConversationQuestionPrompt({
           type="button"
           disabled={submitting}
           onClick={() => void handleDiscard()}
-          className="rounded-lg bg-transparent hover:bg-[#242424] px-4 py-2 text-[14px] font-semibold text-[#979797]"
+          className="rounded-lg bg-transparent hover:bg-studio-control px-4 py-2 text-[14px] font-semibold text-studio-muted"
         >
           Descartar questionário
         </button>

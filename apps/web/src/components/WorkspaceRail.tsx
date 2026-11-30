@@ -6,9 +6,6 @@ import {
   Settings,
 } from "lucide-react";
 import { daemonApi } from "../services/websocket-client";
-import {
-  MascoteAvatar,
-} from "./MascoteAvatar";
 import { CriativoSymbolLogo } from "./CriativoSymbolLogo";
 import {
   ServerSwitcherPopover,
@@ -40,7 +37,6 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
   const {
     activeSection,
     onSelectSection,
-    uso,
     pendingCount,
     onOpenSettings,
     onOpenHelp,
@@ -73,7 +69,7 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
   return (
     <aside
       aria-label="Navegação principal do estúdio"
-      className="relative w-[52px] shrink-0 bg-[#0D0D0D] border-r border-white/[0.06] flex flex-col items-center justify-between py-2.5 select-none z-40"
+      className="relative w-[52px] shrink-0 bg-studio-frame border-r border-studio flex flex-col items-center justify-between py-2.5 select-none z-40"
     >
       {/* Topo: emblema CriativoOS (oO com Easter Egg no hover) + módulos principais */}
       <div className="flex flex-col items-center gap-1.5 w-full px-1.5">
@@ -82,7 +78,7 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
           onClick={() => onSelectSection("agentes")}
           title="CriativoOS"
           aria-label="Início CriativoOS"
-          className="h-9 w-9 rounded-xl flex items-center justify-center hover:bg-[#212121] transition-colors mb-1"
+          className="h-9 w-9 rounded-xl flex items-center justify-center hover:bg-studio-surface transition-colors mb-1"
         >
           <CriativoSymbolLogo size={26} easterEggOnHover />
         </button>
@@ -98,15 +94,18 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
               title={label}
               aria-label={label}
               aria-current={isActive ? "page" : undefined}
-              className={`relative h-9 w-9 rounded-xl flex items-center justify-center transition-colors ${
+              className={`relative h-9 w-9 rounded-xl border flex items-center justify-center transition-colors ${
                 isActive
-                  ? "bg-[#242424] text-white shadow-inner"
-                  : "text-[#979797] hover:text-white hover:bg-[#1A1A1A]"
+                  ? "border-studio-info/35 bg-studio-info/14 text-studio-info shadow-sm"
+                  : "border-transparent text-studio-muted hover:text-studio-primary hover:bg-studio-canvas"
               }`}
             >
+              {isActive && (
+                <span className="absolute -left-1.5 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-studio-info" />
+              )}
               <Icon className="h-[17px] w-[17px]" />
               {id === "tarefas" && pendingCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 h-4 min-w-[16px] px-1 rounded-full bg-[var(--studio-accent,#B9FC01)] text-[9.5px] font-bold text-[var(--studio-text-on-accent,#0D0D0D)] flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 h-4 min-w-[16px] px-1 rounded-full bg-studio-accent text-[9.5px] font-bold text-studio-on-accent flex items-center justify-center">
                   {pendingCount}
                 </span>
               )}
@@ -121,12 +120,15 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
             title="CRM"
             aria-label="CRM"
             aria-current={activeSection === "crm" ? "page" : undefined}
-            className={`relative h-9 w-9 rounded-xl flex items-center justify-center transition-colors ${
+            className={`relative h-9 w-9 rounded-xl border flex items-center justify-center transition-colors ${
               activeSection === "crm"
-                ? "bg-[#242424] text-white shadow-inner"
-                : "text-[#979797] hover:text-white hover:bg-[#1A1A1A]"
+                ? "border-studio-info/35 bg-studio-info/14 text-studio-info shadow-sm"
+                : "border-transparent text-studio-muted hover:text-studio-primary hover:bg-studio-canvas"
             }`}
           >
+            {activeSection === "crm" && (
+              <span className="absolute -left-1.5 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-studio-info" />
+            )}
             <Briefcase className="h-[17px] w-[17px]" />
           </button>
         )}
@@ -169,18 +171,13 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
                       if (!hasQuota) triggerFallbackUsageSync();
                     }}
                     onDoubleClick={() => onSelectSection("uso")}
-                    title={
-                      hasQuota
-                        ? `${providerDisplayTitle(acc)} — mínimo ${minPct}% restante`
-                        : `${providerDisplayTitle(acc)} — conectada (clique para sincronizar)`
-                    }
                     aria-label={
                       hasQuota
                         ? `Uso da conta ${providerDisplayTitle(acc)}: ${minPct}% restante`
                         : `Conta ${providerDisplayTitle(acc)} conectada`
                     }
                     className={`h-9 w-9 rounded-xl flex items-center justify-center transition-colors ${
-                      isSelectedRing ? "bg-[#1A1A1A]" : "hover:bg-[#1A1A1A]"
+                      isSelectedRing ? "bg-studio-canvas" : "hover:bg-studio-canvas"
                     }`}
                   >
                     <ConcentricQuotaRings
@@ -209,12 +206,12 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
                   aria-expanded={moreRingsMenuOpen}
                   className={`relative h-8 w-9 rounded-xl flex items-center justify-center transition-colors border ${
                     moreRingsMenuOpen
-                      ? "bg-[#242424] border-white/15 text-white"
-                      : "border-white/[0.06] bg-[#161618] text-[#979797] hover:text-white hover:bg-[#1E1E22]"
+                      ? "bg-studio-control border-studio-strong text-studio-primary"
+                      : "border-studio bg-studio-native-canvas text-studio-muted hover:text-studio-primary hover:bg-studio-surface"
                   }`}
                 >
                   <MoreHorizontal className="h-4 w-4" />
-                  <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-[#2A2A2E] border border-white/15 text-[9.5px] font-semibold text-[#DCDCDC] flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-studio-control-active border border-studio-strong text-[9.5px] font-semibold text-studio-secondary flex items-center justify-center tabular-nums">
                     +{orderedAccounts.length - MAX_VISIBLE_ACCOUNT_RINGS}
                   </span>
                 </button>
@@ -232,17 +229,12 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
                 triggerFallbackUsageSync();
               }}
               onDoubleClick={() => onSelectSection("uso")}
-              title={
-                hasAnyConnectedAccount
-                  ? `${allAccounts.length} conta(s) conectada(s) — clique para ver uso`
-                  : "Nenhuma conta conectada — clique para conectar"
-              }
               aria-label={
                 hasAnyConnectedAccount
                   ? `Cota disponível: ${fallbackPercent}%`
                   : "Nenhuma conta conectada"
               }
-              className="h-9 w-9 rounded-xl flex items-center justify-center hover:bg-[#1A1A1A] transition-colors"
+              className="h-9 w-9 rounded-xl flex items-center justify-center hover:bg-studio-canvas transition-colors"
             >
               <ConcentricQuotaRings
                 percentages={hasAnyConnectedAccount ? [fallbackPercent, fallbackPercent] : [100]}
@@ -260,7 +252,7 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
           onClick={onOpenHelp}
           title={t("nav.help")}
           aria-label={t("nav.help")}
-          className="h-9 w-9 rounded-xl flex items-center justify-center text-[#979797] hover:text-white hover:bg-[#1A1A1A] transition-colors"
+          className="h-9 w-9 rounded-xl flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-canvas transition-colors"
         >
           <HelpCircle className="h-[17px] w-[17px]" />
         </button>
@@ -271,12 +263,15 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
           title={t("nav.settings")}
           aria-label={t("nav.settings")}
           aria-current={activeSection === "configuracoes" ? "page" : undefined}
-          className={`h-9 w-9 rounded-xl flex items-center justify-center transition-colors ${
+          className={`relative h-9 w-9 rounded-xl border flex items-center justify-center transition-colors ${
             activeSection === "configuracoes"
-              ? "bg-[#242424] text-white shadow-inner ring-1 ring-white/10"
-              : "text-[#979797] hover:text-white hover:bg-[#1A1A1A]"
+              ? "border-studio-info/35 bg-studio-info/14 text-studio-info shadow-sm"
+              : "border-transparent text-studio-muted hover:text-studio-primary hover:bg-studio-canvas"
           }`}
         >
+          {activeSection === "configuracoes" && (
+            <span className="absolute -left-1.5 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-studio-info" />
+          )}
           <Settings className="h-[17px] w-[17px]" />
         </button>
 
@@ -293,18 +288,18 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
             aria-label="Trocar ou adicionar servidor"
             aria-expanded={serverPopoverOpen}
             className={`relative h-8 w-8 rounded-[10px] flex items-center justify-center text-[12px] font-bold text-[#0D0D0D] shadow-md transition-transform hover:scale-105 ${
-              serverPopoverOpen ? "ring-2 ring-white/80" : "ring-1 ring-white/15"
+              serverPopoverOpen ? "ring-2 ring-studio-accent" : "ring-1 ring-studio-strong"
             }`}
             style={{ backgroundColor: activeServer?.cor_hex || "#E88B2D" }}
           >
             {activeServer?.nome?.trim().slice(0, 1).toUpperCase() || "S"}
             <span
-              className={`absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-[#0D0D0D] ${
+              className={`absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-studio-frame ${
                 activeServer?.status === "error"
-                  ? "bg-[#FF5A5F]"
+                  ? "bg-studio-danger"
                   : activeServer?.status === "offline"
-                    ? "bg-[#6A6A6A]"
-                    : "bg-[#31CF76]"
+                    ? "bg-studio-dim"
+                    : "bg-studio-success"
               }`}
             />
           </button>

@@ -54,6 +54,7 @@ export interface McpOAuthMetadataSummary {
   revocationEndpoint?: string | null;
   scopesSupported?: string[];
   codeChallengeMethodsSupported?: string[];
+  clientIdMetadataDocumentSupported?: boolean;
 }
 
 export interface McpOAuthAccountView {

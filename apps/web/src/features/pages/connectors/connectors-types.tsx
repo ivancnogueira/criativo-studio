@@ -2,8 +2,6 @@ import React, { useState } from "react";
 import type {
   AgenteRegistro,
   ConectorIntegracaoInfo,
-  HabilidadeInstaladaInfo,
-  PacoteUpgradeInfo,
   ProvedorStatusInfo,
   ProviderName,
   ShowcaseSiteSummary,
@@ -34,7 +32,6 @@ export interface ConnectorsPageProps {
   onReopenOnboarding: () => void;
   // Props estendidas da Fase 8 (opcionais para manter compatibilidade com testes existentes)
   agentes?: AgenteRegistro[];
-  habilidades?: HabilidadeInstaladaInfo[];
   conectores?: ConectorIntegracaoInfo[];
   defaultProvider?: ProviderName;
   initialDetailProviderId?: ProviderName | null;
@@ -84,8 +81,6 @@ export interface ConnectorsPageProps {
   onTestConnector?: (
     conectorId: string
   ) => Promise<{ ok: boolean; mensagem: string; detalhes?: unknown }>;
-  upgrades?: PacoteUpgradeInfo[];
-  onInstallUpgrade?: (pacote: "bonus" | "video") => Promise<void>;
   showcaseSites?: ShowcaseSiteSummary[];
   onPublishShowcase?: (payload: {
     slug: string;
@@ -112,7 +107,6 @@ export type HubSectionTab =
   | "provedores"
   | "apps"
   | "mensageria"
-  | "habilidades"
   | "showcase"
   | "cofre"
   | "logins";
@@ -129,12 +123,13 @@ export const BrandTile: React.FC<{ id: ConectorIntegracaoInfo["id"]; color: stri
     discord: <MessageSquare className="h-5 w-5" />,
     github: <Code2 className="h-5 w-5" />,
   };
+  const isMonoBrand = id === "elevenlabs" || id === "github";
   return (
     <div
-      className="h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 border border-white/10"
+      className="h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 border border-studio-strong"
       style={{
-        backgroundColor: `${color}1F`,
-        color: id === "elevenlabs" || id === "github" ? "#F0F0F0" : color,
+        backgroundColor: isMonoBrand ? "var(--studio-bg-control)" : `${color}1F`,
+        color: isMonoBrand ? "var(--studio-text-primary)" : color,
       }}
     >
       {iconMap[id] ?? <Plug className="h-5 w-5" />}
@@ -154,16 +149,16 @@ export const AgentCustomPicker: React.FC<{
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#141414] border border-white/10 px-3 py-2 text-[12.5px] text-white hover:border-white/25 transition-colors"
+        className="w-full flex items-center justify-between gap-2 rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[12.5px] text-studio-primary hover:border-studio-grouped transition-colors"
       >
         <span className="flex items-center gap-2 truncate">
-          <Bot className="h-3.5 w-3.5 text-[#31CF76]" />
+          <Bot className="h-3.5 w-3.5 text-studio-success" />
           <span className="truncate">{current ? current.nome : selectedId || "Selecionar Criativo"}</span>
         </span>
-        <ChevronDown className="h-3.5 w-3.5 text-[#888]" />
+        <ChevronDown className="h-3.5 w-3.5 text-studio-muted" />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 mt-1.5 max-h-56 overflow-y-auto rounded-xl bg-[#212121] border border-white/15 shadow-2xl p-1 z-30">
+        <div className="absolute left-0 right-0 mt-1.5 max-h-56 overflow-y-auto rounded-xl bg-studio-surface border border-studio-strong shadow-studio-popover p-1 z-30">
           {agentes.map((ag) => (
             <button
               key={ag.agente_id}
@@ -174,12 +169,12 @@ export const AgentCustomPicker: React.FC<{
               }}
               className={`w-full text-left px-3 py-1.5 rounded-lg text-[12px] flex items-center justify-between transition-colors ${
                 ag.agente_id === selectedId
-                  ? "bg-[#31CF76]/15 text-[#31CF76] font-medium"
-                  : "text-[#DCDCDC] hover:bg-white/[0.06]"
+                  ? "bg-studio-success/15 text-studio-success font-medium"
+                  : "text-studio-secondary hover:bg-studio-control-hover"
               }`}
             >
               <span className="truncate">{ag.nome}</span>
-              <span className="text-[10px] text-[#787878] shrink-0">{ag.agente_id}</span>
+              <span className="text-[10px] text-studio-dim shrink-0">{ag.agente_id}</span>
             </button>
           ))}
         </div>

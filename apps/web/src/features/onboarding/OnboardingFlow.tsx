@@ -80,14 +80,14 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = (props) => {
   const { onBackToPrimaryServer, onOpenWhatsAppModal } = props;
 
   return (
-    <div className="min-h-screen w-full bg-[#141414] text-[#FFFFFF] flex flex-col items-center justify-center relative px-4 py-10 overflow-y-auto">
+    <div className="min-h-screen w-full bg-studio-native-canvas text-studio-primary flex flex-col items-center justify-center relative px-4 py-10 overflow-y-auto">
       {isSecondaryServer && (
-        <div className="fixed top-4 left-4 z-30 flex items-center gap-3 rounded-xl bg-[#212121] border border-white/10 px-3.5 py-2 shadow-xl">
+        <div className="fixed top-4 left-4 z-30 flex items-center gap-3 rounded-xl bg-studio-surface border border-studio-strong px-3.5 py-2 shadow-studio-popover">
           <div className="text-left">
-            <p className="text-[11px] uppercase tracking-wider text-[#979797]">
+            <p className="text-[11px] uppercase tracking-wider text-studio-muted">
               Configurando servidor
             </p>
-            <p className="text-[12.5px] font-semibold text-white truncate max-w-[200px]">
+            <p className="text-[12.5px] font-semibold text-studio-primary truncate max-w-[200px]">
               {activeServerName || "Novo Servidor"}
             </p>
           </div>
@@ -95,7 +95,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = (props) => {
             <button
               type="button"
               onClick={onBackToPrimaryServer}
-              className="rounded-lg bg-white/10 hover:bg-white/15 px-2.5 py-1 text-[11.5px] font-medium text-white transition-colors"
+              className="rounded-lg bg-studio-control hover:bg-studio-control-hover px-2.5 py-1 text-[11.5px] font-medium text-studio-primary transition-colors"
             >
               Voltar ao Principal
             </button>
@@ -104,14 +104,14 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = (props) => {
       )}
 
       {/* Pílula de status de runtime no canto superior direito (Screenshot 1 & 2) */}
-      <div className="fixed top-4 right-4 z-30 w-72 rounded-xl bg-[#212121] border border-white/10 px-3.5 py-2.5 shadow-xl">
+      <div className="fixed top-4 right-4 z-30 w-72 rounded-xl bg-studio-surface border border-studio-strong px-3.5 py-2.5 shadow-studio-popover">
         <div className="flex items-start gap-2.5">
-          <MonitorSmartphone className="h-4 w-4 text-[#DCDCDC] mt-0.5 shrink-0" />
+          <MonitorSmartphone className="h-4 w-4 text-studio-secondary mt-0.5 shrink-0" />
           <div className="min-w-0 flex-1 text-left">
-            <p className="text-[12px] font-semibold text-white leading-snug">
+            <p className="text-[12px] font-semibold text-studio-primary leading-snug">
               CriativoOS Runtime atualizado
             </p>
-            <p className="text-[11px] text-[#979797] mt-0.5">
+            <p className="text-[11px] text-studio-muted mt-0.5">
               {initialState.runtime_versao || "v1.0.0"} · Node + SQLite
             </p>
           </div>
@@ -129,14 +129,14 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = (props) => {
       )}
 
       {termsModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#212121] border border-white/10 p-5 text-left">
-            <h3 className="text-[15px] font-semibold text-white mb-2">
+        <div className="fixed inset-0 z-50 bg-studio-overlay backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-studio-surface border border-studio-strong shadow-studio-dialog p-5 text-left">
+            <h3 className="text-[15px] font-semibold text-studio-primary mb-2">
               Privacidade Local & Segurança Meta
             </h3>
-            <p className="text-[12.5px] text-[#DCDCDC] leading-relaxed mb-4">
+            <p className="text-[12.5px] text-studio-secondary leading-relaxed mb-4">
               Todas as chaves API ficam cifradas localmente em AES-256-GCM no banco SQLite
-              (<code className="text-[#B9FC01]">dados/criativo.db</code>). Nenhuma publicação
+              (<code className="text-studio-accent">dados/criativo.db</code>). Nenhuma publicação
               no Instagram ocorre sem aprovação humana explícita pelo Cockpit ou WhatsApp.
             </p>
             <button

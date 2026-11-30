@@ -41,27 +41,27 @@ export const BrowserAutofillConsentModal: React.FC<{
       aria-modal="true"
       aria-label="Consentimento humano para autopreenchimento de login"
       data-testid="browser-autofill-consent-modal"
-      className="fixed inset-0 z-[70] bg-black/75 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[70] bg-studio-overlay backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-[460px] rounded-2xl bg-[#212121] border border-white/15 shadow-2xl p-5 space-y-4">
+      <div className="w-full max-w-[460px] rounded-2xl bg-studio-surface border border-studio-strong shadow-studio-dialog p-5 space-y-4">
         <div className="flex items-start gap-3">
-          <div className="h-9 w-9 rounded-xl bg-[#42A0FF]/15 text-[#42A0FF] flex items-center justify-center shrink-0">
+          <div className="h-9 w-9 rounded-xl bg-studio-info/15 text-studio-info flex items-center justify-center shrink-0">
             <KeyRound className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-[15px] font-semibold text-white">
+            <h3 className="text-[15px] font-semibold text-studio-primary">
               Autorizar autopreenchimento de login
             </h3>
-            <p className="text-[12.5px] text-[#979797] mt-0.5">
+            <p className="text-[12.5px] text-studio-muted mt-0.5">
               Um Criativo solicitou o preenchimento direto da credencial em{" "}
-              <span className="font-mono text-white">{request.domain}</span>. A senha permanece
+              <span className="font-mono text-studio-primary">{request.domain}</span>. A senha permanece
               oculta do modelo de IA.
             </p>
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <span className="block text-[11.5px] font-medium text-[#DCDCDC]">
+          <span className="block text-[11.5px] font-medium text-studio-secondary">
             Credencial selecionada
           </span>
           <CarbonSelect
@@ -77,7 +77,7 @@ export const BrowserAutofillConsentModal: React.FC<{
             type="button"
             disabled={busy}
             onClick={() => void handleDecision(false)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2A2A2A] hover:bg-[#333333] px-3.5 py-2 text-[12.5px] font-semibold text-[#F0F0F0] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-studio-control-active hover:bg-studio-control-hover px-3.5 py-2 text-[12.5px] font-semibold text-studio-primary disabled:opacity-50"
           >
             <X className="h-3.5 w-3.5" />
             <span>Recusar</span>
@@ -86,7 +86,7 @@ export const BrowserAutofillConsentModal: React.FC<{
             type="button"
             disabled={busy || !activeLoginId}
             onClick={() => void handleDecision(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#31CF76] hover:opacity-90 px-4 py-2 text-[12.5px] font-semibold text-[#141414] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-studio-success hover:opacity-90 px-4 py-2 text-[12.5px] font-semibold text-white dark:text-[#141414] disabled:opacity-50"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>{busy ? "Preenchendo..." : "Autorizar e preencher"}</span>

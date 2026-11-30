@@ -44,35 +44,35 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
         <div className="w-full max-w-[440px] flex flex-col items-center">
           {/* Indicador de 4 passos */}
           <div className="flex items-center gap-1.5 mb-5" aria-label="Etapa 2 de 4">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#6A6A6A]" />
-            <span className="h-1.5 w-5 rounded-full bg-white" />
-            <span className="h-1.5 w-1.5 rounded-full bg-[#3A3A3D]" />
-            <span className="h-1.5 w-1.5 rounded-full bg-[#3A3A3D]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-studio-dim" />
+            <span className="h-1.5 w-5 rounded-full bg-studio-primary" />
+            <span className="h-1.5 w-1.5 rounded-full bg-studio-control-active" />
+            <span className="h-1.5 w-1.5 rounded-full bg-studio-control-active" />
           </div>
 
-          <h2 className="text-[28px] font-bold tracking-tight text-white mb-1.5 text-center">
+          <h2 className="text-[28px] font-bold tracking-tight text-studio-primary mb-1.5 text-center">
             Conecte seu plano
           </h2>
-          <p className="text-[13px] text-[#979797] mb-7 text-center">
+          <p className="text-[13px] text-studio-muted mb-7 text-center">
             Entre uma vez. Todos os seus Criativos liberados usam seu provedor preferido.
           </p>
 
           <div className="w-full text-left mb-2 flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-[#DCDCDC]">
+            <span className="text-[12px] font-medium text-studio-secondary">
               Escolha seu provedor de IA
             </span>
             {statusNote && (
-              <span className="text-[11px] text-[#31CF76] truncate">{statusNote}</span>
+              <span className="text-[11px] text-studio-success truncate">{statusNote}</span>
             )}
           </div>
 
           {errorNote && (
-            <div className="w-full mb-3 rounded-xl bg-[#FF7675]/15 border border-[#FF7675]/30 px-3.5 py-2 text-[12px] text-[#FF7675] text-left">
+            <div className="w-full mb-3 rounded-xl bg-studio-danger/15 border border-studio-danger/30 px-3.5 py-2 text-[12px] text-studio-danger text-left">
               {errorNote}
             </div>
           )}
 
-          <div className="w-full rounded-2xl bg-[#1A1A1A] border border-white/10 divide-y divide-white/[0.06] overflow-visible">
+          <div className="w-full rounded-2xl bg-studio-canvas border border-studio-strong divide-y divide-studio overflow-visible">
             {mainProviders.map((prov) => {
               const isSelected = selectedProvider === prov.provedor;
               const isEditing = editingKeyFor === prov.provedor;
@@ -91,20 +91,20 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                       <span
                         className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
                           isSelected
-                            ? "border-[#42A0FF] bg-[#42A0FF]/20"
-                            : "border-white/25"
+                            ? "border-studio-info bg-studio-info/20"
+                            : "border-studio-strong"
                         }`}
                       >
-                        {isSelected && <span className="h-2 w-2 rounded-full bg-[#42A0FF]" />}
+                        {isSelected && <span className="h-2 w-2 rounded-full bg-studio-info" />}
                       </span>
                       <ProviderLogo provider={prov.provedor} size={18} />
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13.5px] font-medium text-white flex items-center gap-2 min-w-0">
+                        <div className="text-[13.5px] font-medium text-studio-primary flex items-center gap-2 min-w-0">
                           <span className="shrink-0">{prov.rotulo}</span>
                           {prov.conectado && (
                             <span
                               title={linkedEmail || "Conectado"}
-                              className="inline-flex items-center gap-1 rounded-full bg-[#31CF76]/15 px-2 py-0.5 text-[10.5px] font-medium text-[#31CF76] min-w-0 max-w-[165px]"
+                              className="inline-flex items-center gap-1 rounded-full bg-studio-success/15 px-2 py-0.5 text-[10.5px] font-medium text-studio-success min-w-0 max-w-[165px]"
                             >
                               <Check className="h-2.5 w-2.5 shrink-0" />
                               <span className="truncate">{linkedEmail || "Conectado"}</span>
@@ -114,10 +114,10 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                         <div
                           className={`text-[11.5px] truncate ${
                             isConnectingBrowser
-                              ? "text-[#74B9FF]"
+                              ? "text-studio-info"
                               : prov.conectado
-                                ? "text-[#979797]"
-                                : "text-[#FF9412]"
+                                ? "text-studio-muted"
+                                : "text-studio-warning"
                           }`}
                         >
                           {isConnectingBrowser
@@ -144,7 +144,7 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                             setBusyProvider(null);
                             setStatusNote(null);
                           }}
-                          className="rounded-full bg-[#2A2A2E] hover:bg-[#36363C] border border-white/10 text-[#E5E5E7] px-3.5 py-1.5 text-[12px] font-medium transition-colors"
+                          className="rounded-full bg-studio-control-active hover:bg-studio-control-hover border border-studio-strong text-studio-primary px-3.5 py-1.5 text-[12px] font-medium transition-colors"
                         >
                           Cancelar
                         </button>
@@ -157,8 +157,8 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                           }
                           className={
                             prov.conectado
-                              ? "rounded-full border border-white/15 bg-[#242428] hover:bg-[#303036] disabled:opacity-60 text-[#D4D4D8] px-3 py-1 text-[11.5px] font-medium transition-colors"
-                              : "rounded-full bg-[#F0F0F0] hover:bg-white disabled:opacity-60 text-[#141414] px-3.5 py-1.5 text-[12px] font-semibold transition-colors"
+                              ? "rounded-full border border-studio-strong bg-studio-raised hover:bg-studio-control-hover disabled:opacity-60 text-studio-secondary px-3 py-1 text-[11.5px] font-medium transition-colors"
+                              : "rounded-full bg-studio-light hover:bg-studio-light-hover disabled:opacity-60 text-studio-on-light px-3.5 py-1.5 text-[12px] font-semibold transition-colors"
                           }
                         >
                           {isConnectingBrowser
@@ -175,7 +175,7 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                           setSelectedProvider(prov.provedor);
                           setEditingKeyFor(isEditing ? null : prov.provedor);
                         }}
-                        className="h-8 w-8 rounded-full border border-white/10 bg-[#242424] hover:bg-[#2E2E2E] text-[#979797] hover:text-white flex items-center justify-center transition-colors"
+                        className="h-8 w-8 rounded-full border border-studio-strong bg-studio-raised hover:bg-studio-control-hover text-studio-muted hover:text-studio-primary flex items-center justify-center transition-colors"
                         aria-label={`Inserir API Key de ${prov.rotulo}`}
                       >
                         <KeyRound className="h-3.5 w-3.5" />
@@ -184,13 +184,13 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                   </div>
 
                   {isConnectingBrowser && authLink && (
-                    <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-[#42A0FF]/10 border border-[#42A0FF]/25 px-3 py-1.5 text-[11.5px] text-[#74B9FF]">
+                    <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-studio-info/10 border border-studio-info/25 px-3 py-1.5 text-[11.5px] text-studio-info">
                       <span>Caso a janela não tenha aparecido na frente:</span>
                       <a
                         href={authLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-semibold underline hover:text-white shrink-0"
+                        className="font-semibold underline hover:text-studio-primary shrink-0"
                       >
                         Abrir página de login
                       </a>
@@ -198,8 +198,8 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                   )}
 
                   {isEditing && (
-                    <div className="mt-3 pt-3 border-t border-white/[0.06] flex items-center gap-2">
-                      <KeyRound className="h-3.5 w-3.5 text-[#979797] shrink-0" />
+                    <div className="mt-3 pt-3 border-t border-studio flex items-center gap-2">
+                      <KeyRound className="h-3.5 w-3.5 text-studio-muted shrink-0" />
                       <input
                         id={`onboarding-key-${prov.provedor}`}
                         name={`api_key_${prov.provedor}`}
@@ -208,12 +208,12 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                         value={apiKeyDraft}
                         onChange={(e) => setApiKeyDraft(e.target.value)}
                         placeholder={`Cole a chave ${prov.rotulo} (ou deixe vazio p/ sessão CLI)`}
-                        className="flex-1 rounded-lg bg-[#101010] border border-white/10 px-2.5 py-1.5 text-[12px] text-white placeholder-[#6A6A6A] focus:outline-none focus:border-[#42A0FF]"
+                        className="flex-1 rounded-lg bg-studio-inset border border-studio-strong px-2.5 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-info"
                       />
                       <button
                         type="button"
                         onClick={() => handleSaveProvider(prov.provedor, apiKeyDraft)}
-                        className="rounded-lg bg-[#31CF76] text-[#0D0D0D] px-3 py-1.5 text-[12px] font-semibold hover:opacity-90"
+                        className="rounded-lg bg-studio-success text-white dark:text-[#0D0D0D] px-3 py-1.5 text-[12px] font-semibold hover:opacity-90"
                       >
                         Salvar
                       </button>
@@ -225,13 +225,13 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
           </div>
 
           <div className="w-full flex items-center justify-between mt-3 px-1">
-            <span className="text-[11.5px] text-[#6A6A6A]">
+            <span className="text-[11.5px] text-studio-dim">
               Você pode alterar isso para cada Criativo depois.
             </span>
             <button
               type="button"
               onClick={() => setShowMoreProviders((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#DCDCDC] hover:text-white"
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-studio-secondary hover:text-studio-primary"
             >
               <ProviderLogo provider="opencode" size={14} />
               <ProviderLogo provider="grok" size={14} />
@@ -241,7 +241,7 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
           </div>
 
           {showMoreProviders && (
-            <div className="w-full mt-3 rounded-2xl bg-[#1A1A1A] border border-white/10 divide-y divide-white/[0.06]">
+            <div className="w-full mt-3 rounded-2xl bg-studio-canvas border border-studio-strong divide-y divide-studio">
               {extraProviders.map((prov) => {
                 const isSelectedExtra = selectedProvider === prov.provedor;
                 const isEditingExtra = editingKeyFor === prov.provedor;
@@ -256,23 +256,23 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                         <span
                           className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
                             isSelectedExtra
-                              ? "border-[#42A0FF] bg-[#42A0FF]/20"
-                              : "border-white/25"
+                              ? "border-studio-info bg-studio-info/20"
+                              : "border-studio-strong"
                           }`}
                         >
-                          {isSelectedExtra && <span className="h-2 w-2 rounded-full bg-[#42A0FF]" />}
+                          {isSelectedExtra && <span className="h-2 w-2 rounded-full bg-studio-info" />}
                         </span>
                         <ProviderLogo provider={prov.provedor} size={17} />
                         <div>
-                          <div className="text-[13px] font-medium text-white flex items-center gap-2">
+                          <div className="text-[13px] font-medium text-studio-primary flex items-center gap-2">
                             {prov.rotulo}
                             {prov.provedor === "opencode" && prov.conectado && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#31CF76]/15 text-[#31CF76]">
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-studio-success/15 text-studio-success">
                                 Grátis · {prov.modelos.length} modelos
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-[#979797]">{prov.subtitulo}</div>
+                          <div className="text-[11px] text-studio-muted">{prov.subtitulo}</div>
                         </div>
                       </button>
                       <button
@@ -291,7 +291,7 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                             );
                           }
                         }}
-                        className="rounded-full bg-[#242424] hover:bg-[#2A2A2A] disabled:opacity-60 border border-white/10 px-3 py-1 text-[11.5px] font-medium text-white"
+                        className="rounded-full bg-studio-raised hover:bg-studio-control-active disabled:opacity-60 border border-studio-strong px-3 py-1 text-[11.5px] font-medium text-studio-primary"
                       >
                         {prov.conectado
                           ? "Usar"
@@ -305,8 +305,8 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                       </button>
                     </div>
                     {isEditingExtra && (
-                      <div className="mt-3 pt-3 border-t border-white/[0.06] flex items-center gap-2">
-                        <KeyRound className="h-3.5 w-3.5 text-[#979797] shrink-0" />
+                      <div className="mt-3 pt-3 border-t border-studio flex items-center gap-2">
+                        <KeyRound className="h-3.5 w-3.5 text-studio-muted shrink-0" />
                         <input
                           id={`onboarding-key-${prov.provedor}`}
                           name={`api_key_${prov.provedor}`}
@@ -315,12 +315,12 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
                           value={apiKeyDraft}
                           onChange={(e) => setApiKeyDraft(e.target.value)}
                           placeholder={`Cole a API Key ${prov.rotulo}`}
-                          className="flex-1 rounded-lg bg-[#101010] border border-white/10 px-2.5 py-1.5 text-[12px] text-white placeholder-[#6A6A6A] focus:outline-none focus:border-[#42A0FF]"
+                          className="flex-1 rounded-lg bg-studio-inset border border-studio-strong px-2.5 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-info"
                         />
                         <button
                           type="button"
                           onClick={() => handleSaveProvider(prov.provedor, apiKeyDraft)}
-                          className="rounded-lg bg-[#31CF76] text-[#0D0D0D] px-3 py-1.5 text-[12px] font-semibold hover:opacity-90"
+                          className="rounded-lg bg-studio-success text-white dark:text-[#0D0D0D] px-3 py-1.5 text-[12px] font-semibold hover:opacity-90"
                         >
                           Salvar
                         </button>
@@ -351,7 +351,7 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
             </button>
           </div>
 
-          <p className="mt-3 text-[11px] text-[#6A6A6A]">
+          <p className="mt-3 text-[11px] text-studio-dim">
             {activeProviderConnected
               ? "Provedor pronto para os Criativos."
               : "Conecte um provedor acima ou use modelos gratuitos locais."}
@@ -361,7 +361,7 @@ export function OnboardingStep2({ ctrl }: { ctrl: OnboardingController }) {
             type="button"
             disabled={submitting}
             onClick={handleConfirmSubscription}
-            className="mt-4 text-[12px] text-[#979797] hover:text-white underline-offset-4 hover:underline"
+            className="mt-4 text-[12px] text-studio-muted hover:text-studio-primary underline-offset-4 hover:underline"
           >
             Pular configuração inicial e ir ao Estúdio
           </button>

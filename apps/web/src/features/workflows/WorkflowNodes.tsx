@@ -155,12 +155,12 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
   const isApprovalPaused = nodeRunView?.status === "approval";
 
   const borderClass = selected
-    ? "border-[#007CF7] ring-1 ring-[#007CF7]/60"
+    ? "border-studio-info ring-1 ring-studio-info/60"
     : isApprovalPaused
-      ? "border-[#FF9412]"
+      ? "border-studio-warning"
       : isRunning
-        ? "border-[#007CF7] animate-pulse"
-        : "border-white/[0.06] hover:border-white/[0.12]";
+        ? "border-studio-info animate-pulse"
+        : "border-studio hover:border-studio-strong";
 
   // Nós de anotação puros (`text`, `shape`, `nota`)
   if (kind === "nota") {
@@ -175,7 +175,7 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
           onSelectNode(node.id);
         }}
         className={`absolute rounded-xl border p-4 shadow-lg select-none ${toneObj.bg} ${
-          selected ? "ring-2 ring-[#007CF7]" : ""
+          selected ? "ring-2 ring-studio-info" : ""
         }`}
       >
         <CollaboratorSelectionPill selection={collaboratorSelection} />
@@ -192,8 +192,8 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
                   type="button"
                   aria-label={`Aplicar cor ${t.id}`}
                   onClick={() => onPatchNode(node.id, { config: { ...cfg, tone: t.id } })}
-                  className={`h-3 w-3 rounded-full border border-white/20 ${
-                    t.id === toneId ? "ring-1 ring-[#007CF7]" : ""
+                  className={`h-3 w-3 rounded-full border border-studio-strong ${
+                    t.id === toneId ? "ring-1 ring-studio-info" : ""
                   }`}
                 />
               ))}
@@ -201,7 +201,7 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
                 type="button"
                 aria-label="Remover nó"
                 onClick={() => onDeleteNode(node.id)}
-                className="ml-1 rounded p-1 text-[#979797] hover:text-[#FD2F3B]"
+                className="ml-1 rounded p-1 text-studio-muted hover:text-studio-danger"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -220,7 +220,7 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
           }
           rows={4}
           placeholder="Escreva uma nota visual no fluxo..."
-          className="w-full resize-none rounded-lg bg-black/20 p-2 text-[14px] font-normal text-current placeholder:text-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+          className="w-full resize-none rounded-lg bg-black/20 p-2 text-[14px] font-normal text-current placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
         />
       </div>
     );
@@ -236,7 +236,7 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
           onSelectNode(node.id);
         }}
         className={`absolute rounded-xl border p-2 select-none ${
-          selected ? "border-[#007CF7] bg-[#212121]/70" : "border-transparent hover:border-white/[0.06]"
+          selected ? "border-studio-info bg-studio-surface/70" : "border-transparent hover:border-studio"
         }`}
       >
         <CollaboratorSelectionPill selection={collaboratorSelection} />
@@ -247,7 +247,7 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
           onPointerDown={(e) => e.stopPropagation()}
           onChange={(e) => onPatchNode(node.id, { titulo: e.target.value })}
           placeholder="Título da seção..."
-          className="w-full bg-transparent text-[28px] font-semibold text-white placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+          className="w-full bg-transparent text-[28px] font-semibold text-studio-primary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
         />
       </div>
     );
@@ -264,7 +264,7 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
           e.stopPropagation();
           onSelectNode(node.id);
         }}
-        className={`absolute rounded-xl border bg-[#212121]/85 p-2 shadow-lg select-none ${borderClass}`}
+        className={`absolute rounded-xl border bg-studio-surface/85 p-2 shadow-lg select-none ${borderClass}`}
       >
         <CollaboratorSelectionPill selection={collaboratorSelection} />
         {selected && !readOnly && (
@@ -279,7 +279,7 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
               type="button"
               aria-label="Remover nó"
               onClick={() => onDeleteNode(node.id)}
-              className="rounded-lg p-1 text-[#979797] hover:bg-[#2A2A2A] hover:text-[#FD2F3B]"
+              className="rounded-lg p-1 text-studio-muted hover:bg-studio-control-active hover:text-studio-danger"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -295,7 +295,7 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
             value={node.titulo}
             onPointerDown={(e) => e.stopPropagation()}
             onChange={(e) => onPatchNode(node.id, { titulo: e.target.value })}
-            className="absolute inset-x-4 bg-transparent text-center text-[14px] font-semibold text-white focus-visible:outline-none"
+            className="absolute inset-x-4 bg-transparent text-center text-[14px] font-semibold text-studio-primary focus-visible:outline-none"
           />
         </div>
       </div>
@@ -355,20 +355,20 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
         e.stopPropagation();
         onSelectNode(node.id);
       }}
-      className={`absolute rounded-xl border bg-[#212121] p-2 shadow-2xl transition-colors select-none ${borderClass}`}
+      className={`absolute rounded-xl border bg-studio-surface p-2 shadow-2xl transition-colors select-none ${borderClass}`}
     >
       <CollaboratorSelectionPill selection={collaboratorSelection} />
       {/* Barra contextual superior do nó selecionado */}
       {selected && !readOnly && (
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute -top-11 left-0 z-30 flex items-center gap-1 rounded-xl border border-white/[0.12] bg-[#212121] p-1 shadow-2xl whitespace-nowrap"
+          className="absolute -top-11 left-0 z-30 flex items-center gap-1 rounded-xl border border-studio-strong bg-studio-surface p-1 shadow-2xl whitespace-nowrap"
         >
           {onExecuteStep && (
             <button
               type="button"
               onClick={() => onExecuteStep(node.id)}
-              className="flex items-center gap-1 rounded-lg bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-white hover:bg-[#F0F0F0] hover:text-[#141414]"
+              className="flex items-center gap-1 rounded-lg bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-primary hover:bg-studio-light-hover hover:text-studio-on-light"
             >
               <Play className="h-3 w-3" />
               <span>Executar etapa</span>
@@ -378,9 +378,9 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
             <button
               type="button"
               onClick={() => onStartFromNode(node.id)}
-              className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-normal text-[#DCDCDC] hover:bg-[#2A2A2A]"
+              className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-normal text-studio-secondary hover:bg-studio-control-active"
             >
-              <SkipForward className="h-3 w-3 text-[#42A0FF]" />
+              <SkipForward className="h-3 w-3 text-studio-info" />
               <span>Executar a partir daqui</span>
             </button>
           )}
@@ -390,7 +390,7 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
               <button
                 type="button"
                 onClick={() => onRetryStep(nodeRunView.stepId)}
-                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-[#FF9412] hover:bg-[#2A2A2A]"
+                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-studio-warning hover:bg-studio-control-active"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>Retentar etapa</span>
@@ -400,16 +400,16 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
             type="button"
             aria-label={node.locked ? "Desbloquear nó" : "Bloquear nó"}
             onClick={() => onToggleLockNode(node)}
-            className="rounded-lg p-1 text-[#979797] hover:bg-[#2A2A2A] hover:text-white"
+            className="rounded-lg p-1 text-studio-muted hover:bg-studio-control-active hover:text-studio-primary"
             title={node.locked ? "Desbloquear nó" : "Bloquear nó"}
           >
-            {node.locked ? <Lock className="h-3.5 w-3.5 text-[#FF9412]" /> : <Unlock className="h-3.5 w-3.5" />}
+            {node.locked ? <Lock className="h-3.5 w-3.5 text-studio-warning" /> : <Unlock className="h-3.5 w-3.5" />}
           </button>
           <button
             type="button"
             aria-label="Duplicar nó"
             onClick={() => onDuplicateNode(node)}
-            className="rounded-lg p-1 text-[#979797] hover:bg-[#2A2A2A] hover:text-white"
+            className="rounded-lg p-1 text-studio-muted hover:bg-studio-control-active hover:text-studio-primary"
             title="Duplicar nó"
           >
             <Copy className="h-3.5 w-3.5" />
@@ -418,7 +418,7 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
             type="button"
             aria-label="Remover nó"
             onClick={() => onDeleteNode(node.id)}
-            className="rounded-lg p-1 text-[#979797] hover:bg-[#2A2A2A] hover:text-[#FD2F3B]"
+            className="rounded-lg p-1 text-studio-muted hover:bg-studio-control-active hover:text-studio-danger"
             title="Remover nó"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -437,10 +437,10 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
           }}
           title={`Entrada: ${ports.in.map((p) => WORKFLOW_PORT_META[p].label).join(", ")}`}
           aria-label={`Conectar entrada de ${node.titulo}`}
-          className={`absolute -left-2.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border bg-[#141414] transition-transform hover:scale-110 ${
+          className={`absolute -left-2.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border bg-studio-inset transition-transform hover:scale-110 ${
             connectingFrom && connectingFrom.nodeId !== node.id
-              ? "border-[#007CF7] ring-2 ring-[#007CF7]/50"
-              : "border-white/[0.12]"
+              ? "border-studio-info ring-2 ring-studio-info/50"
+              : "border-studio-strong"
           }`}
         >
           <span
@@ -461,10 +461,10 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
           }}
           title={`Saída: ${ports.out.map((p) => WORKFLOW_PORT_META[p].label).join(", ")}`}
           aria-label={`Conectar saída de ${node.titulo}`}
-          className={`absolute -right-2.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border bg-[#141414] transition-transform hover:scale-110 ${
+          className={`absolute -right-2.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border bg-studio-inset transition-transform hover:scale-110 ${
             connectingFrom?.nodeId === node.id
-              ? "border-[#007CF7] ring-2 ring-[#007CF7]/50"
-              : "border-white/[0.12]"
+              ? "border-studio-info ring-2 ring-studio-info/50"
+              : "border-studio-strong"
           }`}
         >
           <span
@@ -484,7 +484,7 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
             value={node.titulo}
             onPointerDown={(e) => e.stopPropagation()}
             onChange={(e) => onPatchNode(node.id, { titulo: e.target.value })}
-            className="min-w-0 flex-1 bg-transparent text-[14px] font-semibold text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#007CF7]"
+            className="min-w-0 flex-1 bg-transparent text-[14px] font-semibold text-studio-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-studio-info"
           />
         </div>
         {statusMeta && (
@@ -597,8 +597,8 @@ export const WorkflowNodeCard: React.FC<WorkflowNodeCardProps> = ({
           onPointerDown={(e) => e.stopPropagation()}
           className={`mt-2 rounded-lg border px-2 py-1 text-[12px] ${
             nodeRunView.erro
-              ? "border-[#FD2F3B]/40 bg-[#FD2F3B]/10 text-[#FD2F3B]"
-              : "border-white/[0.06] bg-[#101010] text-[#979797]"
+              ? "border-studio-danger/40 bg-studio-danger/10 text-studio-danger"
+              : "border-studio bg-studio-inset text-studio-muted"
           }`}
         >
           <p className="line-clamp-2 break-words">

@@ -68,7 +68,7 @@ function SidebarSectionNodeItem({
         {showDropLine && (
           <div
             data-drop-indicator="true"
-            className="h-[2px] w-full rounded-full bg-[#007CF7] my-0.5 pointer-events-none"
+            className="h-[2px] w-full rounded-full bg-studio-info my-0.5 pointer-events-none"
           />
         )}
         <div
@@ -115,7 +115,7 @@ function SidebarSectionNodeItem({
             }
             setDragPayload(null);
           }}
-          className="group relative flex items-center justify-between gap-1 px-2 py-1 rounded-lg hover:bg-[#202022]"
+          className="group relative flex items-center justify-between gap-1 px-2 py-1 rounded-lg hover:bg-studio-surface"
         >
           {isRenaming ? (
             <form
@@ -128,11 +128,11 @@ function SidebarSectionNodeItem({
                 onChange={(e) => setRenamingSectionName(e.target.value)}
                 aria-label="Novo nome do diretório"
                 autoFocus
-                className="flex-1 min-w-0 rounded-md bg-[#141414] border border-[#007CF7] px-2 py-0.5 text-[11.5px] text-white focus:outline-none"
+                className="flex-1 min-w-0 rounded-md bg-studio-native-canvas border border-studio-info px-2 py-0.5 text-[11.5px] text-studio-primary focus:outline-none"
               />
               <button
                 type="submit"
-                className="rounded-md bg-[#007CF7] px-2 py-0.5 text-[11px] font-semibold text-white"
+                className="rounded-md bg-studio-info px-2 py-0.5 text-[11px] font-semibold text-white"
               >
                 Salvar
               </button>
@@ -148,7 +148,7 @@ function SidebarSectionNodeItem({
                     colapsada: !sec.colapsada,
                   })
                 }
-                className="flex items-center gap-1.5 min-w-0 flex-1 text-left text-[11px] font-medium text-[#979797] hover:text-white"
+                className="flex items-center gap-1.5 min-w-0 flex-1 text-left text-[11px] font-medium text-studio-muted hover:text-studio-primary"
               >
                 {isCollapsed ? (
                   <ChevronRight className="h-3 w-3 shrink-0" />
@@ -169,7 +169,7 @@ function SidebarSectionNodeItem({
                       prev === sec.section_id ? null : sec.section_id
                     );
                   }}
-                  className={`h-5 w-5 rounded flex items-center justify-center text-[#7A7A80] hover:text-white hover:bg-[#303033] transition-opacity ${
+                  className={`h-5 w-5 rounded flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control-hover transition-opacity ${
                     isMenuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                   }`}
                 >
@@ -182,7 +182,7 @@ function SidebarSectionNodeItem({
           {isMenuOpen && onMutateSidebar && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-1 top-full mt-1 z-50 w-44 rounded-xl bg-[#242424] border border-white/10 shadow-[0_14px_35px_rgba(0,0,0,0.75)] p-1 space-y-0.5"
+              className="absolute right-1 top-full mt-1 z-50 w-44 rounded-xl bg-studio-raised border border-studio-strong shadow-studio-popover p-1 space-y-0.5"
             >
               <button
                 type="button"
@@ -191,9 +191,9 @@ function SidebarSectionNodeItem({
                   setRenamingSectionId(sec.section_id);
                   setRenamingSectionName(sec.nome);
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center gap-2"
+                className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center gap-2"
               >
-                <Pencil className="h-3.5 w-3.5 text-[#42A0FF]" />
+                <Pencil className="h-3.5 w-3.5 text-studio-info" />
                 <span>Renomear diretório</span>
               </button>
 
@@ -205,9 +205,9 @@ function SidebarSectionNodeItem({
                     setCreatingSectionParentId(sec.section_id);
                     setNewSectionName("");
                   }}
-                  className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center gap-2"
+                  className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center gap-2"
                 >
-                  <FolderPlus className="h-3.5 w-3.5 text-[#31CF76]" />
+                  <FolderPlus className="h-3.5 w-3.5 text-studio-success" />
                   <span>Novo subdiretório</span>
                 </button>
               )}
@@ -218,7 +218,7 @@ function SidebarSectionNodeItem({
                   setSectionMenuId(null);
                   await onMutateSidebar({ op: "delete_section", sectionId: sec.section_id });
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#FF7675] hover:bg-[#FD2F3B]/15 flex items-center gap-2"
+                className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-danger hover:bg-studio-danger/15 flex items-center gap-2"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Remover diretório</span>
@@ -283,7 +283,7 @@ export function SidebarChannelsAndSections({
   return (
     <>
       {emptyUnread && (
-        <div className="px-3 py-6 text-center text-[12px] text-[#8E8E93]">
+        <div className="px-3 py-6 text-center text-[12px] text-studio-muted">
           Nenhuma conversa não lida
         </div>
       )}
@@ -293,7 +293,7 @@ export function SidebarChannelsAndSections({
             <button
               type="button"
               onClick={() => toggleFolder("canais")}
-              className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-medium text-[#7A7A80] hover:text-white transition-colors"
+              className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-medium text-studio-muted hover:text-studio-primary transition-colors"
             >
               <span className="flex items-center gap-1.5">
                 {collapsedFolders.canais ? (
@@ -341,23 +341,23 @@ export function SidebarChannelsAndSections({
                           onClick={() => onSelectChannel?.(canal.canal_id)}
                           className={`w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-left transition-colors ${
                             canManageChannel ? "pr-8" : ""
-                          } ${selected ? "bg-[#252527]" : "hover:bg-[#202022]"} ${
+                          } ${selected ? "bg-studio-control-active" : "hover:bg-studio-surface"} ${
                             canal.erro_leitura ? "opacity-75" : ""
                           }`}
                         >
                           <ChannelMascoteCluster members={members} size={38} />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[13.5px] font-medium text-white truncate">
+                              <span className="text-[13.5px] font-medium text-studio-primary truncate">
                                 {canal.nome}
                               </span>
-                              <span className="text-[11px] text-[#737378] tabular-nums shrink-0">
+                              <span className="text-[11px] text-studio-dim tabular-nums shrink-0">
                                 {canal.erro_leitura
                                   ? "Leitura parcial"
                                   : `${safeMembers.length} Criativos`}
                               </span>
                             </div>
-                            <p className="text-[12px] text-[#8E8E93] truncate mt-0.5">
+                            <p className="text-[12px] text-studio-muted truncate mt-0.5">
                               {stripMarkdownPreview(canal.ultima_mensagem) || canal.descricao || "Canal colaborativo de criação"}
                             </p>
                           </div>
@@ -375,7 +375,7 @@ export function SidebarChannelsAndSections({
                               prev === canal.canal_id ? null : canal.canal_id
                             );
                           }}
-                          className={`absolute right-1.5 top-1/2 -translate-y-1/2 h-6 w-6 rounded-lg flex items-center justify-center text-[#8E8E93] hover:text-white hover:bg-[#303033] transition-opacity ${
+                          className={`absolute right-1.5 top-1/2 -translate-y-1/2 h-6 w-6 rounded-lg flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control-hover transition-opacity ${
                             isChMenuOpen
                               ? "opacity-100"
                               : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
@@ -390,7 +390,7 @@ export function SidebarChannelsAndSections({
                           role="menu"
                           aria-label={`Opções de ${canal.nome}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute right-1 top-full mt-1 z-50 w-52 rounded-xl bg-[#242424] border border-white/10 shadow-[0_14px_35px_rgba(0,0,0,0.75)] p-1 space-y-0.5"
+                          className="absolute right-1 top-full mt-1 z-50 w-52 rounded-xl bg-studio-raised border border-studio-strong shadow-studio-popover p-1 space-y-0.5"
                         >
                           {onEditChannel && (
                             <button
@@ -400,9 +400,9 @@ export function SidebarChannelsAndSections({
                                 setChannelMenuId(null);
                                 onEditChannel(canal.canal_id);
                               }}
-                              className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#DCDCDC] hover:bg-[#303033] hover:text-white flex items-center gap-2"
+                              className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-secondary hover:bg-studio-control-hover hover:text-studio-primary flex items-center gap-2"
                             >
-                              <Pencil className="h-3.5 w-3.5 text-[#42A0FF]" />
+                              <Pencil className="h-3.5 w-3.5 text-studio-info" />
                               <span>Configurações da equipe</span>
                             </button>
                           )}
@@ -414,7 +414,7 @@ export function SidebarChannelsAndSections({
                                   setChannelMenuId(null);
                                   setConfirmDeleteChannel(canal);
                                 }}
-                                className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-[#FF7675] hover:bg-[#FD2F3B]/15 flex items-center gap-2"
+                                className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] text-studio-danger hover:bg-studio-danger/15 flex items-center gap-2"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                                 <span>Excluir equipe</span>
@@ -443,7 +443,7 @@ export function SidebarChannelsAndSections({
               <button
                 type="button"
                 onClick={() => toggleFolder(folder.key)}
-                className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-medium text-[#7A7A80] hover:text-white transition-colors"
+                className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-medium text-studio-muted hover:text-studio-primary transition-colors"
               >
                 <span className="flex items-center gap-1.5">
                   {isCollapsed ? (
@@ -465,11 +465,11 @@ export function SidebarChannelsAndSections({
         })}
 
         {hiddenAgents.length > 0 && (
-          <div className="pt-1 border-t border-white/[0.06]">
+          <div className="pt-1 border-t border-studio">
             <button
               type="button"
               onClick={() => setHiddenExpanded((v) => !v)}
-              className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-medium text-[#7A7A80] hover:text-white transition-colors"
+              className="w-full px-2 py-1 flex items-center justify-between text-[11px] font-medium text-studio-muted hover:text-studio-primary transition-colors"
             >
               <span className="flex items-center gap-1.5">
                 {hiddenExpanded ? (

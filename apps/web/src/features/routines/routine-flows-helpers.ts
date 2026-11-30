@@ -83,18 +83,18 @@ export function stepBadgeMeta(status: RoutineFlowStep["status"] | "waiting" | "u
 } {
   switch (status) {
     case "running":
-      return { label: "Executando", classes: "bg-[#007CF7]/15 text-[#42A0FF]" };
+      return { label: "Executando", classes: "bg-studio-info/15 text-studio-info" };
     case "succeeded":
-      return { label: "Concluído", classes: "bg-[#31CF76]/15 text-[#31CF76]" };
+      return { label: "Concluído", classes: "bg-studio-success/15 text-studio-success" };
     case "failed":
-      return { label: "Falha", classes: "bg-[#FD2F3B]/15 text-[#FD2F3B]" };
+      return { label: "Falha", classes: "bg-studio-danger/15 text-studio-danger" };
     case "skipped":
     case "cancelled":
-      return { label: "Ignorado", classes: "bg-[#FF9412]/15 text-[#FF9412]" };
+      return { label: "Ignorado", classes: "bg-studio-warning/15 text-studio-warning" };
     case "unreachable":
-      return { label: "Inalcançável", classes: "bg-white/[0.06] text-[#979797]" };
+      return { label: "Inalcançável", classes: "bg-studio-control text-studio-muted" };
     default:
-      return { label: "Aguardando", classes: "bg-white/[0.06] text-[#DCDCDC]" };
+      return { label: "Aguardando", classes: "bg-studio-control text-studio-secondary" };
   }
 }
 

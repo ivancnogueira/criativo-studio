@@ -36,7 +36,7 @@ export function StudioAuthAndOnboardingGate({ ctx }: { ctx: StudioUiCtx }) {
   const { handleConnectViaBrowser, handleCancelBrowserSignIn } = threadActions;
 
   if (isAppBooting) {
-    return <div className="min-h-screen w-full bg-[#0D0D0D]" />;
+    return <div className="min-h-screen w-full bg-studio-frame" />;
   }
 
   // Gatekeeper de Licença Comercial (Fase 16)

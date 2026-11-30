@@ -78,15 +78,15 @@ export function CodePreview({
   const lines = useMemo(() => code.split(/\r?\n/), [code]);
 
   return (
-    <div className="w-full rounded-lg bg-[#101010] border border-[rgba(255,255,255,0.06)] overflow-hidden">
-      <div className="flex items-center justify-between gap-2 border-b border-[rgba(255,255,255,0.06)] bg-[#1A1A1A] px-4 py-2">
+    <div className="w-full rounded-lg bg-studio-inset border border-studio overflow-hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-studio bg-studio-canvas px-4 py-2">
         <div className="flex items-center gap-2 min-w-0">
           {fileName && (
-            <span className="text-[12px] font-semibold text-[#FFFFFF] truncate">
+            <span className="text-[12px] font-semibold text-studio-primary truncate">
               {fileName}
             </span>
           )}
-          <span className="text-[12px] font-semibold font-terminal text-[#979797] uppercase">
+          <span className="text-[12px] font-semibold font-terminal text-studio-muted uppercase">
             {detectedLang}
           </span>
         </div>
@@ -97,8 +97,8 @@ export function CodePreview({
             onClick={toggleWrap}
             className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[12px] font-semibold ${
               wrapLines
-                ? "bg-[#2A2A2A] text-[#42A0FF]"
-                : "bg-[#242424] text-[#979797] hover:text-[#DCDCDC]"
+                ? "bg-studio-control-active text-studio-info"
+                : "bg-studio-control text-studio-muted hover:text-studio-secondary"
             }`}
           >
             <WrapText className="w-3.5 h-3.5" />
@@ -108,11 +108,11 @@ export function CodePreview({
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="inline-flex items-center gap-1 rounded bg-[#242424] hover:bg-[#2A2A2A] px-2 py-1 text-[12px] font-semibold text-[#42A0FF]"
+            className="inline-flex items-center gap-1 rounded bg-studio-control hover:bg-studio-control-active px-2 py-1 text-[12px] font-semibold text-studio-info"
           >
             {copied ? (
               <>
-                <Check className="w-3.5 h-3.5 text-[#31CF76]" />
+                <Check className="w-3.5 h-3.5 text-studio-success" />
                 Conteúdo copiado
               </>
             ) : (
@@ -130,12 +130,12 @@ export function CodePreview({
           {lines.map((line, idx) => (
             <div key={`ln-${idx}`} className="flex items-start gap-4">
               {showLineNumbers && (
-                <span className="select-none text-[#6A6A6A] text-right min-w-[28px] shrink-0">
+                <span className="select-none text-studio-dim text-right min-w-[28px] shrink-0">
                   {idx + 1}
                 </span>
               )}
               <span
-                className={`text-[#DCDCDC] flex-1 ${
+                className={`text-studio-secondary flex-1 ${
                   wrapLines ? "whitespace-pre-wrap break-words" : "whitespace-pre"
                 }`}
               >

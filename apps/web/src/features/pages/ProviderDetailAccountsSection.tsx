@@ -66,7 +66,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
             setOpenAccountMenuId(null);
             setModelQuery("");
           }}
-          className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#979797] hover:text-white transition-colors"
+          className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-studio-muted hover:text-studio-primary transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Provedores</span>
@@ -75,12 +75,12 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
         {/* Cabeçalho do provedor */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3.5">
-            <div className="h-11 w-11 rounded-2xl bg-[#1F1F22] border border-white/[0.08] flex items-center justify-center shrink-0">
+            <div className="h-11 w-11 rounded-2xl bg-studio-surface border border-studio-strong flex items-center justify-center shrink-0">
               <ProviderLogo provider={detailProvider.provedor} size={24} />
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h3 className="text-[18px] font-semibold text-white">
+                <h3 className="text-[18px] font-semibold text-studio-primary">
                   {detailProvider.rotulo}
                 </h3>
                 <span
@@ -90,7 +90,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                   {statusBadge.label}
                 </span>
               </div>
-              <p className="text-[12px] text-[#8E8E93] mt-0.5">
+              <p className="text-[12px] text-studio-muted mt-0.5">
                 {isDefault ? "Padrão para novos Criativos · " : ""}
                 {agentCount === 0
                   ? "Nenhum Criativo usa"
@@ -106,11 +106,11 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
         <section className="space-y-2">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h4 className="text-[13px] font-medium text-[#E5E5E7]">
+              <h4 className="text-[13px] font-medium text-studio-primary">
                 {isBrowserProvider ? "Contas" : "Sign-in"}
               </h4>
               {isBrowserProvider && contas.length > 0 && (
-                <p className="text-[11.5px] text-[#8E8E93] mt-0.5">
+                <p className="text-[11.5px] text-studio-muted mt-0.5">
                   {contas.length} de 10. Os Criativos compartilham estas contas.
                 </p>
               )}
@@ -123,7 +123,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                     detailProvider.provedor as "gemini" | "claude" | "openai"
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#222225] hover:bg-[#2B2B2F] border border-white/[0.1] px-3 py-1.5 text-[12px] font-medium text-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-studio-control hover:bg-studio-control-hover border border-studio-strong px-3 py-1.5 text-[12px] font-medium text-studio-primary transition-colors"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>Adicionar conta</span>
@@ -132,18 +132,18 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
           </div>
 
           {authError && (
-            <div className="rounded-xl bg-[#FD2F3B]/15 border border-[#FD2F3B]/30 px-3.5 py-2.5 text-[12px] text-[#FF858B]">
+            <div className="rounded-xl bg-studio-danger/15 border border-studio-danger/30 px-3.5 py-2.5 text-[12px] text-studio-danger">
               {authError}
             </div>
           )}
 
-          <div className="rounded-2xl bg-[#18181A] border border-white/[0.07] divide-y divide-white/[0.05]">
+          <div className="rounded-2xl bg-studio-surface border border-studio divide-y divide-studio">
             {isAuthorizing ? (
               <div className="px-4 py-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1 min-w-0">
-                    <div className="text-[13px] font-medium text-white">Conectando</div>
-                    <p className="text-[11.5px] text-[#8E8E93]">
+                    <div className="text-[13px] font-medium text-studio-primary">Conectando</div>
+                    <p className="text-[11.5px] text-studio-muted">
                       {isRemoteServer
                         ? "Conclua o login no navegador do seu computador; a ponte local enviará a sessão automaticamente para este servidor."
                         : "Conclua o login se uma página do navegador abrir."}
@@ -153,7 +153,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                         href={authLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#74B9FF] hover:text-white underline pt-0.5"
+                        className="inline-flex items-center gap-1 text-[11.5px] font-medium text-studio-info hover:text-studio-primary underline pt-0.5"
                       >
                         <span>Abrir login aqui</span>
                         <ExternalLink className="h-3 w-3" />
@@ -169,7 +169,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                             detailProvider.provedor as "gemini" | "claude" | "openai"
                           )
                         }
-                        className="rounded-xl bg-[#242428] hover:bg-[#303036] border border-white/[0.08] px-3 py-1.5 text-[12px] font-medium text-[#E5E5E7]"
+                        className="rounded-xl bg-studio-control hover:bg-studio-control-hover border border-studio-strong px-3 py-1.5 text-[12px] font-medium text-studio-secondary"
                       >
                         Cancelar
                       </button>
@@ -184,7 +184,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                         await onCancelBrowserSignIn?.(targetProv);
                         void onStartBrowserSignIn(targetProv);
                       }}
-                      className="rounded-xl bg-[#242428] hover:bg-[#303036] border border-white/[0.08] px-3 py-1.5 text-[12px] font-medium text-white"
+                      className="rounded-xl bg-studio-control hover:bg-studio-control-hover border border-studio-strong px-3 py-1.5 text-[12px] font-medium text-studio-primary"
                     >
                       Reiniciar
                     </button>
@@ -215,19 +215,19 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                           setSendingManualCallback(false);
                         }
                       }}
-                      className="pt-2.5 border-t border-white/[0.06] flex flex-col sm:flex-row gap-2 items-stretch sm:items-center"
+                      className="pt-2.5 border-t border-studio flex flex-col sm:flex-row gap-2 items-stretch sm:items-center"
                     >
                       <input
                         type="text"
                         value={manualCallbackDraft}
                         onChange={(e) => setManualCallbackDraft(e.target.value)}
                         placeholder="Plano B: se o navegador parar em http://127.0.0.1:..., cole a URL aqui"
-                        className="flex-1 rounded-xl bg-[#111113] border border-white/10 px-3 py-1.5 text-[11.5px] text-white placeholder-[#6E6E73]"
+                        className="flex-1 rounded-xl bg-studio-frame border border-studio-strong px-3 py-1.5 text-[11.5px] text-studio-primary placeholder:text-studio-dim"
                       />
                       <button
                         type="submit"
                         disabled={sendingManualCallback || !manualCallbackDraft.trim()}
-                        className="rounded-xl bg-[#242428] hover:bg-[#303036] disabled:opacity-50 border border-white/[0.08] px-3 py-1.5 text-[11.5px] font-medium text-white shrink-0"
+                        className="rounded-xl bg-studio-control hover:bg-studio-control-hover disabled:opacity-50 border border-studio-strong px-3 py-1.5 text-[11.5px] font-medium text-studio-primary shrink-0"
                       >
                         {sendingManualCallback ? "Enviando..." : "Enviar retorno"}
                       </button>
@@ -241,10 +241,10 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                     <>
                       <div className="px-4 py-3.5 flex items-center justify-between gap-4">
                         <div className="min-w-0">
-                          <div className="text-[13px] font-medium text-white">
+                          <div className="text-[13px] font-medium text-studio-primary">
                             Agrupar contas
                           </div>
-                          <p className="text-[11.5px] text-[#8E8E93] mt-0.5 leading-relaxed">
+                          <p className="text-[11.5px] text-studio-muted mt-0.5 leading-relaxed">
                             {(detailProvider.pool.estrategia ?? "fill_first") === "spread"
                               ? "Os Criativos distribuem o trabalho entre as contas com maior folga de cota."
                               : "Os Criativos usam uma conta até ela chegar perto de um limite de uso e depois a conta cujo limite reinicia primeiro."}
@@ -296,21 +296,21 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="text-[13px] font-medium text-white truncate">
+                            <span className="text-[13px] font-medium text-studio-primary truncate">
                               {acc.email ?? acc.rotulo ?? acc.id}
                             </span>
                             {acc.plano && (
-                              <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-white/[0.06] text-[#A8A8B0] shrink-0">
+                              <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-studio-control text-studio-muted shrink-0">
                                 {acc.plano}
                               </span>
                             )}
                           </div>
                           {acc.grupos_cota.length > 0 && (
-                            <div className="mt-1.5 flex flex-wrap gap-3 text-[11px] text-[#8E8E93]">
+                            <div className="mt-1.5 flex flex-wrap gap-3 text-[11px] text-studio-muted">
                               {acc.grupos_cota.map((grp) => (
                                 <span key={grp.nome}>
                                   {grp.nome}:{" "}
-                                  <strong className="text-[#DCDCDC]">
+                                  <strong className="text-studio-secondary">
                                     {grp.janela_5h?.restante_percentual ?? 100}%
                                   </strong>
                                 </span>
@@ -323,8 +323,8 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                           <span
                             className={`text-[12px] ${
                               isDraining
-                                ? "rounded-full bg-[#FFAD33]/15 px-2 py-0.5 font-medium text-[#FFC46B]"
-                                : "text-[#8E8E93]"
+                                ? "rounded-full bg-studio-warning/15 px-2 py-0.5 font-medium text-studio-warning"
+                                : "text-studio-muted"
                             }`}
                           >
                             {statusLabel}
@@ -335,13 +335,13 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                             onClick={() =>
                               setOpenAccountMenuId(menuOpen ? null : acc.id)
                             }
-                            className="h-7 w-7 rounded-lg hover:bg-white/[0.06] flex items-center justify-center text-[#979797] hover:text-white"
+                            className="h-7 w-7 rounded-lg hover:bg-studio-control-hover flex items-center justify-center text-studio-muted hover:text-studio-primary"
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </button>
 
                           {menuOpen && (
-                            <div className="absolute right-0 top-8 w-48 rounded-xl bg-[#242428] border border-white/[0.12] shadow-2xl p-1 z-30">
+                            <div className="absolute right-0 top-8 w-48 rounded-xl bg-studio-surface border border-studio-strong shadow-studio-popover p-1 z-30">
                               {onSetAccountActive && (
                                 <button
                                   type="button"
@@ -349,7 +349,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                                     await onSetAccountActive(detailProvider.provedor, acc.id);
                                     setOpenAccountMenuId(null);
                                   }}
-                                  className="w-full text-left px-3 py-1.5 rounded-lg text-[12px] text-[#E5E5E7] hover:bg-white/[0.08]"
+                                  className="w-full text-left px-3 py-1.5 rounded-lg text-[12px] text-studio-primary hover:bg-studio-control-hover"
                                 >
                                   Usar esta conta agora
                                 </button>
@@ -365,7 +365,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                                     );
                                     setOpenAccountMenuId(null);
                                   }}
-                                  className="w-full text-left px-3 py-1.5 rounded-lg text-[12px] text-[#E5E5E7] hover:bg-white/[0.08]"
+                                  className="w-full text-left px-3 py-1.5 rounded-lg text-[12px] text-studio-primary hover:bg-studio-control-hover"
                                 >
                                   {isExcluded ? "Incluir no grupo" : "Tirar do grupo"}
                                 </button>
@@ -378,7 +378,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                                     await onRemoveAccount(detailProvider.provedor, acc.id);
                                     setOpenAccountMenuId(null);
                                   }}
-                                  className="w-full text-left px-3 py-1.5 rounded-lg text-[12px] text-[#FF858B] hover:bg-[#FD2F3B]/15 disabled:opacity-45 disabled:cursor-not-allowed"
+                                  className="w-full text-left px-3 py-1.5 rounded-lg text-[12px] text-studio-danger hover:bg-studio-danger/15 disabled:opacity-45 disabled:cursor-not-allowed"
                                 >
                                   {isDraining ? "Encerrando turno..." : "Remover conta"}
                                 </button>
@@ -393,8 +393,8 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
               ) : (
                 <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-[13px] font-medium text-white">Não conectado</div>
-                    <p className="text-[11.5px] text-[#8E8E93] mt-0.5">
+                    <div className="text-[13px] font-medium text-studio-primary">Não conectado</div>
+                    <p className="text-[11.5px] text-studio-muted mt-0.5">
                       {detailProvider.provedor === "gemini"
                         ? isRemoteServer
                           ? "Autentique sua conta Google pelo navegador do Desktop (salva isoladamente neste servidor) ou cole uma Gemini API Key abaixo."
@@ -409,7 +409,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                         detailProvider.provedor as "gemini" | "claude" | "openai"
                       )
                     }
-                    className="rounded-xl bg-[#F0F0F0] hover:bg-white text-[#141414] px-3.5 py-1.5 text-[12px] font-semibold transition-colors shrink-0"
+                    className="rounded-xl bg-studio-light hover:bg-studio-light-hover text-studio-on-light px-3.5 py-1.5 text-[12px] font-semibold transition-colors shrink-0"
                   >
                     {browserConnectLabel(detailProvider.provedor)}
                   </button>
@@ -418,10 +418,10 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
             ) : (
               <div className="px-4 py-3.5 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-[13px] font-medium text-white">
+                  <div className="text-[13px] font-medium text-studio-primary">
                     {detailProvider.conectado ? "Conectado" : "Não conectado"}
                   </div>
-                  <p className="text-[11.5px] text-[#8E8E93] mt-0.5">
+                  <p className="text-[11.5px] text-studio-muted mt-0.5">
                     {detailProvider.provedor === "opencode" && !detailProvider.conectado
                       ? "Instalação automática gratuita (sem conta e sem precisar de Node.js)."
                       : detailProvider.subtitulo}
@@ -447,7 +447,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                         setInstallingOpenCode(false);
                       }
                     }}
-                    className="rounded-xl bg-[#F0F0F0] hover:bg-white disabled:opacity-60 text-[#141414] px-3.5 py-1.5 text-[12px] font-semibold transition-colors shrink-0"
+                    className="rounded-xl bg-studio-light hover:bg-studio-light-hover disabled:opacity-60 text-studio-on-light px-3.5 py-1.5 text-[12px] font-semibold transition-colors shrink-0"
                   >
                     {installingOpenCode ? "Instalando..." : "Instalar OpenCode (Grátis)"}
                   </button>
@@ -459,7 +459,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                         await onRefreshProviders();
                         onShowToast(`Status de ${detailProvider.rotulo} atualizado.`);
                       }}
-                      className="rounded-xl bg-[#242428] hover:bg-[#303036] border border-white/[0.08] px-3.5 py-1.5 text-[12px] font-medium text-white"
+                      className="rounded-xl bg-studio-control hover:bg-studio-control-hover border border-studio-strong px-3.5 py-1.5 text-[12px] font-medium text-studio-primary"
                     >
                       Reconectar
                     </button>
@@ -474,7 +474,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
               <button
                 type="button"
                 onClick={() => setManualOpen((v) => !v)}
-                className="text-[11.5px] text-[#8E8E93] hover:text-white underline"
+                className="text-[11.5px] text-studio-muted hover:text-studio-primary underline"
               >
                 {manualOpen
                   ? "Ocultar importação manual"
@@ -496,7 +496,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                     setManualOpen(false);
                     onShowToast("Conta OAuth importada para o Studio!");
                   }}
-                  className="mt-2 rounded-2xl bg-[#18181A] border border-white/[0.07] p-3.5 grid grid-cols-1 md:grid-cols-4 gap-2"
+                  className="mt-2 rounded-2xl bg-studio-surface border border-studio p-3.5 grid grid-cols-1 md:grid-cols-4 gap-2"
                 >
                   <input
                     id="manual-acc-email"
@@ -506,7 +506,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                     value={manualEmail}
                     onChange={(e) => setManualEmail(e.target.value)}
                     placeholder="E-mail da conta"
-                    className="rounded-lg bg-[#111113] border border-white/10 px-3 py-1.5 text-[12px] text-white"
+                    className="rounded-lg bg-studio-frame border border-studio-strong px-3 py-1.5 text-[12px] text-studio-primary"
                   />
                   <input
                     id="manual-acc-label"
@@ -515,7 +515,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                     value={manualLabel}
                     onChange={(e) => setManualLabel(e.target.value)}
                     placeholder="Rótulo opcional"
-                    className="rounded-lg bg-[#111113] border border-white/10 px-3 py-1.5 text-[12px] text-white"
+                    className="rounded-lg bg-studio-frame border border-studio-strong px-3 py-1.5 text-[12px] text-studio-primary"
                   />
                   <input
                     id="manual-acc-token"
@@ -525,11 +525,11 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                     value={manualToken}
                     onChange={(e) => setManualToken(e.target.value)}
                     placeholder="Access Token OAuth"
-                    className="rounded-lg bg-[#111113] border border-white/10 px-3 py-1.5 text-[12px] text-white"
+                    className="rounded-lg bg-studio-frame border border-studio-strong px-3 py-1.5 text-[12px] text-studio-primary"
                   />
                   <button
                     type="submit"
-                    className="rounded-lg bg-[#31CF76] text-[#0D0D0D] px-3 py-1.5 text-[12px] font-semibold"
+                    className="rounded-lg bg-studio-success text-white dark:text-[#0D0D0D] px-3 py-1.5 text-[12px] font-semibold"
                   >
                     Salvar conta
                   </button>

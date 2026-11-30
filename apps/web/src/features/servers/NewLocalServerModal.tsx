@@ -76,18 +76,18 @@ export const NewLocalServerModal: React.FC<NewLocalServerModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Novo servidor neste computador"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-studio-overlay backdrop-blur-sm p-4"
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-[440px] bg-[#1E1E1E] border border-white/[0.1] rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] p-6 text-[#F0F0F0]"
+        className="w-full max-w-[440px] bg-studio-surface border border-studio-strong rounded-2xl shadow-studio-dialog p-6 text-studio-primary"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-[18px] font-semibold text-white leading-snug">
+            <h2 className="text-[18px] font-semibold text-studio-primary leading-snug">
               Novo servidor neste computador
             </h2>
-            <p className="mt-1.5 text-[13.5px] text-[#9A9A9A] leading-relaxed">
+            <p className="mt-1.5 text-[13.5px] text-studio-muted leading-relaxed">
               O servidor tem seus próprios Criativos, chats e arquivos. Ele é executado neste computador.
             </p>
           </div>
@@ -95,7 +95,7 @@ export const NewLocalServerModal: React.FC<NewLocalServerModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar modal"
-            className="text-[#8E8E8E] hover:text-white p-1 rounded-lg transition-colors"
+            className="text-studio-muted hover:text-studio-primary p-1 rounded-lg transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -105,7 +105,7 @@ export const NewLocalServerModal: React.FC<NewLocalServerModalProps> = ({
           <div>
             <label
               htmlFor="criativo-local-server-name"
-              className="block text-[12.5px] font-medium text-[#E5E5E5] mb-1.5"
+              className="block text-[12.5px] font-medium text-studio-secondary mb-1.5"
             >
               Nome do servidor
             </label>
@@ -117,27 +117,27 @@ export const NewLocalServerModal: React.FC<NewLocalServerModalProps> = ({
               placeholder="Ex.: Cliente Acme, Clínica Estética..."
               disabled={submitting}
               autoFocus
-              className="w-full rounded-xl bg-[#141414] border border-white/[0.16] focus:border-white/50 outline-none px-3.5 py-2.5 text-[14px] text-white placeholder:text-[#666666] transition-colors"
+              className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong focus:border-studio-info outline-none px-3.5 py-2.5 text-[14px] text-studio-primary placeholder:text-studio-dim transition-colors"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="block text-[12px] font-medium text-[#A8A8A8]">
+              <span className="block text-[12px] font-medium text-studio-muted">
                 Cor de identificação
               </span>
               <button
                 type="button"
                 aria-expanded={colorPickerOpen}
                 onClick={() => setColorPickerOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#141414] hover:border-white/25 px-2 py-1 text-[11.5px] font-mono text-[#E5E5E5] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-native-canvas hover:border-studio-info/50 px-2 py-1 text-[11.5px] font-mono text-studio-secondary transition-colors"
               >
                 <span
-                  className="h-3 w-3 rounded-full border border-white/20"
+                  className="h-3 w-3 rounded-full border border-studio-strong"
                   style={{ backgroundColor: corHex }}
                 />
                 <span>{corHex.toUpperCase()}</span>
-                <Palette className="h-3 w-3 text-[#9A9A9A]" />
+                <Palette className="h-3 w-3 text-studio-muted" />
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -163,9 +163,9 @@ export const NewLocalServerModal: React.FC<NewLocalServerModalProps> = ({
                 type="button"
                 aria-label="Abrir seletor de cor completo"
                 onClick={() => setColorPickerOpen((v) => !v)}
-                className="px-2.5 h-7 rounded-lg border border-white/[0.12] bg-[#141414] hover:border-white/30 text-[11.5px] font-medium text-[#DCDCDC] flex items-center gap-1.5 transition-colors"
+                className="px-2.5 h-7 rounded-lg border border-studio-strong bg-studio-native-canvas hover:border-studio-info/50 text-[11.5px] font-medium text-studio-secondary flex items-center gap-1.5 transition-colors"
               >
-                <Palette className="w-3.5 h-3.5 text-[#31CF76]" />
+                <Palette className="w-3.5 h-3.5 text-studio-success" />
                 <span>{colorPickerOpen ? "Fechar cores" : "Mais cores"}</span>
               </button>
             </div>
@@ -182,8 +182,8 @@ export const NewLocalServerModal: React.FC<NewLocalServerModalProps> = ({
           </div>
 
           {quotaCheck.blocked && quotaCheck.message && (
-            <div className="rounded-xl bg-[#FF9412]/10 border border-[#FF9412]/30 p-3 text-[12.5px] text-[#FFD79E] flex items-start gap-2.5">
-              <AlertTriangle className="w-4 h-4 text-[#FF9412] shrink-0 mt-0.5" />
+            <div className="rounded-xl bg-studio-warning/10 border border-studio-warning/30 p-3 text-[12.5px] text-studio-warning flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-studio-warning shrink-0 mt-0.5" />
               <div className="space-y-1.5">
                 <p className="leading-relaxed">{quotaCheck.message}</p>
                 {onOpenLicenseSettings && (
@@ -193,7 +193,7 @@ export const NewLocalServerModal: React.FC<NewLocalServerModalProps> = ({
                       onClose();
                       onOpenLicenseSettings();
                     }}
-                    className="text-[12px] font-semibold text-white underline underline-offset-2 hover:text-[#FFD79E]"
+                    className="text-[12px] font-semibold text-studio-primary underline underline-offset-2 hover:text-studio-warning"
                   >
                     Ver planos e licença
                   </button>
@@ -213,7 +213,7 @@ export const NewLocalServerModal: React.FC<NewLocalServerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-[13.5px] font-medium text-[#D4D4D4] hover:text-white hover:bg-white/[0.06] transition-colors"
+            className="px-4 py-2 rounded-xl text-[13.5px] font-medium text-studio-secondary hover:text-studio-primary hover:bg-studio-control-hover transition-colors"
           >
             Cancelar
           </button>
@@ -222,8 +222,8 @@ export const NewLocalServerModal: React.FC<NewLocalServerModalProps> = ({
             disabled={!canSubmit}
             className={`px-4 py-2 rounded-xl text-[13.5px] font-semibold transition-colors flex items-center gap-2 ${
               canSubmit
-                ? "bg-[#E5E5E5] text-[#0D0D0D] hover:bg-white"
-                : "bg-[#686868]/60 text-[#1A1A1A] cursor-not-allowed"
+                ? "bg-studio-light text-studio-on-light hover:bg-studio-light-hover"
+                : "bg-studio-control text-studio-dim cursor-not-allowed"
             }`}
           >
             {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

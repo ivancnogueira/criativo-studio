@@ -9,6 +9,7 @@ export interface BubbleColorPalette {
   borderColor: string;
   codeBgClass: string;
   isLightBg: boolean;
+  isAdaptive?: boolean;
 }
 
 export const AGENT_CHAT_COLOR_SWATCHES = [
@@ -45,15 +46,41 @@ function parseHexRgb(hex: string): { r: number; g: number; b: number } | null {
 
 /**
  * Calcula contraste perceptivo YIQ garantindo legibilidade em qualquer cor de balão.
+ * Quando a cor é o neutro padrão não customizado (#2A2A2A operador ou #212121 agente),
+ * usa variáveis semânticas `--studio-*` que se adaptam ao Modo Claro (#E4E4E8 / #FFFFFF) e Escuro.
  */
 export function computeBubbleColors(
   customHex: string | null | undefined,
   defaultHex: string,
 ): BubbleColorPalette {
-  const safeHex =
+  const normalizedDefault = defaultHex.trim().toUpperCase();
+  const normalizedCustom =
     typeof customHex === "string" && HEX6_RE.test(customHex.trim())
       ? customHex.trim().toUpperCase()
-      : defaultHex;
+      : null;
+
+  const isDefaultNeutral =
+    (normalizedDefault === "#2A2A2A" || normalizedDefault === "#212121") &&
+    (!normalizedCustom || normalizedCustom === normalizedDefault);
+
+  if (isDefaultNeutral) {
+    const isOperatorDefault = normalizedDefault === "#2A2A2A";
+    return {
+      backgroundColor: isOperatorDefault
+        ? "var(--studio-bg-control-active)"
+        : "var(--studio-bg-surface)",
+      textColor: "var(--studio-text-primary)",
+      mutedTextColor: "var(--studio-text-muted)",
+      borderColor: isOperatorDefault
+        ? "var(--studio-border-strong)"
+        : "var(--studio-border)",
+      codeBgClass: "bg-studio-inset text-studio-info border-studio-strong",
+      isLightBg: false,
+      isAdaptive: true,
+    };
+  }
+
+  const safeHex = normalizedCustom ?? defaultHex;
   const rgb = parseHexRgb(safeHex) ?? { r: 33, g: 33, b: 33 };
   const yiq = (rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000;
   const isLightBg = yiq >= 158;
@@ -64,8 +91,9 @@ export function computeBubbleColors(
       textColor: "#0D1117",
       mutedTextColor: "rgba(13,17,23,0.72)",
       borderColor: "rgba(13,17,23,0.18)",
-      codeBgClass: "bg-black/15 text-[#0D1117] border-black/15",
+      codeBgClass: "bg-black/10 text-[#0D1117] border-black/15",
       isLightBg: true,
+      isAdaptive: false,
     };
   }
 
@@ -76,6 +104,7 @@ export function computeBubbleColors(
     borderColor: "rgba(255,255,255,0.12)",
     codeBgClass: "bg-black/30 text-white border-white/15",
     isLightBg: false,
+    isAdaptive: false,
   };
 }
 

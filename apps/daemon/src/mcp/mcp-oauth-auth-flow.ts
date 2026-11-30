@@ -147,15 +147,24 @@ export async function startAuthorizationFlowOp(deps: McpOAuthDeps, input: StartA
     );
   }
 
+  const clientMetadataUrl = process.env.CRIATIVO_MCP_CLIENT_METADATA_URL?.trim() || "";
+  const relayCallbackUrl = process.env.CRIATIVO_MCP_OAUTH_RELAY_URL?.trim() || "";
+  const validRelayUrl = relayCallbackUrl ? validateSafeHttpUrl(relayCallbackUrl, false) : null;
+
   const state = randomBytes(24).toString("base64url");
   let redirectUri: string;
   let loopbackServer: HttpServer | null = null;
   let loopbackTimer: ReturnType<typeof setTimeout> | null = null;
 
+  const shouldUseRelay = Boolean(
+    validRelayUrl && !input.callbackBaseUrl && input.useLoopbackListener !== true
+  );
   const shouldUseLoopbackListener =
-    input.useLoopbackListener === true || !input.callbackBaseUrl;
+    !shouldUseRelay && (input.useLoopbackListener === true || !input.callbackBaseUrl);
 
-  if (shouldUseLoopbackListener) {
+  if (shouldUseRelay && validRelayUrl) {
+    redirectUri = validRelayUrl.toString();
+  } else if (shouldUseLoopbackListener) {
     const listener = await deps.startTemporaryLoopbackListener(state);
     redirectUri = listener.redirectUri;
     loopbackServer = listener.server;
@@ -195,9 +204,25 @@ export async function startAuthorizationFlowOp(deps: McpOAuthDeps, input: StartA
       tokenEndpointAuthMethod = registered.tokenEndpointAuthMethod;
     }
 
+    // Client ID Metadata Document (CIMD) proprietário configurável via CRIATIVO_MCP_CLIENT_METADATA_URL
+    if (
+      !clientId &&
+      !discovery.registrationEndpoint &&
+      discovery.clientIdMetadataDocumentSupported &&
+      clientMetadataUrl &&
+      validateSafeHttpUrl(clientMetadataUrl, false)
+    ) {
+      clientId = clientMetadataUrl;
+    }
+
     if (!clientId) {
+      if (discovery.clientIdMetadataDocumentSupported) {
+        throw new Error(
+          "Este servidor MCP exige CIMD (CRIATIVO_MCP_CLIENT_METADATA_URL) ou Client ID manual. Informe um Client ID personalizado no detalhe do aplicativo ou utilize a aba API Key/PAT quando disponível."
+        );
+      }
       throw new Error(
-        "O servidor OAuth não suporta registro dinâmico (RFC 7591) e nenhum client_id foi informado."
+        "O servidor OAuth não suporta registro dinâmico (RFC 7591). Informe um Client ID personalizado no detalhe do aplicativo ou utilize a aba API Key/PAT quando disponível."
       );
     }
 

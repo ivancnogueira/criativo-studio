@@ -25,6 +25,7 @@ import {
   type MascotEyeMood,
 } from "./MascoteAvatar";
 import { NotificationCenterPopover } from "./NotificationCenterPopover";
+import { AnimatedThemeToggler, type StudioThemeMode } from "./ui/AnimatedThemeToggler";
 
 export interface StudioTabItem {
   id: string;
@@ -70,10 +71,12 @@ interface DynamicIslandProps {
   cuaStatus?: CuaStatusSnapshot | null;
   onAbortCua?: () => void;
   onOpenCommandPalette?: () => void;
+  studioTheme?: StudioThemeMode;
+  onToggleTheme?: (nextTheme: "carbon_dark" | "light") => void;
 }
 
 /**
- * Barra superior com navegação em abas e Dynamic Island central preta (#000000) do CriativoOS.
+ * Barra superior com navegação em abas e Dynamic Island central do CriativoOS.
  */
 export const DynamicIsland: React.FC<DynamicIslandProps> = ({
   wsConnected,
@@ -102,6 +105,8 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
   cuaStatus = null,
   onAbortCua,
   onOpenCommandPalette,
+  studioTheme = "carbon_dark",
+  onToggleTheme,
 }) => {
   const islandText = !wsConnected
     ? "Reconectando..."
@@ -114,15 +119,15 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
           : "Pronto";
 
   return (
-    <header className="relative h-[42px] shrink-0 bg-[#0D0D0D] border-b border-white/[0.06] flex items-center justify-between px-2.5 gap-2 select-none">
-      {/* Esquerda: controles de navegação + abas Carbon Dark */}
+    <header className="relative h-[42px] shrink-0 bg-studio-frame border-b border-studio flex items-center justify-between px-2.5 gap-2 select-none">
+      {/* Esquerda: controles de navegação + abas */}
       <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
-        <div className="flex items-center gap-0.5 text-[#979797] shrink-0 pr-1">
+        <div className="flex items-center gap-0.5 text-studio-muted shrink-0 pr-1">
           <button
             type="button"
             onClick={onNavigateBack}
             aria-label="Aba anterior"
-            className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-[#212121] hover:text-white transition-colors"
+            className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-studio-surface hover:text-studio-primary transition-colors"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -130,7 +135,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
             type="button"
             onClick={onNavigateForward}
             aria-label="Próxima aba"
-            className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-[#212121] hover:text-white transition-colors"
+            className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-studio-surface hover:text-studio-primary transition-colors"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -140,7 +145,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
               onClick={onToggleSidebar}
               title="Alternar barra lateral"
               aria-label="Alternar barra lateral"
-              className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-[#212121] hover:text-white transition-colors"
+              className="h-7 w-7 rounded-md flex items-center justify-center hover:bg-studio-surface hover:text-studio-primary transition-colors"
             >
               <PanelLeft className="h-3.5 w-3.5" />
             </button>
@@ -153,8 +158,8 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
               aria-label="Alternar modo foco"
               className={`h-7 w-7 rounded-md flex items-center justify-center transition-colors ${
                 focusMode
-                  ? "bg-[#007CF7]/20 text-[#42A0FF]"
-                  : "hover:bg-[#212121] hover:text-white"
+                  ? "bg-studio-info/20 text-studio-info"
+                  : "hover:bg-studio-surface hover:text-studio-primary"
               }`}
             >
               {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
@@ -170,8 +175,8 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
                 key={tab.id}
                 className={`group flex items-center gap-1.5 h-[30px] pl-2.5 pr-1.5 rounded-lg text-[12px] max-w-[190px] transition-colors shrink-0 ${
                   active
-                    ? "bg-[#1A1A1A] text-white border border-white/10"
-                    : "text-[#979797] hover:bg-[#1A1A1A]/60 hover:text-[#DCDCDC]"
+                    ? "bg-studio-canvas text-studio-primary border border-studio-strong"
+                    : "text-studio-muted hover:bg-studio-canvas/60 hover:text-studio-secondary"
                 }`}
               >
                 <button
@@ -182,7 +187,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
                   {tab.kind === "topic" ? (
                     <GitFork
                       className={`h-3.5 w-3.5 shrink-0 ${
-                        tab.working ? "text-[#31CF76] animate-pulse" : "text-[#979797]"
+                        tab.working ? "text-studio-success animate-pulse" : "text-studio-muted"
                       }`}
                     />
                   ) : (
@@ -208,7 +213,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
                       onCloseTab(tab.id);
                     }}
                     aria-label={`Fechar aba ${tab.titulo}`}
-                    className="h-4 w-4 rounded flex items-center justify-center text-[#6A6A6A] hover:text-white hover:bg-white/10 opacity-75 group-hover:opacity-100"
+                    className="h-4 w-4 rounded flex items-center justify-center text-studio-dim hover:text-studio-primary hover:bg-studio-control-hover opacity-75 group-hover:opacity-100"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -223,7 +228,7 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
               onClick={onNewTopic ?? onNewTab}
               title="Nova Subconversa"
               aria-label="Nova Subconversa"
-              className="h-7 w-7 rounded-lg flex items-center justify-center text-[#979797] hover:bg-[#212121] hover:text-white transition-colors shrink-0"
+              className="h-7 w-7 rounded-lg flex items-center justify-center text-studio-muted hover:bg-studio-surface hover:text-studio-primary transition-colors shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -231,10 +236,10 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
         </div>
       </div>
 
-      {/* Centro: Barra de Pulso #000000 do CriativoOS */}
+      {/* Centro: Barra de Pulso do CriativoOS */}
       <div
         aria-label="Barra de Pulso"
-        className="hidden md:flex items-center gap-2.5 h-[30px] px-3.5 rounded-full bg-[#000000] border border-white/10 shadow-[0_6px_20px_rgba(0,0,0,0.65)] shrink-0"
+        className="hidden md:flex items-center gap-2.5 h-[30px] px-3.5 rounded-full bg-studio-notch border border-studio-strong shadow-studio-island shrink-0"
         title={wsConnected ? "Daemon Live" : "Reconectando"}
       >
         <MascoteAvatar
@@ -245,18 +250,18 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
         />
         <span
           className={`h-1.5 w-1.5 rounded-full ${
-            wsConnected ? "bg-[#31CF76]" : "bg-[#FF9412] animate-pulse"
+            wsConnected ? "bg-studio-success" : "bg-studio-warning animate-pulse"
           }`}
           aria-label={wsConnected ? "Daemon Live" : "Reconectando"}
         />
-        <span className="text-[11.5px] font-medium text-[#DCDCDC] whitespace-nowrap">
+        <span className="text-[11.5px] font-medium text-studio-secondary whitespace-nowrap">
           {islandText}
         </span>
         {cuaStatus?.running && (
           <button
             type="button"
             onClick={onAbortCua}
-            className="inline-flex items-center gap-1 rounded-full bg-[#FD2F3B]/20 hover:bg-[#FD2F3B]/35 border border-[#FD2F3B]/45 px-2 py-0.5 text-[10.5px] font-semibold text-[#FF6069] transition-colors"
+            className="inline-flex items-center gap-1 rounded-full bg-studio-danger/20 hover:bg-studio-danger/35 border border-studio-danger/45 px-2 py-0.5 text-[10.5px] font-semibold text-studio-danger transition-colors"
             title="Interromper controle CUA imediatamente (Ctrl+Shift+Esc)"
           >
             <span>Parar Controle</span>
@@ -265,18 +270,18 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
         {headerRightContent}
       </div>
 
-      {/* Direita: Busca Ctrl+K, WhatsApp & Cofre */}
+      {/* Direita: Busca Ctrl+K, WhatsApp, Cofre, Toggle Claro/Escuro & Notificações */}
       <div className="flex items-center gap-1.5 shrink-0">
         {onOpenCommandPalette && (
           <button
             type="button"
             onClick={onOpenCommandPalette}
             title="Busca Global e Comandos (Ctrl+K)"
-            className="inline-flex items-center gap-1.5 h-[28px] px-2.5 rounded-full bg-[#212121] hover:bg-[#2A2A2A] border border-white/10 text-[11.5px] font-medium text-[#DCDCDC] transition-colors"
+            className="inline-flex items-center gap-1.5 h-[28px] px-2.5 rounded-full bg-studio-surface hover:bg-studio-control-active border border-studio-strong text-[11.5px] font-medium text-studio-secondary transition-colors"
           >
-            <Search className="h-3 w-3 text-[#42A0FF]" />
+            <Search className="h-3 w-3 text-studio-info" />
             <span className="hidden lg:inline">Buscar</span>
-            <kbd className="hidden xl:inline rounded bg-[#141414] px-1 py-0.5 font-mono text-[9.5px] text-[#979797]">
+            <kbd className="hidden xl:inline rounded bg-studio-native-canvas px-1 py-0.5 font-mono text-[9.5px] text-studio-muted">
               Ctrl+K
             </kbd>
           </button>
@@ -286,8 +291,8 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
           onClick={onOpenWhatsAppModal}
           className={`inline-flex items-center gap-1.5 h-[28px] px-2.5 rounded-full text-[11.5px] font-medium border transition-colors ${
             whatsappStatus === "conectado"
-              ? "bg-[#31CF76]/10 border-[#31CF76]/30 text-[#31CF76]"
-              : "bg-[#212121] border-white/10 text-[#DCDCDC] hover:bg-[#2A2A2A]"
+              ? "bg-studio-success/10 border-studio-success/30 text-studio-success"
+              : "bg-studio-surface border-studio-strong text-studio-secondary hover:bg-studio-control-active"
           }`}
         >
           <Smartphone className="h-3.5 w-3.5" />
@@ -304,11 +309,16 @@ export const DynamicIsland: React.FC<DynamicIslandProps> = ({
           type="button"
           onClick={onOpenVaultModal}
           title="Cofre AES-256-GCM e Chaves"
-          className="inline-flex items-center gap-1 h-[28px] px-2.5 rounded-full bg-[#212121] hover:bg-[#2A2A2A] border border-white/10 text-[11.5px] font-medium text-[#DCDCDC] transition-colors"
+          className="inline-flex items-center gap-1 h-[28px] px-2.5 rounded-full bg-studio-surface hover:bg-studio-control-active border border-studio-strong text-[11.5px] font-medium text-studio-secondary transition-colors"
         >
-          <KeyRound className="h-3 w-3 text-[#42A0FF]" />
+          <KeyRound className="h-3 w-3 text-studio-info" />
           <span className="hidden lg:inline">Cofre</span>
         </button>
+
+        <AnimatedThemeToggler
+          theme={studioTheme}
+          onToggle={(next) => onToggleTheme?.(next)}
+        />
 
         <NotificationCenterPopover
           items={notifications}

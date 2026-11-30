@@ -300,6 +300,7 @@ const SAFE_CODEX_STUDIO_TOOLS = new Set<string>([
   "read_image",
   "read_video",
   "load_skill",
+  "list_skills",
   "tool_search",
   "tool_describe",
   "tool_call",

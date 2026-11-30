@@ -11,6 +11,7 @@ export const STATIC_MIME_TYPES: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".jpg": "image/jpeg",
+  ".ico": "image/x-icon",
   ".webp": "image/webp",
   ".mp4": "video/mp4",
 };

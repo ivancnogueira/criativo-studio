@@ -100,15 +100,15 @@ export function WorkflowConditionEditor({
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#181818] p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-studio-inset p-1">
         <button
           type="button"
           disabled={readOnly}
           onClick={() => onChangeMode("deterministic")}
           className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
             mode === "deterministic"
-              ? "bg-[#31CF76]/20 text-[#31CF76]"
-              : "text-[#979797] hover:text-white"
+              ? "bg-studio-success/20 text-studio-success"
+              : "text-studio-muted hover:text-studio-primary"
           }`}
         >
           Determinística (R$ 0)
@@ -119,8 +119,8 @@ export function WorkflowConditionEditor({
           onClick={() => onChangeMode("ai")}
           className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
             mode === "ai"
-              ? "bg-[#42A0FF]/20 text-[#42A0FF]"
-              : "text-[#979797] hover:text-white"
+              ? "bg-studio-info/20 text-studio-info"
+              : "text-studio-muted hover:text-studio-primary"
           }`}
         >
           Avaliação por IA
@@ -128,9 +128,9 @@ export function WorkflowConditionEditor({
       </div>
 
       {mode === "deterministic" ? (
-        <div className="space-y-2 rounded-lg border border-white/[0.08] bg-[#181818] p-2">
+        <div className="space-y-2 rounded-lg border border-studio bg-studio-inset p-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-[#979797]">Combinar regras:</span>
+            <span className="text-[11px] text-studio-muted">Combinar regras:</span>
             <div className="w-36">
               <CarbonMenuPicker
                 value={activeRule.combine}
@@ -148,7 +148,7 @@ export function WorkflowConditionEditor({
               return (
                 <div
                   key={`${clause.fieldRef}-${idx}`}
-                  className="space-y-1.5 rounded-lg border border-white/[0.06] bg-[#242424] p-2"
+                  className="space-y-1.5 rounded-lg border border-studio bg-studio-control p-2"
                 >
                   <div className="flex items-center gap-1">
                     <div className="min-w-0 flex-1">
@@ -165,7 +165,7 @@ export function WorkflowConditionEditor({
                         type="button"
                         aria-label="Remover cláusula"
                         onClick={() => removeClause(idx)}
-                        className="rounded p-1 text-[#979797] hover:text-[#FD2F3B]"
+                        className="rounded p-1 text-studio-muted hover:text-studio-danger"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -187,7 +187,7 @@ export function WorkflowConditionEditor({
                       value={clause.value ?? ""}
                       placeholder="Valor de comparação..."
                       onChange={(e) => updateClause(idx, { value: e.target.value })}
-                      className="w-full rounded border border-white/[0.08] bg-[#141414] px-2 py-1 text-[12px] text-[#DCDCDC] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#007CF7]"
+                      className="w-full rounded border border-studio bg-studio-inset px-2 py-1 text-[12px] text-studio-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-studio-info"
                     />
                   )}
                 </div>
@@ -199,7 +199,7 @@ export function WorkflowConditionEditor({
             <button
               type="button"
               onClick={addClause}
-              className="flex w-full items-center justify-center gap-1 rounded-lg border border-white/[0.08] bg-[#242424] py-1 text-[11px] font-medium text-[#42A0FF] hover:bg-[#2A2A2A]"
+              className="flex w-full items-center justify-center gap-1 rounded-lg border border-studio bg-studio-control py-1 text-[11px] font-medium text-studio-info hover:bg-studio-control-active"
             >
               <Plus className="h-3 w-3" />
               <span>Adicionar condição</span>
@@ -214,7 +214,7 @@ export function WorkflowConditionEditor({
             value={ruleText}
             onChange={(e) => onChangeRuleText(e.target.value)}
             placeholder="Ex.: A legenda tem menos de 2200 caracteres e inclui CTA?"
-            className="w-full resize-none rounded-lg border border-white/[0.06] bg-[#242424] p-2 text-[14px] text-[#DCDCDC] placeholder:text-[#6A6A6A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+            className="w-full resize-none rounded-lg border border-studio bg-studio-control p-2 text-[14px] text-studio-secondary placeholder:text-studio-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
           />
           <CarbonMenuPicker
             value={modelValue}

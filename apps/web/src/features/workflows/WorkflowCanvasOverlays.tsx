@@ -98,30 +98,30 @@ export function WorkflowCanvasOverlays({
 
       {/* Aviso discreto de validação / feedback */}
       {statusFeedback && (
-        <div className="fixed bottom-20 left-1/2 z-30 -translate-x-1/2 rounded-xl border border-white/[0.12] bg-[#212121] px-4 py-2 text-[12px] text-[#DCDCDC] shadow-2xl">
+        <div className="fixed bottom-20 left-1/2 z-30 -translate-x-1/2 rounded-xl border border-studio-strong bg-studio-surface px-4 py-2 text-[12px] text-studio-secondary shadow-2xl">
           <span>{statusFeedback}</span>
         </div>
       )}
 
       {/* Barra flutuante inferior esquerda: Widget Uso */}
-      <div className="fixed bottom-4 left-4 z-20 rounded-xl border border-white/[0.12] bg-[#212121] px-3 py-2 shadow-2xl md:left-[72px]">
+      <div className="fixed bottom-4 left-4 z-20 rounded-xl border border-studio-strong bg-studio-surface px-3 py-2 shadow-2xl md:left-[72px]">
         <div className="flex items-center gap-2 text-[12px]">
           <ProviderLogo provider="gemini" size={14} />
-          <span className="font-semibold text-white">Uso</span>
-          <span className="text-[#979797]">
+          <span className="font-semibold text-studio-primary">Uso</span>
+          <span className="text-studio-muted">
             {totalTokens30d.toLocaleString("pt-BR")} tokens · 30 dias
           </span>
         </div>
       </div>
 
       {/* Barra de ferramentas central inferior */}
-      <div className="fixed bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-white/[0.12] bg-[#212121] p-1 shadow-2xl">
+      <div className="fixed bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-studio-strong bg-studio-surface p-1 shadow-2xl">
         <button
           type="button"
           aria-label="Selecionar etapa"
           onClick={() => setActiveTool("select")}
           className={`rounded-lg p-2 ${
-            activeTool === "select" ? "bg-[#2A2A2A] text-white" : "text-[#979797] hover:text-white"
+            activeTool === "select" ? "bg-studio-control-active text-studio-primary" : "text-studio-muted hover:text-studio-primary"
           }`}
         >
           <MousePointer className="h-4 w-4" />
@@ -131,7 +131,7 @@ export function WorkflowCanvasOverlays({
           aria-label="Mover canvas"
           onClick={() => setActiveTool("hand")}
           className={`rounded-lg p-2 ${
-            activeTool === "hand" ? "bg-[#2A2A2A] text-white" : "text-[#979797] hover:text-white"
+            activeTool === "hand" ? "bg-studio-control-active text-studio-primary" : "text-studio-muted hover:text-studio-primary"
           }`}
         >
           <Hand className="h-4 w-4" />
@@ -141,7 +141,7 @@ export function WorkflowCanvasOverlays({
           aria-label="Desenhar traço"
           onClick={() => setActiveTool("draw")}
           className={`rounded-lg p-2 ${
-            activeTool === "draw" ? "bg-[#2A2A2A] text-[#42A0FF]" : "text-[#979797] hover:text-white"
+            activeTool === "draw" ? "bg-studio-control-active text-studio-info" : "text-studio-muted hover:text-studio-primary"
           }`}
         >
           <Pencil className="h-4 w-4" />
@@ -150,7 +150,7 @@ export function WorkflowCanvasOverlays({
           type="button"
           aria-label="Adicionar nota adesiva"
           onClick={() => handleAddNode("nota", { titulo: "Nota visual" })}
-          className="rounded-lg p-2 text-[#979797] hover:bg-[#2A2A2A] hover:text-white"
+          className="rounded-lg p-2 text-studio-muted hover:bg-studio-control-active hover:text-studio-primary"
         >
           <StickyNote className="h-4 w-4" />
         </button>
@@ -158,7 +158,7 @@ export function WorkflowCanvasOverlays({
           type="button"
           aria-label="Inserir rótulo de texto"
           onClick={() => handleAddNode("text", { titulo: "Seção do Fluxo" })}
-          className="rounded-lg p-2 text-[#979797] hover:bg-[#2A2A2A] hover:text-white"
+          className="rounded-lg p-2 text-studio-muted hover:bg-studio-control-active hover:text-studio-primary"
         >
           <Type className="h-4 w-4" />
         </button>
@@ -166,38 +166,38 @@ export function WorkflowCanvasOverlays({
           type="button"
           aria-label="Buscar nó"
           onClick={() => setSearchOpen((v) => !v)}
-          className="rounded-lg p-2 text-[#979797] hover:bg-[#2A2A2A] hover:text-white"
+          className="rounded-lg p-2 text-studio-muted hover:bg-studio-control-active hover:text-studio-primary"
         >
           <Search className="h-4 w-4" />
         </button>
 
-        <div className="mx-1 h-5 w-px bg-white/[0.06]" />
+        <div className="mx-1 h-5 w-px bg-studio-control-hover" />
 
         <div className="relative">
           <button
             type="button"
             disabled={isReadOnly}
             onClick={() => setAddNodeMenuOpen((v) => !v)}
-            className="flex items-center gap-1 rounded-lg bg-[#F0F0F0] px-3 py-1.5 text-[12px] font-semibold text-[#141414] hover:bg-white disabled:opacity-50"
+            className="flex items-center gap-1 rounded-lg bg-studio-light px-3 py-1.5 text-[12px] font-semibold text-studio-on-light hover:bg-studio-light-hover disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Adicionar nó</span>
           </button>
 
           {addNodeMenuOpen && (
-            <div className="absolute bottom-full right-0 z-50 mb-2 w-72 rounded-xl border border-white/[0.12] bg-[#212121] p-2 shadow-2xl">
+            <div className="absolute bottom-full right-0 z-50 mb-2 w-72 rounded-xl border border-studio-strong bg-studio-surface p-2 shadow-2xl">
               <div className="max-h-72 space-y-1 overflow-y-auto">
                 {WORKFLOW_NODE_LIBRARY.map((item) => (
                   <button
                     key={item.tipo}
                     type="button"
                     onClick={() => handleAddNode(item.tipo)}
-                    className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-[#2A2A2A]"
+                    className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-studio-control-active"
                   >
-                    <span className="block text-[14px] font-semibold text-white">
+                    <span className="block text-[14px] font-semibold text-studio-primary">
                       {item.titulo}
                     </span>
-                    <span className="block text-[12px] text-[#979797]">{item.descricao}</span>
+                    <span className="block text-[12px] text-studio-muted">{item.descricao}</span>
                   </button>
                 ))}
               </div>
@@ -232,13 +232,13 @@ export function WorkflowCanvasOverlays({
           />
         )}
 
-        <div className="flex items-center gap-1 rounded-xl border border-white/[0.12] bg-[#212121] p-1 shadow-2xl">
+        <div className="flex items-center gap-1 rounded-xl border border-studio-strong bg-studio-surface p-1 shadow-2xl">
           <button
             type="button"
             aria-label="Alternar minimapa"
             onClick={() => setShowMinimap((v) => !v)}
             className={`rounded-lg p-1.5 ${
-              showMinimap ? "bg-[#2A2A2A] text-[#42A0FF]" : "text-[#979797] hover:text-white"
+              showMinimap ? "bg-studio-control-active text-studio-info" : "text-studio-muted hover:text-studio-primary"
             }`}
           >
             <MapIcon className="h-3.5 w-3.5" />
@@ -247,18 +247,18 @@ export function WorkflowCanvasOverlays({
             type="button"
             aria-label="Reduzir zoom"
             onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(2))))}
-            className="rounded-lg p-1.5 text-[#979797] hover:bg-[#2A2A2A] hover:text-white"
+            className="rounded-lg p-1.5 text-studio-muted hover:bg-studio-control-active hover:text-studio-primary"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
-          <span className="min-w-[44px] text-center text-[12px] font-semibold text-[#DCDCDC]">
+          <span className="min-w-[44px] text-center text-[12px] font-semibold text-studio-secondary">
             {Math.round(zoom * 100)}%
           </span>
           <button
             type="button"
             aria-label="Ampliar zoom"
             onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.1).toFixed(2))))}
-            className="rounded-lg p-1.5 text-[#979797] hover:bg-[#2A2A2A] hover:text-white"
+            className="rounded-lg p-1.5 text-studio-muted hover:bg-studio-control-active hover:text-studio-primary"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
@@ -266,7 +266,7 @@ export function WorkflowCanvasOverlays({
             type="button"
             aria-label="Ajustar visualização"
             onClick={fitView}
-            className="rounded-lg p-1.5 text-[#979797] hover:bg-[#2A2A2A] hover:text-white"
+            className="rounded-lg p-1.5 text-studio-muted hover:bg-studio-control-active hover:text-studio-primary"
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>

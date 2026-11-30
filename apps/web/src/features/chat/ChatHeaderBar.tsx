@@ -67,7 +67,7 @@ export function ChatHeaderBar({
   } = ctrl;
 
   return (
-        <div className="h-[48px] shrink-0 border-b border-white/[0.06] px-4 flex items-center justify-between gap-3">
+        <div className="h-[48px] shrink-0 border-b border-studio px-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {mode === "channel" ? (
               <ChannelMascoteCluster members={channelMembers} size={34} />
@@ -82,10 +82,10 @@ export function ChatHeaderBar({
               />
             )}
             <div className="min-w-0">
-              <div className="text-[13.5px] font-semibold text-white truncate">
+              <div className="text-[13.5px] font-semibold text-studio-primary truncate">
                 {activeThread ? `${titleName} · ${activeThread.titulo}` : titleName}
               </div>
-              <div className="text-[11px] text-[#6A6A6A] truncate">
+              <div className="text-[11px] text-studio-dim truncate">
                 {mode === "channel"
                   ? canal?.descricao?.trim() ||
                     `${canal?.membros_agentes.length ?? 0} Criativos coordenados`
@@ -104,17 +104,17 @@ export function ChatHeaderBar({
                 type="button"
                 onClick={() => setPopoverOpen(true)}
                 aria-label="Trocar provedor, modelo e esforço"
-                className="inline-flex items-center gap-2 rounded-full bg-[#212121] hover:bg-[#2A2A2A] border border-white/10 px-3.5 py-1.5 text-[12px] font-medium text-white transition-colors shrink-0"
+                className="inline-flex items-center gap-2 rounded-full bg-studio-surface hover:bg-studio-control-active border border-studio-strong px-3.5 py-1.5 text-[12px] font-medium text-studio-primary transition-colors shrink-0"
               >
                 <ProviderLogo provider={currentProvider} size={14} />
                 <span className="max-w-[150px] truncate">{currentModel}</span>
                 {supportedEfforts.length > 1 && (
                   <>
-                    <span className="text-[#6A6A6A]">·</span>
-                    <span className="text-[#979797]">{EFFORT_LABELS[displayEffort]}</span>
+                    <span className="text-studio-dim">·</span>
+                    <span className="text-studio-muted">{EFFORT_LABELS[displayEffort]}</span>
                   </>
                 )}
-                <ChevronDown className="h-3.5 w-3.5 text-[#979797]" />
+                <ChevronDown className="h-3.5 w-3.5 text-studio-muted" />
               </button>
             );
           })()}
@@ -126,11 +126,11 @@ export function ChatHeaderBar({
                 onClick={onOpenChannelSettings}
                 aria-label="Configurações da equipe"
                 title="Configurações da equipe"
-                className={`inline-flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-[#212121] font-semibold text-[#DCDCDC] transition hover:bg-[#242424] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border border-studio bg-studio-surface font-semibold text-studio-secondary transition hover:bg-studio-control hover:text-studio-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info ${
                   compactActions ? "h-7 px-2 text-[11px]" : "h-8 px-2.5 text-[12px]"
                 }`}
               >
-                <Settings className="h-3.5 w-3.5 text-[#979797]" />
+                <Settings className="h-3.5 w-3.5 text-studio-muted" />
                 <span>Configurações</span>
               </button>
             )}
@@ -139,11 +139,11 @@ export function ChatHeaderBar({
               onClick={() => onOpenSharedTables?.()}
               aria-label="Abrir tabelas SQL compartilhadas"
               title="Tabelas SQL"
-              className={`inline-flex items-center gap-1 rounded-lg border border-white/[0.06] bg-[#212121] font-semibold text-[#DCDCDC] transition hover:bg-[#242424] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] ${
+              className={`inline-flex items-center gap-1 rounded-lg border border-studio bg-studio-surface font-semibold text-studio-secondary transition hover:bg-studio-control hover:text-studio-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info ${
                 compactActions ? "h-7 px-1.5 text-[11px]" : "h-8 px-2 text-[12px]"
               }`}
             >
-              <Database className="h-3.5 w-3.5 text-[#42A0FF]" />
+              <Database className="h-3.5 w-3.5 text-studio-info" />
               <span>Tabelas SQL</span>
             </button>
 
@@ -178,10 +178,10 @@ export function ChatHeaderBar({
               <button
                 type="button"
                 onClick={() => setSidePanelOpen((s) => !s)}
-                className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[12px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7] ${
+                className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[12px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info ${
                   sidePanelOpen
-                    ? "border-[#007CF7] bg-[#2A2A2A] text-white"
-                    : "border-white/[0.06] bg-[#212121] text-[#DCDCDC] hover:bg-[#242424] hover:text-white"
+                    ? "border-studio-info bg-studio-control-active text-studio-primary"
+                    : "border-studio bg-studio-surface text-studio-secondary hover:bg-studio-control hover:text-studio-primary"
                 }`}
               >
                 <MessageCircleQuestion className="h-3.5 w-3.5" />
@@ -193,7 +193,7 @@ export function ChatHeaderBar({
               <button
                 type="button"
                 onClick={() => void onStartNewChat()}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/[0.06] bg-[#212121] px-2 text-[12px] font-semibold text-[#DCDCDC] transition hover:bg-[#242424] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007CF7]"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-studio bg-studio-surface px-2 text-[12px] font-semibold text-studio-secondary transition hover:bg-studio-control hover:text-studio-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reiniciar contexto</span>
@@ -202,8 +202,8 @@ export function ChatHeaderBar({
 
             {onClearHistory && !activeThread && mensagens.length > 0 && (
               confirmClearHistory ? (
-                <div className="inline-flex items-center gap-1 rounded-lg border border-[#FD2F3B]/40 bg-[#141414] px-2 py-1 text-[11px]">
-                  <span className="text-[#FF7675] font-medium">Apagar histórico?</span>
+                <div className="inline-flex items-center gap-1 rounded-lg border border-studio-danger/40 bg-studio-native-canvas px-2 py-1 text-[11px]">
+                  <span className="text-studio-danger font-medium">Apagar histórico?</span>
                   <button
                     type="button"
                     disabled={clearingHistory}
@@ -216,7 +216,7 @@ export function ChatHeaderBar({
                         setClearingHistory(false);
                       }
                     }}
-                    className="rounded px-1.5 py-0.5 bg-[#FD2F3B] text-white font-semibold hover:bg-[#e12732]"
+                    className="rounded px-1.5 py-0.5 bg-studio-danger text-white font-semibold hover:opacity-90"
                   >
                     Sim
                   </button>
@@ -224,7 +224,7 @@ export function ChatHeaderBar({
                     type="button"
                     disabled={clearingHistory}
                     onClick={() => setConfirmClearHistory(false)}
-                    className="rounded px-1.5 py-0.5 bg-[#2A2A2A] text-[#DCDCDC] hover:bg-[#333336]"
+                    className="rounded px-1.5 py-0.5 bg-studio-control-active text-studio-secondary hover:bg-studio-control-hover"
                   >
                     Não
                   </button>
@@ -235,7 +235,7 @@ export function ChatHeaderBar({
                   title="Apagar histórico do chat"
                   aria-label="Apagar histórico do chat"
                   onClick={() => setConfirmClearHistory(true)}
-                  className="h-8 w-8 rounded-lg flex items-center justify-center text-[#979797] hover:bg-[#FD2F3B]/15 hover:text-[#FF7675] transition-colors"
+                  className="h-8 w-8 rounded-lg flex items-center justify-center text-studio-muted hover:bg-studio-danger/15 hover:text-studio-danger transition-colors"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -250,8 +250,8 @@ export function ChatHeaderBar({
                 aria-label="Alternar inspetor lateral"
                 className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${
                   inspectorOpen
-                    ? "bg-[#2A2A2A] text-white"
-                    : "text-[#979797] hover:bg-[#212121] hover:text-white"
+                    ? "bg-studio-control-active text-studio-primary"
+                    : "text-studio-muted hover:bg-studio-surface hover:text-studio-primary"
                 }`}
               >
                 <PanelRight className="h-4 w-4" />

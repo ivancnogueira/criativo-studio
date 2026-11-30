@@ -50,25 +50,25 @@ export function ConnectorsShowcaseTab({
             {/* ABA SHOWCASE LOCAL */}
             {hubTab === "showcase" && (
               <div className="space-y-5 pb-6">
-                <div className="rounded-2xl bg-[#18181A] border border-white/[0.07] p-5 space-y-4">
+                <div className="rounded-2xl bg-studio-surface border border-studio p-5 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-[16px] font-semibold text-white">
+                      <h2 className="text-[16px] font-semibold text-studio-primary">
                         Publicar entregável no Showcase Local
                       </h2>
-                      <p className="text-[12px] text-[#979797] mt-0.5">
+                      <p className="text-[12px] text-studio-muted mt-0.5">
                         Hospede páginas estáticas ou prévias HTML aprovadas localmente na rota{" "}
-                        <code className="text-[#42A0FF]">/showcase/:slug/</code> sem expor pastas do sistema.
+                        <code className="text-studio-info">/showcase/:slug/</code> sem expor pastas do sistema.
                       </p>
                     </div>
-                    <span className="rounded-full bg-[#007CF7]/15 px-3 py-1 text-[11px] font-semibold text-[#42A0FF]">
+                    <span className="rounded-full bg-studio-info/15 px-3 py-1 text-[11px] font-semibold text-studio-info">
                       Aprovação humana obrigatória
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label htmlFor="showcase-slug" className="text-[11.5px] font-medium text-[#DCDCDC]">
+                      <label htmlFor="showcase-slug" className="text-[11.5px] font-medium text-studio-secondary">
                         Slug da URL pública local
                       </label>
                       <input
@@ -77,11 +77,11 @@ export function ConnectorsShowcaseTab({
                         value={showcaseSlug}
                         onChange={(e) => setShowcaseSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, "-"))}
                         placeholder="ex: campanha-lancamento"
-                        className="w-full rounded-xl bg-[#141414] border border-white/10 px-3 py-2 text-[12.5px] text-white placeholder-[#6A6A6A]"
+                        className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[12.5px] text-studio-primary placeholder:text-studio-dim"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label htmlFor="showcase-title" className="text-[11.5px] font-medium text-[#DCDCDC]">
+                      <label htmlFor="showcase-title" className="text-[11.5px] font-medium text-studio-secondary">
                         Título do site
                       </label>
                       <input
@@ -90,14 +90,14 @@ export function ConnectorsShowcaseTab({
                         value={showcaseTitle}
                         onChange={(e) => setShowcaseTitle(e.target.value)}
                         placeholder="ex: Landing Page Campanha"
-                        className="w-full rounded-xl bg-[#141414] border border-white/10 px-3 py-2 text-[12.5px] text-white placeholder-[#6A6A6A]"
+                        className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[12.5px] text-studio-primary placeholder:text-studio-dim"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label htmlFor="showcase-source-dir" className="text-[11.5px] font-medium text-[#DCDCDC]">
+                      <label htmlFor="showcase-source-dir" className="text-[11.5px] font-medium text-studio-secondary">
                         Pasta aprovada de origem
                       </label>
                       <div className="flex items-center gap-2">
@@ -107,7 +107,7 @@ export function ConnectorsShowcaseTab({
                           value={showcaseSourceDir}
                           onChange={(e) => setShowcaseSourceDir(e.target.value)}
                           placeholder="saidas/ ou previas/"
-                          className="flex-1 rounded-xl bg-[#141414] border border-white/10 px-3 py-2 font-mono text-[12px] text-white placeholder-[#6A6A6A]"
+                          className="flex-1 rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 font-mono text-[12px] text-studio-primary placeholder:text-studio-dim"
                         />
                         {["saidas/", "previas/"].map((preset) => (
                           <button
@@ -116,8 +116,8 @@ export function ConnectorsShowcaseTab({
                             onClick={() => setShowcaseSourceDir(preset)}
                             className={`rounded-lg border px-2.5 py-2 font-mono text-[11px] ${
                               showcaseSourceDir === preset
-                                ? "border-[#007CF7] bg-[#007CF7]/15 text-[#42A0FF]"
-                                : "border-white/10 bg-[#141414] text-[#979797] hover:text-white"
+                                ? "border-studio-info bg-studio-info/15 text-studio-info"
+                                : "border-studio-strong bg-studio-native-canvas text-studio-muted hover:text-studio-primary"
                             }`}
                           >
                             {preset}
@@ -127,7 +127,7 @@ export function ConnectorsShowcaseTab({
                     </div>
 
                     <div className="space-y-1">
-                      <label htmlFor="showcase-desc" className="text-[11.5px] font-medium text-[#DCDCDC]">
+                      <label htmlFor="showcase-desc" className="text-[11.5px] font-medium text-studio-secondary">
                         Descrição
                       </label>
                       <input
@@ -136,7 +136,7 @@ export function ConnectorsShowcaseTab({
                         value={showcaseDesc}
                         onChange={(e) => setShowcaseDesc(e.target.value)}
                         placeholder="Resumo opcional do entregável"
-                        className="w-full rounded-xl bg-[#141414] border border-white/10 px-3 py-2 text-[12.5px] text-white placeholder-[#6A6A6A]"
+                        className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[12.5px] text-studio-primary placeholder:text-studio-dim"
                       />
                     </div>
                   </div>
@@ -147,11 +147,11 @@ export function ConnectorsShowcaseTab({
                       role="switch"
                       aria-checked={showcaseSpa}
                       onClick={() => setShowcaseSpa((v) => !v)}
-                      className="inline-flex items-center gap-2 text-[12px] text-[#DCDCDC]"
+                      className="inline-flex items-center gap-2 text-[12px] text-studio-secondary"
                     >
                       <span
                         className={`inline-flex h-5 w-9 rounded-full border transition-colors ${
-                          showcaseSpa ? "border-[#007CF7] bg-[#007CF7]" : "border-white/15 bg-[#141414]"
+                          showcaseSpa ? "border-studio-info bg-studio-info" : "border-studio-strong bg-studio-native-canvas"
                         }`}
                       >
                         <span
@@ -168,13 +168,13 @@ export function ConnectorsShowcaseTab({
                         type="button"
                         disabled={!showcaseSlug.trim() || !showcaseTitle.trim() || !showcaseSourceDir.trim() || !onPublishShowcase}
                         onClick={() => setPendingPublishApproval(true)}
-                        className="rounded-xl bg-[#F0F0F0] hover:bg-white text-[#141414] px-4 py-2 text-[12.5px] font-semibold disabled:opacity-40"
+                        className="rounded-xl bg-studio-light hover:bg-studio-light-hover text-studio-on-light px-4 py-2 text-[12.5px] font-semibold disabled:opacity-40"
                       >
                         Publicar showcase
                       </button>
                     ) : (
-                      <div className="flex items-center gap-2 rounded-xl border border-[#FF9412]/50 bg-[#FF9412]/10 px-3 py-2">
-                        <span className="text-[12px] text-[#FF9412]">
+                      <div className="flex items-center gap-2 rounded-xl border border-studio-warning/50 bg-studio-warning/10 px-3 py-2">
+                        <span className="text-[12px] text-studio-warning">
                           Confirmar publicação de <strong>/showcase/{showcaseSlug}/</strong>?
                         </span>
                         <button
@@ -205,14 +205,14 @@ export function ConnectorsShowcaseTab({
                               setShowcaseBusy(false);
                             }
                           }}
-                          className="rounded-lg bg-[#31CF76] px-3 py-1 text-[11.5px] font-semibold text-[#141414]"
+                          className="rounded-lg bg-studio-success px-3 py-1 text-[11.5px] font-semibold text-white dark:text-[#141414]"
                         >
                           Confirmar publicação
                         </button>
                         <button
                           type="button"
                           onClick={() => setPendingPublishApproval(false)}
-                          className="rounded-lg bg-[#2A2A2A] px-2.5 py-1 text-[11.5px] text-white"
+                          className="rounded-lg bg-studio-control-active px-2.5 py-1 text-[11.5px] text-studio-primary"
                         >
                           Cancelar
                         </button>
@@ -222,9 +222,9 @@ export function ConnectorsShowcaseTab({
                 </div>
 
                 {showcaseSites.length === 0 ? (
-                  <div className="rounded-2xl bg-[#18181A] border border-white/[0.07] p-8 text-center space-y-2">
-                    <Globe className="h-7 w-7 text-[#42A0FF] mx-auto" />
-                    <p className="text-[13px] text-[#979797]">
+                  <div className="rounded-2xl bg-studio-surface border border-studio p-8 text-center space-y-2">
+                    <Globe className="h-7 w-7 text-studio-info mx-auto" />
+                    <p className="text-[13px] text-studio-muted">
                       Nenhum site publicado localmente. Publique uma pasta de entregáveis aprovada.
                     </p>
                   </div>
@@ -233,23 +233,23 @@ export function ConnectorsShowcaseTab({
                     {showcaseSites.map((site) => (
                       <div
                         key={site.site_id}
-                        className="rounded-2xl bg-[#18181A] border border-white/[0.07] p-4 space-y-3"
+                        className="rounded-2xl bg-studio-surface border border-studio p-4 space-y-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="text-[14px] font-semibold text-white truncate">
+                              <span className="text-[14px] font-semibold text-studio-primary truncate">
                                 {site.titulo}
                               </span>
-                              <span className="rounded-full bg-[#31CF76]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[#31CF76]">
+                              <span className="rounded-full bg-studio-success/15 px-2 py-0.5 text-[10.5px] font-semibold text-studio-success">
                                 {site.ativo ? "Ativo" : "Inativo"}
                               </span>
                             </div>
-                            <div className="text-[11.5px] font-mono text-[#42A0FF] truncate">
+                            <div className="text-[11.5px] font-mono text-studio-info truncate">
                               {site.url_local || `/showcase/${site.slug}/`}
                             </div>
                             {site.descricao && (
-                              <p className="text-[12px] text-[#979797] mt-0.5">{site.descricao}</p>
+                              <p className="text-[12px] text-studio-muted mt-0.5">{site.descricao}</p>
                             )}
                           </div>
 
@@ -258,9 +258,9 @@ export function ConnectorsShowcaseTab({
                               href={site.url_local || `/showcase/${site.slug}/`}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-white/10 px-3 py-1.5 text-[12px] font-semibold text-white"
+                              className="inline-flex items-center gap-1 rounded-lg bg-studio-control hover:bg-studio-control-hover border border-studio-strong px-3 py-1.5 text-[12px] font-semibold text-studio-primary"
                             >
-                              <ExternalLink className="h-3.5 w-3.5 text-[#42A0FF]" />
+                              <ExternalLink className="h-3.5 w-3.5 text-studio-info" />
                               <span>Abrir showcase</span>
                             </a>
                             {onReplaceShowcase && (
@@ -270,7 +270,7 @@ export function ConnectorsShowcaseTab({
                                   setReplacingSite(site);
                                   setReplaceSourceDir(site.source_dir || "saidas/");
                                 }}
-                                className="inline-flex items-center gap-1 rounded-lg bg-[#242424] hover:bg-[#2A2A2A] border border-white/10 px-3 py-1.5 text-[12px] font-semibold text-[#DCDCDC]"
+                                className="inline-flex items-center gap-1 rounded-lg bg-studio-control hover:bg-studio-control-hover border border-studio-strong px-3 py-1.5 text-[12px] font-semibold text-studio-secondary"
                               >
                                 <RefreshCw className="h-3.5 w-3.5" />
                                 <span>Substituir arquivos</span>
@@ -292,14 +292,14 @@ export function ConnectorsShowcaseTab({
                                         setShowcaseBusy(false);
                                       }
                                     }}
-                                    className="rounded-lg bg-[#FD2F3B] px-2.5 py-1.5 text-[11.5px] font-semibold text-white"
+                                    className="rounded-lg bg-studio-danger px-2.5 py-1.5 text-[11.5px] font-semibold text-white"
                                   >
                                     Confirmar despublicação
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteSiteId(null)}
-                                    className="rounded-lg bg-[#2A2A2A] px-2.5 py-1.5 text-[11.5px] text-white"
+                                    className="rounded-lg bg-studio-control-active px-2.5 py-1.5 text-[11.5px] text-studio-primary"
                                   >
                                     Cancelar
                                   </button>
@@ -308,7 +308,7 @@ export function ConnectorsShowcaseTab({
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteSiteId(site.site_id)}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-[#FD2F3B]/30 bg-[#FD2F3B]/10 px-3 py-1.5 text-[12px] font-semibold text-[#FF7675] hover:bg-[#FD2F3B]/20"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-studio-danger/30 bg-studio-danger/10 px-3 py-1.5 text-[12px] font-semibold text-studio-danger hover:bg-studio-danger/20"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                   <span>Despublicar site</span>
@@ -318,7 +318,7 @@ export function ConnectorsShowcaseTab({
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-4 text-[11px] font-mono text-[#787878] border-t border-white/[0.05] pt-2">
+                        <div className="flex flex-wrap items-center gap-4 text-[11px] font-mono text-studio-dim border-t border-studio pt-2">
                           <span>Origem: {site.source_dir}</span>
                           <span>Arquivos: {site.arquivos_count ?? 0}</span>
                           {typeof site.tamanho_bytes === "number" && (
@@ -327,14 +327,14 @@ export function ConnectorsShowcaseTab({
                         </div>
 
                         {replacingSite?.site_id === site.site_id && onReplaceShowcase && (
-                          <div className="rounded-xl border border-[#007CF7]/40 bg-[#141414] p-3 flex flex-wrap items-center gap-2">
+                          <div className="rounded-xl border border-studio-info/40 bg-studio-native-canvas p-3 flex flex-wrap items-center gap-2">
                             <input
                               type="text"
                               value={replaceSourceDir}
                               onChange={(e) => setReplaceSourceDir(e.target.value)}
                               aria-label="Nova pasta aprovada para substituição"
                               placeholder="saidas/..."
-                              className="flex-1 rounded-lg bg-[#212121] border border-white/10 px-3 py-1.5 font-mono text-[12px] text-white"
+                              className="flex-1 rounded-lg bg-studio-surface border border-studio-strong px-3 py-1.5 font-mono text-[12px] text-studio-primary"
                             />
                             <button
                               type="button"
@@ -356,14 +356,14 @@ export function ConnectorsShowcaseTab({
                                   setShowcaseBusy(false);
                                 }
                               }}
-                              className="rounded-lg bg-[#007CF7] px-3 py-1.5 text-[11.5px] font-semibold text-white"
+                              className="rounded-lg bg-studio-info px-3 py-1.5 text-[11.5px] font-semibold text-white"
                             >
                               Confirmar substituição
                             </button>
                             <button
                               type="button"
                               onClick={() => setReplacingSite(null)}
-                              className="rounded-lg bg-[#2A2A2A] px-2.5 py-1.5 text-[11.5px] text-white"
+                              className="rounded-lg bg-studio-control-active px-2.5 py-1.5 text-[11.5px] text-studio-primary"
                             >
                               Cancelar
                             </button>

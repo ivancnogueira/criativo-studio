@@ -81,8 +81,8 @@ export const InAppBrowserRecorderPipControls: React.FC<InAppBrowserRecorderPipCo
         title={hint ?? (recording ? "Parar gravação da sessão" : "Gravar sessão em MP4")}
         className={`inline-flex items-center gap-1 h-[30px] px-2.5 rounded-lg text-[11.5px] font-medium border transition-colors ${
           recording
-            ? "bg-[#FD2F3B]/15 border-[#FD2F3B]/40 text-[#FF7675]"
-            : "bg-[#1C1C20] border-white/10 text-[#CCCCCC] hover:text-white"
+            ? "bg-studio-danger/15 border-studio-danger/40 text-studio-danger"
+            : "bg-studio-control border-studio-strong text-studio-secondary hover:text-studio-primary"
         }`}
       >
         {recording ? <Square className="h-3 w-3" /> : <Video className="h-3.5 w-3.5" />}
@@ -96,8 +96,8 @@ export const InAppBrowserRecorderPipControls: React.FC<InAppBrowserRecorderPipCo
           title="Abrir navegador em janela flutuante PiP"
           className={`inline-flex items-center gap-1 h-[30px] px-2.5 rounded-lg text-[11.5px] font-medium border transition-colors ${
             pipOpen
-              ? "bg-[#42A0FF]/15 border-[#42A0FF]/40 text-[#42A0FF]"
-              : "bg-[#1C1C20] border-white/10 text-[#CCCCCC] hover:text-white"
+              ? "bg-studio-info/15 border-studio-info/40 text-studio-info"
+              : "bg-studio-control border-studio-strong text-studio-secondary hover:text-studio-primary"
           }`}
         >
           <PictureInPicture2 className="h-3.5 w-3.5" />

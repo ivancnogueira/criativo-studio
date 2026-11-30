@@ -101,21 +101,21 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
 
   return (
     <div className="space-y-4 pb-6" data-testid="messaging-policies-tab">
-      <div className="rounded-2xl bg-[#18181A] border border-white/[0.07] p-4 space-y-4">
+      <div className="rounded-2xl bg-studio-surface border border-studio p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <MessageSquare className="h-4 w-4 text-[#42A0FF]" />
+            <MessageSquare className="h-4 w-4 text-studio-info" />
             <div>
-              <h3 className="text-[14px] font-semibold text-white">
+              <h3 className="text-[14px] font-semibold text-studio-primary">
                 Políticas Conversacionais Multicanal
               </h3>
-              <p className="text-[12px] text-[#9E9EA6]">
+              <p className="text-[12px] text-studio-muted">
                 Configure allowlist, papéis, thread nativa e Criativo orquestrador padrão para Telegram, Slack e Discord.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl bg-[#121214] p-1 border border-white/[0.06]">
+          <div className="flex items-center gap-1.5 rounded-xl bg-studio-frame p-1 border border-studio">
             {(["telegram", "slack", "discord"] as const).map((plat) => (
               <button
                 key={plat}
@@ -123,8 +123,8 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                 onClick={() => setSelectedPlatform(plat)}
                 className={`px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${
                   selectedPlatform === plat
-                    ? "bg-[#2A2A2E] text-white"
-                    : "text-[#9E9EA6] hover:text-white"
+                    ? "bg-studio-control-active text-studio-primary"
+                    : "text-studio-muted hover:text-studio-primary"
                 }`}
               >
                 {PLATFORM_LABELS[plat]}
@@ -134,11 +134,11 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
         </div>
 
         {loading ? (
-          <div className="text-[12px] text-[#8E8E93] py-4">Carregando políticas...</div>
+          <div className="text-[12px] text-studio-muted py-4">Carregando políticas...</div>
         ) : (
           <div className="space-y-4 pt-1">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <label className="flex items-center justify-between rounded-xl bg-[#121214] border border-white/[0.06] px-3 py-2.5 text-[12.5px] text-white cursor-pointer">
+              <label className="flex items-center justify-between rounded-xl bg-studio-frame border border-studio px-3 py-2.5 text-[12.5px] text-studio-primary cursor-pointer">
                 <span>Canal ativo</span>
                 <input
                   type="checkbox"
@@ -146,11 +146,11 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                   onChange={(e) =>
                     updateDraft((prev) => ({ ...prev, enabled: e.target.checked }))
                   }
-                  className="h-4 w-4 accent-[#31CF76]"
+                  className="h-4 w-4 accent-[var(--studio-success)]"
                 />
               </label>
 
-              <label className="flex items-center justify-between rounded-xl bg-[#121214] border border-white/[0.06] px-3 py-2.5 text-[12.5px] text-white cursor-pointer">
+              <label className="flex items-center justify-between rounded-xl bg-studio-frame border border-studio px-3 py-2.5 text-[12.5px] text-studio-primary cursor-pointer">
                 <span>Responder em thread nativa</span>
                 <input
                   type="checkbox"
@@ -158,12 +158,12 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                   onChange={(e) =>
                     updateDraft((prev) => ({ ...prev, replyInThreads: e.target.checked }))
                   }
-                  className="h-4 w-4 accent-[#007CF7]"
+                  className="h-4 w-4 accent-[var(--studio-info)]"
                 />
               </label>
 
               <div className="space-y-1">
-                <span className="block text-[11px] text-[#9E9EA6]">Orquestrador fallback</span>
+                <span className="block text-[11px] text-studio-muted">Orquestrador fallback</span>
                 <CarbonSelect
                   ariaLabel="Selecionar Criativo orquestrador padrão"
                   value={currentPolicy.orchestratorAgentId}
@@ -176,8 +176,8 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
             </div>
 
             {/* Allowlist de remetentes */}
-            <div className="rounded-xl bg-[#121214] border border-white/[0.06] p-3.5 space-y-3">
-              <div className="text-[12.5px] font-semibold text-white">
+            <div className="rounded-xl bg-studio-frame border border-studio p-3.5 space-y-3">
+              <div className="text-[12.5px] font-semibold text-studio-primary">
                 Allowlist de remetentes ({currentPolicy.allowlist.length})
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -186,14 +186,14 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                   value={newSenderId}
                   onChange={(e) => setNewSenderId(e.target.value)}
                   placeholder="ID do remetente (ou *)"
-                  className="rounded-lg bg-[#1A1A1D] border border-white/10 px-3 py-1.5 text-[12px] text-white placeholder-[#78787D]"
+                  className="rounded-lg bg-studio-native-canvas border border-studio-strong px-3 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim"
                 />
                 <input
                   type="text"
                   value={newSenderLabel}
                   onChange={(e) => setNewSenderLabel(e.target.value)}
                   placeholder="Rótulo opcional"
-                  className="rounded-lg bg-[#1A1A1D] border border-white/10 px-3 py-1.5 text-[12px] text-white placeholder-[#78787D]"
+                  className="rounded-lg bg-studio-native-canvas border border-studio-strong px-3 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim"
                 />
                 <CarbonSelect
                   ariaLabel="Papel do remetente na allowlist"
@@ -216,7 +216,7 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                     setNewSenderId("");
                     setNewSenderLabel("");
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#242428] hover:bg-[#303036] px-3 py-1.5 text-[12px] font-medium text-white"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-studio-control hover:bg-studio-control-hover px-3 py-1.5 text-[12px] font-medium text-studio-primary"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Adicionar</span>
@@ -224,18 +224,18 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
               </div>
 
               {currentPolicy.allowlist.length > 0 ? (
-                <div className="divide-y divide-white/[0.05]">
+                <div className="divide-y divide-studio">
                   {currentPolicy.allowlist.map((entry) => (
                     <div
                       key={entry.senderId}
                       className="py-2 flex items-center justify-between gap-2 text-[12px]"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono text-white truncate">{entry.senderId}</span>
+                        <span className="font-mono text-studio-primary truncate">{entry.senderId}</span>
                         {entry.label && (
-                          <span className="text-[#9E9EA6] truncate">({entry.label})</span>
+                          <span className="text-studio-muted truncate">({entry.label})</span>
                         )}
-                        <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10.5px] text-[#DCDCDC]">
+                        <span className="rounded-full bg-studio-control px-2 py-0.5 text-[10.5px] text-studio-secondary">
                           {entry.role}
                         </span>
                       </div>
@@ -248,7 +248,7 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                             allowlist: prev.allowlist.filter((e) => e.senderId !== entry.senderId),
                           }))
                         }
-                        className="text-[#9E9EA6] hover:text-[#FD2F3B] p-1"
+                        className="text-studio-muted hover:text-studio-danger p-1"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -256,15 +256,15 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                   ))}
                 </div>
               ) : (
-                <p className="text-[11.5px] text-[#8E8E93]">
+                <p className="text-[11.5px] text-studio-muted">
                   Allowlist vazia: qualquer remetente em canais autorizados responde como operador.
                 </p>
               )}
             </div>
 
             {/* Canais permitidos */}
-            <div className="rounded-xl bg-[#121214] border border-white/[0.06] p-3.5 space-y-2.5">
-              <div className="text-[12.5px] font-semibold text-white">
+            <div className="rounded-xl bg-studio-frame border border-studio p-3.5 space-y-2.5">
+              <div className="text-[12.5px] font-semibold text-studio-primary">
                 IDs de canais/chats autorizados ({currentPolicy.allowedChannelIds.length})
               </div>
               <div className="flex gap-2">
@@ -273,7 +273,7 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                   value={newChannelId}
                   onChange={(e) => setNewChannelId(e.target.value)}
                   placeholder="Ex.: -100123456 (Telegram) ou C012345 (Slack)"
-                  className="flex-1 rounded-lg bg-[#1A1A1D] border border-white/10 px-3 py-1.5 text-[12px] text-white placeholder-[#78787D]"
+                  className="flex-1 rounded-lg bg-studio-native-canvas border border-studio-strong px-3 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim"
                 />
                 <button
                   type="button"
@@ -286,7 +286,7 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                     }));
                     setNewChannelId("");
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#242428] hover:bg-[#303036] px-3 py-1.5 text-[12px] font-medium text-white"
+                  className="inline-flex items-center gap-1 rounded-lg bg-studio-control hover:bg-studio-control-hover px-3 py-1.5 text-[12px] font-medium text-studio-primary"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Incluir canal</span>
@@ -297,7 +297,7 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                   {currentPolicy.allowedChannelIds.map((ch) => (
                     <span
                       key={ch}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A1A1D] border border-white/10 px-2.5 py-1 text-[11.5px] font-mono text-[#DCDCDC]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-studio-native-canvas border border-studio-strong px-2.5 py-1 text-[11.5px] font-mono text-studio-secondary"
                     >
                       {ch}
                       <button
@@ -308,7 +308,7 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                             allowedChannelIds: prev.allowedChannelIds.filter((c) => c !== ch),
                           }))
                         }
-                        className="text-[#8E8E93] hover:text-white"
+                        className="text-studio-muted hover:text-studio-primary"
                       >
                         ×
                       </button>
@@ -323,7 +323,7 @@ export const ConnectorsMessagingPoliciesTab: React.FC<{
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSave()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#F0F0F0] hover:bg-white px-4 py-2 text-[12.5px] font-semibold text-[#141414] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[12.5px] font-semibold text-studio-on-light disabled:opacity-50"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span>{saving ? "Salvando..." : "Salvar política"}</span>

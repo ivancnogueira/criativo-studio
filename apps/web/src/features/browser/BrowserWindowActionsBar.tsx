@@ -64,7 +64,7 @@ export const BrowserWindowActionsBar: React.FC<BrowserWindowActionsBarProps> = (
         onClick={() => onMoveTab("left")}
         title="Mover aba para esquerda"
         aria-label="Mover aba para esquerda"
-        className="h-[30px] w-[26px] rounded-lg flex items-center justify-center text-[#979797] hover:text-white hover:bg-[#242428] disabled:opacity-30"
+        className="h-[30px] w-[26px] rounded-lg flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control-hover disabled:opacity-30"
       >
         <ChevronLeft className="h-3.5 w-3.5" />
       </button>
@@ -74,7 +74,7 @@ export const BrowserWindowActionsBar: React.FC<BrowserWindowActionsBarProps> = (
         onClick={() => onMoveTab("right")}
         title="Mover aba para direita"
         aria-label="Mover aba para direita"
-        className="h-[30px] w-[26px] rounded-lg flex items-center justify-center text-[#979797] hover:text-white hover:bg-[#242428] disabled:opacity-30"
+        className="h-[30px] w-[26px] rounded-lg flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control-hover disabled:opacity-30"
       >
         <ChevronRight className="h-3.5 w-3.5" />
       </button>
@@ -94,8 +94,8 @@ export const BrowserWindowActionsBar: React.FC<BrowserWindowActionsBarProps> = (
         title="Abrir o navegador em uma janela separada"
         className={`inline-flex items-center gap-1 h-[30px] px-2.5 rounded-lg text-[11.5px] font-medium border transition-colors ${
           detached
-            ? "bg-[#42A0FF]/15 border-[#42A0FF]/40 text-[#42A0FF]"
-            : "bg-[#1C1C20] border-white/10 text-[#CCCCCC] hover:text-white"
+            ? "bg-studio-info/15 border-studio-info/40 text-studio-info"
+            : "bg-studio-control border-studio-strong text-studio-secondary hover:text-studio-primary"
         }`}
       >
         <ExternalLink className="h-3.5 w-3.5" />

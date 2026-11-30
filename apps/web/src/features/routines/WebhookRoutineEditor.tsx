@@ -147,17 +147,17 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
   return (
     <div className="space-y-4">
       {/* Passo 1 — Endpoint da Rotina */}
-      <div className="rounded-xl bg-[#212121] border border-white/[0.06] p-4 space-y-3">
+      <div className="rounded-xl bg-studio-surface border border-studio p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[14px] font-semibold text-[#F0F0F0]">
+          <span className="text-[14px] font-semibold text-studio-primary">
             1. Endpoint da Rotina
           </span>
-          {webhook && <CheckCircle2 className="h-4 w-4 text-[#31CF76]" />}
+          {webhook && <CheckCircle2 className="h-4 w-4 text-studio-success" />}
         </div>
 
         {!rotinaId || !webhook ? (
           <div className="space-y-2">
-            <p className="text-[12px] font-normal text-[#979797]">
+            <p className="text-[12px] font-normal text-studio-muted">
               Salve e gere uma URL exclusiva assinada para receber eventos HTTP externos nesta rotina.
             </p>
             <button
@@ -171,22 +171,22 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
                   setGenerating(false);
                 }
               }}
-              className="rounded-xl bg-[#F0F0F0] hover:bg-white px-4 py-2 text-[14px] font-semibold text-[#141414] transition-colors disabled:opacity-45"
+              className="rounded-xl bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light transition-colors disabled:opacity-45"
             >
               {generating ? "Gerando endpoint..." : "Gerar URL do webhook"}
             </button>
           </div>
         ) : (
           <div className="space-y-2">
-            <div className="flex items-center gap-2 rounded-lg bg-[#141414] border border-white/[0.06] px-3 py-2">
-              <code className="flex-1 truncate font-terminal text-[12px] text-[#DCDCDC]">
+            <div className="flex items-center gap-2 rounded-lg bg-studio-native-canvas border border-studio px-3 py-2">
+              <code className="flex-1 truncate font-terminal text-[12px] text-studio-secondary">
                 {maskUrl ? maskedUrl : webhook.url}
               </code>
               <button
                 type="button"
                 aria-label={maskUrl ? "Exibir URL do webhook" : "Ocultar URL do webhook"}
                 onClick={() => setMaskUrl((v) => !v)}
-                className="text-[#979797] hover:text-white"
+                className="text-studio-muted hover:text-studio-primary"
               >
                 {maskUrl ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
               </button>
@@ -194,7 +194,7 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
             <button
               type="button"
               onClick={() => void copyText(webhook.url, "url")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A2A2A] hover:bg-[#333336] px-3 py-1.5 text-[12px] font-semibold text-[#42A0FF]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-3 py-1.5 text-[12px] font-semibold text-studio-info"
             >
               <Copy className="h-3.5 w-3.5" />
               <span>{copiedFlag === "url" ? "URL copiada" : "Copiar URL do webhook"}</span>
@@ -204,17 +204,17 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
       </div>
 
       {/* Passo 2 — Segredo HMAC-SHA256 */}
-      <div className="rounded-xl bg-[#212121] border border-white/[0.06] p-4 space-y-3">
+      <div className="rounded-xl bg-studio-surface border border-studio p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[14px] font-semibold text-[#F0F0F0]">
+          <span className="text-[14px] font-semibold text-studio-primary">
             2. Segredo de Assinatura HMAC-SHA256
           </span>
-          <KeyRound className="h-4 w-4 text-[#979797]" />
+          <KeyRound className="h-4 w-4 text-studio-muted" />
         </div>
 
         {revealedSecret && (
-          <div className="rounded-xl bg-[#FF9412]/10 border border-[#FF9412]/40 p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2 text-[#FF9412]">
+          <div className="rounded-xl bg-studio-warning/10 border border-studio-warning/40 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-studio-warning">
               <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold">
                 <ShieldAlert className="h-4 w-4" />
                 Exibição única — guarde agora no seu provedor
@@ -222,18 +222,18 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
               <button
                 type="button"
                 onClick={onClearRevealedSecret}
-                className="text-[12px] underline text-[#DCDCDC]"
+                className="text-[12px] underline text-studio-secondary"
               >
                 Ocultar segredo
               </button>
             </div>
-            <div className="rounded-lg bg-[#141414] px-3 py-2 font-terminal text-[12px] text-[#F0F0F0] break-all">
+            <div className="rounded-lg bg-studio-native-canvas px-3 py-2 font-terminal text-[12px] text-studio-primary break-all">
               {revealedSecret}
             </div>
             <button
               type="button"
               onClick={() => void copyText(revealedSecret, "secret")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF9412] px-3 py-1.5 text-[12px] font-semibold text-[#141414]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-studio-warning px-3 py-1.5 text-[12px] font-semibold text-[#141414]"
             >
               <Copy className="h-3.5 w-3.5" />
               <span>{copiedFlag === "secret" ? "Segredo copiado" : "Copiar segredo HMAC"}</span>
@@ -255,7 +255,7 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
                     setRotating(false);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2A2A2A] hover:bg-[#333336] px-3 py-1.5 text-[12px] font-semibold text-[#F0F0F0]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-3 py-1.5 text-[12px] font-semibold text-studio-primary"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${rotating ? "animate-spin" : ""}`} />
                 <span>Rotacionar segredo</span>
@@ -264,7 +264,7 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setCustomSecretOpen((o) => !o)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 hover:bg-[#2A2A2A] px-3 py-1.5 text-[12px] font-normal text-[#DCDCDC]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong hover:bg-studio-control-active px-3 py-1.5 text-[12px] font-normal text-studio-secondary"
               >
                 <span>Aplicar segredo externo</span>
               </button>
@@ -278,7 +278,7 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
                   onChange={(e) => setCustomSecretDraft(e.target.value)}
                   placeholder="Cole whsec_... ou segredo do provedor"
                   aria-label="Segredo HMAC externo"
-                  className="flex-1 rounded-lg bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-1.5 text-[12px] font-terminal text-[#F0F0F0] focus:outline-none"
+                  className="flex-1 rounded-lg bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-1.5 text-[12px] font-terminal text-studio-primary focus:outline-none"
                 />
                 <button
                   type="button"
@@ -293,7 +293,7 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
                       setApplyingCustomSecret(false);
                     }
                   }}
-                  className="rounded-lg bg-[#007CF7] px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-45"
+                  className="rounded-lg bg-studio-info px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-45"
                 >
                   Confirmar segredo externo
                 </button>
@@ -304,7 +304,7 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setCurlOpen((o) => !o)}
-                className="inline-flex items-center gap-1 text-[12px] font-normal text-[#42A0FF] hover:underline"
+                className="inline-flex items-center gap-1 text-[12px] font-normal text-studio-info hover:underline"
               >
                 {curlOpen ? (
                   <ChevronDown className="h-3.5 w-3.5" />
@@ -314,7 +314,7 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
                 <span>Ver exemplo de requisição assinada</span>
               </button>
               {curlOpen && (
-                <pre className="mt-2 overflow-x-auto rounded-lg bg-[#141414] border border-white/[0.06] p-3 font-terminal text-[12px] text-[#DCDCDC]">
+                <pre className="mt-2 overflow-x-auto rounded-lg bg-studio-native-canvas border border-studio p-3 font-terminal text-[12px] text-studio-secondary">
                   {buildSignedCurlExample(webhook.url)}
                 </pre>
               )}
@@ -324,8 +324,8 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
       </div>
 
       {/* Passo 3 — Verificação e Filtros */}
-      <div className="rounded-xl bg-[#212121] border border-white/[0.06] p-4 space-y-4">
-        <span className="block text-[14px] font-semibold text-[#F0F0F0]">
+      <div className="rounded-xl bg-studio-surface border border-studio p-4 space-y-4">
+        <span className="block text-[14px] font-semibold text-studio-primary">
           3. Verificação e Filtros
         </span>
 
@@ -335,9 +335,9 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
               type="button"
               disabled={testing}
               onClick={() => void handleTestWebhook()}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#2A2A2A] hover:bg-[#333336] px-4 py-2 text-[14px] font-semibold text-[#F0F0F0]"
+              className="inline-flex items-center gap-2 rounded-xl bg-studio-control-active hover:bg-studio-control-hover px-4 py-2 text-[14px] font-semibold text-studio-primary"
             >
-              <Send className="h-4 w-4 text-[#42A0FF]" />
+              <Send className="h-4 w-4 text-studio-info" />
               <span>{testing ? "Enviando teste..." : "Enviar evento de teste"}</span>
             </button>
 
@@ -345,8 +345,8 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
               <div
                 className={`rounded-lg px-3 py-2 text-[12px] font-normal border ${
                   testFeedback.status === "accepted"
-                    ? "bg-[#31CF76]/10 border-[#31CF76]/40 text-[#31CF76]"
-                    : "bg-[#FF9412]/10 border-[#FF9412]/40 text-[#FF9412]"
+                    ? "bg-studio-success/10 border-studio-success/40 text-studio-success"
+                    : "bg-studio-warning/10 border-studio-warning/40 text-studio-warning"
                 }`}
               >
                 {testFeedback.status === "accepted"
@@ -354,14 +354,14 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
                   : `Evento ${testFeedback.status}: ${testFeedback.reason ?? `HTTP ${testFeedback.http_status}`}`}
               </div>
             )}
-            {testError && <p className="text-[12px] text-[#FD2F3B]">{testError}</p>}
+            {testError && <p className="text-[12px] text-studio-danger">{testError}</p>}
           </div>
         )}
 
         <div className="space-y-1">
           <label
             htmlFor="webhook-event-type"
-            className="block text-[12px] font-semibold text-[#DCDCDC]"
+            className="block text-[12px] font-semibold text-studio-secondary"
           >
             Tipo de evento (eventType)
           </label>
@@ -371,28 +371,28 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
             value={eventType}
             onChange={(e) => onChangeEventType(e.target.value)}
             placeholder="Ex.: order.created ou vazio para aceitar qualquer"
-            className="w-full rounded-lg bg-[#141414] border border-white/10 focus:border-[#007CF7] px-3 py-2 text-[12px] font-terminal text-[#F0F0F0] focus:outline-none"
+            className="w-full rounded-lg bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-3 py-2 text-[12px] font-terminal text-studio-primary focus:outline-none"
           />
         </div>
 
         {/* Construtor de Filtros JSON Pointer */}
         <div className="space-y-2">
-          <span className="block text-[12px] font-semibold text-[#DCDCDC]">
+          <span className="block text-[12px] font-semibold text-studio-secondary">
             Filtros JSON Pointer
           </span>
           {filters.map((f, idx) => (
             <div
               key={`${f.pointer}-${idx}`}
-              className="flex items-center justify-between gap-2 rounded-lg bg-[#141414] border border-white/[0.06] px-3 py-1.5"
+              className="flex items-center justify-between gap-2 rounded-lg bg-studio-native-canvas border border-studio px-3 py-1.5"
             >
-              <code className="text-[12px] font-terminal text-[#DCDCDC] truncate">
+              <code className="text-[12px] font-terminal text-studio-secondary truncate">
                 {f.pointer} == {String(f.value)}
               </code>
               <button
                 type="button"
                 aria-label="Remover filtro"
                 onClick={() => onChangeFilters(filters.filter((_, i) => i !== idx))}
-                className="inline-flex items-center gap-1 text-[12px] text-[#FD2F3B] hover:underline shrink-0"
+                className="inline-flex items-center gap-1 text-[12px] text-studio-danger hover:underline shrink-0"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Remover filtro</span>
@@ -407,7 +407,7 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
               onChange={(e) => setNewPointer(e.target.value)}
               placeholder="/pedido/status"
               aria-label="Caminho JSON Pointer"
-              className="rounded-lg bg-[#141414] border border-white/10 focus:border-[#007CF7] px-2.5 py-1.5 text-[12px] font-terminal text-[#F0F0F0] focus:outline-none"
+              className="rounded-lg bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-2.5 py-1.5 text-[12px] font-terminal text-studio-primary focus:outline-none"
             />
             <input
               type="text"
@@ -415,13 +415,13 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
               onChange={(e) => setNewValue(e.target.value)}
               placeholder="Valor esperado"
               aria-label="Valor do filtro"
-              className="rounded-lg bg-[#141414] border border-white/10 focus:border-[#007CF7] px-2.5 py-1.5 text-[12px] font-terminal text-[#F0F0F0] focus:outline-none"
+              className="rounded-lg bg-studio-native-canvas border border-studio-strong focus:border-studio-info px-2.5 py-1.5 text-[12px] font-terminal text-studio-primary focus:outline-none"
             />
             <button
               type="button"
               onClick={handleAddFilter}
               disabled={!newPointer.startsWith("/") || newPointer.length < 2}
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#2A2A2A] hover:bg-[#333336] px-3 py-1.5 text-[12px] font-semibold text-[#F0F0F0] disabled:opacity-45"
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-3 py-1.5 text-[12px] font-semibold text-studio-primary disabled:opacity-45"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Adicionar filtro</span>
@@ -431,12 +431,12 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
 
         {/* Recibos recentes */}
         {rotinaId && webhook && (
-          <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-            <span className="block text-[12px] font-semibold text-[#DCDCDC]">
+          <div className="space-y-2 pt-2 border-t border-studio">
+            <span className="block text-[12px] font-semibold text-studio-secondary">
               Recibos recentes ({receipts.length})
             </span>
             {receipts.length === 0 ? (
-              <p className="text-[12px] font-normal text-[#979797]">
+              <p className="text-[12px] font-normal text-studio-muted">
                 Nenhum webhook recebido ainda.
               </p>
             ) : (
@@ -444,19 +444,19 @@ export const WebhookRoutineEditor: React.FC<WebhookRoutineEditorProps> = ({
                 {receipts.map((rcb) => (
                   <div
                     key={rcb.recibo_id}
-                    className="rounded-lg bg-[#141414] border border-white/[0.06] px-3 py-2 flex items-center justify-between gap-2 text-[12px]"
+                    className="rounded-lg bg-studio-native-canvas border border-studio px-3 py-2 flex items-center justify-between gap-2 text-[12px]"
                   >
                     <div className="min-w-0">
-                      <p className="font-terminal text-[#DCDCDC] truncate">
+                      <p className="font-terminal text-studio-secondary truncate">
                         {rcb.event_type ?? "evento"} · {rcb.delivery_id}
                       </p>
                       {rcb.reason && (
-                        <p className="text-[#FF9412]">Motivo: {rcb.reason}</p>
+                        <p className="text-studio-warning">Motivo: {rcb.reason}</p>
                       )}
                     </div>
                     <span
                       className={`shrink-0 font-semibold ${
-                        rcb.status === "started" ? "text-[#31CF76]" : "text-[#FF9412]"
+                        rcb.status === "started" ? "text-studio-success" : "text-studio-warning"
                       }`}
                     >
                       {rcb.status === "started" ? "Iniciado" : "Ignorado"}

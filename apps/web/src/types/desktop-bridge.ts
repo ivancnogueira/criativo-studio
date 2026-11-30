@@ -79,6 +79,7 @@ export interface CriativoDesktopWindowBridge {
   cuaResetAbort?: () => Promise<boolean>;
   cuaPermissionStatus?: () => Promise<{ granted: boolean; aborted: boolean }>;
   setWindowVibrancy?: (enabled: boolean) => Promise<boolean>;
+  setWindowTheme?: (theme: "carbon_dark" | "midnight_contrast" | "light") => Promise<boolean>;
   onDeepLink?: (listener: (payload: CriativoDeepLinkPayload) => void) => () => void;
   onOpenCommandPalette?: (listener: () => void) => () => void;
   setGlobalShortcut?: (accelerator: string) => Promise<boolean>;

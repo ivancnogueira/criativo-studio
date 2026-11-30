@@ -30,12 +30,12 @@ export const ProviderPoolStrategyCard: React.FC<ProviderPoolStrategyCardProps> =
   onChangeStrategy,
 }) => {
   return (
-    <div className="px-4 py-3 border-t border-white/[0.06] space-y-2">
+    <div className="px-4 py-3 border-t border-studio space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[12px] font-medium text-[#DCDCDC]">
+        <span className="text-[12px] font-medium text-studio-secondary">
           Estratégia do grupo de contas
         </span>
-        <span className="text-[11px] text-[#8E8E93]">
+        <span className="text-[11px] text-studio-muted">
           {strategy === "spread" ? "Modo Spread ativo" : "Modo Fill first ativo"}
         </span>
       </div>
@@ -60,19 +60,19 @@ export const ProviderPoolStrategyCard: React.FC<ProviderPoolStrategyCardProps> =
               }}
               className={`rounded-xl border p-2.5 text-left transition disabled:opacity-50 ${
                 active
-                  ? "border-[#42A0FF]/60 bg-[#42A0FF]/12 text-white"
-                  : "border-white/[0.07] bg-[#141417] text-[#B8B8C2] hover:border-white/15 hover:text-white"
+                  ? "border-studio-info/60 bg-studio-info/12 text-studio-primary"
+                  : "border-studio bg-studio-frame text-studio-secondary hover:border-studio-strong hover:text-studio-primary"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[12.5px] font-semibold">{opt.title}</span>
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    active ? "bg-[#42A0FF]" : "bg-white/15"
+                    active ? "bg-studio-info" : "bg-studio-dim"
                   }`}
                 />
               </div>
-              <p className="mt-1 text-[11px] leading-snug text-[#8E8E93]">
+              <p className="mt-1 text-[11px] leading-snug text-studio-muted">
                 {opt.description}
               </p>
             </button>

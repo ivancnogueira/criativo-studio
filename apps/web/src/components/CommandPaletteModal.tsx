@@ -226,14 +226,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       aria-modal="true"
       aria-label="Paleta de Comandos e Busca Global"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 px-4 pt-[12vh] backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-studio-overlay px-4 pt-[12vh] backdrop-blur-sm"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 bg-[#141414] text-[#F0F0F0] shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-studio-strong bg-studio-native-canvas text-studio-primary shadow-studio-dialog"
       >
-        <div className="flex items-center gap-2.5 border-b border-white/[0.06] bg-[#0D0D0D] px-4 py-3">
-          <Search className="h-4 w-4 shrink-0 text-[#42A0FF]" />
+        <div className="flex items-center gap-2.5 border-b border-studio bg-studio-frame px-4 py-3">
+          <Search className="h-4 w-4 shrink-0 text-studio-info" />
           <input
             type="text"
             autoFocus
@@ -241,17 +241,17 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Buscar Criativos, conversas, workflows, rotinas, arquivos ou ações..."
-            className="flex-1 bg-transparent text-sm text-white placeholder:text-[#6A6A6A] focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-studio-primary placeholder:text-studio-dim focus:outline-none"
           />
-          {loading && <Loader2 className="h-4 w-4 animate-spin text-[#42A0FF]" />}
-          <kbd className="rounded bg-[#212121] px-1.5 py-0.5 font-mono text-[10px] text-[#979797]">
+          {loading && <Loader2 className="h-4 w-4 animate-spin text-studio-info" />}
+          <kbd className="rounded bg-studio-surface px-1.5 py-0.5 font-mono text-[10px] text-studio-muted">
             ESC
           </kbd>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar busca"
-            className="rounded-lg p-1 text-[#979797] hover:bg-[#212121] hover:text-white"
+            className="rounded-lg p-1 text-studio-muted hover:bg-studio-surface hover:text-studio-primary"
           >
             <X className="h-4 w-4" />
           </button>
@@ -259,8 +259,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
         <div className="max-h-[55vh] overflow-y-auto p-2 space-y-1">
           {combinedRows.length === 0 ? (
-            <div className="flex flex-col items-center gap-1.5 py-10 text-center text-xs text-[#979797]">
-              <FileText className="h-5 w-5 text-[#6A6A6A]" />
+            <div className="flex flex-col items-center gap-1.5 py-10 text-center text-xs text-studio-muted">
+              <FileText className="h-5 w-5 text-studio-dim" />
               <span>Nenhum resultado encontrado para &ldquo;{query}&rdquo;.</span>
             </div>
           ) : (
@@ -273,15 +273,15 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={row.execute}
                   className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors ${
-                    selected ? "bg-[#242429] text-white" : "text-[#DCDCDC] hover:bg-[#1B1B1E]"
+                    selected ? "bg-studio-control-active text-studio-primary" : "text-studio-secondary hover:bg-studio-surface"
                   }`}
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-white">{row.title}</p>
-                    <p className="truncate text-[11px] text-[#979797]">{row.subtitle}</p>
+                    <p className="truncate text-xs font-semibold text-studio-primary">{row.title}</p>
+                    <p className="truncate text-[11px] text-studio-muted">{row.subtitle}</p>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-white/[0.08] bg-[#1A1A1A] px-2 py-0.5 text-[10px] text-[#979797]">
-                    <MessageSquare className="h-2.5 w-2.5 text-[#31CF76]" />
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-studio-strong bg-studio-canvas px-2 py-0.5 text-[10px] text-studio-muted">
+                    <MessageSquare className="h-2.5 w-2.5 text-studio-success" />
                     {row.badge}
                   </span>
                 </button>

@@ -75,37 +75,37 @@ export function StudioRoutinesWorkspace({ ctx }: { ctx: StudioUiCtx }) {
               null;
 
             return (
-              <div className="flex-1 min-w-0 flex overflow-hidden bg-[#0F0F11]">
+              <div className="flex-1 min-w-0 flex overflow-hidden bg-studio-frame">
                 {/* Lista lateral de agentes para navegação entre rotinas */}
-                <aside className="w-[264px] shrink-0 border-r border-white/[0.06] bg-[#141416] flex flex-col overflow-hidden">
-                  <div className="px-4 py-3.5 border-b border-white/[0.06]">
+                <aside className="w-[264px] shrink-0 border-r border-studio bg-studio-native-canvas flex flex-col overflow-hidden">
+                  <div className="px-4 py-3.5 border-b border-studio">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Workflow className="h-4 w-4 text-[#42A0FF]" />
-                        <h2 className="text-[13.5px] font-semibold text-[#F4F4F5]">Rotinas</h2>
+                        <Workflow className="h-4 w-4 text-studio-info" />
+                        <h2 className="text-[13.5px] font-semibold text-studio-primary">Rotinas</h2>
                       </div>
-                      <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10.5px] font-semibold text-[#A1A1AA]">
+                      <span className="rounded-md bg-studio-control px-2 py-0.5 text-[10.5px] font-semibold text-studio-muted">
                         {Object.values(routineCountsByAgent).reduce((acc, n) => acc + n, 0)} ativas
                       </span>
                     </div>
-                    <p className="mt-1 text-[11.5px] text-[#7A7A85]">
+                    <p className="mt-1 text-[11.5px] text-studio-muted">
                       Automações e gatilhos organizados por especialista.
                     </p>
                     <div className="mt-2.5 relative">
-                      <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#7A7A85]" />
+                      <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-studio-muted" />
                       <input
                         type="text"
                         value={routinesAgentSearch}
                         onChange={(e) => setRoutinesAgentSearch(e.target.value)}
                         placeholder="Filtrar Criativos..."
-                        className="w-full rounded-lg border border-white/[0.08] bg-[#1B1B1F] pl-8 pr-3 py-1.5 text-[12px] text-[#E4E4E7] placeholder:text-[#6B6B76] focus:border-[#42A0FF]/50 focus:outline-none"
+                        className="w-full rounded-lg border border-studio-strong bg-studio-control pl-8 pr-3 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim focus:border-studio-info/50 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div className="flex-1 overflow-y-auto px-2 py-2 space-y-1">
                     {visibleAgents.length === 0 ? (
-                      <div className="px-3 py-6 text-center text-[12px] text-[#7A7A85]">
+                      <div className="px-3 py-6 text-center text-[12px] text-studio-muted">
                         Nenhum Criativo encontrado para "{routinesAgentSearch}".
                       </div>
                     ) : (
@@ -123,8 +123,8 @@ export function StudioRoutinesWorkspace({ ctx }: { ctx: StudioUiCtx }) {
                             }}
                             className={`w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
                               isSelected
-                                ? "bg-white/[0.09] text-[#F4F4F5] ring-1 ring-white/[0.12]"
-                                : "text-[#B4B4BE] hover:bg-white/[0.04] hover:text-[#F4F4F5]"
+                                ? "bg-studio-control-active text-studio-primary ring-1 ring-studio-strong"
+                                : "text-studio-secondary hover:bg-studio-surface hover:text-studio-primary"
                             }`}
                           >
                             <MascoteAvatar
@@ -135,7 +135,7 @@ export function StudioRoutinesWorkspace({ ctx }: { ctx: StudioUiCtx }) {
                             />
                             <div className="min-w-0 flex-1">
                               <div className="truncate text-[12.5px] font-medium">{ag.nome}</div>
-                              <div className="truncate text-[10.5px] text-[#7A7A85]">
+                              <div className="truncate text-[10.5px] text-studio-muted">
                                 {ag.papel ?? "Especialista"}
                               </div>
                             </div>
@@ -143,8 +143,8 @@ export function StudioRoutinesWorkspace({ ctx }: { ctx: StudioUiCtx }) {
                               <span
                                 className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold ${
                                   isSelected
-                                    ? "bg-[#42A0FF]/20 text-[#60B4FF]"
-                                    : "bg-white/[0.06] text-[#9E9EA8]"
+                                    ? "bg-studio-info/20 text-studio-info"
+                                    : "bg-studio-control text-studio-muted"
                                 }`}
                               >
                                 {count}
@@ -161,7 +161,7 @@ export function StudioRoutinesWorkspace({ ctx }: { ctx: StudioUiCtx }) {
                 <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
                   {selectedRoutineAgent ? (
                     <>
-                      <div className="h-[46px] shrink-0 border-b border-white/[0.06] bg-[#141416] px-4 flex items-center justify-between gap-3">
+                      <div className="h-[46px] shrink-0 border-b border-studio bg-studio-native-canvas px-4 flex items-center justify-between gap-3">
                         <div className="min-w-0 flex items-center gap-2.5">
                           <MascoteAvatar
                             avatar={getAgentAvatar(selectedRoutineAgent)}
@@ -170,11 +170,11 @@ export function StudioRoutinesWorkspace({ ctx }: { ctx: StudioUiCtx }) {
                             label={selectedRoutineAgent.nome}
                           />
                           <div className="min-w-0">
-                            <div className="truncate text-[13px] font-semibold text-[#F4F4F5]">
+                            <div className="truncate text-[13px] font-semibold text-studio-primary">
                               {selectedRoutineAgent.nome}
                             </div>
                           </div>
-                          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[10.5px] text-[#9E9EA8]">
+                          <span className="rounded-md bg-studio-control px-2 py-0.5 text-[10.5px] text-studio-muted">
                             {routineCountsByAgent[selectedRoutineAgent.agente_id] ?? 0} rotina(s)
                           </span>
                         </div>
@@ -186,24 +186,24 @@ export function StudioRoutinesWorkspace({ ctx }: { ctx: StudioUiCtx }) {
                               setSidebarViewMode("agents");
                               handleSelectAgent(selectedRoutineAgent.agente_id);
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#1E1E22] px-2.5 py-1 text-[11.5px] font-medium text-[#DCDCDC] hover:bg-[#27272C]"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-control px-2.5 py-1 text-[11.5px] font-medium text-studio-secondary hover:bg-studio-control-hover"
                           >
-                            <MessageSquare className="h-3.5 w-3.5 text-[#42A0FF]" />
+                            <MessageSquare className="h-3.5 w-3.5 text-studio-info" />
                             <span>Abrir chat</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setRoutinesRightOpen((o) => !o)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#1E1E22] px-2.5 py-1 text-[11.5px] font-medium text-[#DCDCDC] hover:bg-[#27272C]"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-control px-2.5 py-1 text-[11.5px] font-medium text-studio-secondary hover:bg-studio-control-hover"
                           >
                             {routinesRightOpen ? (
                               <>
-                                <PanelRightClose className="h-3.5 w-3.5 text-[#9E9EA8]" />
+                                <PanelRightClose className="h-3.5 w-3.5 text-studio-muted" />
                                 <span>Ocultar painel</span>
                               </>
                             ) : (
                               <>
-                                <PanelRightOpen className="h-3.5 w-3.5 text-[#42A0FF]" />
+                                <PanelRightOpen className="h-3.5 w-3.5 text-studio-info" />
                                 <span>Configurar rotinas</span>
                               </>
                             )}
@@ -230,7 +230,7 @@ export function StudioRoutinesWorkspace({ ctx }: { ctx: StudioUiCtx }) {
                         {routinesRightOpen && (
                           <div
                             data-testid="routines-right-panel"
-                            className={`w-[380px] xl:w-[420px] shrink-0 border-l border-white/[0.06] bg-[#141416] flex flex-col min-h-0 overflow-y-auto px-5 py-5 pb-12 ${
+                            className={`w-[380px] xl:w-[420px] shrink-0 border-l border-studio bg-studio-native-canvas flex flex-col min-h-0 overflow-y-auto px-5 py-5 pb-12 ${
                               agentDockPinned ? "pr-16" : ""
                             }`}
                           >
@@ -264,7 +264,7 @@ export function StudioRoutinesWorkspace({ ctx }: { ctx: StudioUiCtx }) {
                       </div>
                     </>
                   ) : (
-                    <div className="flex-1 flex items-center justify-center text-[13px] text-[#7A7A85]">
+                    <div className="flex-1 flex items-center justify-center text-[13px] text-studio-muted">
                       Nenhum Criativo disponível para configurar rotinas.
                     </div>
                   )}

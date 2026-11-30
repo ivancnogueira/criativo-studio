@@ -463,7 +463,8 @@ export const StudioSplashPreloader: React.FC<StudioSplashPreloaderProps> = ({
       data-splash-stage={stage}
       className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden select-none"
       style={{
-        background: "radial-gradient(circle at 50% 54%, #181615 0%, #0D0D0D 76%)",
+        background:
+          "radial-gradient(circle at 50% 54%, var(--studio-bg-surface, #181615) 0%, var(--studio-bg-frame, #0D0D0D) 76%)",
         clipPath: stage === "reveal-open" ? "circle(0% at 50% 50%)" : "circle(85% at 50% 50%)",
         WebkitClipPath:
           stage === "reveal-open" ? "circle(0% at 50% 50%)" : "circle(85% at 50% 50%)",
@@ -495,7 +496,7 @@ export const StudioSplashPreloader: React.FC<StudioSplashPreloaderProps> = ({
             height: 210,
             transform: "translate(-50%, -45%)",
             background:
-              "radial-gradient(ellipse at center, rgba(185, 252, 1, 0.20) 0%, rgba(0, 49, 204, 0.10) 48%, transparent 74%)",
+              "radial-gradient(ellipse at center, color-mix(in srgb, var(--studio-accent, #B9FC01) 20%, transparent) 0%, color-mix(in srgb, var(--studio-info, #0031CC) 10%, transparent) 48%, transparent 74%)",
             filter: "blur(36px)",
             opacity: stage === "reveal-burst" || stage === "reveal-open" ? 0 : 1,
             transition: "opacity 420ms ease",
@@ -505,7 +506,7 @@ export const StudioSplashPreloader: React.FC<StudioSplashPreloaderProps> = ({
         {/* Anel Volt de impacto no Reveal + Easter Egg oO piscando */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute left-1/2 rounded-full border-[4px] border-[#B9FC01] ${
+          className={`pointer-events-none absolute left-1/2 rounded-full border-[4px] border-studio-accent ${
             stage === "reveal-burst" || stage === "reveal-open" ? "studio-splash-ring-pop" : ""
           }`}
           style={{
@@ -513,7 +514,7 @@ export const StudioSplashPreloader: React.FC<StudioSplashPreloaderProps> = ({
             width: 220,
             height: 220,
             transform: "translate(-50%, -50%) scale(0.35)",
-            boxShadow: "0 0 36px rgba(185, 252, 1, 0.45)",
+            boxShadow: "0 0 36px color-mix(in srgb, var(--studio-accent, #B9FC01) 45%, transparent)",
             opacity: stage === "reveal-burst" || stage === "reveal-open" ? undefined : 0,
           }}
         />
@@ -531,7 +532,7 @@ export const StudioSplashPreloader: React.FC<StudioSplashPreloaderProps> = ({
         >
           <CriativoSymbolLogo
             size={34}
-            color="#B9FC01"
+            color="var(--studio-accent, #B9FC01)"
             blinkActive={stage === "reveal-squash" || stage === "reveal-burst"}
           />
         </div>
@@ -683,8 +684,8 @@ export const StudioSplashPreloader: React.FC<StudioSplashPreloaderProps> = ({
                   ? 0.45
                   : 1,
             background:
-              "linear-gradient(90deg, transparent, rgba(185, 252, 1, 0.55), rgba(255, 255, 255, 0.34), rgba(185, 252, 1, 0.55), transparent)",
-            boxShadow: "0 0 22px rgba(185, 252, 1, 0.38)",
+              "linear-gradient(90deg, transparent, color-mix(in srgb, var(--studio-accent, #B9FC01) 55%, transparent), color-mix(in srgb, var(--studio-text-primary, #ffffff) 34%, transparent), color-mix(in srgb, var(--studio-accent, #B9FC01) 55%, transparent), transparent)",
+            boxShadow: "0 0 22px color-mix(in srgb, var(--studio-accent, #B9FC01) 38%, transparent)",
             transition: "width 900ms cubic-bezier(0.22, 1, 0.36, 1), opacity 360ms ease",
           }}
         />

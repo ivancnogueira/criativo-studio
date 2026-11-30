@@ -83,9 +83,9 @@ export const CommentDmFlowBuilder: React.FC<CommentDmFlowBuilderProps> = ({
   };
 
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-[#131313] p-4 space-y-3">
+    <div className="rounded-xl border border-studio bg-studio-frame p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[#31CF76]">
+        <span className="text-xs font-semibold text-studio-success">
           Etapas 2+ · Sequência Multi-Etapa na DM (somente após janela 24h abrir)
         </span>
         <div className="flex flex-wrap gap-1.5">
@@ -94,9 +94,9 @@ export const CommentDmFlowBuilder: React.FC<CommentDmFlowBuilderProps> = ({
               key={opt.value}
               type="button"
               onClick={() => addNode(opt.value)}
-              className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] text-neutral-200 hover:bg-white/[0.08]"
+              className="inline-flex items-center gap-1 rounded-md border border-studio-strong bg-studio-surface px-2 py-1 text-[11px] text-studio-secondary hover:bg-studio-control-hover"
             >
-              <Plus className="h-3 w-3 text-[#31CF76]" />
+              <Plus className="h-3 w-3 text-studio-success" />
               {opt.label}
             </button>
           ))}
@@ -104,31 +104,31 @@ export const CommentDmFlowBuilder: React.FC<CommentDmFlowBuilderProps> = ({
       </div>
 
       {nodes.length === 0 ? (
-        <p className="text-[11px] text-neutral-500">
+        <p className="text-[11px] text-studio-dim">
           Nenhum bloco adicionado ainda. Adicione mensagens, delays, coleta CRM ou entregáveis públicos acima.
         </p>
       ) : (
         <div className="space-y-2.5">
           {nodes.map((node, idx) => (
-            <div key={node.node_id} className="rounded-lg border border-white/10 bg-[#191919] p-3 space-y-2">
+            <div key={node.node_id} className="rounded-lg border border-studio-strong bg-studio-canvas p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono">#{idx + 1}</span>
-                  <span className="font-semibold text-xs text-white">
+                  <span className="rounded bg-studio-control px-1.5 py-0.5 text-[10px] font-mono text-studio-secondary">#{idx + 1}</span>
+                  <span className="font-semibold text-xs text-studio-primary">
                     {NODE_TYPE_OPTIONS.find((o) => o.value === node.type)?.label}
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <button type="button" onClick={() => moveAt(idx, -1)} className="p-1 text-neutral-400 hover:text-white">
+                  <button type="button" onClick={() => moveAt(idx, -1)} className="p-1 text-studio-muted hover:text-studio-primary">
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
-                  <button type="button" onClick={() => moveAt(idx, 1)} className="p-1 text-neutral-400 hover:text-white">
+                  <button type="button" onClick={() => moveAt(idx, 1)} className="p-1 text-studio-muted hover:text-studio-primary">
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onChange(nodes.filter((_, i) => i !== idx))}
-                    className="p-1 text-red-400 hover:text-red-300"
+                    className="p-1 text-studio-danger hover:opacity-80"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -141,7 +141,7 @@ export const CommentDmFlowBuilder: React.FC<CommentDmFlowBuilderProps> = ({
                   value={(node.messages ?? []).join("\n")}
                   onChange={(e) => updateAt(idx, { messages: e.target.value.split(/\r?\n/).filter(Boolean) })}
                   placeholder="Variações de mensagem (1 por linha)"
-                  className="w-full rounded border border-white/10 bg-[#111] px-2.5 py-1.5 text-xs text-white"
+                  className="w-full rounded border border-studio-strong bg-studio-inset px-2.5 py-1.5 text-xs text-studio-primary"
                 />
               )}
 
@@ -152,7 +152,7 @@ export const CommentDmFlowBuilder: React.FC<CommentDmFlowBuilderProps> = ({
                   max={3600}
                   value={node.delay_seconds ?? 5}
                   onChange={(e) => updateAt(idx, { delay_seconds: Number(e.target.value) || 5 })}
-                  className="w-36 rounded border border-white/10 bg-[#111] px-2.5 py-1.5 text-xs text-white"
+                  className="w-36 rounded border border-studio-strong bg-studio-inset px-2.5 py-1.5 text-xs text-studio-primary"
                 />
               )}
 
@@ -171,7 +171,7 @@ export const CommentDmFlowBuilder: React.FC<CommentDmFlowBuilderProps> = ({
                     value={node.prompt_text ?? ""}
                     onChange={(e) => updateAt(idx, { prompt_text: e.target.value })}
                     placeholder="Pergunta enviada ao seguidor"
-                    className="rounded border border-white/10 bg-[#111] px-2.5 py-1.5 text-xs text-white"
+                    className="rounded border border-studio-strong bg-studio-inset px-2.5 py-1.5 text-xs text-studio-primary"
                   />
                 </div>
               )}
@@ -192,7 +192,7 @@ export const CommentDmFlowBuilder: React.FC<CommentDmFlowBuilderProps> = ({
                     value={node.deliverable_url ?? ""}
                     onChange={(e) => updateAt(idx, { deliverable_url: e.target.value || null })}
                     placeholder="Ou URL HTTPS externa (nunca IP bruto)"
-                    className="rounded border border-white/10 bg-[#111] px-2.5 py-1.5 text-xs text-white"
+                    className="rounded border border-studio-strong bg-studio-inset px-2.5 py-1.5 text-xs text-studio-primary"
                   />
                 </div>
               )}
@@ -218,7 +218,7 @@ export const CommentDmFlowBuilder: React.FC<CommentDmFlowBuilderProps> = ({
                     value={node.handoff_greeting ?? ""}
                     onChange={(e) => updateAt(idx, { handoff_greeting: e.target.value })}
                     placeholder="Saudação de entrada do Criativo"
-                    className="rounded border border-white/10 bg-[#111] px-2.5 py-1.5 text-xs text-white"
+                    className="rounded border border-studio-strong bg-studio-inset px-2.5 py-1.5 text-xs text-studio-primary"
                   />
                 </div>
               )}

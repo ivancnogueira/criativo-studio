@@ -46,23 +46,23 @@ export function OnboardingStep1({ ctrl }: { ctrl: OnboardingController }) {
             ))}
           </div>
 
-          <h1 className="text-[42px] leading-[1.08] font-bold tracking-tight text-white mb-3">
+          <h1 className="text-[42px] leading-[1.08] font-bold tracking-tight text-studio-primary mb-3">
             Monte sua
             <br />
             equipe de Criativos.
           </h1>
 
-          <p className="text-[13px] text-[#979797] mb-7 max-w-[360px]">
+          <p className="text-[13px] text-studio-muted mb-7 max-w-[360px]">
             {unlockedAgentsCount && unlockedAgentsCount > 0
               ? `Sua licença do CriativoOS está ativa. Escolha a IA que vai alimentar seus ${unlockedAgentsCount} Criativos liberados.`
               : "Sua licença do CriativoOS está ativa. Escolha a IA que vai alimentar sua equipe de Criativos."}
           </p>
 
           {/* Caixa agrupada Carbon Dark */}
-          <div className="w-full rounded-2xl bg-[#1A1A1A] border border-white/10 overflow-hidden text-left shadow-2xl">
-            <div className="px-4 py-3 border-b border-white/[0.06] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="w-full rounded-2xl bg-studio-canvas border border-studio-strong overflow-hidden text-left shadow-studio-dialog">
+            <div className="px-4 py-3 border-b border-studio grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label htmlFor="onboarding-brand-name" className="block text-[11px] text-[#8E8E93] mb-1">
+                <label htmlFor="onboarding-brand-name" className="block text-[11px] text-studio-muted mb-1">
                   Nome da sua marca (opcional agora)
                 </label>
                 <input
@@ -72,11 +72,11 @@ export function OnboardingStep1({ ctrl }: { ctrl: OnboardingController }) {
                   value={marcaNome}
                   onChange={(e) => setMarcaNome(e.target.value)}
                   placeholder="Ex.: Minha Marca"
-                  className="w-full rounded-lg bg-[#141414] border border-white/10 px-2.5 py-1.5 text-[12px] text-white placeholder-[#5A5A5F] focus:outline-none focus:border-[#B9FC01]"
+                  className="w-full rounded-lg bg-studio-native-canvas border border-studio-strong px-2.5 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-accent"
                 />
               </div>
               <div>
-                <label htmlFor="onboarding-brand-handle" className="block text-[11px] text-[#8E8E93] mb-1">
+                <label htmlFor="onboarding-brand-handle" className="block text-[11px] text-studio-muted mb-1">
                   @ do Instagram (opcional agora)
                 </label>
                 <input
@@ -86,7 +86,7 @@ export function OnboardingStep1({ ctrl }: { ctrl: OnboardingController }) {
                   value={perfilHandle}
                   onChange={(e) => setPerfilHandle(e.target.value)}
                   placeholder="Ex.: @seu_perfil"
-                  className="w-full rounded-lg bg-[#141414] border border-white/10 px-2.5 py-1.5 text-[12px] text-white placeholder-[#5A5A5F] focus:outline-none focus:border-[#B9FC01]"
+                  className="w-full rounded-lg bg-studio-native-canvas border border-studio-strong px-2.5 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-accent"
                 />
               </div>
             </div>
@@ -94,17 +94,17 @@ export function OnboardingStep1({ ctrl }: { ctrl: OnboardingController }) {
               type="button"
               disabled={submitting}
               onClick={handleChooseFree}
-              className="w-full text-left flex items-center justify-between px-4 py-3.5 hover:bg-[#242424] transition-colors border-b border-white/[0.06]"
+              className="w-full text-left flex items-center justify-between px-4 py-3.5 hover:bg-studio-raised transition-colors border-b border-studio"
             >
               <div>
-                <div className="text-[13.5px] font-medium text-white">Usar modelos gratuitos</div>
-                <div className="text-[12px] text-[#979797]">
+                <div className="text-[13.5px] font-medium text-studio-primary">Usar modelos gratuitos</div>
+                <div className="text-[12px] text-studio-muted">
                   {opencodeFreeCount > 0
                     ? `Sem assinatura externa · OpenCode (${opencodeFreeCount} modelos gratuitos prontos).`
                     : "Sem assinatura externa · OpenCode (instalação automática gratuita)."}
                 </div>
               </div>
-              <ChevronRight className="h-4 w-4 text-[#6A6A6A]" />
+              <ChevronRight className="h-4 w-4 text-studio-dim" />
             </button>
 
             <button
@@ -113,24 +113,24 @@ export function OnboardingStep1({ ctrl }: { ctrl: OnboardingController }) {
                 setProviderModeChoice("assinatura");
                 setStep(2);
               }}
-              className="w-full flex items-center justify-between px-4 py-3.5 text-left hover:bg-[#242424] transition-colors border-b border-white/[0.06]"
+              className="w-full flex items-center justify-between px-4 py-3.5 text-left hover:bg-studio-raised transition-colors border-b border-studio"
             >
               <div>
-                <div className="text-[13.5px] font-medium text-white">Usar minha assinatura de IA</div>
-                <div className="text-[12px] text-[#979797]">ChatGPT, Claude, Gemini ou Grok</div>
+                <div className="text-[13.5px] font-medium text-studio-primary">Usar minha assinatura de IA</div>
+                <div className="text-[12px] text-studio-muted">ChatGPT, Claude, Gemini ou Grok</div>
               </div>
-              <div className="flex items-center gap-2 text-[#DCDCDC]">
+              <div className="flex items-center gap-2 text-studio-secondary">
                 <ProviderLogo provider="openai" size={16} />
                 <ProviderLogo provider="claude" size={16} />
                 <ProviderLogo provider="gemini" size={16} />
                 <ProviderLogo provider="grok" size={15} />
-                <ChevronRight className="h-4 w-4 text-[#6A6A6A] ml-0.5" />
+                <ChevronRight className="h-4 w-4 text-studio-dim ml-0.5" />
               </div>
             </button>
 
             <label
               htmlFor="onboarding-telemetry"
-              className="flex items-start gap-3 px-4 py-3.5 cursor-pointer hover:bg-[#212121] transition-colors"
+              className="flex items-start gap-3 px-4 py-3.5 cursor-pointer hover:bg-studio-surface transition-colors"
             >
               <input
                 id="onboarding-telemetry"
@@ -139,25 +139,25 @@ export function OnboardingStep1({ ctrl }: { ctrl: OnboardingController }) {
                 type="checkbox"
                 checked={telemetria}
                 onChange={(e) => setTelemetria(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-white/25 bg-[#141414] accent-[#B9FC01]"
+                className="mt-1 h-4 w-4 rounded border-studio-strong bg-studio-native-canvas accent-[var(--studio-accent)]"
               />
               <div>
-                <div className="text-[13px] font-medium text-[#DCDCDC]">
+                <div className="text-[13px] font-medium text-studio-secondary">
                   Ajude a melhorar o CriativoOS
                 </div>
-                <div className="text-[11.5px] text-[#6A6A6A]">
+                <div className="text-[11.5px] text-studio-dim">
                   Métricas locais de fila. Nunca vaza chats, chaves do cofre ou arquivos.
                 </div>
               </div>
             </label>
           </div>
 
-          <p className="mt-5 text-[11px] text-[#6A6A6A] leading-relaxed">
+          <p className="mt-5 text-[11px] text-studio-dim leading-relaxed">
             Ao continuar, você opera em sua máquina local com{" "}
             <button
               type="button"
               onClick={() => setTermsModalOpen(true)}
-              className="underline text-[#979797] hover:text-white"
+              className="underline text-studio-muted hover:text-studio-primary"
             >
               Aprovação Humana Meta Segura
             </button>{" "}
@@ -165,7 +165,7 @@ export function OnboardingStep1({ ctrl }: { ctrl: OnboardingController }) {
             <button
               type="button"
               onClick={() => setTermsModalOpen(true)}
-              className="underline text-[#979797] hover:text-white"
+              className="underline text-studio-muted hover:text-studio-primary"
             >
               Cofre AES-256-GCM
             </button>

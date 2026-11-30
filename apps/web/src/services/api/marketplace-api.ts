@@ -97,6 +97,7 @@ export const marketplaceApi = {
       comando?: string;
       args?: string[];
       workingDirectory?: string | null;
+      clientIdOverride?: string;
       acesso?: McpAcessoAgentes;
       skipProbe?: boolean;
     }

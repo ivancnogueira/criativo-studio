@@ -10,7 +10,6 @@ import type { ConnectorsPageProps } from "./connectors/connectors-types";
 export type { ConnectorsPageProps };
 import { useConnectorsController } from "./connectors/useConnectorsController";
 import { ConnectorsAppsTab } from "./connectors/ConnectorsAppsTab";
-import { ConnectorsSkillsTab } from "./connectors/ConnectorsSkillsTab";
 import { ConnectorsShowcaseTab } from "./connectors/ConnectorsShowcaseTab";
 import { ConnectorsVaultTab } from "./connectors/ConnectorsVaultTab";
 import { ConnectorsMessagingPoliciesTab } from "./connectors/ConnectorsMessagingPoliciesTab";
@@ -62,23 +61,23 @@ export const ConnectorsPage: React.FC<ConnectorsPageProps> = (props) => {
   } = ctrl;
 
   return (
-    <div className="flex-1 h-full w-full flex flex-col md:flex-row bg-[#171719] overflow-hidden">
+    <div className="flex-1 h-full w-full flex flex-col md:flex-row bg-studio-canvas overflow-hidden">
       {/* Subsidebar esquerda estilo Configurações do Studio */}
       <aside
         aria-label="Navegação de Configurações"
-        className="w-full md:w-[244px] shrink-0 bg-[#121214] border-b md:border-b-0 md:border-r border-white/[0.06] flex flex-col p-3.5 gap-3"
+        className="w-full md:w-[244px] shrink-0 bg-studio-frame border-b md:border-b-0 md:border-r border-studio flex flex-col p-3.5 gap-3"
       >
         <div className="flex items-center gap-2.5 px-1 pt-0.5">
           <div className="h-5 w-5 rounded-md bg-gradient-to-br from-[#FF9412] to-[#E67E22] flex items-center justify-center shrink-0">
             <Plug className="h-3 w-3 text-[#141414]" />
           </div>
-          <span className="text-[13px] font-semibold text-white truncate">
+          <span className="text-[13px] font-semibold text-studio-primary truncate">
             CriativoOS
           </span>
         </div>
 
         <div className="relative">
-          <Search className="h-3.5 w-3.5 text-[#78787D] absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <Search className="h-3.5 w-3.5 text-studio-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             id="conn-settings-search"
             name="conn_settings_search"
@@ -87,7 +86,7 @@ export const ConnectorsPage: React.FC<ConnectorsPageProps> = (props) => {
             value={sidebarSearch}
             onChange={(e) => setSidebarSearch(e.target.value)}
             placeholder="Pesquisar configurações..."
-            className="w-full rounded-xl bg-[#1A1A1D] border border-white/[0.07] pl-8 pr-3 py-1.5 text-[12px] text-white placeholder-[#78787D] focus:outline-none focus:border-white/20"
+            className="w-full rounded-xl bg-studio-surface border border-studio-strong pl-8 pr-3 py-1.5 text-[12px] text-studio-primary placeholder:text-studio-dim focus:outline-none focus:border-studio-info"
           />
         </div>
 
@@ -103,17 +102,24 @@ export const ConnectorsPage: React.FC<ConnectorsPageProps> = (props) => {
                   setSelectedConnectorId(null);
                   if (tab.key !== "provedores") setActiveDetailProvider(null);
                 }}
-                className={`w-full px-2.5 py-2 rounded-xl text-[12.5px] font-medium flex items-center justify-between gap-2 transition-colors shrink-0 md:shrink ${
+                className={`relative w-full px-2.5 py-2 rounded-xl border text-[12.5px] font-medium flex items-center justify-between gap-2 transition-colors shrink-0 md:shrink ${
                   active
-                    ? "bg-[#242428] text-white"
-                    : "text-[#9E9EA6] hover:text-white hover:bg-white/[0.04]"
+                    ? "border-studio-info/30 bg-studio-info/12 font-semibold text-studio-info shadow-sm"
+                    : "border-transparent text-studio-muted hover:text-studio-primary hover:bg-studio-surface"
                 }`}
               >
+                {active && (
+                  <span className="hidden md:block absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-studio-info" />
+                )}
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <span className={active ? "text-white" : "text-[#8E8E93]"}>{tab.icone}</span>
+                  <span className={active ? "text-studio-info" : "text-studio-muted"}>{tab.icone}</span>
                   <span className="truncate">{tab.rotulo}</span>
                 </span>
-                <span className="text-[10.5px] px-1.5 py-0.5 rounded-md bg-white/[0.06] text-[#9E9EA6] tabular-nums shrink-0">
+                <span
+                  className={`text-[10.5px] px-1.5 py-0.5 rounded-full tabular-nums shrink-0 ${
+                    active ? "bg-studio-info/15 text-studio-info font-semibold" : "bg-studio-control text-studio-muted"
+                  }`}
+                >
                   {tab.contagem}
                 </span>
               </button>
@@ -121,12 +127,12 @@ export const ConnectorsPage: React.FC<ConnectorsPageProps> = (props) => {
           })}
         </nav>
 
-        <div className="hidden md:flex flex-col gap-1 mt-auto pt-3 border-t border-white/[0.06]">
+        <div className="hidden md:flex flex-col gap-1 mt-auto pt-3 border-t border-studio">
           {onRefreshProviders && (
             <button
               type="button"
               onClick={() => void handleRefreshLive()}
-              className="w-full px-2.5 py-1.5 rounded-xl text-[12px] text-[#9E9EA6] hover:text-white hover:bg-white/[0.04] flex items-center gap-2 transition-colors text-left"
+              className="w-full px-2.5 py-1.5 rounded-xl text-[12px] text-studio-muted hover:text-studio-primary hover:bg-studio-surface flex items-center gap-2 transition-colors text-left"
             >
               <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${refreshingLive ? "animate-spin" : ""}`} />
               <span>Atualizar detecção</span>
@@ -135,7 +141,7 @@ export const ConnectorsPage: React.FC<ConnectorsPageProps> = (props) => {
           <button
             type="button"
             onClick={onReopenOnboarding}
-            className="w-full px-2.5 py-1.5 rounded-xl text-[12px] text-[#9E9EA6] hover:text-white hover:bg-white/[0.04] flex items-center gap-2 transition-colors text-left"
+            className="w-full px-2.5 py-1.5 rounded-xl text-[12px] text-studio-muted hover:text-studio-primary hover:bg-studio-surface flex items-center gap-2 transition-colors text-left"
           >
             <RotateCcw className="h-3.5 w-3.5 shrink-0" />
             <span>Refazer Onboarding</span>
@@ -143,21 +149,21 @@ export const ConnectorsPage: React.FC<ConnectorsPageProps> = (props) => {
         </div>
       </aside>
 
-      {/* Painel direito Carbon Dark */}
-      <div className="flex-1 h-full flex flex-col min-w-0 bg-[#171719]">
-        <header className="h-12 px-6 border-b border-white/[0.06] flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 text-[13.5px] font-medium text-white min-w-0">
+      {/* Painel direito adaptativo ao tema */}
+      <div className="flex-1 h-full flex flex-col min-w-0 bg-studio-canvas">
+        <header className="h-12 px-6 border-b border-studio flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2 text-[13.5px] font-medium text-studio-primary min-w-0">
             <span className="truncate">{activeSectionTitle}</span>
             {hubTab === "provedores" && activeDetailProvider && (
               <>
-                <span className="text-[#6E6E73]">›</span>
-                <span className="text-[#DCDCDC] truncate">{activeDetailProvider.rotulo}</span>
+                <span className="text-studio-dim">›</span>
+                <span className="text-studio-secondary truncate">{activeDetailProvider.rotulo}</span>
               </>
             )}
             {hubTab === "apps" && activeConnector && (
               <>
-                <span className="text-[#6E6E73]">›</span>
-                <span className="text-[#DCDCDC] truncate">{activeConnector.nome}</span>
+                <span className="text-studio-dim">›</span>
+                <span className="text-studio-secondary truncate">{activeConnector.nome}</span>
               </>
             )}
           </div>
@@ -182,14 +188,14 @@ export const ConnectorsPage: React.FC<ConnectorsPageProps> = (props) => {
         </header>
 
         <div className="flex-1 overflow-y-auto px-6 py-6">
-          <div className={`${hubTab === "provedores" || hubTab === "cofre" ? "max-w-[780px]" : "max-w-[960px]"} mx-auto space-y-5`}>
+          <div className="w-full space-y-5">
             {toast && (
-              <div className="rounded-xl bg-[#31CF76]/15 border border-[#31CF76]/30 px-4 py-2.5 text-[12.5px] text-[#31CF76]">
+              <div className="rounded-xl bg-studio-success/15 border border-studio-success/30 px-4 py-2.5 text-[12.5px] text-studio-success">
                 {toast}
               </div>
             )}
 
-            {/* ABA 1: PROVEDORES DE IA (Layout Master/Detail no padrão Carbon Dark) */}
+            {/* ABA 1: PROVEDORES DE IA (Layout Master/Detail adaptativo ao tema) */}
             {hubTab === "provedores" && (
               <ProvidersCatalogView
                 provedores={provedores}
@@ -258,7 +264,6 @@ export const ConnectorsPage: React.FC<ConnectorsPageProps> = (props) => {
                 onToast={showToast}
               />
             )}
-            <ConnectorsSkillsTab ctrl={ctrl} props={props} />
             <ConnectorsShowcaseTab ctrl={ctrl} props={props} />
             <ConnectorsVaultTab ctrl={ctrl} props={props} />
             {hubTab === "logins" && (

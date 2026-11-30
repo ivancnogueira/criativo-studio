@@ -81,6 +81,7 @@ export interface CriativoDesktopBridge {
   cuaResetAbort: () => Promise<boolean>;
   cuaPermissionStatus: () => Promise<{ granted: boolean; aborted: boolean }>;
   setWindowVibrancy: (enabled: boolean) => Promise<boolean>;
+  setWindowTheme: (theme: "carbon_dark" | "midnight_contrast" | "light") => Promise<boolean>;
   onDeepLink: (listener: (payload: CriativoDeepLinkPayload) => void) => () => void;
   onOpenCommandPalette: (listener: () => void) => () => void;
   setGlobalShortcut: (accelerator: string) => Promise<boolean>;
@@ -171,6 +172,8 @@ const bridge: CriativoDesktopBridge = {
   cuaResetAbort: () => ipcRenderer.invoke("criativo:cua-reset-abort"),
   cuaPermissionStatus: () => ipcRenderer.invoke("criativo:cua-permission-status"),
   setWindowVibrancy: (enabled: boolean) => ipcRenderer.invoke("criativo:set-window-vibrancy", enabled),
+  setWindowTheme: (theme: "carbon_dark" | "midnight_contrast" | "light") =>
+    ipcRenderer.invoke("criativo:set-window-theme", theme),
   onDeepLink: (listener: (payload: CriativoDeepLinkPayload) => void) => {
     const wrapped = (_event: unknown, payload: CriativoDeepLinkPayload) => {
       if (payload) listener(payload);

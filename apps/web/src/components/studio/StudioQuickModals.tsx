@@ -206,28 +206,28 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
           role="dialog"
           aria-modal="true"
           aria-label="Nova equipe"
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-studio-overlay backdrop-blur-sm flex items-center justify-center p-4"
         >
           <form
             onSubmit={handleCreateChannelSubmit}
-            className="w-full max-w-md rounded-2xl bg-[#212121] border border-white/10 p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl bg-studio-surface border border-studio-strong p-5 space-y-4 shadow-studio-dialog"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-[15px] font-semibold text-white flex items-center gap-2">
-                <Users className="h-4 w-4 text-[#31CF76]" />
+              <h3 className="text-[15px] font-semibold text-studio-primary flex items-center gap-2">
+                <Users className="h-4 w-4 text-studio-success" />
                 <span>Nova equipe</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setChannelModalOpen(false)}
-                className="text-[#979797] hover:text-white"
+                className="text-studio-muted hover:text-studio-primary"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div>
-              <label htmlFor="new-channel-name" className="block text-[11.5px] text-[#979797] mb-1">
+              <label htmlFor="new-channel-name" className="block text-[11.5px] text-studio-muted mb-1">
                 Nome da equipe
               </label>
               <input
@@ -239,12 +239,12 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
                 value={newChannelName}
                 onChange={(e) => setNewChannelName(e.target.value)}
                 placeholder="Equipe de Lançamento Semanal"
-                className="w-full rounded-xl bg-[#141414] border border-white/10 px-3 py-2 text-[13px] text-white"
+                className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[13px] text-studio-primary placeholder:text-studio-dim"
               />
             </div>
 
             <div>
-              <label htmlFor="new-channel-desc" className="block text-[11.5px] text-[#979797] mb-1">
+              <label htmlFor="new-channel-desc" className="block text-[11.5px] text-studio-muted mb-1">
                 Título / Objetivo
               </label>
               <input
@@ -255,12 +255,12 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
                 value={newChannelDesc}
                 onChange={(e) => setNewChannelDesc(e.target.value)}
                 placeholder="Descreva o que esta equipe faz"
-                className="w-full rounded-xl bg-[#141414] border border-white/10 px-3 py-2 text-[13px] text-white"
+                className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[13px] text-studio-primary placeholder:text-studio-dim"
               />
             </div>
 
             <div>
-              <label htmlFor="new-channel-inst" className="block text-[11.5px] text-[#979797] mb-1">
+              <label htmlFor="new-channel-inst" className="block text-[11.5px] text-studio-muted mb-1">
                 Instruções (opcional)
               </label>
               <textarea
@@ -271,13 +271,13 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
                 value={newChannelInst}
                 onChange={(e) => setNewChannelInst(e.target.value)}
                 placeholder="Em que esta equipe vai trabalhar?"
-                className="w-full rounded-xl bg-[#141414] border border-white/10 px-3 py-2 text-[12.5px] text-white resize-none"
+                className="w-full rounded-xl bg-studio-native-canvas border border-studio-strong px-3 py-2 text-[12.5px] text-studio-primary placeholder:text-studio-dim resize-none"
               />
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11.5px] text-[#979797]">
+                <span className="text-[11.5px] text-studio-muted">
                   Membros ({newChannelMembers.length}) · cada Criativo usa seu próprio provedor
                 </span>
               </div>
@@ -294,7 +294,7 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
                     return (
                       <div
                         key={ag.agente_id}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-[#1A1A1A] px-2.5 py-1.5 text-[12px] text-white"
+                        className="flex items-center justify-between gap-2 rounded-lg bg-studio-canvas px-2.5 py-1.5 text-[12px] text-studio-primary"
                       >
                         <label
                           htmlFor={`ch-member-${ag.agente_id}`}
@@ -319,10 +319,10 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
                                 return next;
                               });
                             }}
-                            className="accent-[#31CF76]"
+                            className="accent-studio-success"
                           />
                           <span className="truncate">{ag.nome}</span>
-                          <span className="text-[10.5px] text-[#787878] truncate ml-auto">
+                          <span className="text-[10.5px] text-studio-dim truncate ml-auto">
                             {ag.modelo_padrao}
                           </span>
                         </label>
@@ -334,8 +334,8 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
                             onClick={() => setNewChannelLeader(ag.agente_id)}
                             className={`h-6 w-6 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                               isLeader
-                                ? "text-[#FDCB6E] bg-[#FDCB6E]/15"
-                                : "text-[#6A6A6A] hover:text-white"
+                                ? "text-studio-warning bg-studio-warning/15"
+                                : "text-studio-dim hover:text-studio-primary"
                             }`}
                           >
                             <Crown className="h-3.5 w-3.5" />
@@ -369,22 +369,22 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
           role="dialog"
           aria-modal="true"
           aria-label="Ajuda e arquitetura CriativoOS"
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-studio-overlay backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-lg rounded-2xl bg-[#212121] border border-white/10 p-5 space-y-3 shadow-2xl">
+          <div className="w-full max-w-lg rounded-2xl bg-studio-surface border border-studio-strong p-5 space-y-3 shadow-studio-dialog">
             <div className="flex items-center justify-between">
-              <h3 className="text-[15px] font-semibold text-white">
+              <h3 className="text-[15px] font-semibold text-studio-primary">
                 CriativoOS — Guia Rápido
               </h3>
               <button
                 type="button"
                 onClick={() => setHelpModalOpen(false)}
-                className="text-[#979797] hover:text-white"
+                className="text-studio-muted hover:text-studio-primary"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <ul className="space-y-2 text-[12.5px] text-[#DCDCDC] list-disc pl-5">
+            <ul className="space-y-2 text-[12.5px] text-studio-secondary list-disc pl-5">
               <li>Use o trilho esquerdo para alternar entre <strong>Estúdio</strong>, <strong>Automações</strong>, <strong>Tarefas</strong>, <strong>Calendário</strong>, <strong>Consumo</strong>, <strong>Biblioteca</strong>, <strong>Catálogo</strong> e <strong>Integrações</strong>.</li>
               <li>Nos chats, anexe fotos reais ou logos pelo botão <strong>+</strong>; designers usam modelos generativos de imagem nativamente e o Remotion gera Reels 9:16 MP4.</li>
               <li>Toda publicação Instagram passa por <strong>Aprovação Humana obrigatória</strong> no Cockpit ou via resposta &ldquo;1&rdquo; no WhatsApp pareado.</li>
@@ -411,12 +411,12 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
           {routineNotifications.map((toast) => (
             <div
               key={toast.id}
-              className="rounded-xl bg-[#212121] border border-[#007CF7] p-3.5 shadow-2xl space-y-2"
+              className="rounded-xl bg-studio-surface border border-studio-info p-3.5 shadow-studio-dialog space-y-2"
             >
-              <p className="text-[13px] font-semibold text-[#F0F0F0]">
+              <p className="text-[13px] font-semibold text-studio-primary">
                 {toast.rotina_nome}
               </p>
-              <p className="text-[12px] font-normal text-[#DCDCDC] line-clamp-3">
+              <p className="text-[12px] font-normal text-studio-secondary line-clamp-3">
                 {toast.resumo}
               </p>
               <div className="flex items-center justify-end gap-2">
@@ -429,7 +429,7 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
                       prev.filter((item) => item.id !== toast.id)
                     );
                   }}
-                  className="rounded-lg bg-[#007CF7] px-2.5 py-1 text-[12px] font-semibold text-white"
+                  className="rounded-lg bg-studio-info px-2.5 py-1 text-[12px] font-semibold text-white"
                 >
                   Abrir Criativo
                 </button>
@@ -440,7 +440,7 @@ export function StudioQuickModals({ ctx }: { ctx: StudioUiCtx }) {
                       prev.filter((item) => item.id !== toast.id)
                     )
                   }
-                  className="rounded-lg bg-[#2A2A2A] px-2.5 py-1 text-[12px] font-normal text-[#DCDCDC]"
+                  className="rounded-lg bg-studio-control-active px-2.5 py-1 text-[12px] font-normal text-studio-secondary"
                 >
                   Fechar aviso
                 </button>

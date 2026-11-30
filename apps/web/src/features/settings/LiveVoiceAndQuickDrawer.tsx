@@ -240,10 +240,10 @@ export const LiveVoiceBar: React.FC<LiveVoiceBarProps> = ({
   return (
     <div
       data-testid="live-voice-bar"
-      className="mx-5 mb-2 rounded-xl border border-[#007CF7]/60 bg-[#212121] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-lg"
+      className="mx-5 mb-2 rounded-xl border border-studio-info/60 bg-studio-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-studio-popover"
     >
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <span className="h-8 w-8 rounded-full bg-[#007CF7]/20 text-[#42A0FF] flex items-center justify-center shrink-0">
+        <span className="h-8 w-8 rounded-full bg-studio-info/20 text-studio-info flex items-center justify-center shrink-0">
           {voiceState === "ouvindo" ? (
             <Mic className="h-4 w-4 animate-pulse" />
           ) : (
@@ -251,18 +251,18 @@ export const LiveVoiceBar: React.FC<LiveVoiceBarProps> = ({
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[12.5px] font-semibold text-white">
+          <div className="flex items-center gap-2 text-[12.5px] font-semibold text-studio-primary">
             <span>{statusText}</span>
-            <span className="text-[11px] text-[#979797] font-normal">· {agentName}</span>
+            <span className="text-[11px] text-studio-muted font-normal">· {agentName}</span>
           </div>
           {micError ? (
-            <p className="text-[11.5px] text-[#FF7675] truncate">{micError}</p>
+            <p className="text-[11.5px] text-studio-danger truncate">{micError}</p>
           ) : interimText ? (
-            <p className="text-[11.5px] text-[#DCDCDC] truncate">{interimText}</p>
+            <p className="text-[11.5px] text-studio-secondary truncate">{interimText}</p>
           ) : (
-            <div className="mt-1 h-1.5 w-44 rounded-full bg-[#141414] overflow-hidden">
+            <div className="mt-1 h-1.5 w-44 rounded-full bg-studio-native-canvas overflow-hidden">
               <div
-                className="h-full bg-[#31CF76] transition-all"
+                className="h-full bg-studio-success transition-all"
                 style={{ width: `${Math.max(8, audioLevel)}%` }}
               />
             </div>
@@ -273,7 +273,7 @@ export const LiveVoiceBar: React.FC<LiveVoiceBarProps> = ({
       <button
         type="button"
         onClick={onClose}
-        className="inline-flex items-center gap-1.5 rounded-full border border-[#FD2F3B]/50 bg-[#FD2F3B]/15 px-3 py-1.5 text-[12px] font-semibold text-[#FF7675] hover:bg-[#FD2F3B]/25 shrink-0"
+        className="inline-flex items-center gap-1.5 rounded-full border border-studio-danger/50 bg-studio-danger/15 px-3 py-1.5 text-[12px] font-semibold text-studio-danger hover:bg-studio-danger/25 shrink-0"
       >
         <Square className="h-3 w-3 fill-current" />
         <span>Encerrar voz contínua</span>
@@ -427,12 +427,12 @@ export const QuickAgentDrawer: React.FC<QuickAgentDrawerProps> = ({
       {pickerOpen && (
         <div
           data-testid="dock-agent-picker-popover"
-          className="w-[260px] max-h-[360px] rounded-2xl border border-white/[0.1] bg-[#19191C]/98 backdrop-blur-xl shadow-2xl flex flex-col overflow-hidden text-left"
+          className="w-[260px] max-h-[360px] rounded-2xl border border-studio-strong bg-studio-surface/95 backdrop-blur-xl shadow-studio-dialog flex flex-col overflow-hidden text-left"
         >
-          <div className="px-3 py-2.5 border-b border-white/[0.06] flex items-center justify-between gap-2">
+          <div className="px-3 py-2.5 border-b border-studio flex items-center justify-between gap-2">
             <div>
-              <div className="text-[12.5px] font-semibold text-white">Criativos no dock</div>
-              <div className="text-[10.5px] text-[#8E8E93]">
+              <div className="text-[12.5px] font-semibold text-studio-primary">Criativos no dock</div>
+              <div className="text-[10.5px] text-studio-muted">
                 Adicione ou remova Criativos existentes
               </div>
             </div>
@@ -440,7 +440,7 @@ export const QuickAgentDrawer: React.FC<QuickAgentDrawerProps> = ({
               type="button"
               onClick={() => setPickerOpen(false)}
               aria-label="Fechar seletor de Criativos do dock"
-              className="h-6 w-6 rounded-lg flex items-center justify-center text-[#8E8E93] hover:text-white hover:bg-white/[0.06]"
+              className="h-6 w-6 rounded-lg flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -454,7 +454,7 @@ export const QuickAgentDrawer: React.FC<QuickAgentDrawerProps> = ({
                   key={ag.agente_id}
                   type="button"
                   onClick={() => void onToggleAgentInDock?.(ag.agente_id, !included)}
-                  className="w-full flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 hover:bg-white/[0.06] transition-colors text-left"
+                  className="w-full flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 hover:bg-studio-control transition-colors text-left"
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <MascoteAvatar
@@ -463,13 +463,13 @@ export const QuickAgentDrawer: React.FC<QuickAgentDrawerProps> = ({
                       size={24}
                       hoverAnimate={false}
                     />
-                    <span className="text-[12px] font-medium text-white truncate">{ag.nome}</span>
+                    <span className="text-[12px] font-medium text-studio-primary truncate">{ag.nome}</span>
                   </span>
                   <span
                     className={`h-4 w-4 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                       included
-                        ? "border-[#007CF7] bg-[#007CF7] text-white"
-                        : "border-white/20 bg-transparent text-transparent"
+                        ? "border-studio-info bg-studio-info text-white"
+                        : "border-studio-strong bg-transparent text-transparent"
                     }`}
                   >
                     <Check className="h-3 w-3" />
@@ -485,7 +485,7 @@ export const QuickAgentDrawer: React.FC<QuickAgentDrawerProps> = ({
                 setPickerOpen(false);
                 onOpenDockSettings();
               }}
-              className="px-3 py-2 border-t border-white/[0.06] bg-[#141416] hover:bg-[#1F1F23] text-[11.5px] font-medium text-[#A8A8B2] hover:text-white flex items-center gap-2 transition-colors"
+              className="px-3 py-2 border-t border-studio bg-studio-native-canvas hover:bg-studio-control-hover text-[11.5px] font-medium text-studio-muted hover:text-studio-primary flex items-center gap-2 transition-colors"
             >
               <Settings className="h-3.5 w-3.5" />
               <span>Configurações do dock</span>
@@ -506,14 +506,14 @@ export const QuickAgentDrawer: React.FC<QuickAgentDrawerProps> = ({
               : "rounded-l-[24px] border border-r-0"
           } ${
             safeDock.mostrar_faixa_borda !== false
-              ? "w-3.5 border-[var(--studio-border)] bg-[#1B1B1E]/95 backdrop-blur-xl shadow-2xl hover:w-5 hover:bg-[#242428]"
-              : "w-2 border-transparent bg-transparent opacity-10 hover:opacity-90 hover:w-4 hover:bg-[#1B1B1E]/90"
+              ? "w-3.5 border-[var(--studio-border)] bg-studio-surface/95 backdrop-blur-xl shadow-studio-dialog hover:w-5 hover:bg-studio-elevated"
+              : "w-2 border-transparent bg-transparent opacity-10 hover:opacity-90 hover:w-4 hover:bg-studio-surface/90"
           }`}
         >
           {safeDock.mostrar_faixa_borda !== false && (
             <span
               className={`h-9 w-1 rounded-full ${
-                hasWaitingNews ? "bg-[#31CF76] animate-pulse" : "bg-[#42A0FF]/70"
+                hasWaitingNews ? "bg-studio-success animate-pulse" : "bg-studio-info/70"
               }`}
             />
           )}
@@ -526,7 +526,7 @@ export const QuickAgentDrawer: React.FC<QuickAgentDrawerProps> = ({
             isLeft
               ? "rounded-r-[24px] border border-l-0"
               : "rounded-l-[24px] border border-r-0"
-          } border-[var(--studio-border)] bg-[#1B1B1E]/95 backdrop-blur-xl shadow-2xl px-2 py-2.5 flex flex-col items-center gap-2`}
+          } border-[var(--studio-border)] bg-studio-surface/95 backdrop-blur-xl shadow-studio-dialog px-2 py-2.5 flex flex-col items-center gap-2`}
         >
           <div
             onPointerDown={(e) => {
@@ -554,16 +554,16 @@ export const QuickAgentDrawer: React.FC<QuickAgentDrawerProps> = ({
             title="Arrastar posição vertical da ilha"
             className="w-8 h-2.5 flex items-center justify-center cursor-ns-resize"
           >
-            <span className="h-1 w-5 rounded-full bg-white/20" />
+            <span className="h-1 w-5 rounded-full bg-studio-dim/40" />
           </div>
           <button
             type="button"
             onClick={handleTogglePin}
             title={isPinned ? "Recolher ilha lateral" : "Fixar ilha na lateral"}
             aria-label={isPinned ? "Recolher ilha lateral" : "Fixar ilha na lateral"}
-            className="h-7 w-7 rounded-full border border-white/[0.08] bg-[#141414]/80 hover:bg-[#2A2A2E] flex items-center justify-center text-[#979797] hover:text-white transition-colors"
+            className="h-7 w-7 rounded-full border border-studio-strong bg-studio-native-canvas/85 hover:bg-studio-control-active flex items-center justify-center text-studio-muted hover:text-studio-primary transition-colors"
           >
-            {isPinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5 text-[#42A0FF]" />}
+            {isPinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5 text-studio-info" />}
           </button>
 
           <div className="flex flex-col items-center gap-1.5">
@@ -582,12 +582,12 @@ export const QuickAgentDrawer: React.FC<QuickAgentDrawerProps> = ({
                   onClick={() => onSelectAgent(ag.agente_id)}
                   className={`group relative rounded-2xl p-1.5 transition-all ${
                     selected
-                      ? "bg-[#007CF7]/25 ring-1 ring-[#007CF7]"
-                      : "hover:bg-[#2A2A2E]"
+                      ? "bg-studio-info/25 ring-1 ring-studio-info"
+                      : "hover:bg-studio-control-active"
                   }`}
                 >
                   {selected && (
-                    <span className="absolute -left-1 top-1/2 -translate-y-1/2 h-5 w-1 rounded-full bg-[#42A0FF]" />
+                    <span className="absolute -left-1 top-1/2 -translate-y-1/2 h-5 w-1 rounded-full bg-studio-info" />
                   )}
                   <MascoteAvatar
                     avatar={vis}
@@ -597,14 +597,14 @@ export const QuickAgentDrawer: React.FC<QuickAgentDrawerProps> = ({
                     mood={working ? "working" : unread > 0 ? "waiting" : "idle"}
                   />
                   {unread > 0 && (
-                    <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-[#74B9FF] text-[#0D0D0D] text-[10px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-studio-unread text-studio-on-accent text-[10px] font-bold flex items-center justify-center">
                       {unread}
                     </span>
                   )}
                   <span
                     className={`pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute ${
                       isLeft ? "left-full ml-2" : "right-full mr-2"
-                    } top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/10 bg-[#141414] px-2.5 py-1 text-[11.5px] font-medium text-white shadow-xl`}
+                    } top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg border border-studio-strong bg-studio-native-canvas px-2.5 py-1 text-[11.5px] font-medium text-studio-primary shadow-studio-popover`}
                   >
                     {ag.nome}
                   </span>
@@ -627,8 +627,8 @@ export const QuickAgentDrawer: React.FC<QuickAgentDrawerProps> = ({
               aria-label="Adicionar Criativos ao dock"
               className={`mt-0.5 h-8 w-8 rounded-full border flex items-center justify-center transition-colors ${
                 pickerOpen
-                  ? "border-[#007CF7] bg-[#007CF7]/20 text-white"
-                  : "border-white/10 bg-[#141414]/90 hover:bg-[#007CF7]/20 hover:border-[#007CF7]/50 text-[#979797] hover:text-white"
+                  ? "border-studio-info bg-studio-info/20 text-studio-primary"
+                  : "border-studio-strong bg-studio-native-canvas/90 hover:bg-studio-info/20 hover:border-studio-info/50 text-studio-muted hover:text-studio-primary"
               }`}
             >
               <Plus className="h-4 w-4" />
