@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import {
   computeNextVersion,
   parseCliArgs,
+  resolvePainelDir,
   syncWorkspaceVersions,
 } from "../../scripts/release-bump.mjs";
 
@@ -110,6 +111,37 @@ describe("REL40-01 — Motor de Versionamento Semântico Base-10 (release:bump)"
         JSON.parse(readFileSync(join(painelDir, "package.json"), "utf8")).version,
         "1.1.0",
       );
+    } finally {
+      rmSync(tempBase, { recursive: true, force: true });
+    }
+  });
+
+  it("prioriza ../criativoos-painel automaticamente com fallback para ../criativo-ai-studio-painel", () => {
+    const tempBase = mkdtempSync(join(tmpdir(), "criativoos-painel-resolve-"));
+    const appDir = join(tempBase, "criativoos");
+    const legacyPainel = join(tempBase, "criativo-ai-studio-painel");
+    const newPainel = join(tempBase, "criativoos-painel");
+
+    try {
+      mkdirSync(appDir, { recursive: true });
+      mkdirSync(legacyPainel, { recursive: true });
+      writeFileSync(
+        join(legacyPainel, "package.json"),
+        JSON.stringify({ name: "criativo-ai-studio-painel", version: "1.1.9" }, null, 2),
+      );
+
+      // Apenas pasta legada existente -> fallback
+      const fallbackRes = resolvePainelDir(appDir);
+      assert.equal(fallbackRes.relLabel, "../criativo-ai-studio-painel/package.json");
+
+      // Nova pasta existente -> prioridade para ../criativoos-painel
+      mkdirSync(newPainel, { recursive: true });
+      writeFileSync(
+        join(newPainel, "package.json"),
+        JSON.stringify({ name: "criativo-ai-studio-painel", version: "1.1.9" }, null, 2),
+      );
+      const preferredRes = resolvePainelDir(appDir);
+      assert.equal(preferredRes.relLabel, "../criativoos-painel/package.json");
     } finally {
       rmSync(tempBase, { recursive: true, force: true });
     }

@@ -13,7 +13,7 @@
  */
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -84,10 +84,30 @@ export function readCurrentVersion(rootDir) {
   throw new Error(`Não foi possível localizar produto.json ou package.json em ${rootDir}`);
 }
 
+export function resolvePainelDir(rootDir, explicitPainelDir) {
+  if (explicitPainelDir) {
+    return {
+      dir: explicitPainelDir,
+      relLabel: `../${basename(explicitPainelDir)}/package.json`,
+    };
+  }
+  const candidates = ["../criativoos-painel", "../criativo-ai-studio-painel"];
+  for (const rel of candidates) {
+    const abs = resolve(rootDir, rel);
+    if (existsSync(resolve(abs, "package.json"))) {
+      return { dir: abs, relLabel: `${rel}/package.json` };
+    }
+  }
+  return {
+    dir: resolve(rootDir, candidates[0]),
+    relLabel: `${candidates[0]}/package.json`,
+  };
+}
+
 export function syncWorkspaceVersions(rootDir, targetVersion, options = {}) {
   const dryRun = Boolean(options.dryRun);
   const includePainel = options.includePainel !== false;
-  const painelDir = options.painelDir ?? resolve(rootDir, "../criativo-ai-studio-painel");
+  const painelResolved = resolvePainelDir(rootDir, options.painelDir);
   const updatedFiles = [];
 
   // 1. produto.json
@@ -132,7 +152,7 @@ export function syncWorkspaceVersions(rootDir, targetVersion, options = {}) {
 
   // 3. Painel Administrativo (repositório irmão opcional)
   if (includePainel) {
-    const painelPkgPath = resolve(painelDir, "package.json");
+    const painelPkgPath = resolve(painelResolved.dir, "package.json");
     if (existsSync(painelPkgPath)) {
       const raw = readFileSync(painelPkgPath, "utf8");
       const eol = raw.includes("\r\n") ? "\r\n" : "\n";
@@ -143,7 +163,7 @@ export function syncWorkspaceVersions(rootDir, targetVersion, options = {}) {
         writeFileSync(painelPkgPath, `${JSON.stringify(parsed, null, 2)}${eol}`, "utf8");
       }
       updatedFiles.push({
-        file: "../criativo-ai-studio-painel/package.json",
+        file: painelResolved.relLabel,
         absolutePath: painelPkgPath,
         from: previousVersion,
         to: targetVersion,
