@@ -1,19 +1,33 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type {
   CommentDmRule,
-  DryRunSimulationResult,
   MetaConnectionConfig,
+  MetaConnectionHealth,
   MetaReceptionMode,
 } from "@criativo/contracts";
-import { Check, Copy, Play, Radio, Server, Webhook } from "lucide-react";
-import { commentDmApi } from "../../../lib/comment-dm-api";
-import { CommentDmSelect } from "./CommentDmSelect";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Radio,
+  RefreshCw,
+  Server,
+  Webhook,
+} from "lucide-react";
+import { commentDmApi, type SyncNowResult } from "../../../lib/comment-dm-api";
+import { resolveActiveServerUrl } from "../../../services/http-client";
+import { CommentDmSimulatorCard } from "./CommentDmSimulatorCard";
+import { MetaRelayModePanel } from "./MetaRelayModePanel";
+import { MetaWebhookPermissionAlert } from "./MetaWebhookPermissionAlert";
 
 export interface CommentDmConnectionAndSimulatorProps {
   mode: "connection" | "simulator";
   config: MetaConnectionConfig | null;
   rules: CommentDmRule[];
   onSaved: () => Promise<void>;
+  onOpenInstagramConfig?: () => void;
 }
 
 export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSimulatorProps> = ({
@@ -21,20 +35,73 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
   config,
   rules,
   onSaved,
+  onOpenInstagramConfig,
 }) => {
   const [receptionMode, setReceptionMode] = useState<MetaReceptionMode>(config?.reception_mode ?? "polling");
   const [pollSec, setPollSec] = useState<number>(config?.poll_interval_sec ?? 45);
-  const [painelUrl, setPainelUrl] = useState("https://painel.seudominio.invalid");
+  const [fallbackToPolling, setFallbackToPolling] = useState<boolean>(Boolean(config?.relay_fallback_to_polling));
+  const [showAdvancedDirect, setShowAdvancedDirect] = useState<boolean>(config?.reception_mode === "direct_webhook");
+  const [publicDomain, setPublicDomain] = useState<string>(config?.public_https_domain ?? "");
+  const [painelUrl, setPainelUrl] = useState("");
+  const [relaySseConnected, setRelaySseConnected] = useState(false);
+  const [relayDiagNote, setRelayDiagNote] = useState<string | null>(null);
   const [relayInfo, setRelayInfo] = useState<{ webhook_url?: string; verify_token?: string } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [metaSubWarning, setMetaSubWarning] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [health, setHealth] = useState<MetaConnectionHealth | null>(null);
+  const [syncingNow, setSyncingNow] = useState(false);
+  const [syncFeedback, setSyncFeedback] = useState<SyncNowResult | null>(null);
 
-  const [selectedRuleId, setSelectedRuleId] = useState(rules[0]?.rule_id ?? "");
-  const [simComment, setSimComment] = useState("Eu quero receber!");
-  const [simClickButton, setSimClickButton] = useState(true);
-  const [simIsReply, setSimIsReply] = useState(false);
-  const [simIsLive, setSimIsLive] = useState(false);
-  const [simResult, setSimResult] = useState<DryRunSimulationResult | null>(null);
+  useEffect(() => {
+    if (!config) return;
+    setReceptionMode(config.reception_mode);
+    setPollSec(config.poll_interval_sec);
+    setFallbackToPolling(Boolean(config.relay_fallback_to_polling));
+    if (config.reception_mode === "direct_webhook") setShowAdvancedDirect(true);
+    setPublicDomain(config.public_https_domain ?? "");
+  }, [config]);
+
+  useEffect(() => {
+    if (mode !== "connection") return;
+    let active = true;
+    const fetchHealth = () => {
+      void commentDmApi
+        .getHealth()
+        .then((h) => {
+          if (active) setHealth(h);
+        })
+        .catch(() => undefined);
+      void commentDmApi
+        .getConnectionModeDetails()
+        .then((details) => {
+          if (!active) return;
+          if (details.default_painel_url) setPainelUrl(details.default_painel_url);
+          setRelaySseConnected(details.relay_sse_connected);
+          const st = details.relay_status;
+          if (st?.last_sse_error && !details.relay_sse_connected) {
+            setRelayDiagNote(`Diagnóstico SSE: ${st.last_sse_error}`);
+          } else if (st?.last_pull_error) {
+            setRelayDiagNote(`Diagnóstico Pull: ${st.last_pull_error}`);
+          } else if (st?.last_event_at) {
+            setRelayDiagNote(
+              `Último evento recebido do Painel: ${new Date(st.last_event_at).toLocaleString("pt-BR")} (${st.total_received} total)`,
+            );
+          } else {
+            setRelayDiagNote(null);
+          }
+        })
+        .catch(() => undefined);
+    };
+    fetchHealth();
+    const timer = window.setInterval(fetchHealth, 15_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [mode]);
 
   const copyText = (key: string, txt: string) => {
     void navigator.clipboard?.writeText(txt);
@@ -42,223 +109,331 @@ export const CommentDmConnectionAndSimulator: React.FC<CommentDmConnectionAndSim
     setTimeout(() => setCopiedKey(null), 1800);
   };
 
+  const handleSyncNow = async () => {
+    setSyncingNow(true);
+    setSyncFeedback(null);
+    try {
+      const res = await commentDmApi.syncNow();
+      setSyncFeedback(res);
+      const nextHealth = await commentDmApi.getHealth().catch(() => null);
+      if (nextHealth) setHealth(nextHealth);
+      await onSaved();
+    } finally {
+      setSyncingNow(false);
+    }
+  };
+
   if (mode === "connection") {
     return (
-      <div className="rounded-xl border border-studio bg-studio-native-canvas p-5 space-y-4 text-xs">
-        <h2 className="text-sm font-semibold text-studio-primary">Modos Unificados de Recepção (BYO App Meta · Zero Tokens no Painel)</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {[
-            {
-              id: "polling" as const,
-              title: "1. Polling Local (Zero-Config)",
-              desc: "Padrão imediato para PC e VPS. Varre comentários a cada 30s–60s e recupera até 7 dias pós-offline.",
-              Icon: Radio,
-            },
-            {
-              id: "painel_relay" as const,
-              title: "2. Webhook Relay Painel (Tempo Real)",
-              desc: "URL HTTPS vitalícia sem túnel para PC local. O Painel não vê seus tokens Meta; HMAC roda localmente.",
-              Icon: Webhook,
-            },
-            {
-              id: "direct_webhook" as const,
-              title: "3. Webhook Direto Daemon (VPS HTTPS)",
-              desc: "Para VPS com domínio HTTPS próprio apontando para GET/POST /api/instagram/webhook.",
-              Icon: Server,
-            },
-          ].map(({ id, title, desc, Icon }) => {
-            const active = receptionMode === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setReceptionMode(id)}
-                className={`text-left rounded-xl border p-3.5 space-y-1.5 transition-colors ${
-                  active ? "border-studio-success/50 bg-studio-success/10" : "border-studio-strong bg-studio-frame hover:border-studio-grouped"
-                }`}
-              >
-                <div className="flex items-center gap-2 font-semibold text-studio-primary">
-                  <Icon className="h-4 w-4 text-studio-success" />
-                  {title}
+      <div className="space-y-4 text-xs">
+        <div className="rounded-2xl border border-studio bg-studio-native-canvas p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              {health?.proxy_avatar_url ? (
+                <img
+                  src={resolveActiveServerUrl(health.proxy_avatar_url)}
+                  alt="Avatar do perfil conectado"
+                  className="h-10 w-10 rounded-full object-cover border border-studio"
+                />
+              ) : (
+                <div className="flex h-10 w-10 items-center justify-center rounded-full border border-studio-strong bg-studio-frame font-bold text-studio-info">
+                  IG
                 </div>
-                <p className="text-[11px] text-studio-muted">{desc}</p>
-              </button>
-            );
-          })}
-        </div>
+              )}
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-studio-primary">
+                    Saúde da Conexão Instagram / Meta
+                  </h2>
+                  {health?.configured ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-studio-success/35 bg-studio-success/15 px-2 py-0.5 text-[10px] font-semibold text-studio-success">
+                      <CheckCircle2 className="h-3 w-3" /> Conectado
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-studio-warning/35 bg-studio-warning/15 px-2 py-0.5 text-[10px] font-semibold text-studio-warning">
+                      <AlertTriangle className="h-3 w-3" /> Token pendente
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-studio-muted">
+                  {health?.username ? `@${health.username}` : "Conta não verificada"} ·{" "}
+                  <strong>
+                    {health?.login_mode === "facebook"
+                      ? "Meta Graph API (Instagram Profissional)"
+                      : "Instagram Login Direto"}
+                  </strong>{" "}
+                  · {health?.cached_media_count ?? 0} publicação(ões) em cache (Feed + Reels)
+                </p>
+              </div>
+            </div>
 
-        {receptionMode === "polling" && (
-          <label className="block max-w-xs space-y-1">
-            <span className="text-studio-secondary">Intervalo de varredura (segundos)</span>
-            <input
-              type="number"
-              min={15}
-              max={300}
-              value={pollSec}
-              onChange={(e) => setPollSec(Number(e.target.value) || 45)}
-              className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
-            />
-          </label>
-        )}
-
-        {receptionMode === "painel_relay" && (
-          <div className="rounded-lg border border-studio-strong bg-studio-frame p-3.5 space-y-3">
-            <div className="flex flex-wrap gap-2">
-              <input
-                value={painelUrl}
-                onChange={(e) => setPainelUrl(e.target.value)}
-                placeholder="URL HTTPS do CriativoOS Painel"
-                className="flex-1 min-w-[240px] rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              {onOpenInstagramConfig && (
+                <button
+                  type="button"
+                  onClick={onOpenInstagramConfig}
+                  className="rounded-xl border border-studio-strong bg-studio-surface px-3 py-2 text-xs font-medium text-studio-secondary hover:bg-studio-control-hover"
+                >
+                  Credenciais Meta
+                </button>
+              )}
               <button
                 type="button"
-                onClick={async () => {
-                  const res = await commentDmApi.provisionPainelRelay({ painel_base_url: painelUrl });
-                  if (res.ok) {
-                    setRelayInfo({ webhook_url: res.webhook_url, verify_token: res.verify_token });
-                    setStatusMsg("Canal Relay provisionado!");
-                    await onSaved();
-                  } else {
-                    setStatusMsg(res.erro ?? "Falha ao provisionar Relay.");
-                  }
-                }}
-                className="rounded-lg bg-studio-info px-3.5 py-2 font-semibold text-white hover:opacity-90"
+                disabled={syncingNow}
+                onClick={() => void handleSyncNow()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-studio-info px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
               >
-                Gerar URL Vitalícia Relay
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingNow ? "animate-spin" : ""}`} />
+                {syncingNow ? "Sincronizando..." : "Sincronizar Comentários Agora"}
               </button>
             </div>
-            {(relayInfo?.webhook_url || config?.relay_channel_id) && (
-              <div className="space-y-1.5 text-[11px]">
-                <div className="flex items-center justify-between rounded bg-studio-canvas px-3 py-2">
-                  <span className="truncate text-studio-secondary">
-                    URL Callback: {relayInfo?.webhook_url || `/api/webhooks/meta-relay/${config?.relay_channel_id}`}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      copyText(
-                        "url",
-                        relayInfo?.webhook_url || `/api/webhooks/meta-relay/${config?.relay_channel_id}`
-                      )
-                    }
-                    className="text-studio-info"
-                  >
-                    {copiedKey === "url" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  </button>
+          </div>
+
+          {health?.last_poll_at && (
+            <div className="text-[11px] text-studio-dim">
+              Última varredura registrada: {new Date(health.last_poll_at).toLocaleString("pt-BR")}
+            </div>
+          )}
+
+          {syncFeedback && (
+            <div
+              className={`rounded-xl border px-3.5 py-2.5 text-xs ${
+                syncFeedback.ok && !syncFeedback.dm_error
+                  ? "border-studio-success/35 bg-studio-success/10 text-studio-success"
+                  : "border-studio-warning/35 bg-studio-warning/10 text-studio-warning"
+              }`}
+            >
+              {syncFeedback.media_synced} mídia(s) sincronizada(s) · {syncFeedback.media_scanned} varrida(s) ·{" "}
+              {syncFeedback.processed} comentário(s) analisado(s) · {syncFeedback.recovered} disparado(s)
+              {typeof syncFeedback.dm_advanced === "number" && syncFeedback.dm_advanced > 0
+                ? ` · ${syncFeedback.dm_advanced} DM(s) avançada(s)`
+                : ""}
+              {syncFeedback.error ? ` — Aviso: ${syncFeedback.error}` : ""}
+              {syncFeedback.dm_error ? ` — Aviso DM: ${syncFeedback.dm_error}` : ""}
+            </div>
+          )}
+
+          {health && health.avisos.length > 0 && (
+            <div className="space-y-1.5">
+              {health.avisos.map((aviso, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-studio-warning/30 bg-studio-warning/10 px-3 py-2 text-[11px] text-studio-warning"
+                >
+                  {aviso}
                 </div>
-                {(relayInfo?.verify_token || config?.relay_verify_token) && (
-                  <div className="flex items-center justify-between rounded bg-studio-canvas px-3 py-2">
-                    <span className="truncate text-studio-secondary">
-                      Verify Token: {relayInfo?.verify_token || config?.relay_verify_token}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        copyText("tok", relayInfo?.verify_token || config?.relay_verify_token || "")
-                      }
-                      className="text-studio-info"
-                    >
-                      {copiedKey === "tok" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                    </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-studio bg-studio-native-canvas p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-studio-primary">
+            Modos de Recepção (BYO App Meta · Zero Tokens no Painel)
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {[
+              {
+                id: "polling" as const,
+                title: "1. Polling Local (Sem configurar Webhook)",
+                desc: "Padrão imediato para PC e VPS. Varre comentários direto na API da Meta a cada 30s–60s e recupera até 7 dias pós-offline.",
+                Icon: Radio,
+              },
+              {
+                id: "painel_relay" as const,
+                title: "2. Webhook em Tempo Real · Relay SSE (PC e VPS)",
+                desc: "Recomendado: resposta em <1s via SSE com URL HTTPS vitalícia para PC local ou VPS 24/7 — sem túnel, sem domínio próprio e zero tokens no Painel.",
+                Icon: Webhook,
+              },
+            ].map(({ id, title, desc, Icon }) => {
+              const active = receptionMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setReceptionMode(id)}
+                  className={`text-left rounded-xl border p-3.5 space-y-1.5 transition-colors ${
+                    active
+                      ? "border-studio-success/50 bg-studio-success/10"
+                      : "border-studio-strong bg-studio-frame hover:border-studio-grouped"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-semibold text-studio-primary">
+                    <Icon className="h-4 w-4 text-studio-success" />
+                    {title}
                   </div>
-                )}
+                  <p className="text-[11px] text-studio-muted">{desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="rounded-xl border border-studio bg-studio-frame/60">
+            <button
+              type="button"
+              onClick={() => setShowAdvancedDirect((v) => !v)}
+              className="w-full flex items-center justify-between px-3.5 py-2.5 text-[11px] font-medium text-studio-secondary hover:text-studio-primary"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                {showAdvancedDirect ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                Opções avançadas: Webhook Direto na própria VPS (Domínio HTTPS próprio)
+              </span>
+              {receptionMode === "direct_webhook" && (
+                <span className="rounded-full bg-studio-success/15 px-2 py-0.5 text-[10px] font-semibold text-studio-success">
+                  Ativo
+                </span>
+              )}
+            </button>
+            {showAdvancedDirect && (
+              <div className="border-t border-studio p-3.5 space-y-2">
+                <p className="text-[11px] text-studio-muted">
+                  Apenas para operações self-hosted que já possuem VPS com domínio HTTPS próprio e proxy Nginx apontando diretamente para{" "}
+                  <code className="text-studio-primary">GET/POST /api/instagram/webhook</code>. Para a maioria das VPS, o <strong>Modo 2 (Relay SSE)</strong> já funciona 24/7 sem precisar de domínio nem SSL.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setReceptionMode("direct_webhook")}
+                  className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold transition-colors ${
+                    receptionMode === "direct_webhook"
+                      ? "border-studio-success/50 bg-studio-success/15 text-studio-success"
+                      : "border-studio-strong bg-studio-control text-studio-primary hover:bg-studio-control-hover"
+                  }`}
+                >
+                  <Server className="h-3.5 w-3.5" />
+                  {receptionMode === "direct_webhook"
+                    ? "Webhook Direto Daemon selecionado"
+                    : "Usar Webhook Direto Daemon (VPS HTTPS próprio)"}
+                </button>
               </div>
             )}
           </div>
-        )}
 
-        {statusMsg && <div className="text-xs text-studio-success">{statusMsg}</div>}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {(receptionMode === "polling" || (receptionMode === "painel_relay" && fallbackToPolling)) && (
+              <label className="block space-y-1">
+                <span className="text-studio-secondary">
+                  {receptionMode === "polling"
+                    ? "Intervalo de varredura (segundos)"
+                    : "Intervalo do Polling Local em caso de fallback (segundos)"}
+                </span>
+                <input
+                  type="number"
+                  min={15}
+                  max={300}
+                  value={pollSec}
+                  onChange={(e) => setPollSec(Number(e.target.value) || 45)}
+                  className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
+                />
+              </label>
+            )}
 
-        <button
-          type="button"
-          onClick={async () => {
-            await commentDmApi.updateConnectionConfig({
-              reception_mode: receptionMode,
-              poll_interval_sec: pollSec,
-            });
-            setStatusMsg("Configuração de recepção salva.");
-            await onSaved();
-          }}
-          className="rounded-lg bg-studio-success px-4 py-2 font-semibold text-white dark:text-[#08120C] hover:opacity-90"
-        >
-          Salvar Modo de Recepção
-        </button>
+            <label className="block space-y-1">
+              <span className="text-studio-secondary">
+                Domínio HTTPS público para Tracking CTR (opcional · nunca IP bruto)
+              </span>
+              <input
+                value={publicDomain}
+                onChange={(e) => setPublicDomain(e.target.value)}
+                placeholder="https://studio.seudominio.com"
+                className="w-full rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
+              />
+            </label>
+          </div>
+
+          {receptionMode === "painel_relay" && (
+            <MetaRelayModePanel
+              config={config}
+              painelUrl={painelUrl}
+              relaySseConnected={relaySseConnected}
+              relayDiagNote={relayDiagNote}
+              relayInfo={relayInfo}
+              fallbackToPolling={fallbackToPolling}
+              onChangeFallbackToPolling={setFallbackToPolling}
+              copiedKey={copiedKey}
+              onCopy={copyText}
+              onProvisioned={async (res) => {
+                setSaveError(null);
+                setRelayInfo({ webhook_url: res.webhook_url, verify_token: res.verify_token });
+                setStatusMsg(res.statusMsg);
+                setMetaSubWarning(res.warning ?? null);
+                await onSaved();
+              }}
+              onProvisionError={(msg) => {
+                setStatusMsg(null);
+                setSaveError(msg);
+              }}
+              onRefreshSse={setRelaySseConnected}
+            />
+          )}
+
+          {statusMsg && (
+            <div className="flex items-center gap-2 rounded-xl border border-studio-success/35 bg-studio-success/10 px-3.5 py-2 text-xs font-medium text-studio-success">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{statusMsg}</span>
+            </div>
+          )}
+          {metaSubWarning && (
+            <MetaWebhookPermissionAlert
+              rawError={metaSubWarning}
+              onOpenInstagramConfig={onOpenInstagramConfig}
+            />
+          )}
+          {saveError && (
+            <div className="flex items-center gap-2 rounded-xl border border-studio-danger/35 bg-studio-danger/10 px-3.5 py-2 text-xs font-medium text-studio-danger">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{saveError}</span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={savingConfig}
+            onClick={async () => {
+              setSavingConfig(true);
+              setStatusMsg(null);
+              setMetaSubWarning(null);
+              setSaveError(null);
+              try {
+                const savedCfg = await commentDmApi.updateConnectionConfig({
+                  reception_mode: receptionMode,
+                  poll_interval_sec: pollSec,
+                  relay_fallback_to_polling: fallbackToPolling,
+                  public_https_domain: publicDomain.trim() || null,
+                });
+                const nextHealth = await commentDmApi.getHealth().catch(() => null);
+                if (nextHealth) setHealth(nextHealth);
+                await onSaved();
+                setStatusMsg(
+                  savedCfg.page_subscribed
+                    ? "Configuração salva e Página/Instagram inscrita nos Webhooks da Meta com sucesso!"
+                    : "Configuração de recepção salva com sucesso.",
+                );
+                if (savedCfg.page_subscribed === false && savedCfg.subscription_error) {
+                  setMetaSubWarning(savedCfg.subscription_error);
+                }
+                if (receptionMode === "painel_relay") {
+                  window.setTimeout(() => {
+                    void commentDmApi
+                      .getConnectionModeDetails()
+                      .then((d) => setRelaySseConnected(d.relay_sse_connected))
+                      .catch(() => undefined);
+                  }, 1500);
+                }
+              } catch (err) {
+                setSaveError(err instanceof Error ? err.message : "Falha ao salvar configuração de recepção.");
+              } finally {
+                setSavingConfig(false);
+              }
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-studio-success px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {savingConfig ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+            {savingConfig ? "Salvando..." : "Salvar Modo de Recepção"}
+          </button>
+        </div>
       </div>
     );
   }
 
-  return (
-    <div className="rounded-xl border border-studio bg-studio-native-canvas p-5 space-y-4 text-xs">
-      <h2 className="text-sm font-semibold text-studio-primary">Simulador Dry-Run (0 chamadas HTTP na Meta)</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <CommentDmSelect
-          value={selectedRuleId || rules[0]?.rule_id || ""}
-          onChange={setSelectedRuleId}
-          placeholder="Selecione uma regra para testar"
-          options={rules.map((r) => ({ value: r.rule_id, label: r.nome }))}
-        />
-        <input
-          value={simComment}
-          onChange={(e) => setSimComment(e.target.value)}
-          placeholder="Comentário simulado do seguidor"
-          className="rounded-lg border border-studio-strong bg-studio-inset px-3 py-2 text-studio-primary"
-        />
-      </div>
-
-      <div className="flex flex-wrap gap-3 text-studio-secondary">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={simClickButton} onChange={(e) => setSimClickButton(e.target.checked)} />
-          <span>Simular clique do seguidor no botão CTA (abre 24h)</span>
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={simIsReply} onChange={(e) => setSimIsReply(e.target.checked)} />
-          <span>É réplica de outro comentário</span>
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={simIsLive} onChange={(e) => setSimIsLive(e.target.checked)} />
-          <span>Comentário em Live</span>
-        </label>
-      </div>
-
-      <button
-        type="button"
-        disabled={!(selectedRuleId || rules[0]?.rule_id)}
-        onClick={async () => {
-          const rid = selectedRuleId || rules[0]?.rule_id;
-          if (!rid) return;
-          const res = await commentDmApi.simulate({
-            rule_id: rid,
-            comment_text: simComment,
-            is_comment_reply: simIsReply,
-            is_live_comment: simIsLive,
-            simulated_button_clicks: simClickButton ? ["open"] : [],
-          });
-          setSimResult(res);
-        }}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-studio-info px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
-      >
-        <Play className="h-3.5 w-3.5" /> Rodar Simulação Passo a Passo
-      </button>
-
-      {simResult && (
-        <div className="rounded-lg border border-studio-strong bg-studio-frame p-3.5 space-y-2">
-          <div className="font-semibold">
-            {simResult.matched ? (
-              <span className="text-studio-success">Disparou regra: {simResult.rule_name}</span>
-            ) : (
-              <span className="text-studio-warning">Pulada: {simResult.skip_reason}</span>
-            )}
-          </div>
-          {simResult.trace.map((st) => (
-            <div key={st.step} className="rounded border border-studio bg-studio-canvas px-3 py-2 text-studio-primary">
-              <span className="font-mono text-[10px] text-studio-muted mr-2">
-                #{st.step} [{st.window_required}]
-              </span>
-              <span>{st.description}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  return <CommentDmSimulatorCard rules={rules} />;
 };

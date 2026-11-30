@@ -12,17 +12,21 @@ export interface AutomationsHubPageProps extends WorkflowsCanvasPageProps {
   initialTab?: AutomationsHubTabId;
   tabSignal?: { tab: AutomationsHubTabId; nonce: number } | null;
   onOpenInstagramConfig?: () => void;
+  onOpenGithubConfig?: () => void;
+  onOpenDeliverablesAgent?: (prompt?: string) => void;
 }
 
 /**
- * Hub unificado de Automações (Fase 47):
+ * Hub unificado de Automações (Fase 47 / v1.2.0):
  * Sub-sidebar recolhível alternando entre `Fluxos Criativos` (workflows IA)
- * e `Fluxos Instagram` com badge `BETA` (Comentário -> Direct).
+ * e `Fluxos Instagram` (Comentários, Stories & Direct).
  */
 export const AutomationsHubPage: React.FC<AutomationsHubPageProps> = ({
   initialTab = "creative_flows",
   tabSignal,
   onOpenInstagramConfig,
+  onOpenGithubConfig,
+  onOpenDeliverablesAgent,
   ...workflowProps
 }) => {
   const { t } = useI18n();
@@ -108,22 +112,17 @@ export const AutomationsHubPage: React.FC<AutomationsHubPageProps> = ({
             onClick={() => setActiveTab("instagram_dm")}
             className={`relative w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
               activeTab === "instagram_dm"
-                ? "bg-studio-warning/15 text-studio-warning font-semibold border border-studio-warning/35 shadow-sm"
+                ? "bg-studio-info/15 text-studio-info font-semibold border border-studio-info/30 shadow-sm"
                 : "text-studio-secondary hover:bg-studio-control-hover border border-transparent"
             }`}
           >
             {activeTab === "instagram_dm" && (
-              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-studio-warning" />
+              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-studio-info" />
             )}
             <div className="flex items-center gap-2.5 min-w-0">
-              <Instagram className="h-4 w-4 shrink-0 text-studio-warning" />
+              <Instagram className="h-4 w-4 shrink-0 text-studio-info" />
               {!collapsed && <span className="truncate">{t("automations.instagramFlows")}</span>}
             </div>
-            {!collapsed && (
-              <span className="shrink-0 rounded bg-studio-warning/15 border border-studio-warning/35 px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider text-studio-warning">
-                {t("automations.betaBadge")}
-              </span>
-            )}
           </button>
         </nav>
       </aside>
@@ -136,6 +135,8 @@ export const AutomationsHubPage: React.FC<AutomationsHubPageProps> = ({
             agentes={workflowProps.agentes}
             workflows={workflowProps.workflows}
             onOpenInstagramConfig={onOpenInstagramConfig}
+            onOpenGithubConfig={onOpenGithubConfig}
+            onOpenDeliverablesAgent={onOpenDeliverablesAgent}
           />
         )}
       </div>

@@ -278,7 +278,7 @@ export const ROSTER_15_AGENTES: readonly AgenteDefinicao[] = ([
     ordem_exibicao: 10,
     skills_paths: ["../skills-agents-bonus/gerador-de-entregaveis/SKILL.md"],
     prompt_base:
-      "Você é o Diretor de Operações & Entregáveis. Organize campanhas geradas em pacotes executivos e garanta envio claro para aprovação no WhatsApp e Cockpit Web.",
+      "Você é o Diretor de Operações & Entregáveis. Organize campanhas em PDFs executivos, checklists, planilhas e vitrines. No CriativoOS Desktop, use as ferramentas nativas `generate_deliverable_pdf` (HTML para PDF A4 real) e `publish_deliverable` (use `generate_pdf: true` + `html_content` para compilar o PDF e publicar direto no GitHub Pages autorizado e no Catálogo de Entregáveis Públicos das automações de Instagram).",
   },
   {
     agente_id: "inteligencia_competitiva",

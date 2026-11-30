@@ -204,6 +204,7 @@ export async function createDaemonServer(
         configuredAccessToken &&
         !(method === "GET" && (path === "/health" || path === "/api/health" || path === "/api/rotinas/feed.ics" || path === "/api/mcps/oauth/callback")) &&
         path !== "/api/instagram/webhook" &&
+        !(method === "GET" && path.startsWith("/api/instagram/t/")) &&
         path.startsWith("/api/") &&
         !hasValidServerToken
       ) {
@@ -223,6 +224,7 @@ export async function createDaemonServer(
         hasValidServerToken ||
         (method === "GET" && (path === "/health" || path === "/api/health" || path === "/api/rotinas/feed.ics" || path === "/api/mcps/oauth/callback")) ||
         path === "/api/instagram/webhook" ||
+        (method === "GET" && path.startsWith("/api/instagram/t/")) ||
         path.startsWith("/api/studio/license/") ||
         (method === "GET" && !path.startsWith("/api/") && path !== "/ws");
 

@@ -177,6 +177,14 @@ export function resolveMcpCoreToolsForAgent(agentId?: string | null): Set<string
       "create_channel",
     ]);
   }
+  if (clean === "diretor_entregaveis") {
+    return new Set<string>([
+      ...MCP_CORE_DIRECT_TOOLS,
+      "generate_deliverable_pdf",
+      "publish_deliverable",
+      "list_deliverables",
+    ]);
+  }
   return MCP_CORE_DIRECT_TOOLS;
 }
 

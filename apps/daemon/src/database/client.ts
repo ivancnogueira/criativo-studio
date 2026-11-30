@@ -125,6 +125,7 @@ export class CriativoDatabase {
       this.applyPhase17Migrations();
       this.applyChannelSettingsMigrations();
       this.applyPhase44Migrations();
+      this.applyPhase52Migrations();
       this.connection.exec(
         "CREATE INDEX IF NOT EXISTS idx_eventos_ocorrido_em ON eventos_orquestracao(ocorrido_em);",
       );
@@ -400,6 +401,24 @@ export class CriativoDatabase {
     if (!wfStepCols.has("structured_output_json")) {
       this.connection.exec("ALTER TABLE projecao_workflow_etapas ADD COLUMN structured_output_json TEXT;");
     }
+  }
+
+  private applyPhase52Migrations(): void {
+    this.ensureColumns("meta_comment_rules", [
+      { name: "trigger_type", definition: "TEXT NOT NULL DEFAULT 'comment'" },
+      { name: "folder_id", definition: "TEXT" },
+      { name: "deleted_at", definition: "TEXT" },
+      { name: "hide_rules_json", definition: "TEXT NOT NULL DEFAULT '{}'" },
+      { name: "flow_graph_json", definition: "TEXT" },
+      { name: "builder_mode", definition: "TEXT NOT NULL DEFAULT 'guided'" },
+      { name: "cooldown_sec", definition: "INTEGER NOT NULL DEFAULT 3600" },
+      { name: "cover_thumbnail_url", definition: "TEXT" },
+    ]);
+    this.ensureColumns("meta_comment_connection_config", [
+      { name: "last_poll_at", definition: "TEXT" },
+      { name: "last_poll_error", definition: "TEXT" },
+      { name: "cached_profile_json", definition: "TEXT" },
+    ]);
   }
 
   private transactionDepth = 0;

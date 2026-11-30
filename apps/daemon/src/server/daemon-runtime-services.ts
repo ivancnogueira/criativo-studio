@@ -514,13 +514,60 @@ export async function createDaemonRuntimeServices(
     db,
     vault,
     nativeStore: catalogService.nativeStore,
+    mcpStore: mcpGateway.store,
     wsHub,
     workspaceRoot: resolvedWorkspaceRoot,
     showcaseService,
     crmService,
     workflowEngine,
+    agentExecutor: {
+      replyInDmWindow: async ({ agentId, threadId, prompt }) => {
+        if (!messagingDepsReady) return "";
+        const targetAg = db.connection
+          .prepare("SELECT * FROM projecao_agentes WHERE agente_id = ? LIMIT 1;")
+          .get(agentId) as
+          | {
+              agente_id: string;
+              nome: string;
+              papel: string;
+              modelo_padrao: string;
+              config_json: string;
+            }
+          | undefined;
+        if (!targetAg) return "";
+        try {
+          const turnOut = await executeAgentConversationTurn({
+            deps: {
+              ...baseStudioDepsForLanes,
+              phase13: phase13Bundle,
+              sharedTables,
+              memoryManager,
+              memoryReview,
+              skillLearning,
+              historySearch,
+              libraryFolders,
+              handoffBus,
+              visualPreview,
+              uiBlockRegistry,
+              apiKeysBridge,
+              phase14: phase14Services,
+            },
+            agente: targetAg,
+            userPrompt: prompt,
+            threadId,
+            turnoId: `igdm-${randomUUID().slice(0, 8)}`,
+            isHandoff: true,
+            originalUserPrompt: prompt,
+          });
+          return (turnOut.agentMsg?.conteudo_markdown ?? "").trim().slice(0, 950);
+        } catch {
+          return "";
+        }
+      },
+    },
     fetchImpl: options.fetchImpl,
   });
+  phase14Services.deliverablePublisher = phase47Runtime.deliverablePublisher;
 
   const baseStudioDepsForLanes = {
     phase47: phase47Runtime,

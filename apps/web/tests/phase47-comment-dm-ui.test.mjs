@@ -8,11 +8,11 @@ import { esMessages } from "../../../packages/i18n/src/locales/es.ts";
 
 const WEB_ROOT = resolve(import.meta.dirname, "..");
 
-test("DM47-05: AutomationsHubPage exibe sub-sidebar Fluxos Criativos + Fluxos Instagram [BETA] sem alterar rail principal", () => {
+test("DM47-05 / IG53-01: AutomationsHubPage exibe sub-sidebar Fluxos Criativos + Fluxos Instagram (promovido fora de BETA) sem alterar rail principal", () => {
   const hubSrc = readFileSync(resolve(WEB_ROOT, "src/features/automations/AutomationsHubPage.tsx"), "utf8");
   assert.match(hubSrc, /creative_flows/);
   assert.match(hubSrc, /instagram_dm/);
-  assert.match(hubSrc, /automations\.betaBadge/);
+  assert.doesNotMatch(hubSrc, /automations\.betaBadge/);
 
   const railSrc = readFileSync(resolve(WEB_ROOT, "src/components/workspace-rail-quota-rings.tsx"), "utf8");
   assert.doesNotMatch(railSrc, /automacao_dm/);

@@ -18,6 +18,29 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.0",
+    data: "2026-11-30",
+    added: [
+      "Fluxos Instagram Pro promovidos para produção (fora do BETA), com Central 'Minhas Automações' em largura total, Dual-Theme Claro/Escuro, busca, filtros por gatilho/estado, visualização Lista e Grade, Pastas, Lixeira com restauração/exclusão definitiva, duplicação e 5 templates prontos em 1 clique.",
+      "Catálogo real de Posts e Reels do Instagram carregado diretamente da Meta Graph API (compatível com Instagram Login e Facebook Page), com miniaturas e avatar servidos via proxy seguro anti-CORS/anti-SSRF e diagnóstico imediato de saúde + botão 'Sincronizar Comentários Agora'.",
+      "Construtor Guiado Split-Screen estilo ManyChat com seletor visual de publicações, chips de palavras-chave, respostas públicas rotativas, Follow-Gate ('Seguir antes do link'), coleta de e-mail/WhatsApp para o CRM, modal 'Adicionar um link' (até 3 botões) e Mockup Interativo de iPhone ao vivo (Publicação, Comentários e DM).",
+      "Construtor Visual em Grafo (Canvas Híbrido) sincronizado sem perda com o Modo Guiado, oferecendo pan/zoom, auto-layout Organizar (Tidy), conexões por botão, inspetor completo de 9 blocos (incluindo ramificação branch_buttons editável), validador pré-ativação Meta e botão Simular (Dry-Run) direto na barra superior.",
+      "Novos gatilhos oficiais para Stories (Resposta e Menção em Story), Palavra-chave na DM e Resposta Padrão (aba Básico) com cooldown anti-spam por contato.",
+      "Moderação automática de comentários (ocultação fail-open de links, telefones, palavras proibidas ou após responder), rastreamento seguro de cliques/CTR (Zero-IP, anti-open-redirect) e follow-up cancelável automaticamente após clique ou resposta.",
+      "Publicação de Entregáveis Públicos (PDF A4 nativo + página web) via whitelist do GitHub Pages gerenciada direto em Apps -> GitHub, com verificação automática de propagação e integração em 1 clique nos botões das automações.",
+    ],
+    changed: [
+      "Conexão com a Meta simplificada em 2 modos principais (PC e VPS) com Relay SSE em tempo real (<1s), reconexão escalável com backoff exponencial + jitter e opção de fallback automático para Modo 1 caso o Relay fique offline.",
+      "Métricas e logs de Fluxos Instagram migrados para consultas SQL precisas (separando DMs reais enviadas de eventos de infraestrutura) com filtros por categoria e paginação server-side configurável (25/50/100/200 itens por página).",
+      "Painel de Fluxos Instagram atualizado automaticamente em tempo real via WebSocket (comment_dm:updated) e handoff de DM para Criativos IA conectado ao executor nativo dentro da janela oficial de 24h.",
+    ],
+    fixed: [
+      "Proteção completa contra envio duplicado de DMs em eventos simultâneos (standby + messaging + poller), divergência de IGSID entre comentário e Direct, re-cliques rápidos e mensagens espelho de botões.",
+      "Corrigida a varredura SQL de comentários no Modo Polling, a normalização unificada de conta_id em todas as rotas/analytics e o isolamento de cliques em botões postback de send_message e branch_buttons.",
+      "Eliminados disparos indevidos de autenticação OAuth no navegador para aplicativos configurados com API Key/PAT (como GitHub) e corrigido o auto-bootstrap do GitHub Pages em repositórios recém-criados.",
+    ],
+  },
+  {
     versao: "1.1.9",
     data: "2026-11-29",
     added: [

@@ -267,6 +267,17 @@ export class McpGateway {
     );
   }
 
+  private hasStaticCredentialHeader(server: McpServidorConfig): boolean {
+    const headers = server.headers ?? {};
+    return Object.entries(headers).some(
+      ([k, v]) =>
+        /^(authorization|x-api-key|api-key|x-auth-token)$/i.test(k.trim()) &&
+        typeof v === "string" &&
+        v.trim().length > 0 &&
+        !v.includes("***")
+    );
+  }
+
   private async ensureClientForServer(
     server: McpServidorConfig,
     accessToken?: string | null
@@ -327,16 +338,14 @@ export class McpGateway {
         if (useOAuth) {
           accessToken = await this.oauthProvider.getValidAccessToken(server.mcp_id);
           if (!accessToken) {
-            const notice: McpOAuthRequiredNotice = {
-              ok: false,
-              action: "sign_in",
+            // Descoberta passiva não deve abrir card/popup OAuth no chat antes de alguma tool do servidor ser efetivamente chamada
+            this.onServerStatusChanged?.({
               mcpId: server.mcp_id,
-              nome: server.nome,
-              appSlug: server.origemAppSlug,
-              motivo: `Sessão OAuth expirada ou ausente para '${server.nome}'.`,
-              agentId: agentId ?? null,
-            };
-            this.onOAuthRequired?.(notice);
+              ativo: server.ativo,
+              oauthStatus: this.oauthProvider.getOAuthStatus(server.mcp_id),
+              qtdFerramentas: server.qtdFerramentas,
+              ultimoErro: `Sessão OAuth expirada ou ausente para '${server.nome}'.`,
+            });
             return;
           }
         }
@@ -349,32 +358,17 @@ export class McpGateway {
             const existing = this.pool.get(server.mcp_id);
             if (existing) existing.needsSignIn = true;
 
-            const discovery = server.url
-              ? await discoverOAuthMetadata(server.url, err.wwwAuthenticate, this.fetchImpl).catch(
-                  () => null
-                )
-              : null;
-
-            const notice: McpOAuthRequiredNotice = {
-              ok: false,
-              action: "sign_in",
-              mcpId: server.mcp_id,
-              nome: server.nome,
-              appSlug: server.origemAppSlug,
-              motivo: redactMcpSecrets(
-                err.message,
-                collectSensitiveSecrets(server, [accessToken])
-              ),
-              authorizeUrl: discovery?.authorizationEndpoint ?? null,
-              agentId: agentId ?? null,
-            };
-            this.onOAuthRequired?.(notice);
+            const safeReason = redactMcpSecrets(
+              err.message,
+              collectSensitiveSecrets(server, [accessToken])
+            );
+            // Descoberta passiva atualiza apenas o status do servidor; o prompt OAuth só dispara em callMcpTool quando necessário
             this.onServerStatusChanged?.({
               mcpId: server.mcp_id,
               ativo: server.ativo,
               oauthStatus: this.oauthProvider.getOAuthStatus(server.mcp_id),
               qtdFerramentas: server.qtdFerramentas,
-              ultimoErro: notice.motivo,
+              ultimoErro: safeReason,
             });
           }
           // Servidores offline ou inacessíveis são ignorados silenciosamente sem derrubar o turno
@@ -501,6 +495,12 @@ export class McpGateway {
               this.oauthProvider.markAccountLost(server.mcp_id);
             }
           }
+        }
+
+        if (!hasOAuth && this.hasStaticCredentialHeader(server)) {
+          throw new Error(
+            `Credencial PAT/API Key recusada pelo servidor '${server.nome}'. Revise o token em Loja de Apps → ${server.nome}.`
+          );
         }
 
         const discovery = server.url

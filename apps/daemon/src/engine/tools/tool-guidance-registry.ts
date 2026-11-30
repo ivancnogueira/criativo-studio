@@ -76,6 +76,12 @@ const DOMAIN_GUIDANCE_RULES: readonly DomainGuidanceRule[] = [
       "[Guia Sites & Showcase] URLs públicas nunca devem apontar para IP bruto ou HTTP inseguro; use domínio HTTPS válido ou publicação no GitHub Pages.",
   },
   {
+    id: "public_deliverables",
+    matchNames: ["generate_deliverable_pdf", "publish_deliverable", "list_deliverables"],
+    guidance:
+      "[Guia Entregáveis Públicos] Use `generate_deliverable_pdf` para compilar HTML diagramado em PDF A4 real, ou `publish_deliverable` (com `generate_pdf: true` + `html_content`, `local_file_path` ou `external_https_url`) para publicar no GitHub Pages autorizado e no Catálogo de Entregáveis Públicos para as automações de Instagram.",
+  },
+  {
     id: "whatsapp",
     matchPrefixes: ["messaging_"],
     guidance:

@@ -596,6 +596,110 @@ export async function executePhase14ToolCall(
       };
     }
 
+    case "list_deliverables": {
+      if (!services.deliverablePublisher) {
+        return { ok: false, erro: "Serviço de Entregáveis Públicos não inicializado." };
+      }
+      const items = services.deliverablePublisher.listDeliverables(true);
+      const github = services.deliverablePublisher.getGithubIntegrationStatus();
+      return {
+        ok: true,
+        total: items.length,
+        github_status: github,
+        deliverables: items.map((d) => ({
+          deliverable_id: d.deliverable_id,
+          titulo: d.titulo,
+          descricao: d.descricao,
+          source_type: d.source_type,
+          public_https_url: d.public_https_url,
+        })),
+      };
+    }
+
+    case "generate_deliverable_pdf": {
+      if (!services.deliverablePublisher) {
+        return { ok: false, erro: "Serviço de Entregáveis Públicos não inicializado." };
+      }
+      const titulo = readStringArg(args, "titulo", "title") ?? "Entregável";
+      const htmlContent = readStringArg(args, "html_content", "html") ?? "";
+      const slug = readStringArg(args, "slug") ?? undefined;
+      const rawOrientation = readStringArg(args, "orientation", "pdf_orientation");
+      const orientation = rawOrientation === "landscape" ? "landscape" : "portrait";
+      const rendered = await services.deliverablePublisher.generateDeliverablePdf({
+        titulo,
+        html_content: htmlContent,
+        slug,
+        orientation,
+      });
+      return {
+        ok: true,
+        slug: rendered.slug,
+        local_file_path: rendered.relativePath,
+        file_name: rendered.fileName,
+        bytes: rendered.bytes,
+        engine: rendered.engine,
+        mensagem: `PDF "${rendered.fileName}" gerado com sucesso em ${rendered.relativePath} (${rendered.bytes} bytes, motor ${rendered.engine}). Agora você pode publicá-lo no Catálogo via publish_deliverable usando local_file_path="${rendered.relativePath}".`,
+      };
+    }
+
+    case "publish_deliverable": {
+      if (!services.deliverablePublisher) {
+        return { ok: false, erro: "Serviço de Entregáveis Públicos não inicializado." };
+      }
+      const titulo = readStringArg(args, "titulo", "title") ?? "";
+      const descricao = readStringArg(args, "descricao", "description") ?? "";
+      const externalUrl = readStringArg(args, "external_https_url", "url");
+      const localFilePath = readStringArg(args, "local_file_path", "file_path");
+      const htmlContent = readStringArg(args, "html_content", "html");
+      const slug = readStringArg(args, "slug");
+      const generatePdf = args.generate_pdf === true || args.generate_pdf === "true";
+      const rawOrientation = readStringArg(args, "pdf_orientation", "orientation");
+      const pdfOrientation = rawOrientation === "landscape" ? "landscape" : "portrait";
+      const rawSource = readStringArg(args, "source_type");
+      const sourceType =
+        rawSource === "external_https" || rawSource === "showcase_https" || rawSource === "github_pages"
+          ? rawSource
+          : externalUrl
+            ? "external_https"
+            : "github_pages";
+      const published = await services.deliverablePublisher.publishDeliverable({
+        titulo,
+        descricao,
+        slug: slug ?? undefined,
+        source_type: sourceType,
+        local_file_path: localFilePath ?? null,
+        html_content: htmlContent ?? null,
+        generate_pdf: generatePdf,
+        pdf_orientation: pdfOrientation,
+        external_https_url: externalUrl ?? null,
+        agente_id: ctx.agenteId,
+      });
+      const pdfFileName = published.local_artifact_path?.toLowerCase().endsWith(".pdf")
+        ? published.local_artifact_path.split("/").pop() ?? null
+        : null;
+      const pdfHttpsUrl =
+        pdfFileName && published.public_https_url.endsWith("/")
+          ? `${published.public_https_url}${encodeURIComponent(pdfFileName)}`
+          : null;
+      const liveVerified = published.live_verified === true;
+      const propagationStatus = published.propagation_status ?? "not_applicable";
+      const propagationNote =
+        propagationStatus === "online"
+          ? "Link verificado e já confirmado ONLINE (HTTP 200)."
+          : propagationStatus === "propagating"
+            ? "Publicado no GitHub e cadastrado no Catálogo, mas o GitHub Pages ainda está finalizando a propagação (normalmente leva de 1 a 3 minutos). Avise ao usuário para aguardar 1–3 minutos e atualizar a página caso veja erro 404 ao abrir imediatamente."
+            : "Link HTTPS cadastrado no Catálogo de Entregáveis Públicos.";
+      return {
+        ok: true,
+        deliverable: published,
+        public_https_url: published.public_https_url,
+        ...(pdfHttpsUrl ? { pdf_https_url: pdfHttpsUrl } : {}),
+        live_verified: liveVerified,
+        propagation_status: propagationStatus,
+        mensagem: `Entregável "${published.titulo}" salvo no Catálogo (${published.public_https_url}${pdfHttpsUrl ? ` · PDF direto: ${pdfHttpsUrl}` : ""}). ${propagationNote}`,
+      };
+    }
+
     default:
       throw new Error(`Ferramenta da Fase 14 desconhecida: ${toolName}`);
   }

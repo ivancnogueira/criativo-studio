@@ -2,6 +2,7 @@ import type { CriativoDatabase } from "../database/client.ts";
 import type { CrmService } from "../crm/crm-service.ts";
 import type { FetchLike } from "../engine/providers/provider-interface.ts";
 import type { NativeAppConnectionsStore } from "../marketplace/native-app-connections-store.ts";
+import type { McpServerStore } from "../mcp/mcp-server-store.ts";
 import type { ShowcaseSiteService } from "../server/showcase-service.ts";
 import type { WebSocketHub } from "../server/websocket-hub.ts";
 import type { VaultService } from "../vault/vault-service.ts";
@@ -11,13 +12,19 @@ import { DeliverablePublisherService } from "./deliverable-publisher-service.ts"
 import { MetaCommentDmClient } from "./meta-comment-dm-client.ts";
 import { MetaCommentDmEngine } from "./meta-comment-dm-engine.ts";
 import { MetaCommentPollingWorker } from "./meta-comment-polling-worker.ts";
+import { MetaCommentDmFoldersService } from "./meta-comment-dm-folders-service.ts";
 import { MetaCommentDmService } from "./meta-comment-dm-service.ts";
+import { MetaLinkTrackingService } from "./meta-link-tracking-service.ts";
+import { MetaMediaCatalogService } from "./meta-media-catalog-service.ts";
 import { MetaRelayClient } from "./meta-relay-client.ts";
 
 export interface Phase47RuntimeHandle {
   client: MetaCommentDmClient;
   engine: MetaCommentDmEngine;
   service: MetaCommentDmService;
+  foldersService: MetaCommentDmFoldersService;
+  linkTracker: MetaLinkTrackingService;
+  mediaCatalog: MetaMediaCatalogService;
   pollingWorker: MetaCommentPollingWorker;
   relayClient: MetaRelayClient;
   deliverablePublisher: DeliverablePublisherService;
@@ -32,6 +39,7 @@ export function createPhase47Runtime(deps: {
   db: CriativoDatabase;
   vault?: VaultService;
   nativeStore?: NativeAppConnectionsStore;
+  mcpStore?: McpServerStore;
   wsHub?: WebSocketHub;
   workspaceRoot: string;
   showcaseService?: ShowcaseSiteService;
@@ -49,6 +57,8 @@ export function createPhase47Runtime(deps: {
   const deliverablePublisher = new DeliverablePublisherService({
     db: deps.db,
     vault: deps.vault,
+    nativeStore: deps.nativeStore,
+    mcpStore: deps.mcpStore,
     showcaseService: deps.showcaseService,
     workspaceRoot: deps.workspaceRoot,
     fetchImpl: deps.fetchImpl,
@@ -63,13 +73,12 @@ export function createPhase47Runtime(deps: {
       })
     : undefined;
 
+  const linkTracker = new MetaLinkTrackingService({ db: deps.db });
+
   const engine = new MetaCommentDmEngine({
     db: deps.db,
     client,
     wsHub: deps.wsHub,
-    deliverableHooks: {
-      resolveSafeDeliverableUrl: (input) => deliverablePublisher.resolveSafeDeliverableUrl(input),
-    },
     crmHooks,
   });
 
@@ -79,12 +88,32 @@ export function createPhase47Runtime(deps: {
     wsHub: deps.wsHub,
   });
 
-  const pollingWorker = new MetaCommentPollingWorker({
+  engine.attachDeliverableHooks({
+    resolveSafeDeliverableUrl: (input) => deliverablePublisher.resolveSafeDeliverableUrl(input),
+    wrapTrackedUrl: (input) => {
+      const cfg = service.getConnectionConfig(input.contaId);
+      return linkTracker.wrapOutboundLink({
+        contaId: input.contaId,
+        ruleId: input.ruleId,
+        sessionId: input.sessionId,
+        targetUrl: input.destinationUrl,
+        buttonLabel: input.buttonLabel,
+        publicHttpsDomain: cfg.public_https_domain,
+      });
+    },
+    recordPostbackClick: (input) => linkTracker.recordPostbackClick(input),
+  });
+
+  const foldersService = new MetaCommentDmFoldersService({
+    db: deps.db,
+    service,
+    wsHub: deps.wsHub,
+  });
+
+  const mediaCatalog = new MetaMediaCatalogService({
     db: deps.db,
     vault: deps.vault,
     nativeStore: deps.nativeStore,
-    engine,
-    service,
     fetchImpl: deps.fetchImpl,
   });
 
@@ -96,10 +125,28 @@ export function createPhase47Runtime(deps: {
     fetchImpl: deps.fetchImpl,
   });
 
+  const pollingWorker = new MetaCommentPollingWorker({
+    db: deps.db,
+    vault: deps.vault,
+    nativeStore: deps.nativeStore,
+    engine,
+    service,
+    client,
+    mediaCatalog,
+    getRelayHealth: () => ({
+      sseConnected: relayClient.isSseConnected(),
+      offlineDurationMs: relayClient.getOfflineDurationMs(),
+    }),
+    fetchImpl: deps.fetchImpl,
+  });
+
   return {
     client,
     engine,
     service,
+    foldersService,
+    linkTracker,
+    mediaCatalog,
     pollingWorker,
     relayClient,
     deliverablePublisher,

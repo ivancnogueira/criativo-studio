@@ -6,6 +6,7 @@ import {
   SlidingTabs,
 } from "../../components/ui/CarbonControls";
 import { daemonApi } from "../../services/websocket-client";
+import { GithubPagesPublishCard } from "./GithubPagesPublishCard";
 import {
   formatPlatformAvailabilityNotice,
   isAppCompatibleWithCurrentPlatform,
@@ -461,6 +462,10 @@ export function MarketplaceAppDetailView({
             </div>
           ))}
         </section>
+      )}
+
+      {appDetail.slug === "github" && appAccounts.length > 0 && (
+        <GithubPagesPublishCard accounts={appAccounts} />
       )}
 
       <section className="space-y-4 rounded-[14px] border border-studio bg-studio-surface p-6">

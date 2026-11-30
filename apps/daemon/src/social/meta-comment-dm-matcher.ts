@@ -1,4 +1,4 @@
-import type { CommentDmRule } from "@criativo/contracts";
+import type { CommentDmRule, CommentHideRules } from "@criativo/contracts";
 
 export interface IncomingCommentEvent {
   contaId: string;
@@ -20,6 +20,42 @@ export interface CommentMatchEvaluation {
   skipReason: string | null;
   isCommentReply: boolean;
   livePrivateReplyOnly: boolean;
+}
+
+const DEFAULT_ACCOUNT_ALIASES = new Set(["", "principal", "default"]);
+
+/**
+ * Normaliza aliases da conta padrão (`null`, `""`, `"principal"`, `"default"`)
+ * para `"principal"`, mantendo contas explícitas nomeadas estritamente isoladas.
+ */
+export function normalizeMetaAccountScope(contaId?: string | null): string {
+  const raw = String(contaId ?? "").trim();
+  if (DEFAULT_ACCOUNT_ALIASES.has(raw.toLowerCase())) {
+    return "principal";
+  }
+  return raw;
+}
+
+export function matchesMetaAccountScope(
+  ruleContaId: string | null | undefined,
+  eventContaId: string | null | undefined,
+  activeDefaultAccountNumericId?: string | null,
+  activeDefaultContaId?: string | null,
+): boolean {
+  // Regra sem conta específica (`null`/vazio) aplica-se a qualquer conta da instância
+  if (ruleContaId === null || ruleContaId === undefined || ruleContaId.trim() === "") {
+    return true;
+  }
+  const normRule = normalizeMetaAccountScope(ruleContaId);
+  const normEvent = normalizeMetaAccountScope(eventContaId);
+  if (normRule === normEvent) return true;
+  const defaultAliases = new Set<string>(["principal"]);
+  if (activeDefaultAccountNumericId?.trim()) defaultAliases.add(activeDefaultAccountNumericId.trim());
+  if (activeDefaultContaId?.trim()) defaultAliases.add(normalizeMetaAccountScope(activeDefaultContaId));
+  if (defaultAliases.has(normRule) && defaultAliases.has(normEvent)) {
+    return true;
+  }
+  return false;
 }
 
 export function normalizeTriggerText(input: string): string {
@@ -77,15 +113,30 @@ function matchesNegativeKeyword(rule: CommentDmRule, normalizedText: string): bo
 export function evaluateCommentTrigger(
   event: IncomingCommentEvent,
   rules: CommentDmRule[],
-  options?: { ignoreInactive?: boolean }
+  options?: {
+    ignoreInactive?: boolean;
+    activeDefaultAccountId?: string | null;
+    activeDefaultContaId?: string | null;
+  }
 ): CommentMatchEvaluation {
   const isCommentReply = detectIsCommentReply(event);
   const normalizedText = normalizeTriggerText(event.text);
   let lastReason: string | null = "no_rule_matched";
 
   const scopedRules = rules.filter((r) => {
+    if (r.deleted_at) return false;
+    if ((r.trigger_type ?? "comment") !== "comment") return false;
     if (options?.ignoreInactive !== true && !r.ativo) return false;
-    if (r.conta_id && r.conta_id.trim() !== event.contaId.trim()) return false;
+    if (
+      !matchesMetaAccountScope(
+        r.conta_id,
+        event.contaId,
+        options?.activeDefaultAccountId,
+        options?.activeDefaultContaId,
+      )
+    ) {
+      return false;
+    }
     return true;
   });
 
@@ -137,4 +188,114 @@ export function evaluateCommentTrigger(
     isCommentReply,
     livePrivateReplyOnly: false,
   };
+}
+
+export interface DmOrStoryTriggerEvent {
+  contaId: string;
+  text?: string | null;
+  isStoryReply?: boolean;
+  isStoryMention?: boolean;
+}
+
+/**
+ * Avalia novos gatilhos fora de comentário seguindo precedência estrita:
+ * 1) story_mention / story_reply -> 2) dm_keyword -> 3) default_reply.
+ */
+export function evaluateDmOrStoryTrigger(
+  event: DmOrStoryTriggerEvent,
+  rules: CommentDmRule[],
+  options?: {
+    ignoreInactive?: boolean;
+    activeDefaultAccountId?: string | null;
+    activeDefaultContaId?: string | null;
+  },
+): { matched: boolean; rule: CommentDmRule | null; skipReason: string | null } {
+  const normalizedText = normalizeTriggerText(event.text ?? "");
+  const scoped = rules.filter((r) => {
+    if (r.deleted_at) return false;
+    if (options?.ignoreInactive !== true && !r.ativo) return false;
+    return matchesMetaAccountScope(
+      r.conta_id,
+      event.contaId,
+      options?.activeDefaultAccountId,
+      options?.activeDefaultContaId,
+    );
+  });
+
+  if (event.isStoryMention) {
+    const mentionRule = scoped.find((r) => r.trigger_type === "story_mention");
+    if (mentionRule) return { matched: true, rule: mentionRule, skipReason: null };
+  }
+
+  if (event.isStoryReply) {
+    for (const rule of scoped.filter((r) => r.trigger_type === "story_reply")) {
+      if (matchesNegativeKeyword(rule, normalizedText)) continue;
+      if (rule.match_mode === "any" || matchesKeywords(rule, normalizedText)) {
+        return { matched: true, rule, skipReason: null };
+      }
+    }
+  }
+
+  if (normalizedText.length > 0) {
+    for (const rule of scoped.filter((r) => r.trigger_type === "dm_keyword")) {
+      if (matchesNegativeKeyword(rule, normalizedText)) continue;
+      if (matchesKeywords(rule, normalizedText)) {
+        return { matched: true, rule, skipReason: null };
+      }
+    }
+  }
+
+  const defaultRule = scoped.find((r) => r.trigger_type === "default_reply");
+  if (defaultRule) {
+    return { matched: true, rule: defaultRule, skipReason: null };
+  }
+
+  return { matched: false, rule: null, skipReason: "no_dm_or_story_rule_matched" };
+}
+
+/**
+ * Avalia regras de ocultação automática de comentários (regex lineares anti-ReDoS).
+ */
+export function shouldHideComment(
+  text: string,
+  hideRules?: CommentHideRules | null,
+  replied = false,
+): { shouldHide: boolean; reason: string | null } {
+  if (!hideRules || !hideRules.enabled) return { shouldHide: false, reason: null };
+  if (hideRules.hide_all) return { shouldHide: true, reason: "hide_all" };
+  if (hideRules.hide_after_reply && replied) return { shouldHide: true, reason: "hide_after_reply" };
+
+  const raw = String(text ?? "");
+  if (hideRules.hide_links) {
+    const lower = raw.toLowerCase();
+    if (
+      lower.includes("http://") ||
+      lower.includes("https://") ||
+      lower.includes("www.") ||
+      /\b[a-z0-9-]{2,}\.(?:com|com\.br|net|org|io|me|ly|app|site|shop|link)\b/.test(lower)
+    ) {
+      return { shouldHide: true, reason: "hide_links" };
+    }
+  }
+
+  if (hideRules.hide_phones) {
+    const runs = raw.match(/\d[\d\s().-]{6,18}\d/g) ?? [];
+    for (const run of runs) {
+      const digits = run.replace(/\D/g, "");
+      if (digits.length >= 8 && digits.length <= 15) {
+        return { shouldHide: true, reason: "hide_phones" };
+      }
+    }
+  }
+
+  if (hideRules.hide_keywords && hideRules.hide_keywords.length > 0) {
+    const norm = normalizeTriggerText(raw);
+    const hit = hideRules.hide_keywords
+      .map(normalizeTriggerText)
+      .filter(Boolean)
+      .find((kw) => norm.includes(kw));
+    if (hit) return { shouldHide: true, reason: `hide_keyword:${hit}` };
+  }
+
+  return { shouldHide: false, reason: null };
 }

@@ -349,7 +349,7 @@ export async function fetchMetaAccountAndMediaInsights(
   // 1. Perfil básico da conta
   const profileUrl = `${graphBase}/${encodeURIComponent(
     creds.accountId
-  )}?fields=id,username,name,followers_count,follows_count,media_count&access_token=${encodeURIComponent(
+  )}?fields=id,username,name,profile_picture_url,followers_count,follows_count,media_count&access_token=${encodeURIComponent(
     creds.accessToken
   )}`;
   const profileRes = await fetchFn(profileUrl, { method: "GET" });
@@ -426,7 +426,7 @@ export async function fetchMetaAccountAndMediaInsights(
 
   const mediaUrl = `${graphBase}/${encodeURIComponent(
     creds.accountId
-  )}/media?fields=id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count&limit=${limitPosts}&access_token=${encodeURIComponent(
+  )}/media?fields=id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count&limit=${limitPosts}&access_token=${encodeURIComponent(
     creds.accessToken
   )}`;
   const mediaRes = await fetchFn(mediaUrl, { method: "GET" });

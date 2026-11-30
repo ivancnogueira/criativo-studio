@@ -1,11 +1,14 @@
+import { randomUUID } from "node:crypto";
 import type {
+  CommentDmActionLog,
   CommentDmRule,
   CommentDmSession,
   DryRunSimulationInput,
   DryRunSimulationResult,
   DryRunTraceStep,
 } from "@criativo/contracts";
-import { evaluateCommentTrigger } from "./meta-comment-dm-matcher.ts";
+import type { CriativoDatabase } from "../database/client.ts";
+import { evaluateCommentTrigger, evaluateDmOrStoryTrigger } from "./meta-comment-dm-matcher.ts";
 
 export function currentHourBucketUtc(date = new Date()): string {
   return date.toISOString().slice(0, 13);
@@ -26,6 +29,152 @@ export function pickRandomMessage(items: string[], fallback = ""): string {
   return clean[Math.floor(Math.random() * clean.length)]!;
 }
 
+export function consumeRateQuotaSql(
+  db: CriativoDatabase,
+  contaId: string,
+  limit: number,
+): { allowed: boolean; used: number; limit: number } {
+  const bucket = currentHourBucketUtc();
+  const nowIso = new Date().toISOString();
+  const row = db.connection
+    .prepare("SELECT request_count FROM meta_comment_rate_buckets WHERE conta_id = ? AND hour_bucket_utc = ? LIMIT 1;")
+    .get(contaId, bucket) as { request_count: number } | undefined;
+  const used = Number(row?.request_count ?? 0);
+  if (used >= limit) return { allowed: false, used, limit };
+  db.connection
+    .prepare(
+      `INSERT INTO meta_comment_rate_buckets (conta_id, hour_bucket_utc, request_count, atualizado_em)
+       VALUES (?, ?, 1, ?)
+       ON CONFLICT(conta_id, hour_bucket_utc) DO UPDATE SET
+         request_count = meta_comment_rate_buckets.request_count + 1,
+         atualizado_em = excluded.atualizado_em;`,
+    )
+    .run(contaId, bucket, nowIso);
+  return { allowed: true, used: used + 1, limit };
+}
+
+export function logCommentDmActionSql(
+  db: CriativoDatabase,
+  input: Omit<CommentDmActionLog, "log_id" | "criado_em">,
+): void {
+  db.connection
+    .prepare(
+      `INSERT INTO meta_comment_action_logs (
+         log_id, conta_id, rule_id, session_id, comment_id, event_kind, outcome, reason, details_json, criado_em
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+    )
+    .run(
+      `cdlog-${randomUUID().slice(0, 12)}`,
+      input.conta_id,
+      input.rule_id,
+      input.session_id,
+      input.comment_id,
+      input.event_kind,
+      input.outcome,
+      input.reason,
+      JSON.stringify(input.details ?? {}),
+      new Date().toISOString(),
+    );
+}
+
+export function updateDmSessionSql(db: CriativoDatabase, session: CommentDmSession): void {
+  session.atualizado_em = new Date().toISOString();
+  db.connection
+    .prepare(
+      `UPDATE meta_dm_flow_sessions
+       SET ig_user_id = ?, window_24h_expires_at = ?, current_node_id = ?, waiting_for = ?,
+           collected_data_json = ?, next_run_at = ?, status = ?, atualizado_em = ?
+       WHERE session_id = ?;`,
+    )
+    .run(
+      session.ig_user_id,
+      session.window_24h_expires_at,
+      session.current_node_id,
+      session.waiting_for,
+      JSON.stringify(session.collected_data),
+      session.next_run_at,
+      session.status,
+      session.atualizado_em,
+      session.session_id,
+    );
+}
+
+export function insertPendingApprovalSql(
+  db: CriativoDatabase,
+  input: {
+    ruleId: string;
+    contaId: string;
+    commentId: string;
+    mediaId: string;
+    senderIgId: string;
+    senderUsername: string | null;
+    commentText: string;
+    publicReply: string | null;
+    openingText: string;
+  },
+): string {
+  const approvalId = `cdapr-${randomUUID().slice(0, 12)}`;
+  db.connection
+    .prepare(
+      `INSERT INTO meta_comment_pending_approvals (
+         approval_id, rule_id, conta_id, comment_id, media_id, sender_ig_id,
+         sender_username, comment_text, proposed_public_reply, proposed_dm_text,
+         status, decided_by, criado_em, decided_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', NULL, ?, NULL);`,
+    )
+    .run(
+      approvalId,
+      input.ruleId,
+      input.contaId,
+      input.commentId,
+      input.mediaId,
+      input.senderIgId,
+      input.senderUsername,
+      input.commentText,
+      input.publicReply,
+      input.openingText,
+      new Date().toISOString(),
+    );
+  return approvalId;
+}
+
+export function checkAndTouchDefaultReplyCooldownSql(
+  db: CriativoDatabase,
+  contaId: string,
+  igUserId: string,
+  cooldownSec: number,
+): { allowed: boolean; remainingSec: number } {
+  const numericCooldown = Number(cooldownSec);
+  const safeCooldown = Number.isFinite(numericCooldown) && numericCooldown >= 0 ? numericCooldown : 3600;
+  if (safeCooldown <= 0) {
+    return { allowed: true, remainingSec: 0 };
+  }
+  const nowMs = Date.now();
+  const row = db.connection
+    .prepare(
+      `SELECT last_sent_at FROM meta_dm_default_reply_cooldowns
+       WHERE conta_id = ? AND ig_user_id = ? LIMIT 1;`,
+    )
+    .get(contaId, igUserId) as { last_sent_at: string } | undefined;
+
+  if (row?.last_sent_at) {
+    const elapsedSec = Math.floor((nowMs - Date.parse(row.last_sent_at)) / 1000);
+    if (Number.isFinite(elapsedSec) && elapsedSec < safeCooldown) {
+      return { allowed: false, remainingSec: safeCooldown - elapsedSec };
+    }
+  }
+
+  const nowIso = new Date(nowMs).toISOString();
+  db.connection
+    .prepare(
+      `INSERT INTO meta_dm_default_reply_cooldowns (conta_id, ig_user_id, last_sent_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(conta_id, ig_user_id) DO UPDATE SET last_sent_at = excluded.last_sent_at;`,
+    )
+    .run(contaId, igUserId, nowIso);
+  return { allowed: true, remainingSec: 0 };
+}
+
 export function safeJsonParse<T>(raw: unknown, fallback: T): T {
   if (typeof raw !== "string" || !raw) return fallback;
   try {
@@ -36,11 +185,26 @@ export function safeJsonParse<T>(raw: unknown, fallback: T): T {
 }
 
 export function mapRuleRow(row: Record<string, unknown>): CommentDmRule {
+  const rawHide = safeJsonParse<CommentDmRule["hide_rules"]>(row.hide_rules_json, null);
+  const hideRules =
+    rawHide && typeof rawHide === "object" && "enabled" in rawHide ? rawHide : null;
+  const rawGraph = safeJsonParse<CommentDmRule["flow_graph"]>(row.flow_graph_json, null);
+  const triggerRaw = String(row.trigger_type ?? "comment");
+  const triggerType = (
+    ["comment", "story_reply", "story_mention", "dm_keyword", "default_reply"].includes(triggerRaw)
+      ? triggerRaw
+      : "comment"
+  ) as NonNullable<CommentDmRule["trigger_type"]>;
+  const builderMode = String(row.builder_mode ?? "guided") === "graph" ? "graph" : "guided";
+
   return {
     rule_id: String(row.rule_id),
     conta_id: row.conta_id ? String(row.conta_id) : null,
     nome: String(row.nome),
     ativo: Number(row.ativo) === 1,
+    trigger_type: triggerType,
+    folder_id: row.folder_id ? String(row.folder_id) : null,
+    deleted_at: row.deleted_at ? String(row.deleted_at) : null,
     match_mode: String(row.match_mode) as CommentDmRule["match_mode"],
     keywords: safeJsonParse(row.keywords_json, []),
     negative_keywords: safeJsonParse(row.negative_keywords_json, []),
@@ -57,6 +221,14 @@ export function mapRuleRow(row: Record<string, unknown>): CommentDmRule {
     }),
     flow_nodes: safeJsonParse(row.flow_nodes_json, []),
     crm_tags: safeJsonParse(row.crm_tags_json, []),
+    hide_rules: hideRules,
+    flow_graph: rawGraph,
+    builder_mode: builderMode,
+    cooldown_sec:
+      row.cooldown_sec !== undefined && row.cooldown_sec !== null && Number.isFinite(Number(row.cooldown_sec))
+        ? Math.max(0, Number(row.cooldown_sec))
+        : 3600,
+    cover_thumbnail_url: row.cover_thumbnail_url ? String(row.cover_thumbnail_url) : null,
     criado_em: String(row.criado_em),
     atualizado_em: String(row.atualizado_em),
   };
@@ -87,6 +259,86 @@ export function simulateCommentDmFlow(
   rule: CommentDmRule,
   input: DryRunSimulationInput
 ): DryRunSimulationResult {
+  const effectiveTrigger = input.trigger_type ?? rule.trigger_type ?? "comment";
+
+  if (effectiveTrigger !== "comment") {
+    const dmEval = evaluateDmOrStoryTrigger(
+      {
+        contaId: rule.conta_id ?? "sim-conta",
+        text: input.comment_text,
+        isStoryReply: effectiveTrigger === "story_reply",
+        isStoryMention: effectiveTrigger === "story_mention",
+      },
+      [{ ...rule, ativo: true }],
+      {},
+    );
+    if (!dmEval.matched) {
+      const reason = dmEval.skipReason ?? "trigger_not_matched";
+      return {
+        matched: false,
+        rule_id: rule.rule_id,
+        rule_name: rule.nome,
+        skip_reason: reason,
+        requires_human_approval: rule.require_human_approval,
+        public_reply_preview: null,
+        opening_dm_preview: null,
+        trace: [
+          {
+            step: 1,
+            stage: "trigger_evaluation",
+            window_required: "system",
+            window_open: true,
+            description: `Regra (${effectiveTrigger}) não disparada: ${reason}`,
+          },
+        ],
+      };
+    }
+
+    const trace: DryRunTraceStep[] = [];
+    let stepNum = 1;
+    const triggerLabelMap: Record<string, string> = {
+      story_reply: "Resposta de Story",
+      story_mention: "Menção em Story",
+      dm_keyword: "Palavra-chave no Direct",
+      default_reply: "Resposta Padrão do Direct",
+    };
+    trace.push({
+      step: stepNum++,
+      stage: effectiveTrigger,
+      window_required: "24h_dm_open",
+      window_open: true,
+      description: `Gatilho '${triggerLabelMap[effectiveTrigger] ?? effectiveTrigger}' recebido — janela oficial de 24h aberta imediatamente.`,
+    });
+    if (rule.opening_message.text?.trim()) {
+      trace.push({
+        step: stepNum++,
+        stage: "opening_dm_24h",
+        window_required: "24h_dm_open",
+        window_open: true,
+        description: `Mensagem de abertura (DM 24h): "${rule.opening_message.text.trim()}"`,
+      });
+    }
+    for (const node of rule.flow_nodes) {
+      trace.push({
+        step: stepNum++,
+        stage: node.type,
+        window_required: "24h_dm_open",
+        window_open: true,
+        description: `Bloco '${node.type}' (${node.label || node.node_id}) executado dentro da janela de 24h.`,
+      });
+    }
+    return {
+      matched: true,
+      rule_id: rule.rule_id,
+      rule_name: rule.nome,
+      skip_reason: null,
+      requires_human_approval: rule.require_human_approval,
+      public_reply_preview: null,
+      opening_dm_preview: rule.opening_message,
+      trace,
+    };
+  }
+
   const evalRes = evaluateCommentTrigger(
     {
       contaId: rule.conta_id ?? "sim-conta",

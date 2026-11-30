@@ -91,7 +91,10 @@ import {
   DEFAULT_CORE_EXPOSED_TOOLS,
   LazyToolRouter,
 } from "../../engine/tools/lazy-tool-router.ts";
-import { MCP_CORE_DIRECT_TOOLS } from "../../mcp/mcp-lazy-catalog.ts";
+import {
+  MCP_CORE_DIRECT_TOOLS,
+  resolveMcpCoreToolsForAgent,
+} from "../../mcp/mcp-lazy-catalog.ts";
 import type { StudioRoutesDeps } from "./route-helpers.ts";
 import { safeJsonParse } from "./route-helpers.ts";
 import type { ChatProgressReport } from "./agent-enrichment-helpers.ts";
@@ -343,6 +346,12 @@ export async function prepareAgentReplySetup(
     );
   }
 
+  if (turnPlan.mode === "action" && agente.agente_id === "diretor_entregaveis") {
+    promptBaseParts.push(
+      "FERRAMENTAS NATIVAS DE ENTREGÁVEIS: No CriativoOS Desktop, você possui as ferramentas nativas `generate_deliverable_pdf` (compila HTML diagramado com quebras de página em PDF A4 real) e `publish_deliverable` (passe `generate_pdf: true` junto com `html_content` para compilar o PDF real e publicar automaticamente no GitHub Pages autorizado e no Catálogo de Entregáveis Públicos em 1 passo). Use-as diretamente sem tentar rodar scripts externos nem sugerir login OAuth do GitHub. Ao responder: se `propagation_status` for `online`, confirme que o link já foi verificado no ar; se for `propagating`, avise claramente para aguardar 1–3 minutos caso apareça 404 ao abrir imediatamente."
+    );
+  }
+
   const promptBase = promptBaseParts.join("\n\n");
   const activeScopeSet = new Set(turnPlan.mcpScopes);
   const effectiveMcpTools = turnPlan.includeExternalMcps ? mcpTools : [];
@@ -391,8 +400,9 @@ export async function prepareAgentReplySetup(
   }
   const rawAvailableChatTools = Array.from(availableChatToolsMap.values());
   const lazyToolsEnabled = config.lazy_tools_enabled !== false;
+  const baseCoreForAgent = resolveMcpCoreToolsForAgent(agente.agente_id);
   const effectiveCoreTools = new Set<string>(
-    turnPlan.attachBrandImages ? [...MCP_CORE_DIRECT_TOOLS, "generate_image"] : MCP_CORE_DIRECT_TOOLS
+    turnPlan.attachBrandImages ? [...baseCoreForAgent, "generate_image"] : baseCoreForAgent
   );
   if (turnPlan.mcpScopes.includes("schedule")) {
     for (const sName of DEFAULT_CORE_EXPOSED_TOOLS) {

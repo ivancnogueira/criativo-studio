@@ -10,6 +10,7 @@ import type { MemoryReviewService } from "../../engine/runner/memory-review-serv
 import type { SkillLearningService } from "../../engine/runner/skill-learning-service.ts";
 import type { UiBlockRegistry } from "../../engine/runner/ui-block-registry.ts";
 import type { LicenseClientService } from "../../license/license-service.ts";
+import type { DeliverablePublisherService } from "../../social/deliverable-publisher-service.ts";
 import type { ApiKeysBridge, OrigemTurnoApiKey } from "../../vault/api-keys-bridge.ts";
 import type { WebSocketHub } from "../websocket-hub.ts";
 export const PHASE14_TOOLS_SCHEMA: ToolDefinition[] = [
@@ -516,6 +517,78 @@ export const PHASE14_TOOLS_SCHEMA: ToolDefinition[] = [
       },
     },
   },
+  {
+    name: "generate_deliverable_pdf",
+    description:
+      "Compila um documento HTML diagramado (com múltiplas páginas via CSS `page-break-after: always`) em um arquivo PDF real salvo no workspace (`saidas/entregaveis/<slug>/<slug>.pdf`), pronto para anexar ou publicar via `publish_deliverable`.",
+    parameters: {
+      type: "object",
+      properties: {
+        titulo: { type: "string", description: "Título do PDF (ex.: Guia Prático de Automação)." },
+        html_content: {
+          type: "string",
+          description: "HTML completo diagramado com estilos inline/CSS e quebras de página (`page-break-after: always`).",
+        },
+        orientation: {
+          type: "string",
+          enum: ["portrait", "landscape"],
+          description: "Orientação A4 do PDF (padrão: 'portrait').",
+        },
+        slug: { type: "string", description: "Slug curto opcional para o nome do arquivo PDF." },
+      },
+      required: ["titulo", "html_content"],
+    },
+  },
+  {
+    name: "publish_deliverable",
+    description:
+      "Publica um entregável (PDF gerado automaticamente via `generate_pdf: true` + `html_content`, arquivo local via `local_file_path`, página HTML interativa ou link externo HTTPS) no Catálogo de Entregáveis Públicos (GitHub Pages autorizado em Apps → GitHub), retornando link HTTPS pronto para os botões das automações de Instagram.",
+    parameters: {
+      type: "object",
+      properties: {
+        titulo: { type: "string", description: "Título claro do entregável (ex.: Guia Prático de Automação)." },
+        descricao: { type: "string", description: "Descrição breve exibida no catálogo e na página de download." },
+        source_type: {
+          type: "string",
+          enum: ["github_pages", "external_https", "showcase_https"],
+          description: "Origem pública HTTPS (padrão: 'github_pages' se GitHub conectado, ou 'external_https').",
+        },
+        generate_pdf: {
+          type: "boolean",
+          description:
+            "Se true junto com `html_content`, compila automaticamente um arquivo PDF real (A4) e publica tanto o PDF quanto a página de download/visualização no GitHub Pages em 1 passo.",
+        },
+        pdf_orientation: {
+          type: "string",
+          enum: ["portrait", "landscape"],
+          description: "Orientação A4 quando `generate_pdf` for true (padrão: 'portrait').",
+        },
+        local_file_path: {
+          type: "string",
+          description: "Caminho relativo no workspace de um arquivo já gerado (ex.: saidas/entregaveis/guia/guia.pdf).",
+        },
+        html_content: {
+          type: "string",
+          description: "HTML completo da página web interativa OU do documento a compilar em PDF (quando `generate_pdf: true`).",
+        },
+        external_https_url: {
+          type: "string",
+          description: "URL pública HTTPS já hospedada (Drive, Notion, site) quando source_type='external_https'.",
+        },
+        slug: { type: "string", description: "Slug curto opcional para a URL pública." },
+      },
+      required: ["titulo"],
+    },
+  },
+  {
+    name: "list_deliverables",
+    description:
+      "Lista todos os entregáveis públicos HTTPS disponíveis no catálogo do estúdio e informa se o app GitHub está conectado em Apps & Integrações para publicação automática no GitHub Pages.",
+    parameters: {
+      type: "object",
+      properties: {},
+    },
+  },
 ];
 
 export const PHASE14_TOOL_NAMES: ReadonlySet<string> = new Set(
@@ -540,6 +613,7 @@ export interface Phase14ToolServices {
   uiBlockRegistry?: UiBlockRegistry;
   apiKeysBridge?: ApiKeysBridge;
   licenseService?: LicenseClientService;
+  deliverablePublisher?: DeliverablePublisherService;
   workspaceRoot?: string;
   productRoot?: string;
   isAgentBusy?: (agenteId: string) => { busy: boolean; policy: "steer" | "queue" };

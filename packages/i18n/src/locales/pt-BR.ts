@@ -66,6 +66,22 @@ export const ptBRMessages = {
   "commentDm.tab.connection": "Conexão (3 Modos)",
   "commentDm.tab.simulator": "Simulador Dry-Run",
   "commentDm.tab.approvalsLogs": "Aprovação & Logs",
+  "commentDm.nav.myAutomations": "Minhas Automações",
+  "commentDm.nav.basic": "Básico / Resposta Padrão",
+  "commentDm.nav.connection": "Conexão & Diagnóstico",
+  "commentDm.actions.newAutomation": "Nova Automação",
+  "commentDm.actions.newFolder": "Nova Pasta",
+  "commentDm.actions.trash": "Lixeira",
+  "commentDm.actions.syncNow": "Sincronizar Comentários Agora",
+  "commentDm.builder.guided": "Guiado",
+  "commentDm.builder.graph": "Grafo Visual",
+  "commentDm.triggers.comment": "Comentário em Post/Reel",
+  "commentDm.triggers.storyReply": "Resposta em Story",
+  "commentDm.triggers.storyMention": "Menção em Story",
+  "commentDm.triggers.dmKeyword": "Palavra-chave na DM",
+  "commentDm.triggers.defaultReply": "Resposta Padrão da DM",
+  "commentDm.moderation.autoHide": "Ocultar comentários automaticamente",
+  "commentDm.validation.fixBeforeActivate": "Corrija os erros estruturais antes de ativar.",
 } as const;
 
 export type I18nMessageKey = keyof typeof ptBRMessages;

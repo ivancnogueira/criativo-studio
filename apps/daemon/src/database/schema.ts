@@ -7,6 +7,7 @@ import { SCHEMA_THREADS_INTEGRATIONS_TABLES } from "./schema-threads-integration
 import { SCHEMA_PHASE36_TABLES } from "./schema-phase36.ts";
 import { SCHEMA_PHASE44_TABLES } from "./schema-phase44.ts";
 import { SCHEMA_PHASE47_TABLES, SCHEMA_PHASE47_TABLE_NAMES } from "./schema-phase47.ts";
+import { SCHEMA_PHASE52_TABLES, SCHEMA_PHASE52_TABLE_NAMES } from "./schema-phase52.ts";
 
 export type { SchemaTableDefinition };
 
@@ -17,6 +18,7 @@ export const SCHEMA_TABLES: readonly SchemaTableDefinition[] = [
   ...SCHEMA_PHASE36_TABLES,
   ...SCHEMA_PHASE44_TABLES,
   ...SCHEMA_PHASE47_TABLES,
+  ...SCHEMA_PHASE52_TABLES,
 ];
 
 export const SCHEMA_TABLE_NAMES = [
@@ -86,4 +88,5 @@ export const SCHEMA_TABLE_NAMES = [
   "meta_first_comments_queue",
   "meta_media_audit_logs",
   ...SCHEMA_PHASE47_TABLE_NAMES,
+  ...SCHEMA_PHASE52_TABLE_NAMES,
 ] as const;

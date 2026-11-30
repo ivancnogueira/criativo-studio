@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import type {
   AgenteRegistro,
-  CommentDmActionLog,
+  AutomationFolderRecord,
   CommentDmAnalyticsSummary,
   CommentDmApprovalItem,
   CommentDmRule,
@@ -12,65 +12,82 @@ import type {
 } from "@criativo/contracts";
 import {
   Activity,
-  CheckCircle2,
   FlaskConical,
   Link2,
   Package,
-  Plus,
-  Power,
   RefreshCw,
-  ShieldAlert,
+  SlidersHorizontal,
   Sparkles,
-  Trash2,
-  XCircle,
+  Workflow,
 } from "lucide-react";
 import { useI18n } from "../../../i18n/I18nContext";
 import { commentDmApi } from "../../../lib/comment-dm-api";
+import { subscribeWsEvent } from "../../../services/ws-transport";
+import { AutomationsListSection } from "./AutomationsListSection";
+import { InstagramAutomationEditorShell } from "./builder/InstagramAutomationEditorShell";
+import { CommentDmApprovalsLogsTab } from "./CommentDmApprovalsLogsTab";
 import { CommentDmConnectionAndSimulator } from "./CommentDmConnectionAndSimulator";
 import { CommentDmDeliverablesPanel } from "./CommentDmDeliverablesPanel";
-import { CommentDmRuleEditorModal } from "./CommentDmRuleEditorModal";
+import { DefaultReplyBasicTab } from "./DefaultReplyBasicTab";
+import { NewAutomationTemplateModal } from "./NewAutomationTemplateModal";
 
-type InnerTab = "rules" | "deliverables" | "connection" | "simulator" | "approvals";
+type InnerTab = "automations" | "basic" | "deliverables" | "connection" | "simulator" | "approvals";
 
 export interface CommentDmAutomationPageProps {
   agentes: AgenteRegistro[];
   workflows: WorkflowVisual[];
   onOpenInstagramConfig?: () => void;
+  onOpenGithubConfig?: () => void;
+  onOpenDeliverablesAgent?: (prompt?: string) => void;
 }
 
 export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = ({
   agentes,
   workflows,
   onOpenInstagramConfig,
+  onOpenGithubConfig,
+  onOpenDeliverablesAgent,
 }) => {
   const { t } = useI18n();
-  const [innerTab, setInnerTab] = useState<InnerTab>("rules");
+  const [innerTab, setInnerTab] = useState<InnerTab>("automations");
   const [rules, setRules] = useState<CommentDmRule[]>([]);
+  const [trashedRules, setTrashedRules] = useState<CommentDmRule[]>([]);
+  const [folders, setFolders] = useState<AutomationFolderRecord[]>([]);
+  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [viewingTrash, setViewingTrash] = useState(false);
   const [deliverables, setDeliverables] = useState<PublicDeliverableRecord[]>([]);
+  const [githubDeliverablesStatus, setGithubDeliverablesStatus] = useState<
+    Awaited<ReturnType<typeof commentDmApi.listDeliverablesCatalog>>["github_status"]
+  >(null);
   const [approvals, setApprovals] = useState<CommentDmApprovalItem[]>([]);
-  const [logs, setLogs] = useState<CommentDmActionLog[]>([]);
+  const [logsRefreshTick, setLogsRefreshTick] = useState(0);
   const [analytics, setAnalytics] = useState<CommentDmAnalyticsSummary | null>(null);
   const [connConfig, setConnConfig] = useState<MetaConnectionConfig | null>(null);
   const [loading, setLoading] = useState(true);
-  const [editingRule, setEditingRule] = useState<CommentDmRule | "new" | null>(null);
+  const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [editingRule, setEditingRule] = useState<CommentDmRule | CreateCommentDmRuleInput | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [r, d, a, l, an, cfg] = await Promise.all([
+      const [r, tr, f, dCat, a, an, cfg] = await Promise.all([
         commentDmApi.listRules().catch(() => []),
-        commentDmApi.listDeliverables().catch(() => []),
+        commentDmApi.listRules({ trashed: true }).catch(() => []),
+        commentDmApi.listFolders().catch(() => []),
+        commentDmApi.listDeliverablesCatalog().catch(() => ({ deliverables: [], github_status: null })),
         commentDmApi.listApprovals("pending").catch(() => []),
-        commentDmApi.listLogs(60).catch(() => []),
         commentDmApi.getAnalytics().catch(() => null),
         commentDmApi.getConnectionConfig().catch(() => null),
       ]);
       setRules(r);
-      setDeliverables(d);
+      setTrashedRules(tr);
+      setFolders(f);
+      setDeliverables(dCat.deliverables);
+      setGithubDeliverablesStatus(dCat.github_status);
       setApprovals(a);
-      setLogs(l);
       setAnalytics(an);
       setConnConfig(cfg);
+      setLogsRefreshTick((t) => t + 1);
     } finally {
       setLoading(false);
     }
@@ -80,14 +97,34 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
     void loadAll();
   }, [loadAll]);
 
-  const handleSaveRule = async (payload: CreateCommentDmRuleInput, ruleId?: string) => {
-    if (ruleId) {
-      await commentDmApi.updateRule(ruleId, payload);
-    } else {
-      await commentDmApi.createRule(payload);
-    }
-    setEditingRule(null);
+  useEffect(() => {
+    let debounceTimer: number | null = null;
+    const unsubscribe = subscribeWsEvent("comment_dm:updated", () => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        void loadAll();
+      }, 450);
+    });
+    return () => {
+      unsubscribe();
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+    };
+  }, [loadAll]);
+
+  const handleSaveRule = async (
+    payload: CreateCommentDmRuleInput,
+    ruleId?: string,
+  ): Promise<CommentDmRule> => {
+    const saved = ruleId
+      ? await commentDmApi.updateRule(ruleId, payload)
+      : await commentDmApi.createRule(payload);
     await loadAll();
+    return saved;
   };
 
   const handleToggleRule = async (rule: CommentDmRule) => {
@@ -95,8 +132,44 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
     await loadAll();
   };
 
-  const handleDeleteRule = async (ruleId: string) => {
-    await commentDmApi.deleteRule(ruleId);
+  const handleDuplicateRule = async (ruleId: string) => {
+    await commentDmApi.duplicateRule(ruleId);
+    await loadAll();
+  };
+
+  const handleTrashOrPurgeRule = async (ruleId: string, purge: boolean) => {
+    await commentDmApi.deleteRule(ruleId, { purge });
+    await loadAll();
+  };
+
+  const handleRestoreRule = async (ruleId: string) => {
+    await commentDmApi.restoreRule(ruleId);
+    await loadAll();
+  };
+
+  const handleCreateFolder = async (nome: string) => {
+    await commentDmApi.createFolder({ nome });
+    await loadAll();
+  };
+
+  const handleRenameFolder = async (folderId: string, nome: string) => {
+    await commentDmApi.renameFolder(folderId, { nome });
+    await loadAll();
+  };
+
+  const handleDeleteFolder = async (folderId: string) => {
+    await commentDmApi.deleteFolder(folderId);
+    if (activeFolderId === folderId) setActiveFolderId(null);
+    await loadAll();
+  };
+
+  const handleBulkMove = async (ruleIds: string[], folderId: string | null) => {
+    await commentDmApi.bulkMoveRules(ruleIds, folderId);
+    await loadAll();
+  };
+
+  const handleBulkTrash = async (ruleIds: string[]) => {
+    await Promise.all(ruleIds.map((id) => commentDmApi.deleteRule(id)));
     await loadAll();
   };
 
@@ -105,258 +178,241 @@ export const CommentDmAutomationPage: React.FC<CommentDmAutomationPageProps> = (
     await loadAll();
   };
 
+  const defaultReplyRule = rules.find((r) => r.trigger_type === "default_reply") ?? null;
+
+  if (editingRule !== null) {
+    return (
+      <InstagramAutomationEditorShell
+        initialRule={editingRule}
+        deliverables={deliverables}
+        agentes={agentes}
+        workflows={workflows}
+        onBack={() => {
+          setEditingRule(null);
+          void loadAll();
+        }}
+        onSave={handleSaveRule}
+        onOpenInstagramConfig={onOpenInstagramConfig}
+      />
+    );
+  }
+
+  if (templateModalOpen) {
+    return (
+      <NewAutomationTemplateModal
+        open={templateModalOpen}
+        activeFolderId={activeFolderId}
+        onClose={() => setTemplateModalOpen(false)}
+        onSelectPayload={(payload) => {
+          setTemplateModalOpen(false);
+          setEditingRule(payload);
+        }}
+      />
+    );
+  }
+
+  const navItems: Array<{
+    id: InnerTab;
+    label: string;
+    Icon: React.FC<{ className?: string }>;
+    badge?: string | null;
+    badgeTone?: "warning" | "neutral";
+    tooltip?: string;
+  }> = [
+    { id: "automations", label: t("commentDm.nav.myAutomations"), Icon: Workflow },
+    { id: "basic", label: t("commentDm.nav.basic"), Icon: SlidersHorizontal },
+    { id: "deliverables", label: t("commentDm.tab.deliverables"), Icon: Package },
+    { id: "connection", label: t("commentDm.nav.connection"), Icon: Link2 },
+    { id: "simulator", label: t("commentDm.tab.simulator"), Icon: FlaskConical },
+    {
+      id: "approvals",
+      label: t("commentDm.tab.approvalsLogs"),
+      Icon: Activity,
+      badge: approvals.length > 0 ? `${approvals.length} pend.` : null,
+      badgeTone: "warning",
+      tooltip: `${approvals.length} aprovação(ões) pendente(s) · ${analytics?.total_logs ?? 0} evento(s) auditado(s)`,
+    },
+  ];
+
   return (
-    <div className="h-full flex flex-col overflow-y-auto bg-studio-inset p-6 text-studio-primary">
-      <div className="w-full space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-xl font-semibold tracking-tight">{t("commentDm.title")}</h1>
-              <span className="rounded-md bg-studio-warning/15 border border-studio-warning/40 px-2 py-0.5 text-[10px] font-bold tracking-wider text-studio-warning">
-                {t("automations.betaBadge")}
-              </span>
-            </div>
-            <p className="text-xs text-studio-muted">{t("commentDm.betaNotice")}</p>
+    <div className="h-full w-full flex flex-col lg:flex-row overflow-hidden bg-studio-inset text-studio-primary">
+      <aside className="w-full lg:w-[216px] shrink-0 border-b lg:border-b-0 lg:border-r border-studio bg-studio-frame p-3 flex flex-col justify-between gap-4">
+        <div className="space-y-3">
+          <div className="px-2 pt-1">
+            <h1 className="text-sm font-semibold tracking-tight text-studio-primary">
+              {t("automations.instagramFlows")}
+            </h1>
+            <p className="mt-0.5 text-[11px] text-studio-muted">
+              Comentários, Stories &amp; Direct
+            </p>
           </div>
-
-          <div className="flex items-center gap-2">
-            {onOpenInstagramConfig && (
-              <button
-                type="button"
-                onClick={onOpenInstagramConfig}
-                className="rounded-lg border border-studio-strong bg-studio-surface px-3 py-2 text-xs text-studio-secondary hover:bg-studio-control-hover"
-              >
-                Credenciais Meta
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => void loadAll()}
-              className="rounded-lg border border-studio-strong bg-studio-surface p-2 text-studio-secondary hover:bg-studio-control-hover"
-              title="Atualizar dados"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditingRule("new")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-studio-success px-3.5 py-2 text-xs font-semibold text-white dark:text-[#08120C] hover:opacity-90"
-            >
-              <Plus className="h-4 w-4" />
-              Nova Automação
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="rounded-xl border border-studio bg-studio-canvas p-3.5">
-            <div className="text-[11px] text-studio-muted">DMs Enviadas</div>
-            <div className="mt-1 text-xl font-semibold text-studio-success">{analytics?.total_sent ?? 0}</div>
-          </div>
-          <div className="rounded-xl border border-studio bg-studio-canvas p-3.5">
-            <div className="text-[11px] text-studio-muted">Abertura Janela 24h</div>
-            <div className="mt-1 text-xl font-semibold text-studio-info">
-              {analytics?.window_24h_open_rate_pct ?? 0}% ({analytics?.window_24h_opened ?? 0})
-            </div>
-          </div>
-          <div className="rounded-xl border border-studio bg-studio-canvas p-3.5">
-            <div className="text-[11px] text-studio-muted">Cota Horária Meta</div>
-            <div className="mt-1 text-xl font-semibold text-studio-primary">
-              {analytics?.hourly_requests_used ?? 0} / {analytics?.hourly_requests_limit ?? 200}
-            </div>
-          </div>
-          <div className="rounded-xl border border-studio bg-studio-canvas p-3.5">
-            <div className="text-[11px] text-studio-muted">Puladas / Aprovações</div>
-            <div className="mt-1 text-xl font-semibold text-studio-warning">
-              {analytics?.total_skipped ?? 0} / {approvals.length} pend.
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2 border-b border-studio pb-2">
-          {[
-            { id: "rules" as const, label: t("commentDm.tab.rules"), Icon: Sparkles },
-            { id: "deliverables" as const, label: t("commentDm.tab.deliverables"), Icon: Package },
-            { id: "connection" as const, label: t("commentDm.tab.connection"), Icon: Link2 },
-            { id: "simulator" as const, label: t("commentDm.tab.simulator"), Icon: FlaskConical },
-            { id: "approvals" as const, label: `${t("commentDm.tab.approvalsLogs")} (${approvals.length})`, Icon: Activity },
-          ].map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setInnerTab(id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                innerTab === id
-                  ? "bg-studio-control-active text-studio-primary border border-studio-strong"
-                  : "text-studio-muted hover:bg-studio-surface hover:text-studio-primary border border-transparent"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {innerTab === "rules" && (
-          <div className="space-y-3">
-            {rules.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-studio-strong bg-studio-native-canvas p-8 text-center">
-                <p className="text-sm text-studio-secondary">Nenhuma regra Comentário → Direct configurada ainda.</p>
-                <p className="mt-1 text-xs text-studio-dim">
-                  Crie sua primeira regra para responder comentários com abertura de fluxo DM multi-etapa.
-                </p>
-              </div>
-            ) : (
-              rules.map((rule) => (
-                <div
-                  key={rule.rule_id}
-                  className="rounded-xl border border-studio bg-studio-native-canvas p-4 flex flex-wrap items-center justify-between gap-4"
+          <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible">
+            {navItems.map(({ id, label, Icon, badge, badgeTone, tooltip }) => {
+              const active = innerTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  title={tooltip}
+                  onClick={() => setInnerTab(id)}
+                  className={`inline-flex items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
+                    active
+                      ? "bg-studio-control-active text-studio-primary font-semibold border border-studio-strong"
+                      : "text-studio-secondary hover:bg-studio-control-hover border border-transparent"
+                  }`}
                 >
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`h-2 w-2 rounded-full ${rule.ativo ? "bg-studio-success" : "bg-studio-dim"}`}
-                      />
-                      <span className="text-sm font-semibold text-studio-primary">{rule.nome}</span>
-                      <span className="rounded bg-studio-control px-2 py-0.5 text-[10px] text-studio-secondary">
-                        {rule.match_mode === "any"
-                          ? "Qualquer comentário"
-                          : `${rule.match_mode}: ${rule.keywords.join(", ")}`}
-                      </span>
-                      <span className="rounded bg-studio-info/15 px-2 py-0.5 text-[10px] text-studio-info">
-                        {rule.flow_nodes.length} bloco(s) 24h
-                      </span>
-                      {rule.require_human_approval && (
-                        <span className="rounded bg-studio-warning/15 px-2 py-0.5 text-[10px] text-studio-warning">
-                          Aprovação humana
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-studio-muted truncate max-w-2xl">
-                      Etapa 1: “{rule.opening_message.text}” · Botão: [{rule.opening_message.button_label}]
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleRule(rule)}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs border ${
-                        rule.ativo
-                          ? "border-studio-success/30 bg-studio-success/10 text-studio-success"
-                          : "border-studio-strong bg-studio-surface text-studio-secondary"
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </span>
+                  {badge && (
+                    <span
+                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                        badgeTone === "warning"
+                          ? "bg-studio-warning/20 text-studio-warning"
+                          : "bg-studio-control text-studio-muted"
                       }`}
                     >
-                      <Power className="h-3.5 w-3.5" />
-                      {rule.ativo ? "Ativa" : "Pausada"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingRule(rule)}
-                      className="rounded-lg border border-studio-strong bg-studio-surface px-3 py-1.5 text-xs text-studio-primary hover:bg-studio-control-hover"
-                    >
-                      Editar Fluxo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteRule(rule.rule_id)}
-                      className="rounded-lg border border-studio-danger/25 bg-studio-danger/10 p-1.5 text-studio-danger hover:bg-studio-danger/20"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {innerTab === "deliverables" && (
-          <CommentDmDeliverablesPanel deliverables={deliverables} onChanged={loadAll} />
-        )}
-
-        {(innerTab === "connection" || innerTab === "simulator") && (
-          <CommentDmConnectionAndSimulator
-            mode={innerTab === "connection" ? "connection" : "simulator"}
-            config={connConfig}
-            rules={rules}
-            onSaved={loadAll}
-          />
-        )}
-
-        {innerTab === "approvals" && (
-          <div className="space-y-4">
-            <div className="rounded-xl border border-studio bg-studio-native-canvas p-4 space-y-3">
-              <h2 className="text-sm font-semibold flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-studio-warning" />
-                Fila de Aprovação Humana ({approvals.length})
-              </h2>
-              {approvals.length === 0 ? (
-                <p className="text-xs text-studio-dim">Nenhuma resposta aguardando aprovação.</p>
-              ) : (
-                approvals.map((apr) => (
-                  <div
-                    key={apr.approval_id}
-                    className="rounded-lg border border-studio bg-studio-frame p-3 flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div className="space-y-1 text-xs">
-                      <div className="font-medium text-studio-primary">
-                        {apr.sender_username || apr.sender_ig_id}: “{apr.comment_text}”
-                      </div>
-                      <div className="text-studio-muted">Proposta DM: {apr.proposed_dm_text}</div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void handleDecideApproval(apr.approval_id, true)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-studio-success/15 border border-studio-success/35 px-3 py-1.5 text-xs text-studio-success"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Aprovar & Enviar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDecideApproval(apr.approval_id, false)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-studio-danger/15 border border-studio-danger/30 px-3 py-1.5 text-xs text-studio-danger"
-                      >
-                        <XCircle className="h-3.5 w-3.5" /> Rejeitar
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="rounded-xl border border-studio bg-studio-native-canvas p-4 space-y-2">
-              <h2 className="text-sm font-semibold">Logs Auditados Recentes ({logs.length})</h2>
-              <div className="max-h-72 overflow-y-auto divide-y divide-studio text-xs">
-                {logs.map((l) => (
-                  <div key={l.log_id} className="py-2 flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <span className="font-mono text-[10.5px] text-studio-dim mr-2">{l.event_kind}</span>
-                      <span className="text-studio-secondary">{l.outcome}</span>
-                      {l.reason && <span className="text-studio-warning ml-2">({l.reason})</span>}
-                    </div>
-                    <span className="text-[11px] text-studio-dim shrink-0">
-                      {new Date(l.criado_em).toLocaleString()}
+                      {badge}
                     </span>
-                  </div>
-                ))}
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="hidden lg:block space-y-2 border-t border-studio pt-3">
+          <div className="rounded-xl border border-studio bg-studio-native-canvas p-2.5 text-[11px] space-y-1">
+            <div className="flex items-center justify-between text-studio-muted">
+              <span>Cota Meta/h</span>
+              <span className="font-semibold text-studio-primary">
+                {analytics?.hourly_requests_used ?? 0}/{analytics?.hourly_requests_limit ?? 200}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-studio-muted">
+              <span>CTR Global</span>
+              <span className="font-semibold text-studio-success">
+                {analytics?.overall_ctr_pct ?? 0}%
+              </span>
+            </div>
+          </div>
+          {onOpenInstagramConfig && (
+            <button
+              type="button"
+              onClick={onOpenInstagramConfig}
+              className="w-full rounded-lg border border-studio-strong bg-studio-surface px-3 py-1.5 text-xs font-medium text-studio-secondary hover:bg-studio-control-hover"
+            >
+              Credenciais Meta
+            </button>
+          )}
+        </div>
+      </aside>
+
+      <main className="flex-1 min-w-0 h-full overflow-y-auto p-5 lg:p-6">
+        <div className="w-full space-y-5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="rounded-xl border border-studio bg-studio-native-canvas p-3.5">
+              <div className="text-[11px] text-studio-muted">DMs Enviadas</div>
+              <div className="mt-1 text-xl font-semibold text-studio-success">
+                {analytics?.total_sent ?? 0}
+              </div>
+              <div className="text-[10px] text-studio-dim">Abertura + janela 24h</div>
+            </div>
+            <div className="rounded-xl border border-studio bg-studio-native-canvas p-3.5">
+              <div className="text-[11px] text-studio-muted">Abertura Janela 24h</div>
+              <div className="mt-1 text-xl font-semibold text-studio-info">
+                {analytics?.window_24h_open_rate_pct ?? 0}% ({analytics?.window_24h_opened ?? 0})
               </div>
             </div>
+            <div className="rounded-xl border border-studio bg-studio-native-canvas p-3.5">
+              <div className="text-[11px] text-studio-muted">Cliques / CTR Global</div>
+              <div className="mt-1 text-xl font-semibold text-studio-primary">
+                {analytics?.total_clicks ?? 0} ({analytics?.overall_ctr_pct ?? 0}%)
+              </div>
+            </div>
+            <div className="rounded-xl border border-studio bg-studio-native-canvas p-3.5 flex items-center justify-between">
+              <div>
+                <div className="text-[11px] text-studio-muted">Ativas / Aprovações</div>
+                <div className="mt-1 text-xl font-semibold text-studio-warning">
+                  {analytics?.active_rules ?? 0} / {approvals.length} pend.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadAll()}
+                title="Atualizar dados"
+                className="rounded-lg border border-studio-strong bg-studio-surface p-2 text-studio-secondary hover:bg-studio-control-hover"
+              >
+                <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              </button>
+            </div>
           </div>
-        )}
-      </div>
 
-      {editingRule !== null && (
-        <CommentDmRuleEditorModal
-          initialRule={editingRule === "new" ? null : editingRule}
-          deliverables={deliverables}
-          agentes={agentes}
-          workflows={workflows}
-          onClose={() => setEditingRule(null)}
-          onSave={handleSaveRule}
-        />
-      )}
+          {innerTab === "automations" && (
+            <AutomationsListSection
+              rules={rules}
+              trashedRules={trashedRules}
+              folders={folders}
+              activeFolderId={activeFolderId}
+              viewingTrash={viewingTrash}
+              onSelectFolder={setActiveFolderId}
+              onToggleTrash={setViewingTrash}
+              onOpenNewModal={() => setTemplateModalOpen(true)}
+              onEditRule={(rule) => setEditingRule(rule)}
+              onToggleRule={handleToggleRule}
+              onDuplicateRule={handleDuplicateRule}
+              onTrashOrPurgeRule={handleTrashOrPurgeRule}
+              onRestoreRule={handleRestoreRule}
+              onCreateFolder={handleCreateFolder}
+              onRenameFolder={handleRenameFolder}
+              onDeleteFolder={handleDeleteFolder}
+              onBulkMove={handleBulkMove}
+              onBulkTrash={handleBulkTrash}
+            />
+          )}
+
+          {innerTab === "basic" && (
+            <DefaultReplyBasicTab
+              defaultReplyRule={defaultReplyRule}
+              onEditRule={(rule) => setEditingRule(rule)}
+              onToggleRule={handleToggleRule}
+              onUpdateCooldown={async (ruleId, cooldownSec) => {
+                await commentDmApi.updateRule(ruleId, { cooldown_sec: cooldownSec });
+                await loadAll();
+              }}
+            />
+          )}
+
+          {innerTab === "deliverables" && (
+            <CommentDmDeliverablesPanel
+              deliverables={deliverables}
+              githubStatus={githubDeliverablesStatus}
+              onChanged={loadAll}
+              onOpenGithubConfig={onOpenGithubConfig}
+              onOpenDeliverablesAgent={onOpenDeliverablesAgent}
+            />
+          )}
+
+          {(innerTab === "connection" || innerTab === "simulator") && (
+            <CommentDmConnectionAndSimulator
+              mode={innerTab === "connection" ? "connection" : "simulator"}
+              config={connConfig}
+              rules={rules}
+              onSaved={loadAll}
+              onOpenInstagramConfig={onOpenInstagramConfig}
+            />
+          )}
+
+          {innerTab === "approvals" && (
+            <CommentDmApprovalsLogsTab
+              approvals={approvals}
+              refreshTick={logsRefreshTick}
+              onDecideApproval={handleDecideApproval}
+            />
+          )}
+        </div>
+      </main>
     </div>
   );
 };

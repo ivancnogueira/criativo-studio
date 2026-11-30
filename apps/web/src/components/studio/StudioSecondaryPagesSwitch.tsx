@@ -193,6 +193,24 @@ export function StudioSecondaryPagesSwitch({ ctx }: { ctx: StudioUiCtx }) {
                 setLojaInitialAppSlug("instagram");
                 setActiveSection("loja");
               }}
+              onOpenGithubConfig={() => {
+                setLojaInitialAppSlug("github");
+                setActiveSection("loja");
+              }}
+              onOpenDeliverablesAgent={(prompt) => {
+                const targetAgent =
+                  agentes.find((a) => a.agente_id === "diretor_entregaveis") ??
+                  agentes.find((a) => /entregav/i.test(`${a.agente_id} ${a.nome} ${a.papel}`)) ??
+                  agentes.find((a) => a.agente_id === "diretor") ??
+                  agentes[0];
+                setActiveSection("agentes");
+                setSidebarViewMode("agents");
+                if (targetAgent) handleSelectAgent(targetAgent.agente_id);
+                setPrefilledChatPrompt(
+                  prompt ||
+                    "Quero criar um novo entregável público (PDF, checklist ou página web) e publicá-lo no Catálogo de Entregáveis usando `publish_deliverable` para conectar nas minhas automações de Instagram.",
+                );
+              }}
               workflows={workflows}
               agentes={agentes}
               canais={canais}
