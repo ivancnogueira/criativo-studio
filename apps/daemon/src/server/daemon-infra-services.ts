@@ -140,6 +140,11 @@ export async function createDaemonInfraServices(
         workspaceRoot: resolvedWorkspaceRoot,
         primaryPortProvider: () => late.getActivePort(),
       });
+  if (localServerManager) {
+    licenseService.setPeerSyncHandler(async (certB64) => {
+      await localServerManager.syncCertificateToPeers(certB64);
+    });
+  }
   const remoteClaimService = localServerManager
     ? new RemoteClaimService({
         localServerManager,

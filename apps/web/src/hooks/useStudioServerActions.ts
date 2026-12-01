@@ -99,6 +99,8 @@ export function useStudioServerActions(
     servers,
     setServers,
     setActiveServerIdState,
+    setServerQuota,
+    setLicenseStatus,
     setNewRemoteModalOpen,
     updateStatus,
     setUpdateStatus,
@@ -107,6 +109,18 @@ export function useStudioServerActions(
     restoredLastTabRef,
   } = state;
   const { hydrateAll } = boot;
+  const [serverActionNotice, setServerActionNotice] = useState<{
+    id: string;
+    title: string;
+    message: string;
+    isError?: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!serverActionNotice || typeof window === "undefined") return;
+    const t = window.setTimeout(() => setServerActionNotice(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [serverActionNotice]);
 
   const handleApplyUpdate = useCallback(async () => {
     const win = typeof window !== "undefined"
@@ -358,6 +372,81 @@ export function useStudioServerActions(
     []
   );
 
+  const handleSyncLicenseNow = useCallback(async (quiet = false) => {
+    try {
+      const res = await daemonApi.syncLicenseNow();
+      if (res.license) setLicenseStatus(res.license);
+      const srvSnap = await daemonApi.listarServidores().catch(() => null);
+      if (srvSnap) {
+        setServers(srvSnap.servers);
+        setServerQuota(srvSnap.quota);
+      }
+      await hydrateAll();
+      if (!quiet && res.migrated && res.last_migration) {
+        setServerActionNotice({
+          id: `srv-sync-${Date.now()}`,
+          title: `Licença migrada: ${res.license.plan_label}`,
+          message: `Chave atualizada (${res.last_migration.old_key} → ${res.last_migration.new_key}).`,
+        });
+      }
+    } catch (err) {
+      if (!quiet) {
+        setServerActionNotice({
+          id: `srv-sync-err-${Date.now()}`,
+          title: "Falha ao sincronizar licença",
+          message: err instanceof Error ? err.message : "Não foi possível contatar o hub de licenças.",
+          isError: true,
+        });
+      }
+    }
+  }, [hydrateAll]);
+
+  const handlePauseServer = useCallback(async (serverId: string) => {
+    try {
+      const res = await daemonApi.pausarServidor(serverId);
+      setServers(res.servers);
+      setActiveServerIdState(res.active_server_id);
+      setServerQuota(res.quota);
+      const lic = await daemonApi.obterStatusLicenca().catch(() => null);
+      if (lic) setLicenseStatus(lic);
+      setServerActionNotice({
+        id: `srv-pause-${Date.now()}`,
+        title: `Servidor pausado: ${res.server.nome}`,
+        message: "Arquivos e configurações preservados. Nenhuma marca/dado foi excluído.",
+      });
+    } catch (err) {
+      setServerActionNotice({
+        id: `srv-pause-err-${Date.now()}`,
+        title: "Não foi possível pausar servidor",
+        message: err instanceof Error ? err.message : "Erro ao pausar servidor.",
+        isError: true,
+      });
+    }
+  }, []);
+
+  const handleResumeServer = useCallback(async (serverId: string) => {
+    try {
+      const res = await daemonApi.retomarServidor(serverId);
+      setServers(res.servers);
+      setActiveServerIdState(res.active_server_id);
+      setServerQuota(res.quota);
+      const lic = await daemonApi.obterStatusLicenca().catch(() => null);
+      if (lic) setLicenseStatus(lic);
+      setServerActionNotice({
+        id: `srv-resume-${Date.now()}`,
+        title: `Servidor retomado: ${res.server.nome}`,
+        message: `Cota ativa: ${res.quota.servers_used} / ${res.quota.max_servers < 0 ? "Ilimitado" : res.quota.max_servers}.`,
+      });
+    } catch (err) {
+      setServerActionNotice({
+        id: `srv-resume-err-${Date.now()}`,
+        title: "Cota insuficiente para retomar",
+        message: err instanceof Error ? err.message : "Pause outro servidor ou atualize seu plano para retomar.",
+        isError: true,
+      });
+    }
+  }, []);
+
   return {
     handleApplyUpdate,
     persistLayoutWidths,
@@ -366,6 +455,11 @@ export function useStudioServerActions(
     handleSwitchServer,
     handleConfigureServerWithAgent,
     handleToggleTheme,
+    handleSyncLicenseNow,
+    handlePauseServer,
+    handleResumeServer,
+    serverActionNotice,
+    dismissServerActionNotice: () => setServerActionNotice(null),
   };
 }
 

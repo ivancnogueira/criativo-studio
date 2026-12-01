@@ -34,8 +34,7 @@ import { StudioAgentInspectorPane } from "./components/studio/StudioAgentInspect
 import { StudioSecondaryPagesSwitch } from "./components/studio/StudioSecondaryPagesSwitch";
 import { StudioModalsHost } from "./components/studio/StudioModalsHost";
 import { CommandPaletteModal } from "./components/CommandPaletteModal";
-import { ProviderCliUpdateBanner } from "./features/updates/ProviderCliUpdateBanner";
-import { VersionWhatsNewBanner } from "./features/updates/VersionWhatsNewBanner";
+import { StudioTopBanners } from "./features/servers/ServerQuotaExceededBanner";
 import { getCriativoDesktopBridge } from "./types/desktop-bridge";
 import { DetachedBrowserWindowView } from "./features/browser/DetachedBrowserWindowView";
 import { I18nProvider } from "./i18n/I18nContext";
@@ -172,6 +171,8 @@ function StudioApp() {
           activeServerId={activeServerId}
           serverQuota={serverQuota}
           onSelectServer={(sid) => void serverActions.handleSwitchServer(sid)}
+          onPauseServer={(sid) => serverActions.handlePauseServer(sid)}
+          onResumeServer={(sid) => serverActions.handleResumeServer(sid)}
           onOpenNewLocalServer={() => setNewLocalModalOpen(true)}
           onOpenNewRemoteServer={() => setNewRemoteModalOpen(true)}
           onOpenJoinServer={() => setJoinServerModalOpen(true)}
@@ -252,13 +253,14 @@ function StudioApp() {
             </div>
           )}
 
-          <ProviderCliUpdateBanner onProvidersUpdated={(list) => setProvedores(list)} />
-          <VersionWhatsNewBanner
+          <StudioTopBanners
+            quota={serverQuota}
             whatsNew={state.whatsNew}
-            currentVersion={
-              state.updateStatus?.current_version ?? state.whatsNew?.versao_atual ?? null
-            }
+            updateStatus={state.updateStatus}
+            onProvidersUpdated={(list) => setProvedores(list)}
             onOpenUpdatesSettings={() => openSettings("atualizacoes")}
+            onSyncLicense={() => serverActions.handleSyncLicenseNow(false)}
+            onManageServers={() => window.dispatchEvent(new CustomEvent("criativo:open-server-switcher"))}
           />
 
           <main className="flex-1 min-h-0 flex overflow-hidden">

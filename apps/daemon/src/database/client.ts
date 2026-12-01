@@ -126,6 +126,7 @@ export class CriativoDatabase {
       this.applyChannelSettingsMigrations();
       this.applyPhase44Migrations();
       this.applyPhase52Migrations();
+      this.applyPhase58Migrations();
       this.connection.exec(
         "CREATE INDEX IF NOT EXISTS idx_eventos_ocorrido_em ON eventos_orquestracao(ocorrido_em);",
       );
@@ -418,6 +419,14 @@ export class CriativoDatabase {
       { name: "last_poll_at", definition: "TEXT" },
       { name: "last_poll_error", definition: "TEXT" },
       { name: "cached_profile_json", definition: "TEXT" },
+    ]);
+  }
+
+  private applyPhase58Migrations(): void {
+    this.ensureColumns("projecao_servidores_conectados", [
+      { name: "is_paused", definition: "INTEGER NOT NULL DEFAULT 0" },
+      { name: "paused_at", definition: "TEXT" },
+      { name: "paused_reason", definition: "TEXT" },
     ]);
   }
 

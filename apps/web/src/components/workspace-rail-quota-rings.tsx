@@ -54,6 +54,8 @@ export interface WorkspaceRailProps {
   activeServerId?: string;
   serverQuota?: ServerQuotaSummary | null;
   onSelectServer?: (serverId: string) => void;
+  onPauseServer?: (serverId: string) => Promise<void> | void;
+  onResumeServer?: (serverId: string) => Promise<void> | void;
   onOpenNewLocalServer?: () => void;
   onOpenNewRemoteServer?: () => void;
   onOpenJoinServer?: () => void;

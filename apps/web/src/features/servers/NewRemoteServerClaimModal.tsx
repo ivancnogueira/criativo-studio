@@ -30,6 +30,7 @@ export interface NewRemoteServerClaimModalProps {
   onConfigureWithAgent: (promptText: string, claim: ServerClaimTicket | null) => void;
   onOpenPairedServer: (server: StudioServerRecord) => Promise<void> | void;
   onOpenLicenseSettings?: () => void;
+  onRefreshQuota?: () => Promise<void> | void;
 }
 
 export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps> = ({
@@ -40,6 +41,7 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
   onConfigureWithAgent,
   onOpenPairedServer,
   onOpenLicenseSettings,
+  onRefreshQuota,
 }) => {
   const [serverName, setServerName] = useState(initialClaim?.server_name ?? "");
   const [claim, setClaim] = useState<ServerClaimTicket | null>(initialClaim);
@@ -47,6 +49,7 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
   const [erro, setErro] = useState<string | null>(null);
   const [copiedMode, setCopiedMode] = useState<"bash" | "agent" | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const refreshedForOpenRef = useRef(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [openingServer, setOpeningServer] = useState(false);
 
@@ -69,6 +72,7 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
 
   useEffect(() => {
     if (!open) {
+      refreshedForOpenRef.current = false;
       if (!initialClaim) {
         setClaim(null);
       }
@@ -80,10 +84,15 @@ export const NewRemoteServerClaimModal: React.FC<NewRemoteServerClaimModalProps>
       setCopiedMode(null);
       return;
     }
+    if (quotaCheck.blocked && !refreshedForOpenRef.current) {
+      refreshedForOpenRef.current = true;
+      void onRefreshQuota?.();
+      return;
+    }
     if (!claim && !initialClaim && !quotaCheck.blocked) {
       void generateNewClaim();
     }
-  }, [open, claim, initialClaim, quotaCheck.blocked, generateNewClaim]);
+  }, [open, claim, initialClaim, quotaCheck.blocked, generateNewClaim, onRefreshQuota]);
 
   useEffect(() => {
     if (!open || !claim || claim.status !== "pending") return;

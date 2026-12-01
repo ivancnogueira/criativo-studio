@@ -11,6 +11,7 @@ import type {
 } from "@criativo/contracts";
 import type { CriativoDatabase } from "../database/client.ts";
 import type { LicenseClientService } from "../license/license-service.ts";
+import { propagateCertificateToPeers } from "../license/peer-license-sync.ts";
 import type { VaultService } from "../vault/vault-service.ts";
 import type { WebSocketHub } from "../server/websocket-hub.ts";
 import { LOCAL_SERVER_READY_PREFIX } from "./local-child-entry.ts";
@@ -29,6 +30,9 @@ interface ServerDbRow {
   access_token_vault_key: string | null;
   version: string | null;
   is_active: number;
+  is_paused?: number | null;
+  paused_at?: string | null;
+  paused_reason?: string | null;
   created_at: string;
   last_seen_at: string | null;
   last_error: string | null;
@@ -98,8 +102,16 @@ export class LocalServerManager {
     let status: ServerRuntimeStatus = "offline";
     let baseUrl = row.base_url;
     let port = row.port;
+    const isPaused = Number(row.is_paused ?? 0) === 1;
 
-    if (row.kind === "primary") {
+    if (isPaused) {
+      status = "paused";
+      if (row.kind === "primary") {
+        const p = this.#primaryPortProvider?.() ?? row.port ?? 3000;
+        port = p;
+        baseUrl = `http://127.0.0.1:${p}`;
+      }
+    } else if (row.kind === "primary") {
       status = "online";
       const p = this.#primaryPortProvider?.() ?? row.port ?? 3000;
       port = p;
@@ -132,6 +144,9 @@ export class LocalServerManager {
       remote_ip: row.remote_ip,
       version: row.version,
       is_active: row.is_active === 1,
+      is_paused: isPaused,
+      paused_at: isPaused ? (row.paused_at ?? null) : null,
+      paused_reason: isPaused ? (row.paused_reason ?? null) : null,
       created_at: row.created_at,
       last_seen_at: row.last_seen_at,
       last_error: row.last_error,
@@ -205,6 +220,10 @@ export class LocalServerManager {
       throw err;
     }
 
+    const initialServers = this.listServers();
+    if (!evaluateServerQuota(this.#licenseService.getStatus(), initialServers, "local_child").allowed) {
+      await this.#licenseService.syncIfQuotaBlocked();
+    }
     assertServerCreationAllowed(this.#licenseService.getStatus(), this.listServers(), "local_child");
 
     const serverId = `srv_local_${randomUUID().slice(0, 8)}`;
@@ -283,6 +302,13 @@ export class LocalServerManager {
     const existing = this.getServer(serverId);
     if (!existing) {
       throw new Error(`Servidor '${serverId}' não encontrado.`);
+    }
+    if (existing.is_paused || existing.status === "paused") {
+      const err = new Error(`Servidor '${existing.nome}' está pausado. Retome-o antes de iniciar.`) as Error & {
+        statusCode?: number;
+      };
+      err.statusCode = 409;
+      throw err;
     }
     if (existing.kind !== "local_child") {
       return existing;
@@ -450,6 +476,13 @@ export class LocalServerManager {
       err.statusCode = 404;
       throw err;
     }
+    if (srv.is_paused || srv.status === "paused") {
+      const err = new Error("Este servidor está pausado. Retome-o antes de alternar para ele.") as Error & {
+        statusCode?: number;
+      };
+      err.statusCode = 409;
+      throw err;
+    }
     if (srv.kind === "local_child") {
       await this.ensureRunning(serverId);
     }
@@ -485,6 +518,81 @@ export class LocalServerManager {
 
     this.emitUpdated();
     return this.getServer(serverId)!;
+  }
+
+  /** Pausa um servidor excedente sem apagar workspace, configurações ou histórico. */
+  async pauseServer(serverId: string, reason = "user_paused"): Promise<StudioServerRecord> {
+    if (serverId === "primary") {
+      const err = new Error("O Servidor Principal não pode ser pausado.") as Error & { statusCode?: number };
+      err.statusCode = 400;
+      throw err;
+    }
+    const existing = this.getServer(serverId);
+    if (!existing) {
+      const err = new Error(`Servidor '${serverId}' não encontrado.`) as Error & { statusCode?: number };
+      err.statusCode = 404;
+      throw err;
+    }
+
+    await this.stopLocalChild(serverId);
+    const nowIso = new Date().toISOString();
+    this.#db.runInTransaction(() => {
+      this.#db.connection
+        .prepare(
+          `UPDATE projecao_servidores_conectados
+           SET is_paused = 1, paused_at = ?, paused_reason = ?, is_active = 0
+           WHERE server_id = ?;`,
+        )
+        .run(nowIso, reason, serverId);
+      if (existing.is_active) {
+        this.#db.connection
+          .prepare(`UPDATE projecao_servidores_conectados SET is_active = 1 WHERE server_id = 'primary';`)
+          .run();
+      }
+    });
+
+    this.emitUpdated();
+    return this.getServer(serverId)!;
+  }
+
+  /** Retoma um servidor pausado após validar a cota unificada (com sync silencioso caso bloqueado). */
+  async resumeServer(serverId: string): Promise<StudioServerRecord> {
+    const existing = this.getServer(serverId);
+    if (!existing) {
+      const err = new Error(`Servidor '${serverId}' não encontrado.`) as Error & { statusCode?: number };
+      err.statusCode = 404;
+      throw err;
+    }
+    if (!existing.is_paused && existing.status !== "paused") {
+      return existing;
+    }
+
+    const reqKind = existing.kind === "primary" ? "local_child" : existing.kind;
+    if (!evaluateServerQuota(this.#licenseService.getStatus(), this.listServers(), reqKind).allowed) {
+      await this.#licenseService.syncIfQuotaBlocked();
+    }
+    assertServerCreationAllowed(this.#licenseService.getStatus(), this.listServers(), reqKind);
+
+    this.#db.connection
+      .prepare(
+        `UPDATE projecao_servidores_conectados
+         SET is_paused = 0, paused_at = NULL, paused_reason = NULL
+         WHERE server_id = ?;`,
+      )
+      .run(serverId);
+
+    this.emitUpdated();
+    return this.getServer(serverId)!;
+  }
+
+  /** Propaga certificado atualizado para servidores locais ativos e VPS remotas não pausadas. */
+  async syncCertificateToPeers(certificateBase64: string): Promise<{ attempted: number; synced: number }> {
+    return propagateCertificateToPeers({
+      peers: this.listServers(),
+      certificateBase64,
+      fetchImpl: this.#licenseService.fetchImpl,
+      getAccessToken: (id) => this.getServerAccessToken(id),
+    });
   }
 
   async deleteServer(serverId: string, deleteFiles = false): Promise<void> {

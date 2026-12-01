@@ -339,6 +339,38 @@ export async function tryHandleServersRoutes(ctx: StudioRouteContext): Promise<b
     return true;
   }
 
+  const serverPauseMatch = path.match(/^\/api\/studio\/servers\/([^/]+)\/(pause|resume)$/);
+  if (serverPauseMatch && method === "POST") {
+    if (!deps.localServerManager) {
+      sendJson(res, 503, { erro: "Gerenciador de servidores indisponível." });
+      return true;
+    }
+    const srvId = decodeURIComponent(serverPauseMatch[1]);
+    const action = serverPauseMatch[2];
+    try {
+      const server =
+        action === "pause"
+          ? await deps.localServerManager.pauseServer(srvId)
+          : await deps.localServerManager.resumeServer(srvId);
+      sendJson(res, 200, {
+        ok: true,
+        server,
+        servers: deps.localServerManager.listServers(),
+        active_server_id: deps.localServerManager.getActiveServerId(),
+        quota: deps.localServerManager.getQuotaSummary(),
+      });
+    } catch (err) {
+      if (err instanceof ServerQuotaExceededError) {
+        sendJson(res, err.statusCode, { erro: err.message, code: err.code, quota: err.quota });
+        return true;
+      }
+      const errObj = err instanceof Error ? (err as Error & { statusCode?: number }) : null;
+      const status = typeof errObj?.statusCode === "number" ? errObj.statusCode : 400;
+      sendJson(res, status, { erro: err instanceof Error ? err.message : "Falha ao atualizar estado do servidor." });
+    }
+    return true;
+  }
+
   const serverSingleMatch = path.match(/^\/api\/studio\/servers\/([^/]+)$/);
   if (serverSingleMatch && (method === "PATCH" || method === "DELETE")) {
     if (!deps.localServerManager) {

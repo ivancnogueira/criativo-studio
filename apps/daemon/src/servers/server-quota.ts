@@ -18,62 +18,73 @@ export class ServerQuotaExceededError extends Error {
   }
 }
 
+function isPausedServer(server: StudioServerRecord): boolean {
+  return server.is_paused === true || server.status === "paused";
+}
+
 export function evaluateServerQuota(
   licenseStatus: LicenseActivationStatus,
   servers: StudioServerRecord[],
-  requestedKind?: Exclude<ServerConnectionKind, "primary">,
+  _requestedKind?: Exclude<ServerConnectionKind, "primary">,
 ): ServerQuotaSummary {
+  const ownedServers = servers.filter((s) => s.kind !== "joined");
+  const pausedServersCount = ownedServers.filter((s) => isPausedServer(s)).length;
+  const activeOwned = ownedServers.filter((s) => !isPausedServer(s));
+  const localUsed = activeOwned.filter((s) => s.kind === "primary" || s.kind === "local_child").length;
+  const remoteUsed = activeOwned.filter((s) => s.kind === "remote_vps").length;
+  const serversUsed = activeOwned.length;
+
   const planTier = licenseStatus.plan_tier;
   if (!licenseStatus.valid || !planTier) {
     return {
       allowed: false,
-      servers_used: servers.length,
+      plan_label: licenseStatus.plan_label || "Sem licença",
+      servers_used: serversUsed,
+      paused_servers_count: pausedServersCount,
       max_servers: 0,
-      local_used: 0,
+      base_max_servers: 0,
+      extra_servers: 0,
+      quota_exceeded: false,
+      excess_servers_count: 0,
+      multimarca_allowed: false,
+      local_used: localUsed,
       max_local_servers: 0,
-      remote_used: 0,
+      remote_used: remoteUsed,
       max_remote_servers: 0,
       reason: "Licença ativa necessária para gerenciar servidores.",
     };
   }
 
-  const limits = getPlanLimits(planTier);
-  const localUsed = servers.filter((s) => s.kind === "primary" || s.kind === "local_child").length;
-  const remoteUsed = servers.filter((s) => s.kind === "remote_vps" || s.kind === "joined").length;
-  const serversUsed = servers.length;
-
+  const limits = getPlanLimits(planTier, licenseStatus);
   const isUnlimitedTotal = limits.max_servers < 0;
+  const quotaExceeded = !isUnlimitedTotal && serversUsed > limits.max_servers;
+  const excessServersCount = !isUnlimitedTotal ? Math.max(0, serversUsed - limits.max_servers) : 0;
   const withinTotal = isUnlimitedTotal || serversUsed < limits.max_servers;
 
-  let withinKind = true;
   let reason: string | undefined;
-
   if (!withinTotal) {
-    withinKind = false;
-    reason = `Limite de ${limits.max_servers} servidores atingido no plano ${limits.nome_exibicao}. Faça upgrade para Agência 10 ou Agência Ilimitada.`;
-  } else if (requestedKind === "local_child" && limits.max_local_servers >= 0 && localUsed >= limits.max_local_servers) {
-    withinKind = false;
-    reason =
-      planTier === "individual"
-        ? "Na Licença Individual você pode ter 1 servidor local (este PC) + 1 VPS remota. Múltiplos servidores locais estão disponíveis na Licença Agência 10 e Agência Ilimitada."
-        : `Limite de ${limits.max_local_servers} servidor(es) local(is) atingido.`;
-  } else if (
-    (requestedKind === "remote_vps" || requestedKind === "joined") &&
-    limits.max_remote_servers >= 0 &&
-    remoteUsed >= limits.max_remote_servers
-  ) {
-    withinKind = false;
-    reason = `Limite de ${limits.max_remote_servers} servidor(es) remoto(s) atingido no plano ${limits.nome_exibicao}.`;
+    if (quotaExceeded) {
+      reason = `Cota excedida: ${serversUsed} servidores ativos para o limite de ${limits.max_servers} no plano ${limits.nome_exibicao}. Pause ${excessServersCount} servidor(es) ou faça upgrade.`;
+    } else {
+      reason = `Limite unificado de ${limits.max_servers} servidores atingido no plano ${limits.nome_exibicao} (${serversUsed}/${limits.max_servers} em uso).`;
+    }
   }
 
   return {
-    allowed: withinTotal && withinKind,
+    allowed: withinTotal,
+    plan_label: limits.nome_exibicao,
     servers_used: serversUsed,
+    paused_servers_count: pausedServersCount,
     max_servers: limits.max_servers,
+    base_max_servers: limits.base_max_servers,
+    extra_servers: limits.extra_servers,
+    quota_exceeded: quotaExceeded,
+    excess_servers_count: excessServersCount,
+    multimarca_allowed: limits.permite_multimarca,
     local_used: localUsed,
-    max_local_servers: limits.max_local_servers,
+    max_local_servers: limits.max_servers,
     remote_used: remoteUsed,
-    max_remote_servers: limits.max_remote_servers,
+    max_remote_servers: limits.max_servers,
     reason,
   };
 }

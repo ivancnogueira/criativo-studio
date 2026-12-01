@@ -74,6 +74,44 @@ export async function tryHandleLicenseAndUpdatesRoutes(ctx: StudioRouteContext):
     return true;
   }
 
+  if (method === "POST" && path === "/api/studio/license/sync") {
+    if (!deps.licenseService) {
+      sendJson(res, 503, { erro: "Serviço de licenciamento não inicializado." });
+      return true;
+    }
+    const result = await deps.licenseService.syncNow("manual");
+    const unlockedSummary = computeUnlockedAgentsSummary(db, workspaceRoot, deps.licenseService);
+    const enrichedLicense = {
+      ...result.status,
+      unlocked_agents_count: unlockedSummary.unlocked_agents_count,
+    };
+    sendJson(res, 200, {
+      ok: result.status.valid,
+      license: enrichedLicense,
+      status: enrichedLicense,
+      migrated: result.migrated,
+      last_migration: result.last_migration,
+    });
+    return true;
+  }
+
+  if (method === "POST" && path === "/api/studio/license/peer-sync") {
+    if (!deps.licenseService) {
+      sendJson(res, 503, { erro: "Serviço de licenciamento não inicializado." });
+      return true;
+    }
+    const body = await readJsonBody(req);
+    const headerVal = req.headers["x-criativo-synced-license"];
+    const headerCert = Array.isArray(headerVal) ? headerVal[0] : headerVal;
+    const encoded = String(body.certificate_base64 ?? headerCert ?? "").trim();
+    const ok = deps.licenseService.importPeerSyncedCertificateBase64(encoded);
+    sendJson(res, ok ? 200 : 400, {
+      ok,
+      license: deps.licenseService.getStatus(),
+    });
+    return true;
+  }
+
   if (method === "POST" && path === "/api/studio/license/deactivate") {
     if (!deps.licenseService) {
       sendJson(res, 503, { erro: "Serviço de licenciamento não inicializado." });

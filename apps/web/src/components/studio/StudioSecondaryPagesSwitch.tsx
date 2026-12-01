@@ -173,7 +173,7 @@ export function StudioSecondaryPagesSwitch({ ctx }: { ctx: StudioUiCtx }) {
     closeSettings,
   } = state;
   const { refreshLibraryFolders, refreshAgentThreadsState, hydrateAll } = boot;
-  const { handleApplyUpdate, handleResetLayoutWidths } = serverActions;
+  const { handleApplyUpdate, handleResetLayoutWidths, handleSyncLicenseNow } = serverActions;
   const {
     handleSelectAgent,
     handleRestoreDeletedAgent,
@@ -667,8 +667,7 @@ export function StudioSecondaryPagesSwitch({ ctx }: { ctx: StudioUiCtx }) {
               onRestoreAllDeletedAgents={handleRestoreAllDeletedAgents}
               licenseStatus={licenseStatus}
               onRefreshLicense={async () => {
-                const next = await daemonApi.sincronizarLicenca();
-                setLicenseStatus(next);
+                await handleSyncLicenseNow(false);
               }}
               onDeactivateLicenseDevice={async (payload) => {
                 const res = await daemonApi.desvincularDispositivoLicenca(payload);

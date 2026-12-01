@@ -55,25 +55,25 @@ export function formatCountdownMMSS(totalSeconds: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-export function isLocalQuotaBlocked(quota: ServerQuotaSummary | null): {
+function evaluateUnifiedQuotaBlock(quota: ServerQuotaSummary | null): {
   blocked: boolean;
   message: string | null;
 } {
   if (!quota) return { blocked: false, message: null };
-  if (quota.max_local_servers === 0) {
+  if (quota.quota_exceeded) {
     return {
       blocked: true,
       message:
         quota.reason ||
-        "Seu plano Individual inclui o servidor principal neste computador e 1 servidor VPS remoto. Para múltiplos servidores locais isolados, faça upgrade para Agência 10 ou Agência Ilimitada.",
+        `Cota excedida (${quota.servers_used} de ${quota.max_servers} servidores ativos). Nenhum dado foi apagado — pause os servidores excedentes ou atualize seu plano.`,
     };
   }
-  if (quota.max_local_servers > 0 && quota.local_used >= quota.max_local_servers) {
+  if (quota.max_servers >= 0 && quota.servers_used >= quota.max_servers) {
     return {
       blocked: true,
       message:
         quota.reason ||
-        `Limite local atingido (${quota.local_used} de ${quota.max_local_servers} servidores locais permitidos neste plano).`,
+        `Limite unificado de servidores atingido (${quota.servers_used} de ${quota.max_servers} no plano atual).`,
     };
   }
   if (!quota.allowed) {
@@ -81,34 +81,24 @@ export function isLocalQuotaBlocked(quota: ServerQuotaSummary | null): {
       blocked: true,
       message:
         quota.reason ||
-        `Cota de servidores atingida (${quota.servers_used} de ${quota.max_servers} no plano atual).`,
+        `Cota de servidores atingida (${quota.servers_used} de ${quota.max_servers < 0 ? "∞" : quota.max_servers} no plano atual).`,
     };
   }
   return { blocked: false, message: null };
+}
+
+export function isLocalQuotaBlocked(quota: ServerQuotaSummary | null): {
+  blocked: boolean;
+  message: string | null;
+} {
+  return evaluateUnifiedQuotaBlock(quota);
 }
 
 export function isRemoteQuotaBlocked(quota: ServerQuotaSummary | null): {
   blocked: boolean;
   message: string | null;
 } {
-  if (!quota) return { blocked: false, message: null };
-  if (quota.max_remote_servers >= 0 && quota.remote_used >= quota.max_remote_servers) {
-    return {
-      blocked: true,
-      message:
-        quota.reason ||
-        `Limite de servidores remotos atingido (${quota.remote_used} de ${quota.max_remote_servers} no plano atual).`,
-    };
-  }
-  if (!quota.allowed) {
-    return {
-      blocked: true,
-      message:
-        quota.reason ||
-        `Cota de servidores atingida (${quota.servers_used} de ${quota.max_servers} no plano atual).`,
-    };
-  }
-  return { blocked: false, message: null };
+  return evaluateUnifiedQuotaBlock(quota);
 }
 
 /* ============================================================================

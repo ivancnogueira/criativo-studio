@@ -1,30 +1,32 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type {
   LicenseActivationStatus,
   LicenseCertificate,
   LicenseDeviceRecord,
+  LicenseMigrationNotice,
   LicensePlanTier,
   LicenseStatusCode,
   LicenseUpgradeSlug,
 } from "@criativo/contracts";
-import {
-  DEFAULT_LICENSE_PUBLIC_KEY_PEM,
-  formatMaskedLicenseKey,
-  getPlanLimits,
-} from "@criativo/contracts";
+import { DEFAULT_LICENSE_PUBLIC_KEY_PEM } from "@criativo/contracts";
 import { verifyLicenseCertificate } from "@criativo/contracts/license-crypto-node";
 import type { CriativoDatabase } from "../database/client.ts";
 import type { VaultService } from "../vault/vault-service.ts";
 import type { WebSocketHub } from "../server/websocket-hub.ts";
 import type { FetchLike } from "../engine/providers/provider-interface.ts";
+import {
+  buildLicenseStatusSnapshot,
+  defaultBypassMode,
+  detectLicenseSyncChanges,
+  QUOTA_SYNC_COOLDOWN_MS,
+  readPackageVersion,
+  resolveHeartbeatIntervalMs,
+} from "./license-sync-helpers.ts";
 import { resolveMachineFingerprint, type MachineFingerprint } from "./machine-id.ts";
 
 const VAULT_KEY_CERTIFICATE = "license_certificate_json";
 const VAULT_KEY_DEVICES_CACHE = "license_devices_cache_json";
 const VAULT_KEY_PEER_DELEGATED = "license_peer_delegated";
 const DEFAULT_HUB_URL = "https://painel.criativoaistudio.com.br";
-const HEARTBEAT_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export class LicenseValidationError extends Error {
   readonly statusCode: number;
@@ -64,37 +66,6 @@ export interface LicenseClientServiceOptions {
   bypassForTests?: boolean;
 }
 
-function readPackageVersion(productRoot?: string): string {
-  const candidates = [
-    productRoot ? join(productRoot, "produto.json") : null,
-    process.env.CRIATIVO_PRODUCT_ROOT ? join(process.env.CRIATIVO_PRODUCT_ROOT, "produto.json") : null,
-    join(process.cwd(), "produto.json"),
-  ].filter((p): p is string => Boolean(p));
-
-  for (const file of candidates) {
-    try {
-      const raw = readFileSync(file, "utf8");
-      const parsed = JSON.parse(raw) as { versao?: string };
-      if (parsed.versao) return parsed.versao;
-    } catch {
-      // tenta próximo candidato
-    }
-  }
-  return "1.0.0";
-}
-
-function defaultBypassMode(options: LicenseClientServiceOptions): boolean {
-  if (options.enforceLicense === true) return false;
-  if (typeof options.bypassForTests === "boolean") return options.bypassForTests;
-  if (process.env.CRIATIVO_ENFORCE_LICENSE === "1") return false;
-  if (process.env.CRIATIVO_LICENSE_BYPASS_TEST === "1") return true;
-  // Detecta execução sob node --test / Vitest apenas quando enforceLicense não foi pedido
-  const isNodeTestRunner =
-    Boolean(process.env.NODE_TEST_CONTEXT) ||
-    process.argv.some((arg) => arg.includes("--test"));
-  return isNodeTestRunner || process.env.NODE_ENV === "test";
-}
-
 export class LicenseClientService {
   readonly #db: CriativoDatabase;
   readonly #vault: VaultService;
@@ -110,6 +81,15 @@ export class LicenseClientService {
   #initialCheckTimer: ReturnType<typeof setTimeout> | null = null;
   #remoteRevokeCode: LicenseStatusCode | null = null;
   #remoteRevokeMessage: string | null = null;
+  #lastQuotaSyncAtMs = 0;
+  #lastSyncedAt: string | null = null;
+  #lastMigration: LicenseMigrationNotice | null = null;
+  #peerSyncHandler: ((certBase64: string) => Promise<void> | void) | null = null;
+  #inflightSync: Promise<{
+    status: LicenseActivationStatus;
+    migrated: boolean;
+    last_migration: LicenseMigrationNotice | null;
+  }> | null = null;
 
   constructor(options: LicenseClientServiceOptions) {
     this.#db = options.db;
@@ -137,6 +117,14 @@ export class LicenseClientService {
 
   get fingerprint(): MachineFingerprint {
     return this.#fingerprint;
+  }
+
+  get fetchImpl(): FetchLike {
+    return this.#fetchImpl;
+  }
+
+  setPeerSyncHandler(handler: ((certBase64: string) => Promise<void> | void) | null): void {
+    this.#peerSyncHandler = handler;
   }
 
   isBypassedForTests(): boolean {
@@ -167,115 +155,56 @@ export class LicenseClientService {
   private countConnectedServers(): number {
     try {
       const row = this.#db.connection
-        .prepare(`SELECT COUNT(*) AS total FROM projecao_servidores_conectados;`)
+        .prepare(
+          `SELECT COUNT(*) AS total FROM projecao_servidores_conectados
+           WHERE kind != 'joined' AND COALESCE(is_paused, 0) = 0;`,
+        )
         .get() as { total: number } | undefined;
       return Math.max(1, Number(row?.total ?? 1));
     } catch {
-      return 1;
+      try {
+        const row = this.#db.connection
+          .prepare(`SELECT COUNT(*) AS total FROM projecao_servidores_conectados WHERE kind != 'joined';`)
+          .get() as { total: number } | undefined;
+        return Math.max(1, Number(row?.total ?? 1));
+      } catch {
+        return 1;
+      }
+    }
+  }
+
+  private countPausedServers(): number {
+    try {
+      const row = this.#db.connection
+        .prepare(
+          `SELECT COUNT(*) AS total FROM projecao_servidores_conectados
+           WHERE kind != 'joined' AND COALESCE(is_paused, 0) = 1;`,
+        )
+        .get() as { total: number } | undefined;
+      return Math.max(0, Number(row?.total ?? 0));
+    } catch {
+      return 0;
     }
   }
 
   /** Retorna o status completo da licença validando assinatura Ed25519 e grace period. */
   getStatus(serversUsedOverride?: number): LicenseActivationStatus {
-    const serversUsed = serversUsedOverride ?? this.countConnectedServers();
-    const cert = this.readStoredCertificate();
-    const devices = this.readStoredDevices();
-
-    if (this.#remoteRevokeCode) {
-      return {
-        valid: false,
-        status_code: this.#remoteRevokeCode,
-        plan_tier: cert?.payload.plan_tier ?? null,
-        plan_label: cert
-          ? getPlanLimits(cert.payload.plan_tier).nome_exibicao
-          : "Licença Revogada / Bloqueada",
-        customer_email: cert?.payload.customer_email,
-        masked_key: cert ? formatMaskedLicenseKey(cert.payload.license_key) : undefined,
-        max_servers: cert?.payload.max_servers ?? 0,
-        servers_used: serversUsed,
-        max_machines: cert?.payload.max_machines ?? 0,
-        machines_used: devices.length,
-        upgrades: [],
-        devices,
-        message:
-          this.#remoteRevokeMessage ??
-          "Sua licença foi revogada ou desconectada pelo servidor central.",
-        hub_url: this.#hubBaseUrl,
-      };
-    }
-
-    if (!cert) {
-      if (this.#bypassForTests) {
-        const limits = getPlanLimits("agencia_ilimitada");
-        return {
-          valid: true,
-          status_code: "active",
-          plan_tier: "agencia_ilimitada",
-          plan_label: "Modo Teste Integrado",
-          max_servers: limits.max_servers,
-          servers_used: serversUsed,
-          max_machines: limits.max_machines,
-          machines_used: 1,
-          upgrades: [],
-          offline_days_remaining: 7,
-          devices: [
-            {
-              machine_id: this.#fingerprint.machineId,
-              hostname: this.#fingerprint.hostname,
-              os_platform: this.#fingerprint.osPlatform,
-              app_version: this.#appVersion,
-              first_activated_at: new Date().toISOString(),
-              last_heartbeat_at: new Date().toISOString(),
-              is_current_machine: true,
-            },
-          ],
-          hub_url: this.#hubBaseUrl,
-        };
-      }
-
-      return {
-        valid: false,
-        status_code: "missing",
-        plan_tier: null,
-        plan_label: "Nenhuma licença ativada",
-        max_servers: 0,
-        servers_used: serversUsed,
-        max_machines: 0,
-        machines_used: 0,
-        upgrades: [],
-        devices: [],
-        message: "Informe seu e-mail de compra e chave de licença para ativar o CriativoOS.",
-        hub_url: this.#hubBaseUrl,
-      };
-    }
-
-    const isPeerDelegated = this.#vault.getSecret(VAULT_KEY_PEER_DELEGATED) === "1";
-    const check = verifyLicenseCertificate(
-      cert,
-      this.#publicKeyPem,
-      isPeerDelegated ? undefined : { expectedMachineId: this.#fingerprint.machineId },
-    );
-    const limits = getPlanLimits(cert.payload.plan_tier);
-
-    return {
-      valid: check.valid,
-      status_code: check.status_code,
-      plan_tier: cert.payload.plan_tier,
-      plan_label: limits.nome_exibicao,
-      customer_email: cert.payload.customer_email,
-      masked_key: formatMaskedLicenseKey(cert.payload.license_key),
-      max_servers: cert.payload.max_servers,
-      servers_used: serversUsed,
-      max_machines: cert.payload.max_machines,
-      machines_used: Math.max(1, devices.length),
-      upgrades: check.valid ? cert.payload.upgrades : [],
-      last_verified_at: cert.payload.last_verified_at,
-      grace_until: cert.payload.grace_until,
-      offline_days_remaining: check.offline_days_remaining,
-      devices,
-      message: check.reason,
-      hub_url: this.#hubBaseUrl,
-    };
+    return buildLicenseStatusSnapshot({
+      cert: this.readStoredCertificate(),
+      devices: this.readStoredDevices(),
+      serversUsed: serversUsedOverride ?? this.countConnectedServers(),
+      pausedServersCount: serversUsedOverride !== undefined ? 0 : this.countPausedServers(),
+      remoteRevokeCode: this.#remoteRevokeCode,
+      remoteRevokeMessage: this.#remoteRevokeMessage,
+      bypassForTests: this.#bypassForTests,
+      isPeerDelegated: this.#vault.getSecret(VAULT_KEY_PEER_DELEGATED) === "1",
+      publicKeyPem: this.#publicKeyPem,
+      fingerprint: this.#fingerprint,
+      appVersion: this.#appVersion,
+      hubBaseUrl: this.#hubBaseUrl,
+      lastSyncedAt: this.#lastSyncedAt,
+      lastMigration: this.#lastMigration,
+    });
   }
 
   /** Checagem síncrona de operação em memória/Cofre (< 1ms). */
@@ -422,6 +351,9 @@ export class LicenseClientService {
 
     this.#remoteRevokeCode = null;
     this.#remoteRevokeMessage = null;
+    this.#lastMigration = null;
+    this.#lastQuotaSyncAtMs = 0;
+    this.#lastSyncedAt = new Date().toISOString();
     this.#vault.deleteSecret(VAULT_KEY_PEER_DELEGATED);
     this.#vault.setSecret(VAULT_KEY_CERTIFICATE, JSON.stringify(data.certificate));
     this.#vault.setSecret(VAULT_KEY_DEVICES_CACHE, JSON.stringify(data.devices ?? []));
@@ -431,15 +363,35 @@ export class LicenseClientService {
     return status;
   }
 
-  /** Renova o certificado offline ou aplica revogação imediata se o servidor central indicar reembolso/bloqueio. */
-  async heartbeat(): Promise<LicenseActivationStatus> {
+  /** Executa sincronização completa contra o Hub, aplicando rotações de chave, limites efetivos e propagação para peers. */
+  async syncNow(reason: "heartbeat" | "manual" | "quota_check" = "manual"): Promise<{
+    status: LicenseActivationStatus;
+    migrated: boolean;
+    last_migration: LicenseMigrationNotice | null;
+  }> {
+    if (this.#inflightSync) {
+      return this.#inflightSync;
+    }
+    const runner = this.performSync(reason).finally(() => {
+      this.#inflightSync = null;
+    });
+    this.#inflightSync = runner;
+    return runner;
+  }
+
+  private async performSync(
+    reason: "heartbeat" | "manual" | "quota_check",
+  ): Promise<{
+    status: LicenseActivationStatus;
+    migrated: boolean;
+    last_migration: LicenseMigrationNotice | null;
+  }> {
     const cert = this.readStoredCertificate();
-    if (!cert) {
-      return this.getStatus();
+    if (!cert || this.#vault.getSecret(VAULT_KEY_PEER_DELEGATED) === "1") {
+      return { status: this.getStatus(), migrated: false, last_migration: this.#lastMigration };
     }
-    if (this.#vault.getSecret(VAULT_KEY_PEER_DELEGATED) === "1") {
-      return this.getStatus();
-    }
+
+    let migrated = false;
 
     try {
       const res = await this.#fetchImpl(`${this.#hubBaseUrl}/api/licenses/heartbeat`, {
@@ -449,6 +401,7 @@ export class LicenseClientService {
           license_key: cert.payload.license_key,
           machine_id: this.#fingerprint.machineId,
           app_version: this.#appVersion,
+          reason,
         }),
       });
 
@@ -456,6 +409,8 @@ export class LicenseClientService {
         ok?: boolean;
         error?: string;
         message?: string;
+        current_license_key?: string;
+        migrated_from_key?: string | null;
         certificate?: LicenseCertificate;
         devices?: LicenseDeviceRecord[];
       };
@@ -476,9 +431,9 @@ export class LicenseClientService {
           }
           const blockedStatus = this.getStatus();
           this.#wsHub?.broadcast("license:updated", blockedStatus);
-          return blockedStatus;
+          return { status: blockedStatus, migrated: false, last_migration: this.#lastMigration };
         }
-        return this.getStatus();
+        return { status: this.getStatus(), migrated: false, last_migration: this.#lastMigration };
       }
 
       if (data.certificate) {
@@ -488,9 +443,29 @@ export class LicenseClientService {
         if (check.valid) {
           this.#remoteRevokeCode = null;
           this.#remoteRevokeMessage = null;
-          this.#vault.setSecret(VAULT_KEY_CERTIFICATE, JSON.stringify(data.certificate));
+          const serializedCert = JSON.stringify(data.certificate);
+          this.#vault.setSecret(VAULT_KEY_CERTIFICATE, serializedCert);
           if (Array.isArray(data.devices)) {
             this.#vault.setSecret(VAULT_KEY_DEVICES_CACHE, JSON.stringify(data.devices));
+          }
+          this.#lastSyncedAt = new Date().toISOString();
+
+          const diff = detectLicenseSyncChanges({
+            prevPayload: cert.payload,
+            nextPayload: data.certificate.payload,
+            currentLicenseKeyResp: data.current_license_key,
+            migratedFromKeyResp: data.migrated_from_key,
+            syncedAtIso: this.#lastSyncedAt,
+          });
+          if (diff.migrated && diff.migrationNotice) {
+            migrated = true;
+            this.#lastMigration = diff.migrationNotice;
+          }
+          if (diff.shouldSyncPeers) {
+            const b64 = Buffer.from(serializedCert, "utf8").toString("base64");
+            void Promise.resolve(this.#peerSyncHandler?.(b64)).catch(() => {
+              // Falha em peers individuais é ignorada
+            });
           }
         }
       }
@@ -499,18 +474,39 @@ export class LicenseClientService {
     }
 
     const current = this.getStatus();
-    if (current.valid && !this.#remoteRevokeCode) {
-      const checkOffline = cert
-        ? verifyLicenseCertificate(cert, this.#publicKeyPem, {
-            expectedMachineId: this.#fingerprint.machineId,
-          })
-        : null;
-      if (checkOffline && checkOffline.valid && !this.#vault.getSecret(VAULT_KEY_CERTIFICATE)) {
-        // não altera estado
-      }
-    }
     this.#wsHub?.broadcast("license:updated", current);
-    return current;
+    return { status: current, migrated, last_migration: this.#lastMigration };
+  }
+
+  /** Revalida silenciosamente contra o Hub ao bater em cota local em cache (cooldown curto de 15s). */
+  async syncIfQuotaBlocked(): Promise<boolean> {
+    const cert = this.readStoredCertificate();
+    if (!cert || this.#vault.getSecret(VAULT_KEY_PEER_DELEGATED) === "1") {
+      return false;
+    }
+    if (Date.now() - this.#lastQuotaSyncAtMs < QUOTA_SYNC_COOLDOWN_MS) {
+      return false;
+    }
+    this.#lastQuotaSyncAtMs = Date.now();
+    const prevKey = cert.payload.license_key;
+    const prevPlan = cert.payload.plan_tier;
+    const prevMaxServers = cert.payload.max_servers;
+    try {
+      const { status } = await this.syncNow("quota_check");
+      return (
+        status.plan_tier !== prevPlan ||
+        status.max_servers !== prevMaxServers ||
+        Boolean(status.migrated_from_key && status.migrated_from_key === prevKey)
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  /** Renova o certificado offline ou aplica revogação imediata se o servidor central indicar reembolso/bloqueio. */
+  async heartbeat(): Promise<LicenseActivationStatus> {
+    const { status } = await this.syncNow("heartbeat");
+    return status;
   }
 
   /** Desvincula um dispositivo antigo ou o próprio dispositivo atual na API central. */
@@ -586,7 +582,7 @@ export class LicenseClientService {
     if (!this.#heartbeatTimer) {
       this.#heartbeatTimer = setInterval(() => {
         void this.heartbeat();
-      }, HEARTBEAT_INTERVAL_MS);
+      }, resolveHeartbeatIntervalMs());
       this.#heartbeatTimer.unref?.();
     }
   }

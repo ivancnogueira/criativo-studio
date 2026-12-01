@@ -2,7 +2,8 @@
  * Contratos de licenciamento Ed25519, multi-servidor local/VPS e auto-update.
  */
 
-export type LicensePlanTier = "individual" | "agencia_10" | "agencia_ilimitada";
+export type OfficialLicensePlanTier = "individual" | "agencia_10" | "agencia_ilimitada";
+export type LicensePlanTier = OfficialLicensePlanTier | (string & {});
 export type LicenseUpgradeSlug = "bonus" | "video";
 export type LicenseStatusCode =
   | "active"
@@ -18,6 +19,8 @@ export interface LicenseLimitsConfig {
   plan_tier: LicensePlanTier;
   nome_exibicao: string;
   max_servers: number;
+  base_max_servers?: number;
+  extra_servers?: number;
   max_local_servers: number;
   max_remote_servers: number;
   max_machines: number;
@@ -31,15 +34,28 @@ export interface LicensePayload {
   customer_email: string;
   customer_name?: string;
   plan_tier: LicensePlanTier;
+  plan_label?: string;
   status: "active" | "suspended" | "revoked" | "expired";
   max_servers: number;
+  base_max_servers?: number;
+  extra_servers?: number;
   max_machines: number;
   upgrades: LicenseUpgradeSlug[];
   machine_id: string;
+  migrated_from_key?: string;
   issued_at: string;
   last_verified_at: string;
   grace_until: string;
   expires_at: string | null;
+}
+
+export interface LicenseMigrationNotice {
+  old_key: string;
+  new_key: string;
+  old_plan: LicensePlanTier;
+  new_plan: LicensePlanTier;
+  new_plan_label?: string;
+  migrated_at: string;
 }
 
 export interface LicenseCertificate {
@@ -66,21 +82,29 @@ export interface LicenseActivationStatus {
   customer_email?: string;
   masked_key?: string;
   max_servers: number;
+  base_max_servers?: number;
+  extra_servers?: number;
   servers_used: number;
+  paused_servers_count?: number;
+  quota_exceeded?: boolean;
+  excess_servers_count?: number;
   max_machines: number;
   machines_used: number;
   upgrades: LicenseUpgradeSlug[];
   unlocked_agents_count?: number;
   last_verified_at?: string;
+  last_synced_at?: string;
   grace_until?: string;
   offline_days_remaining?: number;
+  migrated_from_key?: string | null;
+  last_migration?: LicenseMigrationNotice | null;
   devices: LicenseDeviceRecord[];
   message?: string;
   hub_url: string;
 }
 
 export type ServerConnectionKind = "primary" | "local_child" | "remote_vps" | "joined";
-export type ServerRuntimeStatus = "online" | "starting" | "offline" | "error";
+export type ServerRuntimeStatus = "online" | "starting" | "offline" | "error" | "paused";
 
 export interface StudioServerRecord {
   server_id: string;
@@ -95,6 +119,9 @@ export interface StudioServerRecord {
   remote_ip?: string | null;
   version?: string | null;
   is_active: boolean;
+  is_paused?: boolean;
+  paused_at?: string | null;
+  paused_reason?: string | null;
   created_at: string;
   last_seen_at?: string | null;
   last_error?: string | null;
@@ -120,8 +147,15 @@ export interface ServerInviteToken {
 
 export interface ServerQuotaSummary {
   allowed: boolean;
+  plan_label?: string;
   servers_used: number;
+  paused_servers_count?: number;
   max_servers: number;
+  base_max_servers?: number;
+  extra_servers?: number;
+  quota_exceeded?: boolean;
+  excess_servers_count?: number;
+  multimarca_allowed?: boolean;
   local_used: number;
   max_local_servers: number;
   remote_used: number;

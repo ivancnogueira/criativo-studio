@@ -8,7 +8,7 @@ import type { FetchLike } from "../engine/providers/provider-interface.ts";
 import type { LicenseClientService } from "../license/license-service.ts";
 import type { WebSocketHub } from "../server/websocket-hub.ts";
 import type { LocalServerManager } from "./local-server-manager.ts";
-import { assertServerCreationAllowed } from "./server-quota.ts";
+import { assertServerCreationAllowed, evaluateServerQuota } from "./server-quota.ts";
 
 export interface RemoteClaimServiceOptions {
   localServerManager: LocalServerManager;
@@ -96,6 +96,9 @@ export class RemoteClaimService {
 
   /** Cria um ticket CRIATIVO_CLAIM único (expira em 15 min) no Hub com fallback resiliente caso o Hub retorne HTML/offline. */
   async createRemoteClaim(serverName = "Servidor VPS"): Promise<ServerClaimTicket> {
+    if (!evaluateServerQuota(this.#licenseService.getStatus(), this.#manager.listServers(), "remote_vps").allowed) {
+      await this.#licenseService.syncIfQuotaBlocked();
+    }
     const existing = this.#manager.listServers();
     assertServerCreationAllowed(this.#licenseService.getStatus(), existing, "remote_vps");
 
@@ -296,6 +299,9 @@ export class RemoteClaimService {
           : null;
 
       if (data.status === "redeemed" && pairedRaw && pairedRaw.base_url && pairedRaw.access_token) {
+        if (!evaluateServerQuota(this.#licenseService.getStatus(), this.#manager.listServers(), "remote_vps").allowed) {
+          await this.#licenseService.syncIfQuotaBlocked();
+        }
         pairedServer = this.#manager.registerRemoteServer({
           nome: pairedRaw.nome || cached?.server_name || "Servidor VPS",
           kind: "remote_vps",

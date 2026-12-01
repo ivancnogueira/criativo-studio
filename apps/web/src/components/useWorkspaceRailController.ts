@@ -26,6 +26,8 @@ export function useWorkspaceRailController(props: WorkspaceRailProps) {
   activeServerId = "primary",
   serverQuota = null,
   onSelectServer,
+  onPauseServer,
+  onResumeServer,
   onOpenNewLocalServer,
   onOpenNewRemoteServer,
   onOpenJoinServer,
@@ -124,6 +126,13 @@ export function useWorkspaceRailController(props: WorkspaceRailProps) {
   }, [activeServerId, allAccounts, handleRefresh, hasAnyMissingQuota, onRefreshUsage]);
 
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onOpenSwitcher = () => setServerPopoverOpen(true);
+    window.addEventListener("criativo:open-server-switcher", onOpenSwitcher);
+    return () => window.removeEventListener("criativo:open-server-switcher", onOpenSwitcher);
+  }, []);
+
   return {
     activeSection,
     onSelectSection,
@@ -139,6 +148,8 @@ export function useWorkspaceRailController(props: WorkspaceRailProps) {
     activeServerId,
     serverQuota,
     onSelectServer,
+    onPauseServer,
+    onResumeServer,
     onOpenNewLocalServer,
     onOpenNewRemoteServer,
     onOpenJoinServer,

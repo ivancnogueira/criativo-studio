@@ -65,6 +65,10 @@ export const SettingsLicenseTab: React.FC<SettingsLicenseTabProps> = ({
   const hasBonus = status.upgrades.includes("bonus");
   const hasVideo = status.upgrades.includes("video");
   const serversUnlimited = status.max_servers < 0;
+  const extraServers = Math.max(0, status.extra_servers ?? 0);
+  const baseServers = status.base_max_servers ?? status.max_servers;
+  const pausedServersCount = Math.max(0, status.paused_servers_count ?? 0);
+  const lastMigration = status.last_migration;
 
   return (
     <div className="space-y-5">
@@ -76,7 +80,7 @@ export const SettingsLicenseTab: React.FC<SettingsLicenseTabProps> = ({
               <ShieldCheck className="h-5 w-5 text-studio-success" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-[14px] font-semibold text-studio-primary">{status.plan_label}</h3>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
@@ -87,6 +91,16 @@ export const SettingsLicenseTab: React.FC<SettingsLicenseTabProps> = ({
                 >
                   {status.valid ? "Ativa" : status.status_code}
                 </span>
+                {extraServers > 0 && !serversUnlimited && (
+                  <span className="rounded-full bg-studio-info/15 px-2 py-0.5 text-[10.5px] font-semibold text-studio-info">
+                    +{extraServers} extras
+                  </span>
+                )}
+                {status.quota_exceeded && (
+                  <span className="rounded-full bg-studio-warning/15 px-2 py-0.5 text-[10.5px] font-semibold text-studio-warning">
+                    Cota excedida ({status.excess_servers_count ?? 0})
+                  </span>
+                )}
               </div>
               <div className="text-[11.5px] text-studio-muted flex flex-wrap items-center gap-2">
                 {status.customer_email && <span>{status.customer_email}</span>}
@@ -106,9 +120,18 @@ export const SettingsLicenseTab: React.FC<SettingsLicenseTabProps> = ({
             className="inline-flex items-center gap-1.5 rounded-lg border border-studio-strong bg-studio-control-active px-3 py-1.5 text-[12px] font-semibold text-studio-primary hover:bg-studio-control-hover disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
-            <span>Sincronizar licença / Verificar upgrades</span>
+            <span>{busy ? "Sincronizando..." : "Sincronizar licença / Verificar upgrades"}</span>
           </button>
         </div>
+
+        {lastMigration && (
+          <div className="rounded-lg border border-studio-info/30 bg-studio-info/10 px-3 py-2 text-[11.5px] text-studio-info">
+            Licença migrada automaticamente para{" "}
+            <strong className="font-semibold">{lastMigration.new_plan_label || status.plan_label}</strong>:{" "}
+            <span className="font-mono">{lastMigration.old_key}</span> →{" "}
+            <span className="font-mono">{lastMigration.new_key}</span>.
+          </div>
+        )}
 
         {typeof status.offline_days_remaining === "number" && (
           <div className="text-[11px] text-studio-dim">
@@ -130,7 +153,7 @@ export const SettingsLicenseTab: React.FC<SettingsLicenseTabProps> = ({
           <div className="flex items-center justify-between text-[12px]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-studio-secondary">
               <Server className="h-3.5 w-3.5 text-studio-info" />
-              <span>Servidores (Marcas / VPS)</span>
+              <span>Servidores / Marcas Conectadas</span>
             </span>
             <span className="font-mono text-studio-primary">
               {status.servers_used} / {serversUnlimited ? "Ilimitado" : status.max_servers}
@@ -138,14 +161,17 @@ export const SettingsLicenseTab: React.FC<SettingsLicenseTabProps> = ({
           </div>
           <div className="h-2 rounded-full bg-studio-control overflow-hidden">
             <div
-              className="h-full rounded-full bg-studio-info transition-all"
+              className={`h-full rounded-full transition-all ${status.quota_exceeded ? "bg-studio-warning" : "bg-studio-info"}`}
               style={{ width: `${progressPercent(status.servers_used, status.max_servers)}%` }}
             />
           </div>
           <p className="text-[11px] text-studio-dim">
             {serversUnlimited
               ? "Crie quantos servidores locais no PC ou VPSs conectadas quiser."
-              : "Soma servidores locais neste computador e VPSs pareadas."}
+              : extraServers > 0 && baseServers >= 0
+                ? `${baseServers} do plano base + ${extraServers} extras = ${status.max_servers} servidores unificados.`
+                : "Contagem unificada de servidores próprios ativos (este computador + VPS conectadas)."}
+            {pausedServersCount > 0 ? ` (${pausedServersCount} pausado(s))` : ""}
           </p>
         </div>
 

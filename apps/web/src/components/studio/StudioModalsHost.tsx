@@ -7,6 +7,8 @@ import {
   NewRemoteServerClaimModal,
   ServerSettingsModal,
 } from "../../features/servers/ServerModals";
+import { LicenseNoticeToast } from "../../features/servers/ServerQuotaExceededBanner";
+import { useLicenseAutoSync } from "../../hooks/useLicenseAutoSync";
 import {
   daemonApi,
   getActiveServerId,
@@ -19,7 +21,7 @@ import type { StudioUiCtx } from "./studio-ui-ctx";
 import { StudioQuickModals } from "./StudioQuickModals";
 
 export function StudioModalsHost({ ctx }: { ctx: StudioUiCtx }) {
-  const { state, serverActions, nav } = ctx;
+  const { state, boot, serverActions, nav } = ctx;
   const {
     agentes,
     steps,
@@ -35,6 +37,11 @@ export function StudioModalsHost({ ctx }: { ctx: StudioUiCtx }) {
     browsingLogInspector,
     setBrowsingLogInspector,
     setServers,
+    setServerQuota,
+    setLicenseStatus,
+    licenseStatus,
+    onboarding,
+    isAppBooting,
     serverQuota,
     newLocalModalOpen,
     setNewLocalModalOpen,
@@ -49,6 +56,21 @@ export function StudioModalsHost({ ctx }: { ctx: StudioUiCtx }) {
 
   const { handleSwitchServer, handleConfigureServerWithAgent } = serverActions;
   const { handleSelectAgent } = nav;
+
+  const licenseAutoSync = useLicenseAutoSync({
+    enabled:
+      !isAppBooting &&
+      Boolean(licenseStatus?.valid) &&
+      Boolean(onboarding?.onboarding_concluido),
+    licenseStatus,
+    onLicenseApplied: (next) => setLicenseStatus(next),
+    onServersApplied: (nextServers, nextQuota) => {
+      setServers(nextServers);
+      setServerQuota(nextQuota);
+    },
+    onHydrate: () => boot.hydrateAll(),
+  });
+  const activeLicenseToast = licenseAutoSync.notice ?? serverActions.serverActionNotice;
 
   return (
     <>
@@ -172,6 +194,7 @@ export function StudioModalsHost({ ctx }: { ctx: StudioUiCtx }) {
         quota={serverQuota}
         onClose={() => setNewLocalModalOpen(false)}
         onOpenLicenseSettings={() => openSettings("licenca")}
+        onRefreshQuota={() => void serverActions.handleSyncLicenseNow(true)}
         onCreated={async (srv, nextList) => {
           setServers(nextList);
           await handleSwitchServer(srv.server_id);
@@ -183,6 +206,7 @@ export function StudioModalsHost({ ctx }: { ctx: StudioUiCtx }) {
         quota={serverQuota}
         onClose={() => setNewRemoteModalOpen(false)}
         onOpenLicenseSettings={() => openSettings("licenca")}
+        onRefreshQuota={() => void serverActions.handleSyncLicenseNow(true)}
         onConfigureWithAgent={(promptText, claimTicket) => {
           void handleConfigureServerWithAgent(promptText, claimTicket);
         }}
@@ -219,6 +243,14 @@ export function StudioModalsHost({ ctx }: { ctx: StudioUiCtx }) {
         onResolve={async (payload) => {
           await daemonApi.resolveAutofillConsent(payload);
           setPendingAutofillRequest(null);
+        }}
+      />
+
+      <LicenseNoticeToast
+        notice={activeLicenseToast}
+        onDismiss={() => {
+          licenseAutoSync.dismissNotice();
+          serverActions.dismissServerActionNotice();
         }}
       />
     </>

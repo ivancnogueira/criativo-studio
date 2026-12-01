@@ -82,6 +82,18 @@ export const ptBRMessages = {
   "commentDm.triggers.defaultReply": "Resposta Padrão da DM",
   "commentDm.moderation.autoHide": "Ocultar comentários automaticamente",
   "commentDm.validation.fixBeforeActivate": "Corrija os erros estruturais antes de ativar.",
+  "license.syncNow": "Sincronizar licença",
+  "license.syncing": "Sincronizando...",
+  "license.migratedNotice": "Licença atualizada para {plan} (nova chave {key}).",
+  "license.extraServersBreakdown": "{base} do plano + {extra} extras",
+  "license.quotaExceededBannerTitle": "Seu plano atual excede em {count} servidor(es) a cota ativa",
+  "license.quotaExceededBannerBody": "Nenhum dado ou arquivo foi apagado. Pause os servidores excedentes ou atualize seu plano para criar novos.",
+  "servers.pause": "Pausar",
+  "servers.resume": "Retomar",
+  "servers.pausedBadge": "Pausado",
+  "servers.manageServers": "Gerenciar servidores",
+  "servers.unifiedQuotaHint": "Contagem unificada de servidores próprios ativos (este computador + VPS conectadas).",
+  "servers.unlimitedLabel": "Ilimitado",
 } as const;
 
 export type I18nMessageKey = keyof typeof ptBRMessages;

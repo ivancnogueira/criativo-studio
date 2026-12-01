@@ -44,6 +44,8 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
     activeServerId,
     serverQuota,
     onSelectServer,
+    onPauseServer,
+    onResumeServer,
     onOpenNewLocalServer,
     onOpenNewRemoteServer,
     onOpenJoinServer,
@@ -327,6 +329,8 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
             quota={serverQuota}
             onClose={() => setServerPopoverOpen(false)}
             onSelectServer={(sid) => onSelectServer?.(sid)}
+            onPauseServer={onPauseServer}
+            onResumeServer={onResumeServer}
             onOpenNewLocalModal={() => onOpenNewLocalServer?.()}
             onOpenNewRemoteModal={() => onOpenNewRemoteServer?.()}
             onOpenJoinModal={() => onOpenJoinServer?.()}

@@ -2,6 +2,7 @@ import type {
   ContaProvedorInfo,
   LicenseActivationStatus,
   LicenseDeviceRecord,
+  LicenseMigrationNotice,
   ProvedorStatusInfo,
   ServerClaimTicket,
   ServerInviteToken,
@@ -39,6 +40,39 @@ export const serversLicenseApi = {
       { method: "POST" }
     );
     return data.license;
+  },
+
+  async syncLicenseNow(): Promise<{
+    ok: boolean;
+    license: LicenseActivationStatus;
+    migrated: boolean;
+    last_migration: LicenseMigrationNotice | null;
+  }> {
+    return await requestJson("/api/studio/license/sync", { method: "POST" });
+  },
+
+  async pausarServidor(serverId: string): Promise<{
+    ok: boolean;
+    server: StudioServerRecord;
+    servers: StudioServerRecord[];
+    active_server_id: string;
+    quota: ServerQuotaSummary;
+  }> {
+    return await requestJson(`/api/studio/servers/${encodeURIComponent(serverId)}/pause`, {
+      method: "POST",
+    });
+  },
+
+  async retomarServidor(serverId: string): Promise<{
+    ok: boolean;
+    server: StudioServerRecord;
+    servers: StudioServerRecord[];
+    active_server_id: string;
+    quota: ServerQuotaSummary;
+  }> {
+    return await requestJson(`/api/studio/servers/${encodeURIComponent(serverId)}/resume`, {
+      method: "POST",
+    });
   },
 
   async desvincularDispositivoLicenca(payload: {

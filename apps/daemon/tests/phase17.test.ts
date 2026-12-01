@@ -154,18 +154,15 @@ describe("Fase 17 — Multi-Servidores Local, CRIATIVO_CLAIM VPS, Proxy Router &
     return rt;
   }
 
-  it("Bloco 1 — Matriz de Cotas de Servidores nos 3 Planos (Individual / Agência 10 / Ilimitada)", () => {
+  it("Bloco 1 — Matriz Unificada de Cotas de Servidores nos Planos (Individual / Agência 10 / Ilimitada / Custom)", () => {
     const noLic = evaluateServerQuota(makeLicenseStatus(null, false), [makeServerStub("primary", "primary")], "remote_vps");
     assert.equal(noLic.allowed, false);
 
-    // Individual: max 2 servidores (1 local primary + 1 remoto). Bloqueia local_child extra!
+    // Individual: max 2 servidores unificados (qualquer combinação entre local e remoto).
     const indWithPrimary = [makeServerStub("primary", "primary")];
-    const indLocalBlocked = evaluateServerQuota(makeLicenseStatus("individual"), indWithPrimary, "local_child");
-    assert.equal(indLocalBlocked.allowed, false);
-    assert.throws(
-      () => assertServerCreationAllowed(makeLicenseStatus("individual"), indWithPrimary, "local_child"),
-      ServerQuotaExceededError,
-    );
+    const indLocalOk = evaluateServerQuota(makeLicenseStatus("individual"), indWithPrimary, "local_child");
+    assert.equal(indLocalOk.allowed, true);
+    assert.equal(indLocalOk.multimarca_allowed, true);
 
     const indRemoteOk = evaluateServerQuota(makeLicenseStatus("individual"), indWithPrimary, "remote_vps");
     assert.equal(indRemoteOk.allowed, true);
@@ -173,6 +170,13 @@ describe("Fase 17 — Multi-Servidores Local, CRIATIVO_CLAIM VPS, Proxy Router &
     const indFull = [makeServerStub("primary", "primary"), makeServerStub("vps-1", "remote_vps")];
     const indFullBlocked = evaluateServerQuota(makeLicenseStatus("individual"), indFull, "joined");
     assert.equal(indFullBlocked.allowed, false);
+    assert.throws(
+      () => assertServerCreationAllowed(makeLicenseStatus("individual"), indFull, "local_child"),
+      ServerQuotaExceededError,
+    );
+
+    const indFullLocal = [makeServerStub("primary", "primary"), makeServerStub("local-1", "local_child")];
+    assert.equal(evaluateServerQuota(makeLicenseStatus("individual"), indFullLocal, "remote_vps").allowed, false);
 
     // Agência 10: permite até 10 e bloqueia o 11º
     const ag9 = [

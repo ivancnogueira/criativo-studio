@@ -4,23 +4,29 @@ import type {
   LicensePayload,
   LicensePlanTier,
   LicenseStatusCode,
+  OfficialLicensePlanTier,
 } from "./index.ts";
 
-/** Matriz comercial oficial dos 3 planos do CriativoOS. */
-export const LICENSE_PLAN_MATRIX: Record<LicensePlanTier, LicenseLimitsConfig> = {
+/** Matriz comercial oficial padrão dos 3 planos base do CriativoOS (fallback quando certificado v1 não traz limites explícitos). */
+export const LICENSE_PLAN_MATRIX: Record<OfficialLicensePlanTier, LicenseLimitsConfig> &
+  Record<string, LicenseLimitsConfig> = {
   individual: {
     plan_tier: "individual",
     nome_exibicao: "Licença Individual",
     max_servers: 2,
-    max_local_servers: 1,
-    max_remote_servers: 1,
+    base_max_servers: 2,
+    extra_servers: 0,
+    max_local_servers: 2,
+    max_remote_servers: 2,
     max_machines: 2,
-    permite_multimarca: false,
+    permite_multimarca: true,
   },
   agencia_10: {
     plan_tier: "agencia_10",
     nome_exibicao: "Licença Agência 10",
     max_servers: 10,
+    base_max_servers: 10,
+    extra_servers: 0,
     max_local_servers: 10,
     max_remote_servers: 10,
     max_machines: 3,
@@ -30,6 +36,8 @@ export const LICENSE_PLAN_MATRIX: Record<LicensePlanTier, LicenseLimitsConfig> =
     plan_tier: "agencia_ilimitada",
     nome_exibicao: "Licença Agência Ilimitada",
     max_servers: -1,
+    base_max_servers: -1,
+    extra_servers: 0,
     max_local_servers: -1,
     max_remote_servers: -1,
     max_machines: 5,
@@ -83,8 +91,64 @@ export function formatMaskedLicenseKey(key: string): string {
   return `${clean.slice(0, 4)}••••${clean.slice(-4)}`;
 }
 
-export function getPlanLimits(planTier: LicensePlanTier): LicenseLimitsConfig {
-  return LICENSE_PLAN_MATRIX[planTier] ?? LICENSE_PLAN_MATRIX.individual;
+export function getPlanLimits(
+  planTier: LicensePlanTier,
+  payloadOrStatus?: {
+    plan_label?: string | null;
+    max_servers?: number | null;
+    base_max_servers?: number | null;
+    extra_servers?: number | null;
+    max_machines?: number | null;
+  } | null,
+): LicenseLimitsConfig {
+  const key = String(planTier || "individual").trim().toLowerCase();
+  const base = LICENSE_PLAN_MATRIX[key] ?? {
+    plan_tier: key,
+    nome_exibicao: payloadOrStatus?.plan_label?.trim() || key,
+    max_servers: 2,
+    base_max_servers: 2,
+    extra_servers: 0,
+    max_local_servers: 2,
+    max_remote_servers: 2,
+    max_machines: 2,
+    permite_multimarca: true,
+  };
+
+  const explicitMaxServers =
+    typeof payloadOrStatus?.max_servers === "number" &&
+    Number.isFinite(payloadOrStatus.max_servers) &&
+    (payloadOrStatus.max_servers === -1 || payloadOrStatus.max_servers >= 1)
+      ? payloadOrStatus.max_servers
+      : base.max_servers;
+
+  const explicitMaxMachines =
+    typeof payloadOrStatus?.max_machines === "number" &&
+    Number.isFinite(payloadOrStatus.max_machines) &&
+    payloadOrStatus.max_machines >= 1
+      ? payloadOrStatus.max_machines
+      : base.max_machines;
+
+  const baseServers =
+    typeof payloadOrStatus?.base_max_servers === "number" && Number.isFinite(payloadOrStatus.base_max_servers)
+      ? payloadOrStatus.base_max_servers
+      : base.base_max_servers ?? base.max_servers;
+
+  const extraServers =
+    typeof payloadOrStatus?.extra_servers === "number" && Number.isFinite(payloadOrStatus.extra_servers)
+      ? Math.max(0, payloadOrStatus.extra_servers)
+      : 0;
+
+  return {
+    plan_tier: planTier || base.plan_tier,
+    nome_exibicao: payloadOrStatus?.plan_label?.trim() || base.nome_exibicao,
+    max_servers: explicitMaxServers,
+    base_max_servers: baseServers,
+    extra_servers: extraServers,
+    max_local_servers: explicitMaxServers,
+    max_remote_servers: explicitMaxServers,
+    max_machines: explicitMaxMachines,
+    permite_multimarca: explicitMaxServers < 0 || explicitMaxServers > 1,
+  };
 }
 
 /**

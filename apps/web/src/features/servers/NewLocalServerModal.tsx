@@ -23,6 +23,7 @@ export interface NewLocalServerModalProps {
   onClose: () => void;
   onCreated: (server: StudioServerRecord, servers: StudioServerRecord[]) => Promise<void> | void;
   onOpenLicenseSettings?: () => void;
+  onRefreshQuota?: () => Promise<void> | void;
 }
 
 export const NewLocalServerModal: React.FC<NewLocalServerModalProps> = ({
@@ -31,25 +32,34 @@ export const NewLocalServerModal: React.FC<NewLocalServerModalProps> = ({
   onClose,
   onCreated,
   onOpenLicenseSettings,
+  onRefreshQuota,
 }) => {
   const [nome, setNome] = useState("");
   const [corHex, setCorHex] = useState<string>(SERVER_ACCENT_COLORS[0].hex);
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const refreshedForOpenRef = React.useRef(false);
+
+  const quotaCheck = isLocalQuotaBlocked(quota);
 
   useEffect(() => {
     if (!open) {
+      refreshedForOpenRef.current = false;
       setNome("");
       setColorPickerOpen(false);
       setErro(null);
       setSubmitting(false);
+      return;
     }
-  }, [open]);
+    if (quotaCheck.blocked && !refreshedForOpenRef.current) {
+      refreshedForOpenRef.current = true;
+      void onRefreshQuota?.();
+    }
+  }, [open, quotaCheck.blocked, onRefreshQuota]);
 
   if (!open) return null;
 
-  const quotaCheck = isLocalQuotaBlocked(quota);
   const canSubmit = nome.trim().length >= 2 && !submitting && !quotaCheck.blocked;
 
   const handleSubmit = async (e: React.FormEvent) => {
