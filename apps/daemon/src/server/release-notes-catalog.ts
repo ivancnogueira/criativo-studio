@@ -18,6 +18,24 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.1",
+    data: "2026-12-01",
+    added: [
+      "Licenciamento dinâmico com suporte a planos customizados e intermediários, rotação automática de chave/prefixo na migração de plano com aliases transparentes e atualização silenciosa sem exigir reativação manual.",
+      "Add-ons cumulativos de servidores/marcas extras (+1, +2, +3) e limites personalizados por licença exibidos dinamicamente em Configurações -> Licença, no Workspace Rail e nos modais de criação/conexão.",
+      "Downgrade não-destrutivo de licença: servidores excedentes são preservados em disco, sinalizados por banner orientativo no topo do Cockpit e podem ser pausados ou retomados inline no seletor de servidores conforme a cota ativa.",
+      "Sincronização inteligente de licença: polling automático a cada 5 minutos, revalidação ao retornar o foco para a aba do Cockpit, checagem silenciosa sob demanda ao atingir o limite de servidores e propagação automática entre peers.",
+    ],
+    changed: [
+      "Cota de servidores/marcas unificada em uma contagem única de servidores próprios ativos (locais + VPS, desconsiderando servidores pausados e de equipe) validada diretamente contra o limite assinado na licença.",
+      "Aba Configurações -> Licença e seletor de servidores atualizados para exibir o nome dinâmico do plano, o detalhamento base + extras e avisos imediatos de migração de chave ou alteração de limite.",
+    ],
+    fixed: [
+      "Eliminada a necessidade de desativar e reativar manualmente a licença após upgrades de plano no Painel ou add-ons de servidores via webhook.",
+      "Corrigidos falsos bloqueios de cota ao abrir os modais de Novo Servidor Local ou Conectar VPS logo após um upgrade ou liberação de servidores extras.",
+    ],
+  },
+  {
     versao: "1.2.0",
     data: "2026-11-30",
     added: [
