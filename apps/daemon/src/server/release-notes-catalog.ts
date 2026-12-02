@@ -18,6 +18,24 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.2",
+    data: "2026-12-02",
+    added: [
+      "Prévia nativa inline de arquivos PDF diretamente no painel de prévia do chat com barra de ações (recarregar, abrir em nova aba e baixar) e cabeçalho HTTP Content-Disposition: inline.",
+      "Abertura automática do link público no navegador integrado assim que um entregável é publicado no GitHub Pages (publish_deliverable).",
+      "Ferramenta extract_design no navegador integrado (criativo_browser) para extrair paleta de cores, variáveis CSS, tipografia e estilo visual de páginas web em uma única chamada.",
+    ],
+    changed: [
+      "Caixa de digitação do chat redesenhada em formato expansível (cresce automaticamente entre 44px e 260px conforme múltiplas linhas são digitadas, mantendo os controles organizados na base).",
+      "Navegador integrado passa a reutilizar abas já abertas na mesma URL ao receber comandos open, evitando abas duplicadas.",
+    ],
+    fixed: [
+      "Eliminado o travamento de CPU e os timeouts de 15s (e RPC initialize do Codex) introduzidos na v1.2.1 com cache limitado em memória no Cofre AES-256-GCM (VaultService), otimização de validação de upgrades de licença e estabilização do hook useLicenseAutoSync.",
+      "Corrigida a janela destacada do navegador integrado (?detachedBrowser=1) que permanecia aguardando o primeiro quadro por falta de ws.connect(), adicionando ressincronização automática em reconexão.",
+      "Recuperação automática de sessão Antigravity ACP quando o modelo conclui chamadas de ferramentas mas retorna resposta final vazia, executando uma solicitação automática de síntese final.",
+    ],
+  },
+  {
     versao: "1.2.1",
     data: "2026-12-01",
     added: [
