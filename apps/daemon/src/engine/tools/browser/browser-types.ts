@@ -74,6 +74,7 @@ export type BrowserCdpActionName =
   | "snapshot"
   | "screenshot"
   | "evaluate"
+  | "extract_design"
   | "handle_dialog"
   | "set_environment"
   | "close_tab"

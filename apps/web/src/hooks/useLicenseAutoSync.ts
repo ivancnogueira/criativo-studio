@@ -29,6 +29,12 @@ export function useLicenseAutoSync(options: UseLicenseAutoSyncOptions) {
   const inflightRef = useRef<boolean>(false);
   const statusRef = useRef<LicenseActivationStatus | null>(licenseStatus);
   statusRef.current = licenseStatus;
+  const onLicenseAppliedRef = useRef(onLicenseApplied);
+  onLicenseAppliedRef.current = onLicenseApplied;
+  const onServersAppliedRef = useRef(onServersApplied);
+  onServersAppliedRef.current = onServersApplied;
+  const onHydrateRef = useRef(onHydrate);
+  onHydrateRef.current = onHydrate;
 
   const triggerSync = useCallback(
     async (force = false) => {
@@ -45,7 +51,7 @@ export function useLicenseAutoSync(options: UseLicenseAutoSyncOptions) {
         const next = res.license;
         if (!next) return;
 
-        onLicenseApplied(next);
+        onLicenseAppliedRef.current(next);
 
         const changed =
           !prev ||
@@ -59,9 +65,9 @@ export function useLicenseAutoSync(options: UseLicenseAutoSyncOptions) {
         if (changed) {
           const srvSnap = await daemonApi.listarServidores().catch(() => null);
           if (srvSnap) {
-            onServersApplied?.(srvSnap.servers, srvSnap.quota);
+            onServersAppliedRef.current?.(srvSnap.servers, srvSnap.quota);
           }
-          await onHydrate?.();
+          await onHydrateRef.current?.();
 
           if (prev) {
             const title = res.migrated
@@ -80,7 +86,7 @@ export function useLicenseAutoSync(options: UseLicenseAutoSyncOptions) {
         inflightRef.current = false;
       }
     },
-    [enabled, onHydrate, onLicenseApplied, onServersApplied],
+    [enabled],
   );
 
   useEffect(() => {

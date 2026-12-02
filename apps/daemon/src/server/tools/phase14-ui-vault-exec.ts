@@ -683,6 +683,22 @@ export async function executePhase14ToolCall(
           : null;
       const liveVerified = published.live_verified === true;
       const propagationStatus = published.propagation_status ?? "not_applicable";
+      const autoOpenedBrowser =
+        sourceType === "github_pages" &&
+        published.public_https_url.startsWith("https://") &&
+        Boolean(services.browserService) &&
+        !process.env.NODE_TEST_CONTEXT &&
+        process.env.NODE_ENV !== "test";
+      if (autoOpenedBrowser) {
+        void services.browserService!
+          .executeAction({
+            action: "open",
+            url: published.public_https_url,
+            agenteId: ctx.agenteId,
+            canalId: ctx.canalId,
+          })
+          .catch(() => {});
+      }
       const propagationNote =
         propagationStatus === "online"
           ? "Link verificado e já confirmado ONLINE (HTTP 200)."
@@ -696,7 +712,8 @@ export async function executePhase14ToolCall(
         ...(pdfHttpsUrl ? { pdf_https_url: pdfHttpsUrl } : {}),
         live_verified: liveVerified,
         propagation_status: propagationStatus,
-        mensagem: `Entregável "${published.titulo}" salvo no Catálogo (${published.public_https_url}${pdfHttpsUrl ? ` · PDF direto: ${pdfHttpsUrl}` : ""}). ${propagationNote}`,
+        auto_opened_browser: autoOpenedBrowser,
+        mensagem: `Entregável "${published.titulo}" salvo no Catálogo (${published.public_https_url}${pdfHttpsUrl ? ` · PDF direto: ${pdfHttpsUrl}` : ""}). ${propagationNote}${autoOpenedBrowser ? " Link aberto automaticamente no Navegador integrado." : ""}`,
       };
     }
 

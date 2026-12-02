@@ -25,6 +25,7 @@ export class AcpProcessConnection {
   private readonly deferredCloseTimers = new Set<NodeJS.Timeout>();
   private readonly streamPresentation = createAcpStreamPresentation();
   private detectedBackgroundTaskInTurn = false;
+  private currentTurnToolCalls = 0;
   private nextId = 1;
   private closed = false;
   private initialized = false;
@@ -206,6 +207,7 @@ export class AcpProcessConnection {
       if (!upd) return;
       if (upd.sessionUpdate === "tool_call" && typeof upd.toolCallId === "string" && upd.toolCallId) {
         this.openToolCalls.add(upd.toolCallId);
+        this.currentTurnToolCalls += 1;
       } else if (upd.sessionUpdate === "tool_call_update" && typeof upd.toolCallId === "string" && upd.toolCallId) {
         const st = String(upd.status ?? "").toLowerCase();
         if (st === "completed" || st === "failed" || st === "cancelled" || st === "error") {
@@ -599,6 +601,7 @@ export class AcpProcessConnection {
 
         this.openToolCalls.clear();
         this.detectedBackgroundTaskInTurn = false;
+        this.currentTurnToolCalls = 0;
         this.streamPresentation.reset(input.onToolStep);
         try {
           await this.request(
@@ -638,6 +641,7 @@ export class AcpProcessConnection {
         return {
           text: finalText,
           modelUsed,
+          toolCallsCount: this.currentTurnToolCalls,
           usage: { uncachedInput, cachedInput: 0, output: estOutput },
         };
       },

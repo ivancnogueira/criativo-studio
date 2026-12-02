@@ -13,6 +13,7 @@ import {
   looksLikePaymentSubmitHint,
   type BrowserNavigationPolicy,
 } from "../browser-policy-guard.ts";
+import { extractDesignTokensFromPage, normalizeTabComparisonUrl } from "./browser-design-extractor.ts";
 import { BROWSER_FILL_FIELDS_MAX_FIELDS, BROWSER_FILL_FIELDS_MAX_TEXT_BYTES, type BrowserAutomationRuntimeContext, type BrowserExecuteActionInput } from "./browser-types.ts";
 
 function loadAgentBrowserPolicy(
@@ -76,6 +77,22 @@ input: BrowserExecuteActionInput): Promise<unknown> {
         const safeUrl = assertSafeNavigationUrl(input.url ?? "");
         loadAgentBrowserPolicy(ctx.db, input.agenteId).assertUrlAllowed(safeUrl.toString());
         const { profile, proxy } = ctx.resolveProfileAndLaunchProxy(input.perfilId, input.agenteId);
+        const targetNorm = normalizeTabComparisonUrl(safeUrl.toString());
+        const existingTab = ctx.sessionManager
+          .listTabSummaries()
+          .find(
+            (t) =>
+              !t.unloaded &&
+              t.perfilId === profile.perfil_id &&
+              normalizeTabComparisonUrl(t.url) === targetNorm,
+          );
+        if (existingTab) {
+          const entry = await ctx.ensureRealTabLoaded(existingTab.tabId);
+          const snap = await ctx.captureTabSnapshot(entry, Boolean(input.image));
+          ctx.broadcastTabsAndFrame(entry);
+          const pausedOrSnap = await pauseIfChallengeDetected(ctx, entry, snap);
+          return { ...pausedOrSnap, reusedExistingTab: true };
+        }
 
         const tab = await ctx.sessionManager.openTab({
           perfilId: profile.perfil_id,
@@ -572,6 +589,27 @@ input: BrowserExecuteActionInput): Promise<unknown> {
       case "release_takeover": {
         if (!input.tabId) throw new Error("Informe 'tabId' em release_takeover.");
         return await ctx.resolveTakeover(input.tabId, "complete");
+      }
+
+      case "extract_design": {
+        let entry;
+        if (input.tabId) {
+          entry = await ctx.ensureRealTabLoaded(input.tabId);
+        } else if (input.url) {
+          const opened = (await executeBrowserCdpAction(ctx, { ...input, action: "open" })) as {
+            tabId?: string;
+          };
+          entry = await ctx.ensureRealTabLoaded(opened.tabId);
+        } else {
+          const tabs = ctx.sessionManager.listTabSummaries(input.agenteId ?? undefined);
+          const candidate = [...tabs].reverse().find((t) => !t.unloaded) ?? tabs[tabs.length - 1];
+          if (!candidate) {
+            throw new Error("Nenhuma aba aberta. Informe 'tabId' ou 'url' em extract_design.");
+          }
+          entry = await ctx.ensureRealTabLoaded(candidate.tabId);
+        }
+        const design = await extractDesignTokensFromPage(entry.page!);
+        return { ok: true, tabId: entry.tabId, design };
       }
 
       default:

@@ -199,7 +199,7 @@ export const PHASE15_TOOLS_SCHEMA: ToolDefinition[] = [
   {
     name: "criativo_browser",
     description:
-      "Controla o navegador real Chromium embutido via Chrome DevTools Protocol (open, list_tabs, status, navigate, go_back, go_forward, reload, snapshot, click, type, fill_fields, press, hover, scroll, select_option, set_checked, drag, upload_files, wait_for, evaluate, screenshot, set_environment, handle_dialog, request_takeover, release_takeover, submit_secret, close_tab).",
+      "Controla o navegador real Chromium embutido via Chrome DevTools Protocol (open, list_tabs, status, navigate, go_back, go_forward, reload, snapshot, click, type, fill_fields, press, hover, scroll, select_option, set_checked, drag, upload_files, wait_for, evaluate, extract_design, screenshot, set_environment, handle_dialog, request_takeover, release_takeover, submit_secret, close_tab).",
     parameters: {
       type: "object",
       properties: {
@@ -226,6 +226,7 @@ export const PHASE15_TOOLS_SCHEMA: ToolDefinition[] = [
             "upload_files",
             "wait_for",
             "evaluate",
+            "extract_design",
             "screenshot",
             "set_environment",
             "handle_dialog",

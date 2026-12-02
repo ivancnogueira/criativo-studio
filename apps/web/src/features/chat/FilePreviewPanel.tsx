@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Code2,
   Download,
+  ExternalLink,
   Eye,
   Maximize2,
   Minimize2,
@@ -284,6 +285,7 @@ export function FilePreviewPanel({
   const isMermaid = ext === "mmd" || ext === "mermaid";
   const isMarkdown = mime.includes("markdown") || ext === "md";
   const isHtml = ext === "html" || ext === "htm" || mime.includes("text/html");
+  const isPdf = ext === "pdf" || mime === "application/pdf";
   const isDocx =
     ext === "docx" ||
     mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -294,6 +296,7 @@ export function FilePreviewPanel({
     !isMermaid &&
     !isMarkdown &&
     !isHtml &&
+    !isPdf &&
     !isDocx &&
     (mime.startsWith("text/") ||
       mime.includes("json") ||
@@ -456,16 +459,64 @@ export function FilePreviewPanel({
         </div>
       );
     }
+    if (isPdf) {
+      const resolvedFileUrl = resolveActiveServerUrl(file.url);
+      return (
+        <div className="flex flex-col gap-3 h-full">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-studio-surface border border-studio-strong px-3 py-2">
+            <span className="text-[12px] font-semibold text-studio-secondary">Documento PDF</span>
+            <div className="inline-flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setHtmlFrameKey((k) => k + 1)}
+                className="inline-flex items-center gap-1 rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-2.5 py-1 text-[11.5px] font-medium text-studio-secondary"
+              >
+                <RotateCw className="w-3 h-3" />
+                Recarregar
+              </button>
+              <a
+                href={resolvedFileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-2.5 py-1 text-[11.5px] font-medium text-studio-secondary"
+              >
+                <ExternalLink className="w-3 h-3" />
+                Abrir em nova aba
+              </a>
+              <a
+                href={resolvedFileUrl}
+                download={fileName}
+                className="inline-flex items-center gap-1 rounded-lg bg-studio-light hover:bg-studio-light-hover px-2.5 py-1 text-[11.5px] font-semibold text-studio-on-light"
+              >
+                <Download className="w-3 h-3" />
+                Baixar PDF
+              </a>
+            </div>
+          </div>
+          <iframe
+            key={htmlFrameKey}
+            title={fileName}
+            src={`${resolvedFileUrl}#toolbar=1&navpanes=0&view=FitH`}
+            className={
+              expandedModal
+                ? "w-full h-[calc(100vh-190px)] rounded-xl border border-studio-strong bg-studio-frame"
+                : "w-full h-[540px] rounded-xl border border-studio-strong bg-studio-frame"
+            }
+          />
+        </div>
+      );
+    }
     if (isCodeOrText) {
       return <CodePreview code={textContent} fileName={fileName} />;
     }
+    const fallbackDownloadUrl = resolveActiveServerUrl(file.url);
     return (
       <div className="rounded-[14px] bg-studio-surface border border-studio-strong p-6 flex flex-col items-center gap-4 text-center">
         <p className="text-[14px] text-studio-secondary">
           Este formato ({file.mime_type || ext}) pode ser baixado diretamente para inspeção.
         </p>
         <a
-          href={file.url}
+          href={fallbackDownloadUrl}
           download={fileName}
           className="studio-btn-primary inline-flex items-center gap-2 rounded-lg bg-studio-light hover:bg-studio-light-hover px-4 py-2 text-[14px] font-semibold text-studio-on-light"
         >
@@ -477,6 +528,7 @@ export function FilePreviewPanel({
   };
 
   if (expandedModal) {
+    const resolvedModalDownloadUrl = resolveActiveServerUrl(file.url);
     return (
       <div
         role="dialog"
@@ -490,7 +542,7 @@ export function FilePreviewPanel({
           </h2>
           <div className="flex items-center gap-2">
             <a
-              href={file.url}
+              href={resolvedModalDownloadUrl}
               download={fileName}
               className="inline-flex items-center gap-2 rounded-lg bg-studio-control hover:bg-studio-control-active border border-studio-strong px-4 py-2 text-[14px] font-semibold text-studio-secondary"
             >

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   Check,
   FileText,
@@ -94,6 +95,16 @@ export function ChatComposerBar({
     handleAttachFailedAudio,
     handleVoiceDictation,
   } = ctrl;
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    const maxHeight = 260;
+    const nextHeight = Math.min(el.scrollHeight, maxHeight);
+    el.style.height = `${Math.max(44, nextHeight)}px`;
+    el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
+  }, [draft, textareaRef]);
 
   return (
       <div className="px-5 pb-4 pt-2 shrink-0">
@@ -211,7 +222,7 @@ export function ChatComposerBar({
           />
         </div>
 
-        <div className="max-w-[820px] mx-auto rounded-[22px] bg-studio-surface border border-studio-strong px-3 py-2 shadow-studio-popover">
+        <div className="max-w-[820px] mx-auto rounded-2xl bg-studio-surface border border-studio-strong px-3.5 py-2.5 shadow-studio-popover">
           {listeningVoice && (
             <div className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-studio-danger/35 bg-studio-danger/10 px-3 py-2 text-[12px]">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -347,7 +358,7 @@ export function ChatComposerBar({
             </div>
           )}
 
-          <div className="flex items-end gap-2">
+          <div className="flex flex-col gap-1">
             <input
               ref={fileInputRef}
               id="composer-imagepaths-input"
@@ -362,51 +373,6 @@ export function ChatComposerBar({
                 e.currentTarget.value = "";
               }}
             />
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                disabled={uploading}
-                onClick={() => {
-                  if (mode === "agent" && onAskSideQuestion) {
-                    setPlusMenuOpen((prev) => !prev);
-                  } else {
-                    fileInputRef.current?.click();
-                  }
-                }}
-                title="Anexar foto, logo ou referência facial (ImagePaths)"
-                aria-label="Anexar referência ImagePaths"
-                className="h-9 w-9 rounded-full flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control-active transition-colors shrink-0"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-
-              {plusMenuOpen && (
-                <div className="absolute bottom-full left-0 z-40 mb-2 w-48 rounded-xl border border-studio-strong bg-studio-native-canvas p-1 shadow-studio-popover">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPlusMenuOpen(false);
-                      fileInputRef.current?.click();
-                    }}
-                    className="block w-full rounded-lg px-2 py-2 text-left text-[12px] font-semibold text-studio-secondary hover:bg-studio-control"
-                  >
-                    Anexar arquivo
-                  </button>
-                  {onAskSideQuestion && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPlusMenuOpen(false);
-                        setSidePanelOpen(true);
-                      }}
-                      className="block w-full rounded-lg px-2 py-2 text-left text-[12px] font-semibold text-studio-secondary hover:bg-studio-control"
-                    >
-                      Perguntar ao lado
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
 
             <textarea
               ref={textareaRef}
@@ -476,72 +442,122 @@ export function ChatComposerBar({
                       ? `Mensagem para ${titleName} (/ comandos · @ menções · Ctrl/⌘+Enter)`
                       : `Mensagem para ${titleName} (/ comandos · @ menções)`
               }
-              className="flex-1 bg-transparent py-2 text-[13.5px] text-studio-primary placeholder:text-studio-dim focus:outline-none resize-none max-h-32"
+              className="w-full bg-transparent px-1 pt-0.5 pb-1.5 text-[14px] leading-[1.55] text-studio-primary placeholder:text-studio-dim focus:outline-none resize-none min-h-[44px] max-h-[260px]"
             />
 
-            {liveVoiceEnabled && onToggleLiveVoice && (
-              <button
-                type="button"
-                onClick={onToggleLiveVoice}
-                aria-label={liveVoiceActive ? "Encerrar voz contínua" : "Iniciar voz contínua"}
-                title={liveVoiceActive ? "Encerrar voz contínua" : "Iniciar voz contínua"}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold transition shrink-0 ${
-                  liveVoiceActive
-                    ? "border-studio-info bg-studio-info/20 text-studio-info"
-                    : "border-studio bg-studio-native-canvas text-studio-secondary hover:bg-studio-control"
-                }`}
-              >
-                <Radio className="h-3.5 w-3.5" />
-                <span>{liveVoiceActive ? "Encerrar voz contínua" : "Iniciar voz contínua"}</span>
-              </button>
-            )}
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => {
+                    if (mode === "agent" && onAskSideQuestion) {
+                      setPlusMenuOpen((prev) => !prev);
+                    } else {
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  title="Anexar foto, logo ou referência facial (ImagePaths)"
+                  aria-label="Anexar referência ImagePaths"
+                  className="h-9 w-9 rounded-full flex items-center justify-center text-studio-muted hover:text-studio-primary hover:bg-studio-control-active transition-colors shrink-0"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
 
-            <button
-              type="button"
-              disabled={transcribingVoice}
-              onClick={() => void handleVoiceDictation()}
-              title={listeningVoice ? "Finalizar gravação e transcrever" : "Gravar pedido por voz"}
-              aria-label={
-                listeningVoice ? "Finalizar gravação de áudio" : "Gravar ou ditar pedido por voz"
-              }
-              className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors shrink-0 disabled:opacity-40 ${
-                listeningVoice
-                  ? "bg-studio-danger/20 text-studio-danger ring-1 ring-studio-danger/50"
-                  : "text-studio-muted hover:text-studio-primary hover:bg-studio-control-active"
-              }`}
-            >
-              {transcribingVoice ? (
-                <Loader2 className="h-4 w-4 animate-spin text-studio-info" />
-              ) : (
-                <Mic className="h-4 w-4" />
-              )}
-            </button>
+                {plusMenuOpen && (
+                  <div className="absolute bottom-full left-0 z-40 mb-2 w-48 rounded-xl border border-studio-strong bg-studio-native-canvas p-1 shadow-studio-popover">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPlusMenuOpen(false);
+                        fileInputRef.current?.click();
+                      }}
+                      className="block w-full rounded-lg px-2 py-2 text-left text-[12px] font-semibold text-studio-secondary hover:bg-studio-control"
+                    >
+                      Anexar arquivo
+                    </button>
+                    {onAskSideQuestion && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlusMenuOpen(false);
+                          setSidePanelOpen(true);
+                        }}
+                        className="block w-full rounded-lg px-2 py-2 text-left text-[12px] font-semibold text-studio-secondary hover:bg-studio-control"
+                      >
+                        Perguntar ao lado
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
 
-            {isWorking && onInterruptTurn && mode === "agent" && (
-              <button
-                type="button"
-                onClick={() => void onInterruptTurn()}
-                aria-label="Interromper turno"
-                className="inline-flex h-9 items-center gap-1 rounded-full border border-studio-danger/60 bg-studio-danger/15 px-3 text-[12px] font-semibold text-studio-danger transition hover:bg-studio-danger/25 shrink-0"
-              >
-                <Square className="h-3 w-3 fill-current" />
-                <span>Interromper turno</span>
-              </button>
-            )}
+              <div className="flex items-center gap-1.5 shrink-0">
+                {liveVoiceEnabled && onToggleLiveVoice && (
+                  <button
+                    type="button"
+                    onClick={onToggleLiveVoice}
+                    aria-label={liveVoiceActive ? "Encerrar voz contínua" : "Iniciar voz contínua"}
+                    title={liveVoiceActive ? "Encerrar voz contínua" : "Iniciar voz contínua"}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold transition shrink-0 ${
+                      liveVoiceActive
+                        ? "border-studio-info bg-studio-info/20 text-studio-info"
+                        : "border-studio bg-studio-native-canvas text-studio-secondary hover:bg-studio-control"
+                    }`}
+                  >
+                    <Radio className="h-3.5 w-3.5" />
+                    <span>{liveVoiceActive ? "Encerrar voz contínua" : "Iniciar voz contínua"}</span>
+                  </button>
+                )}
 
-            <button
-              type="button"
-              disabled={
-                (mode === "channel" && sending) ||
-                uploading ||
-                (!draft.trim() && pendingAttachments.length === 0)
-              }
-              onClick={() => void handleSend()}
-              aria-label="Enviar mensagem"
-              className="h-9 w-9 rounded-full bg-studio-light hover:bg-studio-light-hover disabled:opacity-40 text-studio-on-light flex items-center justify-center transition-colors shrink-0"
-            >
-              <Send className="h-4 w-4" />
-            </button>
+                <button
+                  type="button"
+                  disabled={transcribingVoice}
+                  onClick={() => void handleVoiceDictation()}
+                  title={listeningVoice ? "Finalizar gravação e transcrever" : "Gravar pedido por voz"}
+                  aria-label={
+                    listeningVoice ? "Finalizar gravação de áudio" : "Gravar ou ditar pedido por voz"
+                  }
+                  className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors shrink-0 disabled:opacity-40 ${
+                    listeningVoice
+                      ? "bg-studio-danger/20 text-studio-danger ring-1 ring-studio-danger/50"
+                      : "text-studio-muted hover:text-studio-primary hover:bg-studio-control-active"
+                  }`}
+                >
+                  {transcribingVoice ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-studio-info" />
+                  ) : (
+                    <Mic className="h-4 w-4" />
+                  )}
+                </button>
+
+                {isWorking && onInterruptTurn && mode === "agent" && (
+                  <button
+                    type="button"
+                    onClick={() => void onInterruptTurn()}
+                    aria-label="Interromper turno"
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-studio-danger/60 bg-studio-danger/15 px-3 text-[12px] font-semibold text-studio-danger transition hover:bg-studio-danger/25 shrink-0"
+                  >
+                    <Square className="h-3 w-3 fill-current" />
+                    <span>Interromper turno</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={
+                    (mode === "channel" && sending) ||
+                    uploading ||
+                    (!draft.trim() && pendingAttachments.length === 0)
+                  }
+                  onClick={() => void handleSend()}
+                  aria-label="Enviar mensagem"
+                  className="h-9 w-9 rounded-full bg-studio-light hover:bg-studio-light-hover disabled:opacity-40 text-studio-on-light flex items-center justify-center transition-colors shrink-0"
+                >
+                  <Send className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

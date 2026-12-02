@@ -179,6 +179,7 @@ export interface AcpPromptExecutionInput {
 export interface AcpPromptExecutionOutput {
   text: string;
   modelUsed: string;
+  toolCallsCount?: number;
   usage: {
     uncachedInput: number;
     cachedInput: number;

@@ -568,6 +568,7 @@ export async function createDaemonRuntimeServices(
     fetchImpl: options.fetchImpl,
   });
   phase14Services.deliverablePublisher = phase47Runtime.deliverablePublisher;
+  phase14Services.browserService = browserService;
 
   const baseStudioDepsForLanes = {
     phase47: phase47Runtime,

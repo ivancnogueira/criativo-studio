@@ -15,8 +15,10 @@ import type {
 } from "@criativo/contracts";
 import { getPlanLimits } from "@criativo/contracts";
 import { generateLicenseKeyPair, signLicensePayload } from "@criativo/contracts/license-crypto-node";
+import { initializeDatabase } from "../src/database/client.ts";
 import { createDaemonServer, type DaemonRuntime } from "../src/server/daemon-server.ts";
 import { evaluateServerQuota } from "../src/servers/server-quota.ts";
+import { VaultService } from "../src/vault/vault-service.ts";
 
 interface HubMockState {
   licenseKey: string;
@@ -487,5 +489,46 @@ describe("Fase 58 — Contratos Dinâmicos, Cota Unificada, Sync Inteligente & D
     assert.notEqual(resumeJson.server.status, "paused");
     assert.equal(resumeJson.quota.servers_used, 3);
     assert.equal(resumeJson.quota.paused_servers_count, 0);
+  });
+
+  it("4. VaultService cacheia leituras em memória (<100ms em 50x) sem comprometer detecção de adulteração no SQLite", () => {
+    const dir = makeTempDir("criativo-p58-vault-");
+    const db = initializeDatabase({ dbPath: join(dir, "dados", "criativo.db") });
+    closeHooks.push(() => {
+      try {
+        db.close();
+      } catch {
+        // já fechado
+      }
+    });
+
+    const vault = new VaultService(db, "chave-mestra-teste-phase58");
+    vault.setSecret("segredo_perf", "valor-inicial-123");
+
+    const t0 = performance.now();
+    for (let i = 0; i < 50; i += 1) {
+      assert.equal(vault.getSecret("segredo_perf"), "valor-inicial-123");
+    }
+    const elapsedMs = performance.now() - t0;
+    assert.ok(elapsedMs < 100, `50 leituras em cache deveriam levar <100ms (levou ${elapsedMs.toFixed(1)}ms)`);
+
+    // Atualização via setSecret atualiza o cache imediatamente
+    vault.setSecret("segredo_perf", "valor-atualizado-456");
+    assert.equal(vault.getSecret("segredo_perf"), "valor-atualizado-456");
+
+    // Adulteração direta no SQLite deve causar cache miss e falha de autenticação AES-256-GCM
+    const tamperedCipher = Buffer.from("adulterado-no-banco").toString("base64");
+    db.connection
+      .prepare("UPDATE cofre_segredos SET valor_criptografado = ? WHERE chave_nome = ?;")
+      .run(tamperedCipher, "segredo_perf");
+    assert.throws(() => {
+      vault.getSecret("segredo_perf");
+    }, /Unsupported state or unable to authenticate data|unable to authenticate/i);
+
+    // Restaura/grava e valida exclusão limpa
+    vault.setSecret("segredo_perf", "valor-restaurado-789");
+    assert.equal(vault.getSecret("segredo_perf"), "valor-restaurado-789");
+    assert.equal(vault.deleteSecret("segredo_perf"), true);
+    assert.equal(vault.getSecret("segredo_perf"), null);
   });
 });

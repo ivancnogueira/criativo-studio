@@ -308,7 +308,7 @@ export async function executeAntigravityCodeAssistGenerate(
           throw abortErr;
         }
         try {
-          const acpOut = await ctx.acpService.executePrompt(chosenEntry.id, {
+          const acpPromptBase = {
             geminiDir: chosenEntry.geminiDir,
             cwd: sandboxCwd,
             promptText: combinedPrompt,
@@ -326,16 +326,42 @@ export async function executeAntigravityCodeAssistGenerate(
             folderGovernance: input.folderGovernance,
             onDelta:
               attempt === 0 && input.onDelta
-                ? (delta) => {
+                ? (delta: string) => {
                     if (isAntigravityVerificationRequiredText(delta)) return;
                     input.onDelta?.(delta);
                   }
                 : undefined,
             onToolStep: attempt === 0 ? input.onToolStep : undefined,
-          });
+          };
+          const acpOut = await ctx.acpService.executePrompt(chosenEntry.id, acpPromptBase);
 
-          if (acpOut.text && acpOut.text.trim().length > 0) {
-            if (isAntigravityVerificationRequiredText(acpOut.text)) {
+          let finalAcpOut = acpOut;
+          if (
+            (!finalAcpOut.text || finalAcpOut.text.trim().length === 0) &&
+            !input.signal?.aborted &&
+            (acpOut.toolCallsCount ?? 0) > 0
+          ) {
+            const followUp = await ctx.acpService.executePrompt(chosenEntry.id, {
+              ...acpPromptBase,
+              incrementalPromptText:
+                "Você concluiu as chamadas de ferramenta acima, mas não enviou o texto final. Sem repetir ferramentas já executadas, entregue agora a resposta final clara e objetiva ao usuário com o resultado produzido.",
+              onToolStep: undefined,
+            });
+            if (followUp.text && followUp.text.trim().length > 0) {
+              finalAcpOut = {
+                text: followUp.text,
+                modelUsed: followUp.modelUsed || acpOut.modelUsed,
+                usage: {
+                  uncachedInput: acpOut.usage.uncachedInput + followUp.usage.uncachedInput,
+                  cachedInput: acpOut.usage.cachedInput + followUp.usage.cachedInput,
+                  output: acpOut.usage.output + followUp.usage.output,
+                },
+              };
+            }
+          }
+
+          if (finalAcpOut.text && finalAcpOut.text.trim().length > 0) {
+            if (isAntigravityVerificationRequiredText(finalAcpOut.text)) {
               ctx.acpService.disposeAccount(chosenEntry.id);
               acpLastError = new Error(
                 "Conta Google exige verificação de segurança (Verification Required / HTTP 403)."
@@ -344,12 +370,12 @@ export async function executeAntigravityCodeAssistGenerate(
             }
             ctx.clearSnapshotCache();
             return {
-              text: acpOut.text,
+              text: finalAcpOut.text,
               images: [],
-              modelUsed: acpOut.modelUsed,
+              modelUsed: finalAcpOut.modelUsed,
               accountId: chosenEntry.id,
               accountEmail: chosenEntry.email,
-              usage: acpOut.usage,
+              usage: finalAcpOut.usage,
             };
           }
           acpLastError = new Error("Sessão ACP retornou resposta vazia.");

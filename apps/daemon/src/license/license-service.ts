@@ -274,12 +274,11 @@ export class LicenseClientService {
   /** Verifica se o pacote opcional consta no certificado Ed25519 válido. */
   hasSignedUpgradeEntitlement(pacote: "base" | LicenseUpgradeSlug): boolean {
     if (pacote === "base") return true;
-    const cert = this.readStoredCertificate();
-    if (!cert && this.#bypassForTests) {
-      return false;
-    }
     const status = this.getStatus();
     if (!status.valid) return false;
+    if (this.#bypassForTests && !this.readStoredCertificate()) {
+      return false;
+    }
     return status.upgrades.includes(pacote);
   }
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, before, describe, it } from "node:test";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -190,5 +191,16 @@ describe("Fase 46 — Fechamento de Gaps Clean-Room & WebSocket browser:tab_unlo
 
     cleanup();
     assert.equal(listeners.has("browser:tab_unloaded"), false);
+  });
+
+  it("3. (AUDIT46-03) DetachedBrowserWindowView chama ws.connect() e escuta browser:frame", () => {
+    const src = readFileSync(
+      resolve(webRoot, "src/features/browser/DetachedBrowserWindowView.tsx"),
+      "utf8"
+    );
+    assert.match(src, /new WebSocketClient\(/);
+    assert.match(src, /ws\.on\(["']browser:frame["']/);
+    assert.match(src, /ws\.connect\(\)/);
+    assert.match(src, /ws\.disconnect\(\)/);
   });
 });

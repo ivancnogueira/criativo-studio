@@ -21,15 +21,22 @@ export const DetachedBrowserWindowView: React.FC = () => {
 
   useEffect(() => {
     let alive = true;
-    void daemonApi
-      .getBrowserStatus()
-      .then((status) => {
+    const refreshTabs = async () => {
+      try {
+        const status = await daemonApi.getBrowserStatus();
         if (!alive) return;
         const list = status.tabs ?? [];
         setTabs(list);
-        setActiveTabId((prev) => prev ?? list[0]?.tabId ?? null);
-      })
-      .catch(() => {});
+        setActiveTabId((prev) => {
+          if (prev && list.some((t) => t.tabId === prev)) return prev;
+          return list[0]?.tabId ?? null;
+        });
+      } catch {
+        // Ignora falha transitória ao consultar abas do navegador
+      }
+    };
+
+    void refreshTabs();
     void daemonApi.listBrowserProfiles().then((p) => alive && setProfiles(p)).catch(() => {});
     if (agentId) {
       void daemonApi
@@ -43,6 +50,9 @@ export const DetachedBrowserWindowView: React.FC = () => {
 
     const ws = new WebSocketClient();
     const unsubs = [
+      ws.onConnectionChange((connected) => {
+        if (connected && alive) void refreshTabs();
+      }),
       ws.on("browser:frame", (evt) => {
         setFrames((prev) => ({
           ...prev,
@@ -59,7 +69,13 @@ export const DetachedBrowserWindowView: React.FC = () => {
         setTabs((prev) =>
           prev.map((t) =>
             t.tabId === evt.tabId
-              ? { ...t, url: evt.url, title: evt.title, userControl: evt.userControl }
+              ? {
+                  ...t,
+                  url: evt.url,
+                  title: evt.title,
+                  userControl: evt.userControl,
+                  unloaded: false,
+                }
               : t
           )
         );
@@ -107,6 +123,8 @@ export const DetachedBrowserWindowView: React.FC = () => {
         window.dispatchEvent(new CustomEvent("criativo:browser-file-chooser", { detail: evt }));
       }),
     ];
+
+    ws.connect();
 
     return () => {
       alive = false;

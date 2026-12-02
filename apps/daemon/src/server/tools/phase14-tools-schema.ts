@@ -1,6 +1,7 @@
 import type { AnexoChat, ChatVisualMeta, ToolDefinition } from "@criativo/contracts";
 import type { CriativoDatabase } from "../../database/client.ts";
 import type { SharedTablesService } from "../../agent-data/shared-tables-service.ts";
+import type { BrowserAutomationService } from "../../engine/tools/browser-automation.ts";
 import type { ChatVisualPreviewService } from "../../engine/runner/chat-visual-preview-service.ts";
 import type { CanalMensagemRow, HandoffBus } from "../../engine/runner/handoff-bus.ts";
 import type { HistorySearchService } from "../../engine/runner/history-search-service.ts";
@@ -614,6 +615,7 @@ export interface Phase14ToolServices {
   apiKeysBridge?: ApiKeysBridge;
   licenseService?: LicenseClientService;
   deliverablePublisher?: DeliverablePublisherService;
+  browserService?: BrowserAutomationService;
   workspaceRoot?: string;
   productRoot?: string;
   isAgentBusy?: (agenteId: string) => { busy: boolean; policy: "steer" | "queue" };

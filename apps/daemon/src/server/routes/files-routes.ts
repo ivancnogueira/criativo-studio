@@ -438,6 +438,7 @@ export async function tryHandleFilesRoutes(ctx: StudioRouteContext): Promise<boo
       "Accept-Ranges": "bytes",
       "Access-Control-Allow-Origin": "*",
       "Cache-Control": "private, max-age=300",
+      ...(mime === "application/pdf" ? { "Content-Disposition": "inline" } : {}),
     };
 
     if (method === "HEAD") {
