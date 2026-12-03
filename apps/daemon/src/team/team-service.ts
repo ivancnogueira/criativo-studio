@@ -332,6 +332,13 @@ export class TeamService {
     ];
   }
 
+  public hasActiveNonOwnerMembers(): boolean {
+    const row = this.db.connection
+      .prepare("SELECT 1 AS found FROM team_members WHERE status = 'active' AND role != 'owner' LIMIT 1;")
+      .get() as { found?: number } | undefined;
+    return Boolean(row?.found);
+  }
+
   public canMemberAccessTarget(
     memberId: string,
     targetKind: "agent" | "mcp",

@@ -2,6 +2,8 @@ import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { promisify } from "node:util";
+import { assertSafeNavigationUrl } from "../../engine/tools/browser-snapshot.ts";
+import { sanitizeChildEnv } from "../../engine/sandbox/process-confinement.ts";
 import type { BrowserTakeoverReason, BrowserTargetSelector } from "@criativo/contracts";
 import type { BrowserCdpActionName } from "../../engine/tools/browser-automation.ts";
 import { readImageTool } from "../../engine/tools/image-reader.ts";
@@ -335,9 +337,24 @@ export async function executePhase15ToolCall(
       };
     }
 
+    const SAFE_HOST_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,252}$/;
+    const SAFE_USER_REGEX = /^[a-zA-Z_][a-zA-Z0-9._-]{0,63}$/;
+    const SAFE_CLAIM_REGEX = /^[A-Za-z0-9._-]{8,128}$/;
+
+    if (!SAFE_HOST_REGEX.test(host) || host.startsWith("-")) {
+      return { ok: false, error: "Host/IP da VPS inválido ou bloqueado por segurança." };
+    }
+    if (!SAFE_USER_REGEX.test(username) || username.startsWith("-")) {
+      return { ok: false, error: "Usuário SSH inválido ou bloqueado por segurança." };
+    }
+    if (sshPort < 1 || sshPort > 65535 || serverPort < 1 || serverPort > 65535) {
+      return { ok: false, error: "Porta SSH ou HTTP fora do intervalo válido (1..65535)." };
+    }
+
     const checkVpsHealth = async () => {
       const healthUrl = `http://${host}:${serverPort}/health`;
       try {
+        assertSafeNavigationUrl(healthUrl);
         const res = await fetch(healthUrl, { signal: AbortSignal.timeout(5000) });
         const bodyText = await res.text().catch(() => "");
         return {
@@ -383,6 +400,9 @@ export async function executePhase15ToolCall(
       };
     }
 
+    if (privateKeyPath.startsWith("-") || privateKeyPath.includes("\0")) {
+      return { ok: false, error: "Caminho de chave privada SSH inválido." };
+    }
     if (!existsSync(privateKeyPath)) {
       return {
         ok: false,
@@ -391,7 +411,13 @@ export async function executePhase15ToolCall(
     }
 
     let commandToRun = "";
-    let claimSecret = readStringArg(args, "claim_secret")?.trim() || "";
+    const claimSecret = readStringArg(args, "claim_secret")?.trim() || "";
+    if (claimSecret && !SAFE_CLAIM_REGEX.test(claimSecret)) {
+      return {
+        ok: false,
+        error: "Parâmetro 'claim_secret' contém caracteres não permitidos (bloqueado contra injeção de comando).",
+      };
+    }
     let claimId: string | null = null;
     if (services.remoteClaimService) {
       const ticket = await services.remoteClaimService.createRemoteClaim(serverName);
@@ -408,6 +434,7 @@ export async function executePhase15ToolCall(
     }
 
     const execFileAsync = promisify(execFile);
+    const { env: safeSshEnv } = sanitizeChildEnv({});
     const sshArgs = [
       "-i",
       privateKeyPath,
@@ -419,6 +446,7 @@ export async function executePhase15ToolCall(
       "ConnectTimeout=10",
       "-o",
       "StrictHostKeyChecking=accept-new",
+      "--",
       `${username}@${host}`,
       commandToRun,
     ];
@@ -427,6 +455,7 @@ export async function executePhase15ToolCall(
       const { stdout, stderr } = await execFileAsync("ssh", sshArgs, {
         timeout: 180_000,
         windowsHide: true,
+        env: safeSshEnv,
       });
       const health = await checkVpsHealth();
       return {

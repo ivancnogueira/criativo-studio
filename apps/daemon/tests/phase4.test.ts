@@ -255,9 +255,19 @@ describe("Fase 4 — Hub de Mensageria Nativo (WhatsApp Baileys, Voz & Telegram)
     assert.equal(sent.message_id, 77);
     assert.ok((requests[0].body.reply_markup as { inline_keyboard: unknown[] }).inline_keyboard);
 
+    // Remetente não autorizado não consegue aprovar tarefa via callback_query (SEC-C07)
+    const blockedCb = await bot.handleCallbackQuery({
+      id: "cbq-unauth",
+      data: "aprovar:tarefa-tg-123",
+      from: { id: "111222333" },
+    });
+    assert.equal(blockedCb, null);
+    assert.equal(approvedFromTelegram, null);
+
     const cb = await bot.handleCallbackQuery({
       id: "cbq-1",
       data: "aprovar:tarefa-tg-123",
+      from: { id: "99887766" },
     });
     assert.equal(cb?.action, "aprovar");
     assert.equal(approvedFromTelegram, "tarefa-tg-123");

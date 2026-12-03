@@ -152,7 +152,9 @@ function focusOrShowMainWindow(): void {
   }
 }
 
-function createWindow(daemonPort: number, iconPath?: string): BrowserWindow {
+let allowSplashDataNavigation = true;
+
+function createWindow(getDaemonPort: () => number, iconPath?: string): BrowserWindow {
   const workArea = screen.getPrimaryDisplay().workAreaSize;
   const win = new BrowserWindow({
     width: Math.max(1024, workArea?.width || 1380),
@@ -173,9 +175,9 @@ function createWindow(daemonPort: number, iconPath?: string): BrowserWindow {
     },
   });
 
-  // Fronteira rígida contra navegação arbitrária: URLs externas abrem no navegador padrão
+  // Fronteira rígida dinâmica contra navegação arbitrária: sempre consulta a porta ativa do daemon
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (!isLocalDaemonOrigin(url, daemonPort)) {
+    if (!isLocalDaemonOrigin(url, getDaemonPort())) {
       openExternalValidated(url);
       return { action: "deny" };
     }
@@ -183,8 +185,8 @@ function createWindow(daemonPort: number, iconPath?: string): BrowserWindow {
   });
 
   win.webContents.on("will-navigate", (event: { preventDefault: () => void }, url: string) => {
-    if (url.startsWith("data:text/html")) return;
-    if (!isLocalDaemonOrigin(url, daemonPort)) {
+    if (allowSplashDataNavigation && url.startsWith("data:text/html")) return;
+    if (!isLocalDaemonOrigin(url, getDaemonPort())) {
       event.preventDefault();
       openExternalValidated(url);
     }
@@ -314,11 +316,71 @@ function writeDesktopLog(message: string): void {
 
 function isAllowedLoopbackOrigin(originUrl: string): boolean {
   if (!originUrl) return false;
+  if (daemonHandle) {
+    return isLocalDaemonOrigin(originUrl, daemonHandle.port);
+  }
   try {
     const parsed = new URL(originUrl);
     return parsed.protocol === "http:" && (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost");
   } catch {
     return false;
+  }
+}
+
+app.on("web-contents-created", (_event, contents) => {
+  contents.on("will-attach-webview", (e) => {
+    e.preventDefault();
+  });
+});
+
+async function openNativeFolderDialogForeground(): Promise<{ canceled: boolean; path: string | null }> {
+  const opts: Electron.OpenDialogOptions = {
+    title: "Selecionar Pasta Autorizada",
+    properties: ["openDirectory", "createDirectory"],
+  };
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
+    const result = await dialog.showOpenDialog(mainWindow, opts);
+    if (result.canceled || !result.filePaths || result.filePaths.length === 0) {
+      return { canceled: true, path: null };
+    }
+    return { canceled: false, path: result.filePaths[0]! };
+  }
+
+  // Sem janela principal visível (ex.: Cockpit aberto no navegador local ou app minimizado na bandeja):
+  // cria janela host mínima alwaysOnTop para garantir que o diálogo nativo abra em primeiro plano.
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const hostWin = new BrowserWindow({
+    width: 1,
+    height: 1,
+    x: Math.round(workArea.x + workArea.width / 2),
+    y: Math.round(workArea.y + workArea.height / 2),
+    show: false,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    skipTaskbar: false,
+    alwaysOnTop: true,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  try {
+    hostWin.setAlwaysOnTop(true, "screen-saver");
+    hostWin.show();
+    hostWin.focus();
+    const result = await dialog.showOpenDialog(hostWin, opts);
+    if (result.canceled || !result.filePaths || result.filePaths.length === 0) {
+      return { canceled: true, path: null };
+    }
+    return { canceled: false, path: result.filePaths[0]! };
+  } finally {
+    if (!hostWin.isDestroyed()) {
+      hostWin.destroy();
+    }
   }
 }
 
@@ -351,7 +413,15 @@ async function bootstrapDesktop(): Promise<void> {
       isPackaged: false,
       appVersion: effectiveAppVersion,
       vaultKey,
+      onPickFolderRequested: openNativeFolderDialogForeground,
     });
+    const shutdownDaemonOnly = () => {
+      const h = daemonHandle;
+      daemonHandle = null;
+      void (h ? h.stop() : Promise.resolve()).finally(() => app.exit(0));
+    };
+    process.once("SIGINT", shutdownDaemonOnly);
+    process.once("SIGTERM", shutdownDaemonOnly);
     console.log(`[Criativo Daemon Local] Pronto em ${daemonHandle.baseUrl}`);
     return;
   }
@@ -403,7 +473,12 @@ async function bootstrapDesktop(): Promise<void> {
     const origin = wc?.getURL?.() || "";
     callback(isAllowedLoopbackOrigin(origin) && allowedPermissions.has(permission));
   });
-  session.defaultSession.setDisplayMediaRequestHandler(async (_request, callback) => {
+  session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
+    const frameUrl = request.frame?.url || "";
+    if (!isAllowedLoopbackOrigin(frameUrl)) {
+      callback({});
+      return;
+    }
     try {
       const sources = await desktopCapturer.getSources({ types: ["screen", "window"] });
       if (sources.length > 0) {
@@ -419,12 +494,11 @@ async function bootstrapDesktop(): Promise<void> {
   activeBootLogPath = join(userDataDir, "logs", "desktop-boot.log");
   writeDesktopLog(`Iniciando CriativoOS v${app.getVersion()} (packaged=${app.isPackaged})`);
 
-  installDesktopCsp(session.defaultSession, (rawUrl) => {
-    if (daemonHandle) {
-      return isLocalDaemonOrigin(rawUrl, daemonHandle.port);
-    }
-    return isAllowedLoopbackOrigin(rawUrl);
-  });
+  installDesktopCsp(
+    session.defaultSession,
+    (rawUrl) => isAllowedLoopbackOrigin(rawUrl),
+    () => daemonHandle?.port ?? null,
+  );
 
   const vaultKey = loadOrCreateSafeVaultMasterKey(userDataDir, safeStorage, writeDesktopLog);
 
@@ -439,7 +513,7 @@ async function bootstrapDesktop(): Promise<void> {
   registerCommandPaletteGlobalShortcut(activeGlobalPaletteShortcut);
 
   // Inicia janela imediata com Splash enquanto Daemon sobe silenciosamente em background
-  mainWindow = createWindow(3000, iconPath);
+  mainWindow = createWindow(() => daemonHandle?.port ?? preferredPort, iconPath);
   const splashStartedAt = Date.now();
   await mainWindow.loadURL(buildSplashDataUrl(iconPath));
 
@@ -450,6 +524,7 @@ async function bootstrapDesktop(): Promise<void> {
     isPackaged: app.isPackaged,
     appVersion: effectiveAppVersion,
     vaultKey,
+    onPickFolderRequested: openNativeFolderDialogForeground,
     onUpdateRestartRequested: (payload) => {
       void handleUpdateRestart(userDataDir, payload);
     },
@@ -461,23 +536,6 @@ async function bootstrapDesktop(): Promise<void> {
     },
   });
   writeDesktopLog(`Daemon embutido pronto em ${daemonHandle.baseUrl}`);
-
-  // Atualiza permissões de origem caso a porta 3000 estivesse ocupada e o fallback usou outra
-  if (daemonHandle.port !== 3000) {
-    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-      if (!isLocalDaemonOrigin(url, daemonHandle!.port)) {
-        openExternalValidated(url);
-        return { action: "deny" };
-      }
-      return { action: "allow" };
-    });
-    mainWindow.webContents.on("will-navigate", (event: { preventDefault: () => void }, url: string) => {
-      if (!isLocalDaemonOrigin(url, daemonHandle!.port)) {
-        event.preventDefault();
-        openExternalValidated(url);
-      }
-    });
-  }
 
   trayHandle = createStudioTray({
     port: daemonHandle.port,
@@ -494,7 +552,9 @@ async function bootstrapDesktop(): Promise<void> {
       return !nextPinned;
     },
     onCheckUpdates: () => {
-      void fetch(`${daemonHandle?.baseUrl}/api/studio/updates/check`, { method: "POST" }).catch(() => {});
+      const token = process.env.CRIATIVO_SERVER_ACCESS_TOKEN?.trim();
+      const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+      void fetch(`${daemonHandle?.baseUrl}/api/studio/updates/check`, { method: "POST", headers }).catch(() => {});
     },
     onQuit: () => {
       isQuitting = true;
@@ -503,6 +563,7 @@ async function bootstrapDesktop(): Promise<void> {
   });
 
   const splashElapsedMs = Math.max(0, Date.now() - splashStartedAt);
+  allowSplashDataNavigation = false;
   await mainWindow.loadURL(`${daemonHandle.baseUrl}/?fromSplash=1&splashElapsed=${splashElapsedMs}`);
   if (pendingDeepLink) {
     mainWindow.webContents.send("criativo:deep-link", pendingDeepLink);

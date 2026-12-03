@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import os from "node:os";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -62,6 +62,15 @@ export class CriativoDatabase {
     }
     this.connection = new DatabaseSync(this.dbPath);
     this.configurePragmas(options.cacheSizeMb);
+    if (this.dbPath !== ":memory:" && process.platform !== "win32") {
+      for (const candidate of [this.dbPath, `${this.dbPath}-wal`, `${this.dbPath}-shm`]) {
+        try {
+          if (existsSync(candidate)) chmodSync(candidate, 0o600);
+        } catch {
+          // best-effort em sistemas de arquivos sem suporte POSIX chmod
+        }
+      }
+    }
     this.fts5Enabled = this.detectFts5Support(options.disableFts5 === true);
   }
 

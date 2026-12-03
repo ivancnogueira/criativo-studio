@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/theme.css";
 import { App } from "./App";
+import { StudioAppErrorBoundary } from "./components/StudioAppErrorBoundary";
 import { FloatingDesktopDock } from "./features/dock/FloatingDesktopDock";
 
 const isFloatingDockMode =
@@ -19,5 +20,9 @@ if (isFloatingDockMode && typeof document !== "undefined") {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>{isFloatingDockMode ? <FloatingDesktopDock /> : <App />}</StrictMode>
+  <StrictMode>
+    <StudioAppErrorBoundary>
+      {isFloatingDockMode ? <FloatingDesktopDock /> : <App />}
+    </StudioAppErrorBoundary>
+  </StrictMode>
 );

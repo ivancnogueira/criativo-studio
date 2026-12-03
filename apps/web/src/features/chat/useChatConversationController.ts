@@ -1,4 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ClipboardEvent,
+} from "react";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import type {
   AnexoChat,
   NivelEsforco,
@@ -105,8 +116,10 @@ export function useChatConversationController(props: AgentConversationViewProps)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement | null>(null);
+  const messagesContentRef = useRef<HTMLDivElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const prevScrollHeightRef = useRef<number | null>(null);
+  const stickToBottomRef = useRef<boolean>(true);
 
   const voice = useChatVoiceRecorder({
     textareaRef,
@@ -119,7 +132,24 @@ export function useChatConversationController(props: AgentConversationViewProps)
   const isWorking = Boolean(liveRun || sending || activeThread?.estado === "executando");
   const currentThreadId =
     activeThread?.thread_id ?? `main:${agente?.agente_id ?? "estrategista"}`;
+  const conversationKey =
+    mode === "channel"
+      ? `channel:${canal?.canal_id ?? ""}`
+      : `agent:${agente?.agente_id ?? ""}:${currentThreadId}`;
   const allowNewChat = (agente?.config as Record<string, unknown> | undefined)?.allow_new_chat !== false;
+
+  const snapScrollToBottomInstant = useCallback(() => {
+    const el = messagesScrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, []);
+
+  const handleMessagesScroll = useCallback(() => {
+    const el = messagesScrollRef.current;
+    if (!el || prevScrollHeightRef.current !== null) return;
+    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    stickToBottomRef.current = distanceToBottom <= 64;
+  }, []);
 
   useEffect(() => {
     if (!isWorking) {
@@ -133,17 +163,54 @@ export function useChatConversationController(props: AgentConversationViewProps)
     return () => window.clearInterval(timer);
   }, [isWorking, liveRun?.startedAt]);
 
-  useEffect(() => {
-    if (prevScrollHeightRef.current !== null && messagesScrollRef.current) {
-      const diff = messagesScrollRef.current.scrollHeight - prevScrollHeightRef.current;
-      messagesScrollRef.current.scrollTop += diff;
+  // Ao abrir ou trocar de conversa, reativa o modo "sempre no fim" e posiciona antes do paint (sem animação do topo)
+  useIsomorphicLayoutEffect(() => {
+    prevScrollHeightRef.current = null;
+    stickToBottomRef.current = true;
+    if (!highlightedMessageId) {
+      snapScrollToBottomInstant();
+    }
+  }, [conversationKey, highlightedMessageId, snapScrollToBottomInstant]);
+
+  // Mantém a conversa posicionada instantaneamente no fim quando o histórico chega ou novas mensagens/streaming entram
+  useIsomorphicLayoutEffect(() => {
+    const scrollEl = messagesScrollRef.current;
+    if (prevScrollHeightRef.current !== null && scrollEl) {
+      const diff = scrollEl.scrollHeight - prevScrollHeightRef.current;
+      scrollEl.scrollTop += diff;
       prevScrollHeightRef.current = null;
       return;
     }
-    if (!highlightedMessageId) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (!highlightedMessageId && stickToBottomRef.current) {
+      snapScrollToBottomInstant();
     }
-  }, [mensagens.length, liveRun?.steps.length, liveRun?.streamingText, isWorking, highlightedMessageId]);
+  }, [
+    conversationKey,
+    mensagens.length,
+    liveRun?.steps.length,
+    liveRun?.streamingText,
+    isWorking,
+    highlightedMessageId,
+    snapScrollToBottomInstant,
+  ]);
+
+  // Acompanha crescimento de altura (ex.: imagens/miniaturas/blocos renderizando) mantendo cravado no final
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const contentEl = messagesContentRef.current;
+    if (!contentEl) return;
+    const observer = new ResizeObserver(() => {
+      if (
+        stickToBottomRef.current &&
+        prevScrollHeightRef.current === null &&
+        !highlightedMessageId
+      ) {
+        snapScrollToBottomInstant();
+      }
+    });
+    observer.observe(contentEl);
+    return () => observer.disconnect();
+  }, [conversationKey, highlightedMessageId, snapScrollToBottomInstant]);
 
   useEffect(() => {
     if (!highlightedMessageId || typeof document === "undefined") return;
@@ -273,7 +340,9 @@ export function useChatConversationController(props: AgentConversationViewProps)
     const ctxToSend = pageContext;
     setDraft("");
     setPendingAttachments([]);
+    stickToBottomRef.current = true;
     await onSendMessage(textToSend, filesToSend, ctxToSend);
+    snapScrollToBottomInstant();
   };
 
   const rawTrigger = useMemo(() => detectComposerTrigger(draft, cursorPos), [draft, cursorPos]);
@@ -450,8 +519,11 @@ export function useChatConversationController(props: AgentConversationViewProps)
     textareaRef,
     fileInputRef,
     messagesScrollRef,
+    messagesContentRef,
     messagesEndRef,
     prevScrollHeightRef,
+    handleMessagesScroll,
+    snapScrollToBottomInstant,
     isWorking,
     currentThreadId,
     allowNewChat,

@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { globalShortcut, screen, systemPreferences } from "electron";
 import type { CuaActionRequest, CuaActionResult } from "@criativo/contracts";
@@ -95,15 +95,36 @@ export async function startCuaDesktopRuntime(options: {
       res.end();
       return;
     }
-    const tokenHeader = req.headers["x-criativo-cua-token"];
-    if (tokenHeader !== bridgeToken) {
+    const tokenHeader = typeof req.headers["x-criativo-cua-token"] === "string"
+      ? req.headers["x-criativo-cua-token"]
+      : "";
+    const providedBuf = Buffer.from(tokenHeader, "utf8");
+    const expectedBuf = Buffer.from(bridgeToken, "utf8");
+    if (providedBuf.length !== expectedBuf.length || !timingSafeEqual(providedBuf, expectedBuf)) {
       res.writeHead(401, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ ok: false, erro: "Token CUA inválido." }));
       return;
     }
+    const maxBodyBytes = 64 * 1024;
+    const contentLen = Number(req.headers["content-length"] ?? 0);
+    if (Number.isFinite(contentLen) && contentLen > maxBodyBytes) {
+      req.pause();
+      res.writeHead(413, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: false, erro: "Payload CUA excede limite de 64 KB." }));
+      return;
+    }
     const chunks: Buffer[] = [];
+    let totalBytes = 0;
     for await (const chunk of req) {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      totalBytes += buf.length;
+      if (totalBytes > maxBodyBytes) {
+        req.pause();
+        res.writeHead(413, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false, erro: "Payload CUA excede limite de 64 KB." }));
+        return;
+      }
+      chunks.push(buf);
     }
     try {
       const payload = JSON.parse(Buffer.concat(chunks).toString("utf8")) as CuaActionRequest;

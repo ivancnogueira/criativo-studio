@@ -209,8 +209,11 @@ export function registerChatWsHandlers(
             .catch(() => null);
         }
         try {
-          if (typeof window !== "undefined") {
-            window.open(evt.url, "_blank", "noopener,noreferrer");
+          if (typeof window !== "undefined" && typeof evt.url === "string") {
+            const parsedAuthUrl = new URL(evt.url);
+            if (parsedAuthUrl.protocol === "https:" || parsedAuthUrl.protocol === "http:") {
+              window.open(parsedAuthUrl.toString(), "_blank", "noopener,noreferrer");
+            }
           }
         } catch {
           // fallback visível pelo botão clicável direto na interface

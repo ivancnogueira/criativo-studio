@@ -57,6 +57,18 @@ function isValueEmpty(val: unknown): boolean {
   return false;
 }
 
+const MAX_DETERMINISTIC_REGEX_LEN = 200;
+const MAX_DETERMINISTIC_REGEX_INPUT_LEN = 16_384;
+
+function isSafeDeterministicRegex(pattern: string): boolean {
+  if (!pattern || pattern.length > MAX_DETERMINISTIC_REGEX_LEN) return false;
+  // Bloqueia backreferences e quantificadores aninhados propensos a catastrophic backtracking (ReDoS)
+  if (/\\[1-9]/.test(pattern)) return false;
+  if (/\([^()]*[+*][^()]*\)[+*{]/.test(pattern)) return false;
+  if (/([+*]|\{\d+,\d*\})\s*([+*?]|\{\d+,)/.test(pattern)) return false;
+  return true;
+}
+
 function toBooleanCoerced(val: unknown): boolean | null {
   if (typeof val === "boolean") return val;
   if (typeof val === "number") return val !== 0;
@@ -122,11 +134,14 @@ export function evaluateDeterministicClause(
       return left <= right;
     }
     case "regex": {
-      if (!expectedRaw) return false;
+      if (!isSafeDeterministicRegex(expectedRaw)) return false;
       try {
         const flags = caseSensitive ? "" : "i";
         const re = new RegExp(expectedRaw, flags);
-        const text = typeof actual === "string" ? actual : String(actual ?? "");
+        const text = (typeof actual === "string" ? actual : String(actual ?? "")).slice(
+          0,
+          MAX_DETERMINISTIC_REGEX_INPUT_LEN,
+        );
         return re.test(text);
       } catch {
         return false;

@@ -38,6 +38,26 @@ if [[ "$(id -u)" -ne 0 ]]; then
   exit 1
 fi
 
+# Validação estrita de parâmetros de entrada para prevenir command/sed/JSON injection
+if [[ ! "$SERVER_PORT" =~ ^[0-9]+$ ]] || (( SERVER_PORT < 1024 || SERVER_PORT > 65535 )); then
+  echo "Erro: porta inválida '$SERVER_PORT' (permitido: 1024..65535)." >&2
+  exit 1
+fi
+if [[ "$HUB_URL" != *"[SEU_DOMINIO_HUB]"* ]]; then
+  if [[ ! "$HUB_URL" =~ ^https://[A-Za-z0-9._:-]+(/.*)?$ && ! "$HUB_URL" =~ ^http://(127\.0\.0\.1|localhost)(:[0-9]+)?(/.*)?$ ]]; then
+    echo "Erro: HUB_URL inválido '$HUB_URL' (use https:// ou loopback local)." >&2
+    exit 1
+  fi
+fi
+if [[ -n "$CUSTOM_DOMAIN" && ! "$CUSTOM_DOMAIN" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$ ]]; then
+  echo "Erro: domínio inválido '$CUSTOM_DOMAIN'." >&2
+  exit 1
+fi
+if [[ -n "$CLAIM_SECRET" && ! "$CLAIM_SECRET" =~ ^[A-Za-z0-9._-]{4,256}$ ]]; then
+  echo "Erro: CRIATIVO_CLAIM contém caracteres inválidos." >&2
+  exit 1
+fi
+
 APP_USER="criativo"
 APP_DIR="/opt/criativo-ai-studio-online"
 DATA_DIR="/var/lib/criativo"
@@ -81,7 +101,23 @@ mkdir -p "$APP_DIR" "$DATA_DIR" "$ENV_DIR" /run/criativo
 
 echo "==> [2/5] Obtendo pacote mais recente do CriativoOS..."
 if [[ -f "./produto.json" && -d "./apps/daemon" ]]; then
-  cp -a ./. "$APP_DIR"/
+  tar -C "." \
+    --exclude='.git' \
+    --exclude='.env' \
+    --exclude='.env.*' \
+    --exclude='./dados' \
+    --exclude='./apps/daemon/dados' \
+    --exclude='./conteudos' \
+    --exclude='./recursos' \
+    --exclude='./saidas' \
+    --exclude='./previas' \
+    --exclude='./logs' \
+    --exclude='./servidores' \
+    --exclude='./updates' \
+    --exclude='./.planning' \
+    --exclude='./.documentos' \
+    --exclude='./node_modules' \
+    -cf - . | tar -C "$APP_DIR" -xf -
 else
   TMP_TAR="$(mktemp /tmp/criativo-vps-XXXXXX.tar.gz)"
   TMP_EXTRACT="$(mktemp -d /tmp/criativo-extract-XXXXXX)"
@@ -111,7 +147,10 @@ else
 fi
 
 chown -R "$APP_USER:$APP_USER" "$APP_DIR" "$DATA_DIR" /run/criativo
-su -s /bin/bash "$APP_USER" -c "cd '$APP_DIR' && npm install --include=dev --no-audit --no-fund && npm run build && npm run build --workspace=apps/web && node scripts/configurar-local.mjs --sem-build"
+su -s /bin/bash "$APP_USER" -c "cd '$APP_DIR' && npm install --include=dev --no-audit --no-fund && npm run build && npm run build --workspace=apps/web && npm prune --omit=dev && node scripts/configurar-local.mjs --sem-build"
+rm -f "$APP_DIR/.env"
+chown -R root:root "$APP_DIR"
+chown -R "$APP_USER:$APP_USER" "$DATA_DIR" /run/criativo "/home/${APP_USER}"
 
 # Pré-instala em best-effort o binário standalone oficial do Antigravity CLI para descoberta real de modelos via ACP
 (
@@ -137,14 +176,16 @@ su -s /bin/bash "$APP_USER" -c "cd '$APP_DIR' && npm install --include=dev --no-
     MANIFEST_JSON="$(curl -fsSL "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_${AGY_CDN_ARCH}.json" 2>/dev/null || true)"
     CDN_URL="$(printf '%s' "$MANIFEST_JSON" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{console.log(JSON.parse(d).url||'')}catch{}})" || true)"
     CDN_VER="$(printf '%s' "$MANIFEST_JSON" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{console.log(String(JSON.parse(d).version||'').replace(/^v/i,''))}catch{}})" || true)"
-    if [[ -n "$CDN_URL" ]] && curl -fsSL "$CDN_URL" -o "${AGY_TMP}/agy-cdn.tar.gz" 2>/dev/null; then
+    if [[ "$CDN_URL" =~ ^https:// ]] && curl -fsSL "$CDN_URL" -o "${AGY_TMP}/agy-cdn.tar.gz" 2>/dev/null; then
       mkdir -p "${AGY_TMP}/cdn-out"
       tar -xzf "${AGY_TMP}/agy-cdn.tar.gz" -C "${AGY_TMP}/cdn-out" 2>/dev/null || true
       AGY_BIN="$(find "${AGY_TMP}/cdn-out" -type f \( -name "antigravity" -o -name "agy" \) | head -n 1 || true)"
       if [[ -n "$CDN_VER" ]]; then AGY_VER="$CDN_VER"; fi
     fi
   fi
-  AGY_VER="${AGY_VER:-latest}"
+  if [[ ! "$AGY_VER" =~ ^[0-9A-Za-z._-]+$ ]]; then
+    AGY_VER="latest"
+  fi
   AGY_DEST="${AGY_HOME}/CriativoStudio/provider-runtimes/antigravity/${AGY_ARCH}/${AGY_VER}/bin"
   if [[ -n "$AGY_BIN" && -s "$AGY_BIN" ]]; then
     mkdir -p "$AGY_DEST"
@@ -175,22 +216,47 @@ fi
 MASTER_KEY="$(openssl rand -hex 32)"
 ACCESS_TOKEN="$(openssl rand -hex 32)"
 if [[ -f "$ENV_FILE" ]]; then
-  # Preserva cofre existente se reinstalação, mas atualiza PORT e Hub URL
-  grep -q "^CRIATIVO_SERVER_ACCESS_TOKEN=" "$ENV_FILE" && ACCESS_TOKEN="$(grep '^CRIATIVO_SERVER_ACCESS_TOKEN=' "$ENV_FILE" | cut -d= -f2-)" || echo "CRIATIVO_SERVER_ACCESS_TOKEN=$ACCESS_TOKEN" >> "$ENV_FILE"
-  if grep -q "^PORT=" "$ENV_FILE"; then
-    sed -i "s/^PORT=.*/PORT=$SERVER_PORT/" "$ENV_FILE"
-  else
-    echo "PORT=$SERVER_PORT" >> "$ENV_FILE"
-  fi
-  if grep -q "^CRIATIVO_LICENSE_HUB_URL=" "$ENV_FILE"; then
-    sed -i "s|^CRIATIVO_LICENSE_HUB_URL=.*|CRIATIVO_LICENSE_HUB_URL=$HUB_URL|" "$ENV_FILE"
-  else
-    echo "CRIATIVO_LICENSE_HUB_URL=$HUB_URL" >> "$ENV_FILE"
-  fi
+  # Preserva cofre existente se reinstalação, atualizando PORT e Hub URL sem usar sed
+  ACCESS_TOKEN="$(
+    ENV_FILE="$ENV_FILE" SERVER_PORT="$SERVER_PORT" HUB_URL="$HUB_URL" ACCESS_TOKEN="$ACCESS_TOKEN" \
+    node -e '
+      const fs = require("node:fs");
+      const file = process.env.ENV_FILE;
+      const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
+      const map = new Map();
+      const order = [];
+      for (const line of lines) {
+        if (!line || line.trim().startsWith("#") || !line.includes("=")) {
+          order.push({ raw: line });
+          continue;
+        }
+        const idx = line.indexOf("=");
+        const k = line.slice(0, idx).trim();
+        const v = line.slice(idx + 1);
+        if (!map.has(k)) order.push({ key: k });
+        map.set(k, v);
+      }
+      if (!map.get("CRIATIVO_SERVER_ACCESS_TOKEN")) {
+        map.set("CRIATIVO_SERVER_ACCESS_TOKEN", process.env.ACCESS_TOKEN);
+        order.push({ key: "CRIATIVO_SERVER_ACCESS_TOKEN" });
+      }
+      const setOrAdd = (k, v) => {
+        if (!map.has(k)) order.push({ key: k });
+        map.set(k, v);
+      };
+      setOrAdd("PORT", process.env.SERVER_PORT);
+      setOrAdd("CRIATIVO_LICENSE_HUB_URL", process.env.HUB_URL);
+      const out = order.map((item) => (item.key ? `${item.key}=${map.get(item.key) ?? ""}` : item.raw)).join("\n").replace(/\n*$/, "\n");
+      fs.writeFileSync(file, out, { encoding: "utf8", mode: 0o600 });
+      process.stdout.write(String(map.get("CRIATIVO_SERVER_ACCESS_TOKEN") || ""));
+    '
+  )"
   chmod 600 "$ENV_FILE"
   chown "$APP_USER:$APP_USER" "$ENV_FILE"
 else
-  cat > "$ENV_FILE" <<EOF
+  (
+    umask 077
+    cat > "$ENV_FILE" <<EOF
 NODE_ENV=production
 PORT=$SERVER_PORT
 HOST=0.0.0.0
@@ -203,20 +269,23 @@ CRIATIVO_LICENSE_HUB_URL=$HUB_URL
 CRIATIVO_ISOLATED_SERVER=1
 CRIATIVO_MAX_UPLOAD_MB=100
 EOF
+  )
   chmod 600 "$ENV_FILE"
   chown "$APP_USER:$APP_USER" "$ENV_FILE"
 fi
 
-# Caso Nginx esteja ativo com proxy reverso na VPS, garante suporte a uploads de até 100 MB
-if command -v nginx >/dev/null 2>&1 && [[ -d /etc/nginx/conf.d ]]; then
-  cat > /etc/nginx/conf.d/criativo-upload-limit.conf <<'NGINXEOF'
-# Limite para upload direto de mídias/vídeos até 100 MB no CriativoOS
+# Não altera diretivas globais do Nginx (evita impactar outros virtual hosts da VPS).
+# Se usar proxy reverso Nginx para o CriativoOS, adicione `client_max_body_size 110m;` apenas no server block dedicado.
+if command -v nginx >/dev/null 2>&1; then
+  cat > "$ENV_DIR/nginx-criativo-snippet.conf" <<'NGINXEOF'
+# Inclua este snippet apenas dentro do bloco `server { ... }` dedicado ao CriativoOS:
+#   include /etc/criativo/nginx-criativo-snippet.conf;
 client_max_body_size 110m;
 NGINXEOF
-  nginx -t >/dev/null 2>&1 && systemctl reload nginx >/dev/null 2>&1 || true
 fi
 
-echo "==> [4/5] Registrando serviço systemd (criativo.service) na porta ${SERVER_PORT}..."
+echo "==> [4/5] Registrando CLI 'criativo' e serviço systemd (criativo.service) na porta ${SERVER_PORT}..."
+install -m 0755 "$APP_DIR/scripts/criativo-cli.sh" /usr/local/bin/criativo
 cat > /etc/systemd/system/criativo.service <<EOF
 [Unit]
 Description=CriativoOS Daemon
@@ -226,11 +295,29 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=$APP_USER
+Group=$APP_USER
 WorkingDirectory=$APP_DIR
 EnvironmentFile=$ENV_FILE
 ExecStart=/usr/bin/node $APP_DIR/apps/daemon/dist/server/daemon-server.js
 Restart=always
 RestartSec=5
+RuntimeDirectory=criativo
+RuntimeDirectoryMode=0750
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=$DATA_DIR /run/criativo /home/$APP_USER
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
+TasksMax=512
 
 [Install]
 WantedBy=multi-user.target
@@ -268,8 +355,26 @@ if [[ -n "$CLAIM_SECRET" ]]; then
   fi
   VPS_MACHINE_ID="$(cat /etc/machine-id 2>/dev/null || hostname)"
 
-  REDEEM_JSON="$(printf '{"claim_secret":"%s","claim_token":"%s","server_name":"%s","host_url":"%s","base_url":"%s","public_ip":"%s","remote_ip":"%s","server_port":%s,"server_api_token":"%s","access_token":"%s","vps_machine_id":"%s"}' \
-    "$CLAIM_SECRET" "$CLAIM_SECRET" "$SERVER_NAME" "$HOST_URL" "$HOST_URL" "$PUBLIC_IP" "$PUBLIC_IP" "$SERVER_PORT" "$ACCESS_TOKEN" "$ACCESS_TOKEN" "$VPS_MACHINE_ID")"
+  REDEEM_JSON="$(
+    CLAIM_SECRET="$CLAIM_SECRET" SERVER_NAME="$SERVER_NAME" HOST_URL="$HOST_URL" \
+    PUBLIC_IP="$PUBLIC_IP" SERVER_PORT="$SERVER_PORT" ACCESS_TOKEN="$ACCESS_TOKEN" \
+    VPS_MACHINE_ID="$VPS_MACHINE_ID" \
+    node -e '
+      process.stdout.write(JSON.stringify({
+        claim_secret: process.env.CLAIM_SECRET,
+        claim_token: process.env.CLAIM_SECRET,
+        server_name: process.env.SERVER_NAME,
+        host_url: process.env.HOST_URL,
+        base_url: process.env.HOST_URL,
+        public_ip: process.env.PUBLIC_IP,
+        remote_ip: process.env.PUBLIC_IP,
+        server_port: Number(process.env.SERVER_PORT),
+        server_api_token: process.env.ACCESS_TOKEN,
+        access_token: process.env.ACCESS_TOKEN,
+        vps_machine_id: process.env.VPS_MACHINE_ID,
+      }));
+    '
+  )"
 
   if curl -fsS -X POST "${HUB_URL%/}/api/server-claims/redeem" \
     -H "Content-Type: application/json" \
@@ -284,7 +389,7 @@ if [[ -n "$CLAIM_SECRET" ]]; then
     echo "Aviso: Serviço CriativoOS instalado e ativo em $HOST_URL, mas o pareamento automático pelo CRIATIVO_CLAIM não pôde ser concluído (token expirado ou emitido em cache local)."
     echo "Para conectar manualmente no app Desktop ('Entrar em um servidor' -> 'Conexão direta'):"
     echo "  URL do servidor: $HOST_URL"
-    echo "  Token de acesso: $ACCESS_TOKEN"
+    echo "  Token de acesso: consulte com segurança via 'sudo grep ^CRIATIVO_SERVER_ACCESS_TOKEN= $ENV_FILE'"
   fi
 else
   echo "Instalação concluída. Serviço ativo na porta $SERVER_PORT (nenhum CRIATIVO_CLAIM informado)."

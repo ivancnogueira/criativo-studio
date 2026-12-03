@@ -128,7 +128,7 @@ export class NativeAppConnectionsStore {
 
     for (const [fieldKey, candidates] of Object.entries(aliases)) {
       for (const alias of candidates) {
-        const val = this.vault.getSecret(alias);
+        const val = this.vault.tryGetSecret(alias);
         if (val && val.trim()) {
           hasAnySecret = true;
           vaultKeys[fieldKey] = alias;
@@ -172,9 +172,15 @@ export class NativeAppConnectionsStore {
 
     const camposMascarados: Record<string, string> = {};
     let configuredFields = 0;
+    let hasUnreadableSecret = false;
 
     for (const [fieldKey, vaultKey] of Object.entries(vaultKeys)) {
-      const secretVal = this.vault.getSecret(vaultKey);
+      const secretRes = this.vault.getSecretSafe(vaultKey);
+      if (!secretRes.ok) {
+        hasUnreadableSecret = true;
+        continue;
+      }
+      const secretVal = secretRes.value;
       if (secretVal && secretVal.trim()) {
         configuredFields += 1;
         camposMascarados[fieldKey] = camposVisiveis[fieldKey]
@@ -190,9 +196,11 @@ export class NativeAppConnectionsStore {
       campos_mascarados: camposMascarados,
       campos_visiveis: camposVisiveis,
       configurado: configuredFields > 0 || Object.keys(camposVisiveis).length > 0,
-      testado_ok: row.testado_ok === 1,
+      testado_ok: hasUnreadableSecret ? false : row.testado_ok === 1,
       ultimo_teste_em: row.ultimo_teste_em,
-      ultimo_erro: row.ultimo_erro,
+      ultimo_erro: hasUnreadableSecret
+        ? "Credencial salva no Cofre não pôde ser decifrada com a chave mestra atual. Salve novamente."
+        : row.ultimo_erro,
       perfil_conectado: row.perfil_conectado_json ? perfilConectado : null,
       acesso,
       atualizado_em: row.atualizado_em,
@@ -266,7 +274,7 @@ export class NativeAppConnectionsStore {
     const visiveis = parseJsonObject<Record<string, string>>(row.campos_visiveis_json, {});
     const values: Record<string, string> = { ...visiveis };
     for (const [fieldKey, vaultKey] of Object.entries(vaultKeys)) {
-      const secretVal = this.vault.getSecret(vaultKey);
+      const secretVal = this.vault.tryGetSecret(vaultKey);
       if (secretVal && secretVal.trim()) {
         values[fieldKey] = secretVal.trim();
       }
@@ -318,7 +326,8 @@ export class NativeAppConnectionsStore {
     for (const desc of input.flowFields) {
       const rawInput = input.fields[desc.key];
       const existingVaultKey = existingVaultKeys[desc.key];
-      const hasExistingVal = Boolean(existingVaultKey && this.vault.getSecret(existingVaultKey));
+      const existingSafe = existingVaultKey ? this.vault.tryGetSecret(existingVaultKey) : null;
+      const hasExistingVal = Boolean(existingSafe);
 
       if (typeof rawInput === "string" && rawInput.trim().length > 0) {
         const formatted = `${desc.prefix ?? ""}${rawInput.trim()}`;
@@ -338,10 +347,9 @@ export class NativeAppConnectionsStore {
           delete nextVisiveis[desc.key];
         }
       } else if (hasExistingVal && isDefault && existingVaultKey) {
-        const existingSecret = this.vault.getSecret(existingVaultKey);
-        if (existingSecret) {
+        if (existingSafe) {
           for (const legacyKey of aliasMap[desc.key] ?? [desc.key]) {
-            this.vault.setSecret(legacyKey, existingSecret);
+            this.vault.setSecret(legacyKey, existingSafe);
           }
         }
       }

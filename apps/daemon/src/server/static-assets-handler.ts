@@ -1,6 +1,6 @@
-import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { dirname, extname, join, resolve, sep } from "node:path";
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import type { ServerResponse } from "node:http";
+import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const STATIC_MIME_TYPES: Record<string, string> = {
@@ -57,13 +57,27 @@ export function tryServeWebStatic(
     return false;
   }
 
-  const fileToServe =
-    existsSync(resolvedTarget) && statSync(resolvedTarget).isFile()
-      ? resolvedTarget
-      : indexHtml;
+  let fileToServe = indexHtml;
+  if (existsSync(resolvedTarget) && !lstatSync(resolvedTarget).isSymbolicLink() && statSync(resolvedTarget).isFile()) {
+    try {
+      const realDist = realpathSync(distDir);
+      const realTarget = realpathSync(resolvedTarget);
+      const rel = relative(realDist, realTarget);
+      if (rel === "" || (!rel.startsWith("..") && !rel.includes(`..${sep}`) && !isAbsolute(rel))) {
+        fileToServe = realTarget;
+      } else {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
   const mime = STATIC_MIME_TYPES[extname(fileToServe).toLowerCase()] ?? "application/octet-stream";
   res.writeHead(200, {
     "Content-Type": mime,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
     "Cache-Control":
       fileToServe === indexHtml
         ? "no-store, no-cache, must-revalidate"

@@ -127,10 +127,17 @@ test("MessagingService + TelegramNotificationBot preserva callback inline e resp
       },
     });
 
-    // 1. Callback inline existente segue funcionando
+    // 1. Callback inline de remetente não autorizado é bloqueado (SEC-C08) e autorizado segue funcionando
+    const cbBlocked = await bot.handleUpdate({
+      update_id: 0,
+      callback_query: { id: "cb-0", data: "aprovar:tarefa-42", from: { id: 111222 } },
+    });
+    assert.equal(cbBlocked.kind, "callback");
+    assert.equal(approvedTask, null);
+
     const cbRes = await bot.handleUpdate({
       update_id: 1,
-      callback_query: { id: "cb-1", data: "aprovar:tarefa-42" },
+      callback_query: { id: "cb-1", data: "aprovar:tarefa-42", from: { id: 998877 } },
     });
     assert.equal(cbRes.kind, "callback");
     assert.equal(approvedTask, "tarefa-42");

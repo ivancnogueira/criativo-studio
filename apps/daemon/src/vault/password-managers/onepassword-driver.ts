@@ -2,6 +2,7 @@ import type { PasswordManagerDriverStatus } from "@criativo/contracts";
 import { normalizeLoginDomain } from "../login-vault-service.ts";
 import {
   defaultCliExecutor,
+  isSafeExternalPasswordId,
   type CliExecutor,
   type ExternalPasswordMatch,
   type ExternalPasswordSecret,
@@ -95,7 +96,8 @@ export class OnePasswordDriver implements PasswordManagerDriver {
   }
 
   public async revealSecret(externalId: string): Promise<ExternalPasswordSecret | null> {
-    const res = await this.execCli(this.cliBinary, ["item", "get", externalId, "--format=json"]);
+    if (!isSafeExternalPasswordId(externalId)) return null;
+    const res = await this.execCli(this.cliBinary, ["item", "get", "--format=json", "--", externalId.trim()]);
     if (res.exitCode !== 0 || !res.stdout.trim()) return null;
     try {
       const detail = JSON.parse(res.stdout) as OpItemDetail;

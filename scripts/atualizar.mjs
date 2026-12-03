@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -18,7 +19,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { homePadrao, interpretarPlataformas, opcao } from "./lib/plataformas.mjs";
 
@@ -34,6 +35,7 @@ const SKILLS_UPGRADE = new Set([
   "criar-video-reels",
   "roteirista-faceless",
   "roteirista-talking-head",
+  "produzir-cenas-ia",
 ]);
 
 const PREFIXOS_IGNORADOS = [
@@ -54,6 +56,8 @@ const PREFIXOS_IGNORADOS = [
   "previas/",
   "logs/",
   "runtime/",
+  "servidores/",
+  "updates/",
   "conteudos/",
   "recursos/fotos/",
   "recursos/logos/",
@@ -61,13 +65,16 @@ const PREFIXOS_IGNORADOS = [
   "recursos/personagens/",
   "recursos/brand/",
   "recursos/uploads/",
+  "recursos/avatares/",
   "video/",
 ];
 
 export function pertenceAoProduto(relPath) {
-  const norm = relPath.replaceAll("\\", "/");
-  if (!norm) return false;
-  if (norm === ".env" || norm.startsWith(".env.") && norm !== ".env.example") return false;
+  const norm = String(relPath ?? "").replaceAll("\\", "/");
+  if (!norm || norm.includes("\0") || norm.startsWith("/") || /^[a-zA-Z]:/.test(norm)) return false;
+  if (norm.split("/").some((seg) => seg === "..")) return false;
+  if (/(^|\/)\.env(\.[^/]+)?$/i.test(norm) && !/(^|\/)\.env\.example$/i.test(norm)) return false;
+  if (/(^|\/)vault\.key\.(enc|fallback)$/i.test(norm)) return false;
   if (norm.endsWith(".db") || norm.endsWith(".db-wal") || norm.endsWith(".db-shm") || norm.endsWith(".tsbuildinfo")) {
     return false;
   }
@@ -85,11 +92,12 @@ export function listarArquivosProduto(base) {
   const saida = [];
   function caminhar(dir, prefixo) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isSymbolicLink()) continue;
       const rel = prefixo ? `${prefixo}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         if (!pertenceAoProduto(`${rel}/`)) continue;
         caminhar(join(dir, entry.name), rel);
-      } else if (pertenceAoProduto(rel)) {
+      } else if (entry.isFile() && pertenceAoProduto(rel)) {
         saida.push(rel);
       }
     }
@@ -171,13 +179,27 @@ export function planejar(origem, base = raiz, { forcar = false } = {}) {
 }
 
 export function aplicar(plano, base = raiz) {
+  const baseAbs = resolve(base);
+  const origemAbs = resolve(plano.origem);
   for (const rel of [...plano.novos, ...plano.alterados]) {
     if (!pertenceAoProduto(rel)) {
       throw new Error(`Recusado por segurança: ${rel} não pertence aos arquivos distribuídos do produto.`);
     }
-    const dst = join(base, rel);
+    const src = resolve(origemAbs, rel);
+    const dst = resolve(baseAbs, rel);
+    const relSrc = relative(origemAbs, src);
+    const relDst = relative(baseAbs, dst);
+    if (!relSrc || relSrc.startsWith("..") || isAbsolute(relSrc) || !relDst || relDst.startsWith("..") || isAbsolute(relDst)) {
+      throw new Error(`Recusado por segurança: caminho escapou do diretório base (${rel}).`);
+    }
+    if (lstatSync(src).isSymbolicLink()) {
+      throw new Error(`Recusado por segurança: link simbólico no pacote de atualização (${rel}).`);
+    }
+    if (existsSync(dst) && lstatSync(dst).isSymbolicLink()) {
+      throw new Error(`Recusado por segurança: destino é link simbólico (${rel}).`);
+    }
     mkdirSync(dirname(dst), { recursive: true });
-    cpSync(join(plano.origem, rel), dst, { force: true });
+    cpSync(src, dst, { force: true });
   }
   return plano.novos.length + plano.alterados.length;
 }
@@ -200,7 +222,36 @@ export function chavesNovasDoEnv(base = raiz) {
   return [...new Set(modelo)].filter((nome) => !meu.includes(nome));
 }
 
+function validarEntradasZip(zipPath) {
+  const listCmds =
+    process.platform === "win32"
+      ? [
+          [join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe"), ["-tf", zipPath]],
+          ["tar", ["-tf", zipPath]],
+        ]
+      : [
+          ["unzip", ["-Z1", zipPath]],
+          ["tar", ["-tf", zipPath]],
+        ];
+
+  for (const [cmd, args] of listCmds) {
+    const r = spawnSync(cmd, args, { encoding: "utf8" });
+    if (r.status === 0) {
+      const lines = (r.stdout || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      for (const entry of lines) {
+        const norm = entry.replaceAll("\\", "/");
+        if (norm.startsWith("/") || /^[a-zA-Z]:/.test(norm) || norm.split("/").includes("..")) {
+          throw new Error(`ZIP bloqueado por segurança (Zip Slip detectado na entrada '${entry}').`);
+        }
+      }
+      return;
+    }
+  }
+  throw new Error("Não foi possível inspecionar as entradas do arquivo ZIP com segurança antes da extração.");
+}
+
 function extrairZip(zipPath, destino) {
+  validarEntradasZip(zipPath);
   const tentativas = [];
   if (process.platform === "win32") {
     tentativas.push([join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe"), ["-xf", zipPath, "-C", destino]]);

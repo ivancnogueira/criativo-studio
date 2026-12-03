@@ -82,7 +82,6 @@ export async function tryHandleRoutineRoute(
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
-      "Access-Control-Allow-Origin": "*",
     });
     res.write(`: connected\n\n`);
 

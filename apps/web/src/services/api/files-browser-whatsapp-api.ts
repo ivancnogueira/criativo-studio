@@ -57,6 +57,47 @@ export const filesTablesApi = {
     );
   },
 
+  async pickLocalFolder(): Promise<{
+    canceled: boolean;
+    path: string | null;
+    unsupported?: boolean;
+    error?: string;
+    erro?: string;
+  }> {
+    return await requestJson<{
+      canceled: boolean;
+      path: string | null;
+      unsupported?: boolean;
+      error?: string;
+      erro?: string;
+    }>("/api/sistema/escolher-pasta", { method: "POST" });
+  },
+
+  async browseLocalFolders(
+    targetPath?: string | null,
+    query?: string | null,
+  ): Promise<{
+    currentPath: string;
+    parentPath: string | null;
+    platform: string;
+    shortcuts: Array<{
+      label: string;
+      path: string;
+      kind: "home" | "desktop" | "documents" | "downloads" | "drive" | "root";
+    }>;
+    breadcrumbs: Array<{ label: string; path: string }>;
+    directories: Array<{ name: string; path: string; restricted: boolean }>;
+    truncated: boolean;
+    currentRestricted: boolean;
+    currentRestrictedReason: string | null;
+  }> {
+    const qs = new URLSearchParams();
+    if (targetPath && targetPath.trim()) qs.set("path", targetPath.trim());
+    if (query && query.trim()) qs.set("q", query.trim());
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return await requestJson(`/api/sistema/explorar-pastas${suffix}`);
+  },
+
   async uploadFile(file: File, agenteId?: string | null): Promise<AnexoChat> {
     return (await filesTablesApi.uploadFileCategorized(file, undefined, agenteId)).anexo;
   },

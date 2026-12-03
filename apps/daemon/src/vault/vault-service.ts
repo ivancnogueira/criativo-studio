@@ -14,6 +14,10 @@ export interface SecretMetadata {
   configurada: boolean;
 }
 
+export type SafeSecretLookupResult =
+  | { ok: true; value: string | null }
+  | { ok: false; undecryptable: true; keyName: string; error: string };
+
 interface SecretRow {
   chave_nome: string;
   valor_criptografado: string;
@@ -31,6 +35,7 @@ export class VaultService {
   private readonly masterSecret: string;
   private readonly derivedKeyCache = new Map<string, Buffer>();
   private readonly secretCache = new Map<string, { iv: string; cipher: string; plain: string }>();
+  private readonly unreadableKeys = new Set<string>();
 
   constructor(db: CriativoDatabase, masterSecret?: string) {
     this.db = db;
@@ -51,6 +56,12 @@ export class VaultService {
     }
 
     this.masterSecret = resolvedSecret;
+
+    // Remove chave mestra do process.env após captura em memória (evita herança acidental por subprocessos)
+    if (!process.env.NODE_TEST_CONTEXT && process.env.NODE_ENV !== "test") {
+      delete process.env.CRIATIVO_VAULT_KEY;
+      delete process.env.VAULT_MASTER_KEY;
+    }
   }
 
   private setBoundedCache<V>(cache: Map<string, V>, key: string, value: V): void {
@@ -151,6 +162,7 @@ export class VaultService {
       cipher: cipherBase64,
       plain: plainValue,
     });
+    this.unreadableKeys.delete(normalizedKey);
   }
 
   /**
@@ -191,6 +203,7 @@ export class VaultService {
 
       const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
       const plain = decrypted.toString("utf8");
+      this.unreadableKeys.delete(normalizedKey);
       this.setBoundedCache(this.secretCache, normalizedKey, {
         iv: row.iv,
         cipher: row.valor_criptografado,
@@ -199,8 +212,39 @@ export class VaultService {
       return plain;
     } catch (err) {
       this.secretCache.delete(normalizedKey);
+      this.unreadableKeys.add(normalizedKey);
       throw err;
     }
+  }
+
+  /**
+   * Recupera e descriptografa um segredo sem lançar exceção caso a entrada específica
+   * tenha sido cifrada com outra chave mestra ou esteja corrompida, permitindo isolar
+   * falhas por integração sem derrubar o estúdio ou o chat de outros provedores.
+   */
+  public getSecretSafe(keyName: string): SafeSecretLookupResult {
+    try {
+      return { ok: true, value: this.getSecret(keyName) };
+    } catch (err) {
+      return {
+        ok: false,
+        undecryptable: true,
+        keyName: keyName.trim(),
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+
+  /**
+   * Leitura resiliente: retorna `null` quando a chave está ausente ou ilegível com a chave mestra atual.
+   */
+  public tryGetSecret(keyName: string): string | null {
+    const res = this.getSecretSafe(keyName);
+    return res.ok ? res.value : null;
+  }
+
+  public getUnreadableSecretKeys(): string[] {
+    return Array.from(this.unreadableKeys).sort();
   }
 
   /**
@@ -212,6 +256,7 @@ export class VaultService {
       .prepare(`DELETE FROM cofre_segredos WHERE chave_nome = ?;`)
       .run(normalizedKey);
     this.secretCache.delete(normalizedKey);
+    this.unreadableKeys.delete(normalizedKey);
     return Number(info.changes) > 0;
   }
 
@@ -230,5 +275,18 @@ export class VaultService {
       atualizado_em: row.atualizado_em,
       configurada: true,
     }));
+  }
+
+  /**
+   * Audita a legibilidade de todas as chaves salvas com a chave mestra atual (sem expor valores).
+   */
+  public listSecretsHealth(): Array<SecretMetadata & { legivel: boolean }> {
+    return this.listSecretsMetadata().map((meta) => {
+      const check = this.getSecretSafe(meta.chave_nome);
+      return {
+        ...meta,
+        legivel: check.ok,
+      };
+    });
   }
 }

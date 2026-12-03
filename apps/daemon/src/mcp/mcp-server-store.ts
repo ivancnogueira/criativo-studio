@@ -185,7 +185,7 @@ export class McpServerStore {
     for (const [key, value] of Object.entries(record)) {
       if (value.startsWith(VAULT_REF_PREFIX)) {
         const vaultKey = value.slice(VAULT_REF_PREFIX.length);
-        const secret = this.vault.getSecret(vaultKey);
+        const secret = this.vault.tryGetSecret(vaultKey);
         resolved[key] = secret ?? "";
       } else {
         resolved[key] = value;

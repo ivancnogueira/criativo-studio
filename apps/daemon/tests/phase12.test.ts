@@ -724,9 +724,23 @@ describe("Fase 12 — Motor Real de Workflows em Grafo, Gatilhos, Segurança Met
         (v) => v.run.status === "done"
       );
 
-      const tgRes = await fetch(`${baseUrl}/api/mensageria/telegram/webhook`, {
+      // Fail-closed sem TELEGRAM_WEBHOOK_SECRET configurado (SEC-C07)
+      const tgUnconfiguredRes = await fetch(`${baseUrl}/api/mensageria/telegram/webhook`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: { message_id: 98, chat: { id: 123456 }, text: "/alerta sem-secret" },
+        }),
+      });
+      assert.equal(tgUnconfiguredRes.status, 503);
+
+      runtime.vault.setSecret("TELEGRAM_WEBHOOK_SECRET", "tg-webhook-secret-test-123");
+      const tgRes = await fetch(`${baseUrl}/api/mensageria/telegram/webhook`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-telegram-bot-api-secret-token": "tg-webhook-secret-test-123",
+        },
         body: JSON.stringify({
           message: { message_id: 99, chat: { id: 123456 }, text: "/alerta novo" },
         }),

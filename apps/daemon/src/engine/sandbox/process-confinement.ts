@@ -31,6 +31,15 @@ const DEFAULT_SAFE_ENV_ALLOWLIST = new Set([
 const SENSITIVE_ENV_KEY_PATTERN =
   /(VAULT_KEY|API_KEY|ACCESS_TOKEN|REFRESH_TOKEN|SECRET|PASSWORD|PRIVATE_KEY|OAUTH|CREDENTIAL|BEARER|COOKIE|ANTHROPIC|OPENAI|GEMINI|ELEVENLABS|TELEGRAM|SLACK|DISCORD|META_ACCESS)/i;
 
+/** Variáveis internas críticas do daemon que jamais podem ser repassadas a subprocessos, mesmo via passthroughKeys. */
+export const HARD_BLOCKED_CHILD_ENV_KEYS = new Set([
+  "CRIATIVO_VAULT_KEY",
+  "VAULT_MASTER_KEY",
+  "CRIATIVO_SERVER_ACCESS_TOKEN",
+  "CRIATIVO_PAINEL_ADMIN_TOKEN",
+  "CRIATIVO_CUA_BRIDGE_TOKEN",
+]);
+
 /**
  * Sanitiza variáveis de ambiente antes de passar para qualquer processo filho (`spawn`):
  * mantém somente allowlist mínima do SO + chaves explicitamente autorizadas em `passthroughKeys`,
@@ -43,13 +52,19 @@ export function sanitizeChildEnv(options: {
 }): { env: Record<string, string>; removedSecretKeysCount: number } {
   const source = options.sourceEnv ?? process.env;
   const passthrough = new Set(
-    (options.passthroughKeys ?? []).map((k) => k.trim()).filter(Boolean),
+    (options.passthroughKeys ?? [])
+      .map((k) => k.trim())
+      .filter((k) => Boolean(k) && !HARD_BLOCKED_CHILD_ENV_KEYS.has(k.toUpperCase())),
   );
   const env: Record<string, string> = {};
   let removedSecretKeysCount = 0;
 
   for (const [key, val] of Object.entries(source)) {
     if (typeof val !== "string") continue;
+    if (HARD_BLOCKED_CHILD_ENV_KEYS.has(key.toUpperCase())) {
+      removedSecretKeysCount += 1;
+      continue;
+    }
     const isSensitive = SENSITIVE_ENV_KEY_PATTERN.test(key);
     if (isSensitive && !passthrough.has(key)) {
       removedSecretKeysCount += 1;
@@ -61,7 +76,7 @@ export function sanitizeChildEnv(options: {
   }
 
   for (const [key, val] of Object.entries(options.extraEnv ?? {})) {
-    if (typeof val === "string") {
+    if (typeof val === "string" && !HARD_BLOCKED_CHILD_ENV_KEYS.has(key.toUpperCase())) {
       env[key] = val;
     }
   }
@@ -162,7 +177,7 @@ export function spawnConfinedProcess(options: SpawnConfinedOptions): {
     removedSecretKeysCount,
     confinedCwd,
     treeKillEnabled: true,
-    rlimitApplied: process.platform !== "win32",
+    rlimitApplied: false,
   };
 
   return {

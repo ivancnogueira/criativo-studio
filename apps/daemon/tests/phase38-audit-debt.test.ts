@@ -170,9 +170,21 @@ describe("Fase 38 — Débitos de Auditoria Backend (RBAC /api/transfer/* & /api
     assert.equal(adminEntry.actorMemberId, adminMemberId);
     assert.equal(adminEntry.actorLabel, adminDisplayName);
 
-    const singleUserExport = await fetch(`${baseUrl}/api/transfer/export`, {
+    // Em instância com membros de equipe ativos, omitir X-Criativo-Member-Token retorna 401 (SEC-C04)
+    const missingTokenExport = await fetch(`${baseUrl}/api/transfer/export`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: { agents: true } }),
+    });
+    assert.equal(missingTokenExport.status, 401);
+
+    // Em instância single_user (sem membros de equipe), o fluxo local segue funcionando normalmente
+    const singleUserExport = await fetch(`${cuaBaseUrl}/api/transfer/export`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer cua-secret-token-38",
+      },
       body: JSON.stringify({ scope: { agents: true } }),
     });
     assert.equal(singleUserExport.status, 200);

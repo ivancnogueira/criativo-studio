@@ -46,6 +46,10 @@ export function defaultBypassMode(options: { enforceLicense?: boolean; bypassFor
   if (options.enforceLicense === true) return false;
   if (typeof options.bypassForTests === "boolean") return options.bypassForTests;
   if (process.env.CRIATIVO_ENFORCE_LICENSE === "1") return false;
+  const isPackagedProd =
+    process.env.CRIATIVO_PACKAGED === "1" ||
+    (process.env.NODE_ENV === "production" && !process.env.NODE_TEST_CONTEXT);
+  if (isPackagedProd) return false;
   if (process.env.CRIATIVO_LICENSE_BYPASS_TEST === "1") return true;
   const isNodeTestRunner =
     Boolean(process.env.NODE_TEST_CONTEXT) ||

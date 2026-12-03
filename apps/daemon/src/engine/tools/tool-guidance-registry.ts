@@ -35,7 +35,7 @@ const DOMAIN_GUIDANCE_RULES: readonly DomainGuidanceRule[] = [
     id: "filesystem",
     matchNames: ["fs_list", "fs_read", "fs_mkdir", "fs_move", "fs_delete"],
     guidance:
-      "[Guia Sistema de Arquivos] Opere apenas dentro das Pastas Autorizadas/workspace respeitando leitura vs leitura/escrita. `fs_delete` exige confirmação humana explícita (`ask_ui` com `confirmed_by_human: true`).",
+      "[Guia Sistema de Arquivos] Opere apenas dentro das Pastas Autorizadas/workspace respeitando leitura vs leitura/escrita. Para PDFs grandes, use `fs_read` com `startPage`/`endPage` seguindo `nextStartPage` até `totalPages`; para textos extensos, use `startLine`/`endLine` ou `offsetBytes`. `fs_delete` exige confirmação humana explícita (`ask_ui` com `confirmed_by_human: true`).",
   },
   {
     id: "meta_instagram",

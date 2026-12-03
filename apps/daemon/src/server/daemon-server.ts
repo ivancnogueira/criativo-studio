@@ -34,6 +34,17 @@ import {
   runSequentialRuntimeBootPreinstall,
   shouldSkipProviderBootPreinstall,
 } from "../providers/provider-boot-preinstaller.ts";
+import {
+  applyDefaultSecurityHeaders,
+  isAllowedStudioOrigin,
+  isExternalAuthenticatedWebhookPath,
+  isLoopbackBindHost,
+  isTrustedHostHeader,
+  redactUrlQuerySecrets,
+  safeDecodeUriComponent,
+} from "./http-security-headers.ts";
+import { HttpRateLimiter } from "./http-rate-limiter.ts";
+import { enforceGlobalTeamRbac, TeamRbacError } from "../team/rbac-middleware.ts";
 
 export {
   type TaskExecutorHook,
@@ -45,6 +56,21 @@ export {
 export async function createDaemonServer(
   options: DaemonServerOptions = {}
 ): Promise<DaemonRuntime> {
+  const listenHost = options.host ?? process.env.HOST ?? "127.0.0.1";
+  const listenPort = options.port ?? Number(process.env.PORT ?? 3000);
+  const earlyAccessToken =
+    (options.accessToken ?? process.env.CRIATIVO_SERVER_ACCESS_TOKEN ?? "").trim();
+
+  if (
+    !isLoopbackBindHost(listenHost) &&
+    !earlyAccessToken &&
+    process.env.CRIATIVO_ALLOW_UNAUTHENTICATED_BIND !== "1"
+  ) {
+    throw new Error(
+      `[CRV-SEC-001] Recusado iniciar o Daemon em interface não-loopback ('${listenHost}') sem CRIATIVO_SERVER_ACCESS_TOKEN definido.`
+    );
+  }
+
   let activeServerPort = 0;
   let whatsappAuthorizedTurnHandler:
     | ((event: AuthorizedWhatsAppMessageEvent) => Promise<boolean | void>)
@@ -173,16 +199,24 @@ export async function createDaemonServer(
 
   const { processNextQueuedTask, drainAllPendingLanes } = laneScheduler;
   let workerTimer: NodeJS.Timeout | null = null;
+  const rateLimiter = new HttpRateLimiter();
 
   const httpServer = createServer(async (req, res) => {
     try {
+      const hasTokenGate = Boolean(configuredAccessToken);
+      const { originAllowed, hostAllowed, originHeader } = applyDefaultSecurityHeaders(req, res, activeServerPort, hasTokenGate);
+
+      if (!hostAllowed) {
+        sendJson(res, 403, { erro: "Cabeçalho Host não autorizado (proteção anti-DNS Rebinding)." });
+        return;
+      }
+
       if (req.method === "OPTIONS") {
-        res.writeHead(204, {
-          "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
-          "Access-Control-Allow-Headers":
-            "Content-Type,Authorization,X-Criativo-Server-Id,X-Criativo-Mcp-Token,X-Criativo-Synced-License",
-        });
+        if (!originAllowed) {
+          sendJson(res, 403, { erro: "Origem cross-origin não autorizada." });
+          return;
+        }
+        res.writeHead(204);
         res.end();
         return;
       }
@@ -191,11 +225,32 @@ export async function createDaemonServer(
       const path = url.pathname;
       const method = req.method ?? "GET";
 
+      if (safeDecodeUriComponent(path) === null) {
+        sendJson(res, 400, { erro: "Caminho malformado na URL." });
+        return;
+      }
+
+      if (originHeader && !originAllowed && (path.startsWith("/api/") || (method !== "GET" && method !== "HEAD"))) {
+        sendJson(res, 403, { erro: "Origem cross-origin não autorizada." });
+        return;
+      }
+
+      const rlDecision = rateLimiter.check(req, method, path);
+      if (!rlDecision.allowed) {
+        res.setHeader("Retry-After", String(rlDecision.retryAfterSec));
+        sendJson(res, 429, {
+          erro: "Limite de requisições excedido. Tente novamente em instantes.",
+          retry_after_sec: rlDecision.retryAfterSec,
+        });
+        return;
+      }
+
       if (path === INTERNAL_MCP_ROUTE_PATH) {
         await studioMcpBridge.handleHttpRequest(req, res, path, method, url, readJsonBody);
         return;
       }
 
+      const isExternalWebhook = isExternalAuthenticatedWebhookPath(method, path);
       const hasValidServerToken = Boolean(
         configuredAccessToken && isAuthorizedByAccessToken(req, url),
       );
@@ -203,7 +258,7 @@ export async function createDaemonServer(
       if (
         configuredAccessToken &&
         !(method === "GET" && (path === "/health" || path === "/api/health" || path === "/api/rotinas/feed.ics" || path === "/api/mcps/oauth/callback")) &&
-        path !== "/api/instagram/webhook" &&
+        !isExternalWebhook &&
         !(method === "GET" && path.startsWith("/api/instagram/t/")) &&
         path.startsWith("/api/") &&
         !hasValidServerToken
@@ -223,7 +278,7 @@ export async function createDaemonServer(
       const isLicenseExemptRoute =
         hasValidServerToken ||
         (method === "GET" && (path === "/health" || path === "/api/health" || path === "/api/rotinas/feed.ics" || path === "/api/mcps/oauth/callback")) ||
-        path === "/api/instagram/webhook" ||
+        isExternalWebhook ||
         (method === "GET" && path.startsWith("/api/instagram/t/")) ||
         path.startsWith("/api/studio/license/") ||
         (method === "GET" && !path.startsWith("/api/") && path !== "/ws");
@@ -235,6 +290,24 @@ export async function createDaemonServer(
             error: "license_required",
             erro: opCheck.status.message ?? "Licença ativa necessária para operar o CriativoOS.",
             status: opCheck.status,
+          });
+          return;
+        }
+      }
+
+      if (!isExternalWebhook && path.startsWith("/api/")) {
+        try {
+          enforceGlobalTeamRbac({
+            req,
+            method,
+            path,
+            teamService,
+            hasServerOwnerToken: hasValidServerToken,
+          });
+        } catch (rbacErr) {
+          const code = rbacErr instanceof TeamRbacError ? rbacErr.statusCode : 403;
+          sendJson(res, code, {
+            erro: rbacErr instanceof Error ? rbacErr.message : "Acesso negado pelo controle de equipe.",
           });
           return;
         }
@@ -390,7 +463,7 @@ export async function createDaemonServer(
       structuredLogger.error(mapped.domain, mapped.rawSummary ?? mapped.userMessage, {
         code: mapped.code,
         traceId: mapped.traceId,
-        metadata: { method: req.method ?? "GET", url: req.url ?? "/" },
+        metadata: { method: req.method ?? "GET", url: redactUrlQuerySecrets(req.url) },
       });
       const statusCode =
         error &&
@@ -412,9 +485,22 @@ export async function createDaemonServer(
 
   httpServer.keepAliveTimeout = 120_000;
   httpServer.headersTimeout = 125_000;
-  httpServer.requestTimeout = 0;
+  httpServer.requestTimeout = 300_000;
 
   httpServer.on("upgrade", (req, socket, head) => {
+    const rawWsOrigin = req.headers.origin;
+    const wsOrigin = Array.isArray(rawWsOrigin) ? rawWsOrigin[0] : rawWsOrigin;
+    const rawWsHost = req.headers.host;
+    const wsHost = Array.isArray(rawWsHost) ? rawWsHost[0] : rawWsHost;
+    const wsTokenGate = Boolean(configuredAccessToken);
+    if (
+      !isTrustedHostHeader(wsHost, activeServerPort, { allowProxyWithToken: wsTokenGate }) ||
+      (wsOrigin && !isAllowedStudioOrigin(wsOrigin, activeServerPort, undefined, wsHost, wsTokenGate))
+    ) {
+      socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+      socket.destroy();
+      return;
+    }
     const reqUrl = new URL(req.url ?? "/", "http://localhost");
     if (configuredAccessToken && !isAuthorizedByAccessToken(req, reqUrl)) {
       socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
@@ -434,9 +520,6 @@ export async function createDaemonServer(
       socket.destroy();
     }
   });
-
-  const listenHost = options.host ?? process.env.HOST ?? "127.0.0.1";
-  const listenPort = options.port ?? Number(process.env.PORT ?? 3000);
 
   await new Promise<void>((resolveListen, rejectListen) => {
     httpServer.once("error", rejectListen);

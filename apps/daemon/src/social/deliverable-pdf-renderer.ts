@@ -1,5 +1,6 @@
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
+import { assertSafeResolvedNavigationUrl } from "../engine/tools/browser-snapshot.ts";
 import { detectChromiumExecutable } from "../engine/tools/browser-cdp-session.ts";
 
 export interface RenderHtmlToPdfInput {
@@ -184,16 +185,37 @@ export async function renderHtmlToPdfFile(input: RenderHtmlToPdfInput): Promise<
         args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-gpu"],
       });
       try {
-        const page = await browser.newPage();
-        await page.setContent(fullHtml, { waitUntil: "load", timeout: 25_000 });
-        await page.pdf({
-          path: absPath,
-          format: "A4",
-          landscape,
-          printBackground: true,
-          preferCSSPageSize: true,
-          margin: { top: "14mm", right: "14mm", bottom: "14mm", left: "14mm" },
+        const context = await browser.newContext({
+          javaScriptEnabled: false,
+          bypassCSP: false,
         });
+        try {
+          const page = await context.newPage();
+          await page.route("**/*", async (route) => {
+            const reqUrl = route.request().url();
+            if (reqUrl === "about:blank" || reqUrl.startsWith("data:") || reqUrl.startsWith("blob:")) {
+              await route.continue();
+              return;
+            }
+            try {
+              await assertSafeResolvedNavigationUrl(reqUrl);
+              await route.continue();
+            } catch {
+              await route.abort("blockedbyclient");
+            }
+          });
+          await page.setContent(fullHtml, { waitUntil: "load", timeout: 25_000 });
+          await page.pdf({
+            path: absPath,
+            format: "A4",
+            landscape,
+            printBackground: true,
+            preferCSSPageSize: true,
+            margin: { top: "14mm", right: "14mm", bottom: "14mm", left: "14mm" },
+          });
+        } finally {
+          await context.close();
+        }
       } finally {
         await browser.close();
       }

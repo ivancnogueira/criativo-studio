@@ -413,6 +413,14 @@ export class MetaRelayClient {
         parsedForPing = null;
       }
       if (parsedForPing?.criativo_relay_ping === true) {
+        // Exige assinatura HMAC com channelSecret ou appSecret para aceitar ping do Painel
+        const pingValid =
+          verifyMetaWebhookHmac(item.raw_body, item.signature_header, relayCreds.channelSecret) ||
+          (Boolean(creds.appSecret) && verifyMetaWebhookHmac(item.raw_body, item.signature_header, creds.appSecret));
+        if (!pingValid) {
+          rejected += 1;
+          continue;
+        }
         accepted += 1;
         this.totalReceived += 1;
         this.lastEventAt = new Date().toISOString();
@@ -429,7 +437,8 @@ export class MetaRelayClient {
         continue;
       }
 
-      if (creds.appSecret && !verifyMetaWebhookHmac(item.raw_body, item.signature_header, creds.appSecret)) {
+      // Fail-closed: exige IG_APP_SECRET configurado e assinatura X-Hub-Signature-256 válida (SEC-A05)
+      if (!creds.appSecret || !verifyMetaWebhookHmac(item.raw_body, item.signature_header, creds.appSecret)) {
         rejected += 1;
         this.engine.logAction({
           conta_id: normalizeMetaAccountScope(contaId),

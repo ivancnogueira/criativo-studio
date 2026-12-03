@@ -21,7 +21,9 @@ function walkCheckNoContamination(dir, relBase = "") {
     const st = statSync(abs);
 
     if (
-      name === ".env" ||
+      (name === ".env" || (name.startsWith(".env.") && name !== ".env.example")) ||
+      name === "vault.key.enc" ||
+      name === "vault.key.fallback" ||
       name.endsWith(".db") ||
       name.endsWith(".db-wal") ||
       name.endsWith(".db-shm") ||
@@ -29,7 +31,12 @@ function walkCheckNoContamination(dir, relBase = "") {
       rel.startsWith("recursos/logos") ||
       rel.startsWith("recursos/referencias") ||
       rel.startsWith("recursos/personagens") ||
-      rel.startsWith("conteudos/")
+      rel.startsWith("recursos/uploads") ||
+      rel.startsWith("recursos/avatares") ||
+      rel.startsWith("recursos/brand") ||
+      rel.startsWith("conteudos/") ||
+      rel.startsWith("updates/") ||
+      rel.startsWith("servidores/")
     ) {
       throw new Error(`Violação Anti-Contaminação detectada no bundle de produto: '${rel}'`);
     }
@@ -261,7 +268,7 @@ function bundleDaemonSync(outDir, repoRoot) {
 
   rmSync(join(outDir, "packages"), { recursive: true, force: true });
 
-  const keepDirs = new Set(["server", "servers", "agent-data"]);
+  const keepDirs = new Set(["server", "servers", "agent-data", "marketplace"]);
   const keepFilesByDir = new Map([
     ["server", "daemon-server.js"],
     ["servers", "local-child-entry.js"],
@@ -274,6 +281,22 @@ function bundleDaemonSync(outDir, repoRoot) {
     if (!statSync(subPath).isDirectory()) continue;
     if (!keepDirs.has(sub)) {
       rmSync(subPath, { recursive: true, force: true });
+      continue;
+    }
+    if (sub === "marketplace") {
+      // Preserva apenas o catálogo JSON estático usado pelo daemon empacotado
+      for (const item of readdirSync(subPath)) {
+        const itemPath = join(subPath, item);
+        if (item !== "catalog") {
+          rmSync(itemPath, { recursive: true, force: true });
+        } else {
+          for (const catFile of readdirSync(itemPath)) {
+            if (catFile !== "catalog-bundle.json") {
+              rmSync(join(itemPath, catFile), { recursive: true, force: true });
+            }
+          }
+        }
+      }
       continue;
     }
     const keepFile = keepFilesByDir.get(sub);

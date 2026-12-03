@@ -2,6 +2,7 @@ import type { PasswordManagerDriverStatus } from "@criativo/contracts";
 import { normalizeLoginDomain } from "../login-vault-service.ts";
 import {
   defaultCliExecutor,
+  isSafeExternalPasswordId,
   type CliExecutor,
   type ExternalPasswordMatch,
   type ExternalPasswordSecret,
@@ -84,7 +85,8 @@ export class BitwardenDriver implements PasswordManagerDriver {
   }
 
   public async revealSecret(externalId: string): Promise<ExternalPasswordSecret | null> {
-    const res = await this.execCli(this.cliBinary, ["get", "item", externalId]);
+    if (!isSafeExternalPasswordId(externalId)) return null;
+    const res = await this.execCli(this.cliBinary, ["get", "item", "--", externalId.trim()]);
     if (res.exitCode !== 0 || !res.stdout.trim()) return null;
     try {
       const item = JSON.parse(res.stdout) as BwItem;

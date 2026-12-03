@@ -30,23 +30,31 @@ export function loadOrCreateSafeVaultMasterKey(
 
   if (safeStorageApi && safeStorageApi.isEncryptionAvailable()) {
     if (existsSync(encryptedPath)) {
+      let plain = "";
       try {
         const cipherBuf = readFileSync(encryptedPath);
-        const plain = safeStorageApi.decryptString(cipherBuf).trim();
-        if (plain.length >= 16) {
-          return plain;
-        }
+        plain = safeStorageApi.decryptString(cipherBuf).trim();
       } catch (err) {
-        onLog?.(
-          `[VaultKey] Falha ao decifrar vault.key.enc (${err instanceof Error ? err.message : String(err)}); verificando fallback/regeneração.`
+        const msg = err instanceof Error ? err.message : String(err);
+        onLog?.(`[VaultKey] ERRO CRÍTICO: falha ao decifrar vault.key.enc (${msg}). Arquivo preservado sem sobrescrita.`);
+        throw new Error(
+          `[CRV-VAULT-002] Não foi possível decifrar a chave mestra existente em '${encryptedPath}' (${msg}). ` +
+          `O arquivo foi preservado para impedir perda dos segredos do Cofre. Verifique o chaveiro do sistema ou restaure um backup.`,
         );
       }
+      if (plain.length >= 16) {
+        return plain;
+      }
+      throw new Error(
+        `[CRV-VAULT-002] A chave mestra decifrada de '${encryptedPath}' está inválida ou corrompida. ` +
+        `O arquivo não foi sobrescrito automaticamente para proteger os dados existentes no Cofre.`,
+      );
     }
 
     const freshSecret = randomBytes(32).toString("hex");
     const cipherBuf = safeStorageApi.encryptString(freshSecret);
     mkdirSync(dirname(encryptedPath), { recursive: true });
-    writeFileSync(encryptedPath, cipherBuf);
+    writeFileSync(encryptedPath, cipherBuf, { mode: 0o600 });
     try {
       chmodSync(encryptedPath, 0o600);
     } catch {

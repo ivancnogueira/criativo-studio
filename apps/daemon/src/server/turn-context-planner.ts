@@ -52,6 +52,7 @@ const CORE_TOOLS = new Set([
   "list_agents",
   "ask_user",
   "ask_ui",
+  "request_folder_access",
   "acknowledge_request",
   "pin_message",
   "start_new_chat",

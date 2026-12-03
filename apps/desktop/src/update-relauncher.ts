@@ -281,7 +281,7 @@ export function launchNativeUpdateAndRelaunch(params: NativeUpdateRelaunchParams
         'tmp_dir=$(mktemp -d)',
         'ditto -xk "$CRIATIVO_UPDATER_INSTALLER" "$tmp_dir" 2>/dev/null || unzip -q "$CRIATIVO_UPDATER_INSTALLER" -d "$tmp_dir" 2>/dev/null',
         'new_app=$(find "$tmp_dir" -maxdepth 2 -name "*.app" -type d | head -n 1)',
-        'if [ -n "$new_app" ]; then rm -rf "$CRIATIVO_UPDATER_APP" && mv "$new_app" "$CRIATIVO_UPDATER_APP"; fi',
+        'if [ -n "$new_app" ]; then bak_app="${CRIATIVO_UPDATER_APP}.bak.$$"; rm -rf "$bak_app"; if mv "$CRIATIVO_UPDATER_APP" "$bak_app"; then if mv "$new_app" "$CRIATIVO_UPDATER_APP"; then rm -rf "$bak_app"; else mv "$bak_app" "$CRIATIVO_UPDATER_APP" 2>/dev/null || true; fi; fi; fi',
         'rm -rf "$tmp_dir"',
         'open -n "$CRIATIVO_UPDATER_APP"',
       ].join("; ");
@@ -309,7 +309,8 @@ export function launchNativeUpdateAndRelaunch(params: NativeUpdateRelaunchParams
     const linuxScript = [
       'target_pid="$CRIATIVO_UPDATER_PID"',
       'while kill -0 "$target_pid" 2>/dev/null; do sleep 0.25; done',
-      'cp -f "$CRIATIVO_UPDATER_INSTALLER" "$CRIATIVO_UPDATER_APPIMAGE" && chmod +x "$CRIATIVO_UPDATER_APPIMAGE" && "$CRIATIVO_UPDATER_APPIMAGE" >/dev/null 2>&1 &',
+      'tmp_app="${CRIATIVO_UPDATER_APPIMAGE}.new.$$"',
+      'if cp -f "$CRIATIVO_UPDATER_INSTALLER" "$tmp_app" && chmod +x "$tmp_app" && mv -f "$tmp_app" "$CRIATIVO_UPDATER_APPIMAGE"; then "$CRIATIVO_UPDATER_APPIMAGE" >/dev/null 2>&1 & else rm -f "$tmp_app"; fi',
     ].join("; ");
     const helper = spawn("/bin/sh", ["-c", linuxScript], {
       detached: true,

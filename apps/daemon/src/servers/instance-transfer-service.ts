@@ -30,6 +30,22 @@ interface TransferHistoryRow {
 interface StagingImportJob {
   manifest: InstanceTransferManifest;
   chunks: Map<number, TransferChunkPacket>;
+  createdAtMs: number;
+  totalBytes: number;
+}
+
+const MAX_CONCURRENT_STAGING_JOBS = 5;
+const STAGING_TTL_MS = 15 * 60 * 1000;
+const MAX_STAGING_TOTAL_BYTES = 50 * 1024 * 1024;
+const MAX_CHUNKS_PER_JOB = 256;
+
+const BLOCKED_TRANSFER_CONFIG_KEY_PATTERN =
+  /(?:secret|token|password|passwd|private_key|chave_privada|vault|licen[cs][ea]|auth_|rbac_|security_|admin_|server_access|access_key|api_key)/i;
+
+function isSafeTransferConfigKey(key: string): boolean {
+  const clean = key.trim();
+  if (!clean || !/^[a-zA-Z0-9._:-]{1,120}$/.test(clean)) return false;
+  return !BLOCKED_TRANSFER_CONFIG_KEY_PATTERN.test(clean);
 }
 
 function toJobSummary(row: TransferHistoryRow): InstanceTransferJob {
@@ -118,11 +134,36 @@ export class InstanceTransferService {
     return { manifest: bundle.manifest, chunks };
   }
 
+  private pruneExpiredStaging(): void {
+    const nowMs = Date.now();
+    for (const [id, job] of this.incomingStaging.entries()) {
+      if (nowMs - job.createdAtMs > STAGING_TTL_MS) {
+        this.incomingStaging.delete(id);
+      }
+    }
+  }
+
   public beginImportJob(manifest: InstanceTransferManifest): InstanceTransferJob {
+    this.pruneExpiredStaging();
+    if (
+      !Number.isInteger(manifest.totalChunks) ||
+      manifest.totalChunks < 1 ||
+      manifest.totalChunks > MAX_CHUNKS_PER_JOB
+    ) {
+      throw new Error(`Número de chunks inválido (${manifest.totalChunks}); permitido entre 1 e ${MAX_CHUNKS_PER_JOB}.`);
+    }
+    if (typeof manifest.totalBytes === "number" && manifest.totalBytes > MAX_STAGING_TOTAL_BYTES) {
+      throw new Error("Tamanho declarado da transferência excede o limite de 50 MB.");
+    }
+    if (!this.incomingStaging.has(manifest.jobId) && this.incomingStaging.size >= MAX_CONCURRENT_STAGING_JOBS) {
+      throw new Error("Limite de importações simultâneas atingido. Aguarde concluir ou expirar uma sessão.");
+    }
     const now = new Date().toISOString();
     this.incomingStaging.set(manifest.jobId, {
       manifest,
       chunks: new Map(),
+      createdAtMs: Date.now(),
+      totalBytes: 0,
     });
     const job: InstanceTransferJob = {
       jobId: manifest.jobId,
@@ -139,11 +180,28 @@ export class InstanceTransferService {
   }
 
   public receiveChunk(jobId: string, packet: TransferChunkPacket): { receivedChunks: number } {
+    this.pruneExpiredStaging();
     const staged = this.incomingStaging.get(jobId);
     if (!staged) {
       throw new Error(`Sessão de importação '${jobId}' não iniciada.`);
     }
+    if (
+      !Number.isInteger(packet.index) ||
+      packet.index < 0 ||
+      packet.index >= staged.manifest.totalChunks
+    ) {
+      throw new Error(`Índice de chunk inválido (${packet.index}).`);
+    }
+    const prevChunk = staged.chunks.get(packet.index);
+    const prevBytes = prevChunk ? Buffer.byteLength(prevChunk.dataBase64 ?? "", "utf8") : 0;
+    const nextBytes = Buffer.byteLength(packet.dataBase64 ?? "", "utf8");
+    const projectedTotal = staged.totalBytes - prevBytes + nextBytes;
+    if (projectedTotal > MAX_STAGING_TOTAL_BYTES) {
+      this.incomingStaging.delete(jobId);
+      throw new Error("Transferência abortada: payload excede o limite máximo de 50 MB.");
+    }
     staged.chunks.set(packet.index, packet);
+    staged.totalBytes = projectedTotal;
     const now = new Date().toISOString();
     this.upsertJobRecord({
       jobId,
@@ -203,7 +261,7 @@ export class InstanceTransferService {
           valor_json?: string;
           atualizado_em?: string;
         }>) {
-          if (!pref.chave || !pref.valor_json) continue;
+          if (!pref.chave || !pref.valor_json || !isSafeTransferConfigKey(pref.chave)) continue;
           this.db.connection
             .prepare(
               `INSERT INTO projecao_studio_config (chave, valor_json, atualizado_em)

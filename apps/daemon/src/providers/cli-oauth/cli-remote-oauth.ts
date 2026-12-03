@@ -162,8 +162,11 @@ input: {
 
     const id = `oa-${randomUUID().slice(0, 8)}`;
     const configDir = resolve(ctx.accountsRootDir, "openai", id);
-    mkdirSync(configDir, { recursive: true });
-    writeFileSync(join(configDir, "auth.json"), JSON.stringify(parsedAuth, null, 2), "utf8");
+    mkdirSync(configDir, { recursive: true, mode: 0o700 });
+    writeFileSync(join(configDir, "auth.json"), JSON.stringify(parsedAuth, null, 2), {
+      encoding: "utf8",
+      mode: 0o600,
+    });
 
     const records = ctx.getStoredRecords();
     const cleaned = records.filter((r) => {
@@ -233,7 +236,12 @@ export async function relayCliLoopbackCallback(
       throw new Error("URL ou caminho de callback OAuth vazio.");
     }
 
-    let target = ctx.pendingLoopbackTarget.get(provedor);
+    const target = ctx.pendingLoopbackTarget.get(provedor);
+    if (!target) {
+      throw new Error(
+        "Nenhum fluxo de login aguardando retorno neste servidor. Clique em Conectar novamente."
+      );
+    }
     let safePath = "";
 
     if (/^https?:\/\//i.test(cleanInput)) {
@@ -242,22 +250,14 @@ export async function relayCliLoopbackCallback(
       if (host !== "127.0.0.1" && host !== "localhost") {
         throw new Error("Callback OAuth deve apontar para 127.0.0.1 ou localhost.");
       }
-      safePath = `${parsed.pathname || "/"}${parsed.search || ""}`;
-      if (!target && parsed.port) {
-        const portNum = Number(parsed.port);
-        if (Number.isInteger(portNum) && portNum >= 1024 && portNum <= 65535) {
-          target = { host: "127.0.0.1", port: portNum };
-        }
+      if (parsed.port && Number(parsed.port) !== target.port) {
+        throw new Error("A porta do callback OAuth não corresponde ao fluxo de login ativo.");
       }
+      safePath = `${parsed.pathname || "/"}${parsed.search || ""}`;
     } else {
       safePath = cleanInput.startsWith("/") ? cleanInput : `/${cleanInput}`;
     }
 
-    if (!target) {
-      throw new Error(
-        "Nenhum fluxo de login aguardando retorno neste servidor. Clique em Conectar novamente."
-      );
-    }
     if (safePath.startsWith("//") || /[\r\n]/.test(safePath)) {
       throw new Error("Caminho de callback OAuth inválido.");
     }
@@ -289,19 +289,27 @@ export async function relayCliLoopbackCallback(
         if (lowerLoc.includes("/cancel") || lowerLoc.includes("error=")) {
           isErrorRedirect = true;
           errorMessage = "O servidor OAuth local cancelou ou recusou a autorização.";
-        } else if (
-          lowerLoc.startsWith("/success") ||
-          lowerLoc.includes("://localhost") ||
-          lowerLoc.includes("://127.0.0.1")
-        ) {
-          const confirmUrl = locationHeader.startsWith("/")
-            ? `http://${target.host}:${target.port}${locationHeader}`
-            : locationHeader;
-          await ctx.fetchImpl(confirmUrl, {
-            method: "GET",
-            headers: { Host: `localhost:${target.port}` },
-            redirect: "manual",
-          }).catch(() => null);
+        } else {
+          let parsedLoc: URL | null = null;
+          try {
+            parsedLoc = new URL(locationHeader, `http://${target.host}:${target.port}`);
+          } catch {
+            parsedLoc = null;
+          }
+          const locHost = parsedLoc?.hostname.toLowerCase() ?? "";
+          const locPort = parsedLoc?.port ? Number(parsedLoc.port) : 80;
+          if (
+            parsedLoc &&
+            parsedLoc.protocol === "http:" &&
+            (locHost === "localhost" || locHost === "127.0.0.1") &&
+            locPort === target.port
+          ) {
+            await ctx.fetchImpl(parsedLoc.toString(), {
+              method: "GET",
+              headers: { Host: `localhost:${target.port}` },
+              redirect: "manual",
+            }).catch(() => null);
+          }
         }
       }
     }

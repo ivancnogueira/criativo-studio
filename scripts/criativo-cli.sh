@@ -2,9 +2,18 @@
 set -euo pipefail
 
 SOCKET_PATH="${CRIATIVO_SOCKET_PATH:-/run/criativo/control.sock}"
-if [[ ! -S "$SOCKET_PATH" && -S "/tmp/criativo-control.sock" ]]; then
-  SOCKET_PATH="/tmp/criativo-control.sock"
-fi
+
+run_as_app_user() {
+  if [[ "$(id -u)" -eq 0 ]] && id "criativo" >/dev/null 2>&1; then
+    if command -v runuser >/dev/null 2>&1; then
+      runuser -u criativo -- "$@"
+    else
+      su -s /bin/bash criativo -c 'exec "$@"' -- _ "$@"
+    fi
+  else
+    "$@"
+  fi
+}
 
 INDIGO="\033[0;36m"
 GREEN="\033[0;32m"
@@ -82,11 +91,11 @@ case "$cmd" in
     ;;
   diagnosticar)
     APP_DIR="${CRIATIVO_APP_DIR:-/opt/criativo-ai-studio-online}"
-    node "$APP_DIR/scripts/diagnosticar.mjs"
+    run_as_app_user node "$APP_DIR/scripts/diagnosticar.mjs"
     ;;
   validar)
     APP_DIR="${CRIATIVO_APP_DIR:-/opt/criativo-ai-studio-online}"
-    node "$APP_DIR/scripts/validar-integracoes.mjs"
+    run_as_app_user node "$APP_DIR/scripts/validar-integracoes.mjs"
     ;;
   upgrade)
     APP_DIR="${CRIATIVO_APP_DIR:-/opt/criativo-ai-studio-online}"
@@ -98,9 +107,9 @@ case "$cmd" in
       exit 1
     fi
     if [[ -n "$fonte" ]]; then
-      node "$APP_DIR/scripts/instalar-upgrade.mjs" --pacote "$pacote" --fonte "$fonte"
+      run_as_app_user node "$APP_DIR/scripts/instalar-upgrade.mjs" --pacote "$pacote" --fonte "$fonte"
     else
-      node "$APP_DIR/scripts/instalar-upgrade.mjs" --pacote "$pacote"
+      run_as_app_user node "$APP_DIR/scripts/instalar-upgrade.mjs" --pacote "$pacote"
     fi
     ;;
   *)

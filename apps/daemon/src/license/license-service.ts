@@ -100,9 +100,10 @@ export class LicenseClientService {
       process.env.CRIATIVO_LICENSE_HUB_URL ??
       DEFAULT_HUB_URL
     ).replace(/\/+$/, "");
+    const allowEnvPubKey = process.env.CRIATIVO_PACKAGED !== "1";
     this.#publicKeyPem = (
       options.publicKeyPem ??
-      process.env.CRIATIVO_LICENSE_PUBLIC_KEY_PEM ??
+      (allowEnvPubKey ? process.env.CRIATIVO_LICENSE_PUBLIC_KEY_PEM : undefined) ??
       DEFAULT_LICENSE_PUBLIC_KEY_PEM
     ).replace(/\\n/g, "\n");
     this.#fetchImpl = options.fetchImpl ?? (globalThis.fetch as unknown as FetchLike);
@@ -132,7 +133,7 @@ export class LicenseClientService {
   }
 
   private readStoredCertificate(): LicenseCertificate | null {
-    const raw = this.#vault.getSecret(VAULT_KEY_CERTIFICATE);
+    const raw = this.#vault.tryGetSecret(VAULT_KEY_CERTIFICATE);
     if (!raw) return null;
     try {
       return JSON.parse(raw) as LicenseCertificate;
@@ -142,7 +143,7 @@ export class LicenseClientService {
   }
 
   private readStoredDevices(): LicenseDeviceRecord[] {
-    const raw = this.#vault.getSecret(VAULT_KEY_DEVICES_CACHE);
+    const raw = this.#vault.tryGetSecret(VAULT_KEY_DEVICES_CACHE);
     if (!raw) return [];
     try {
       const parsed = JSON.parse(raw) as unknown;
@@ -197,7 +198,7 @@ export class LicenseClientService {
       remoteRevokeCode: this.#remoteRevokeCode,
       remoteRevokeMessage: this.#remoteRevokeMessage,
       bypassForTests: this.#bypassForTests,
-      isPeerDelegated: this.#vault.getSecret(VAULT_KEY_PEER_DELEGATED) === "1",
+      isPeerDelegated: this.#vault.tryGetSecret(VAULT_KEY_PEER_DELEGATED) === "1",
       publicKeyPem: this.#publicKeyPem,
       fingerprint: this.#fingerprint,
       appVersion: this.#appVersion,
@@ -238,8 +239,8 @@ export class LicenseClientService {
       const check = verifyLicenseCertificate(cert, this.#publicKeyPem);
       if (!check.valid) return false;
 
-      const existingRaw = this.#vault.getSecret(VAULT_KEY_CERTIFICATE);
-      const isAlreadyDelegated = this.#vault.getSecret(VAULT_KEY_PEER_DELEGATED) === "1";
+      const existingRaw = this.#vault.tryGetSecret(VAULT_KEY_CERTIFICATE);
+      const isAlreadyDelegated = this.#vault.tryGetSecret(VAULT_KEY_PEER_DELEGATED) === "1";
       if (existingRaw === jsonStr && isAlreadyDelegated) {
         return true;
       }
@@ -386,7 +387,7 @@ export class LicenseClientService {
     last_migration: LicenseMigrationNotice | null;
   }> {
     const cert = this.readStoredCertificate();
-    if (!cert || this.#vault.getSecret(VAULT_KEY_PEER_DELEGATED) === "1") {
+    if (!cert || this.#vault.tryGetSecret(VAULT_KEY_PEER_DELEGATED) === "1") {
       return { status: this.getStatus(), migrated: false, last_migration: this.#lastMigration };
     }
 
@@ -480,7 +481,7 @@ export class LicenseClientService {
   /** Revalida silenciosamente contra o Hub ao bater em cota local em cache (cooldown curto de 15s). */
   async syncIfQuotaBlocked(): Promise<boolean> {
     const cert = this.readStoredCertificate();
-    if (!cert || this.#vault.getSecret(VAULT_KEY_PEER_DELEGATED) === "1") {
+    if (!cert || this.#vault.tryGetSecret(VAULT_KEY_PEER_DELEGATED) === "1") {
       return false;
     }
     if (Date.now() - this.#lastQuotaSyncAtMs < QUOTA_SYNC_COOLDOWN_MS) {

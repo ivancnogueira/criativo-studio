@@ -69,14 +69,23 @@ export const FILESYSTEM_TOOLS_SCHEMA: ToolDefinition[] = [
   {
     name: "fs_read",
     description:
-      "Lê conteúdo textual de um arquivo dentro de uma Pasta Autorizada (não lê binários/mídias — use read_image ou read_video).",
+      "Lê conteúdo textual de arquivos ou PDFs dentro de uma Pasta Autorizada (não lê binários/mídias — use read_image ou read_video). Para PDFs grandes, informe startPage/endPage para ler todas as páginas em blocos até totalPages; para arquivos de texto grandes, use startLine/endLine ou offsetBytes.",
     parameters: {
       type: "object",
       properties: {
         path: { type: "string", description: "Caminho absoluto ou relativo autorizado do arquivo." },
-        startLine: { type: "number", description: "Linha inicial opcional (base 1)." },
-        endLine: { type: "number", description: "Linha final opcional (base 1)." },
-        maxBytes: { type: "number", description: "Máximo de bytes retornados (padrão 32768, máximo 65536)." },
+        startPage: { type: "number", description: "Somente para PDFs: página inicial (base 1). Padrão: 1." },
+        endPage: {
+          type: "number",
+          description: "Somente para PDFs: página final opcional (base 1). Se omitido, lê quantas páginas couberem em maxBytes.",
+        },
+        startLine: { type: "number", description: "Somente para texto: linha inicial opcional (base 1)." },
+        endLine: { type: "number", description: "Somente para texto: linha final opcional (base 1)." },
+        offsetBytes: {
+          type: "number",
+          description: "Somente para arquivos de texto grandes: deslocamento inicial em bytes (base 0) para leitura paginada.",
+        },
+        maxBytes: { type: "number", description: "Máximo de bytes/caracteres retornados (padrão 48000, máximo 131072)." },
       },
       required: ["path"],
     },
@@ -126,18 +135,83 @@ export const FILESYSTEM_TOOLS_SCHEMA: ToolDefinition[] = [
   },
 ];
 
+function matchWildcardLinear(text: string, pattern: string): boolean {
+  let ti = 0;
+  let pi = 0;
+  let starIdx = -1;
+  let matchIdx = 0;
+  while (ti < text.length) {
+    if (pi < pattern.length && pattern[pi] === text[ti]) {
+      ti += 1;
+      pi += 1;
+    } else if (pi < pattern.length && pattern[pi] === "*") {
+      starIdx = pi;
+      matchIdx = ti;
+      pi += 1;
+    } else if (starIdx !== -1) {
+      pi = starIdx + 1;
+      matchIdx += 1;
+      ti = matchIdx;
+    } else {
+      return false;
+    }
+  }
+  while (pi < pattern.length && pattern[pi] === "*") {
+    pi += 1;
+  }
+  return pi === pattern.length;
+}
+
 function buildPatternMatcher(pattern?: string): ((name: string) => boolean) | null {
   const clean = String(pattern ?? "").trim();
   if (!clean) return null;
-  if (clean.includes("*")) {
-    const escaped = clean
-      .replace(/[.+?^${}()|[\]\\]/g, "\\$&")
-      .replace(/\*/g, ".*");
-    const re = new RegExp(`^${escaped}$`, "i");
-    return (name: string) => re.test(name);
-  }
   const lower = clean.toLowerCase();
+  if (lower.includes("*")) {
+    return (name: string) => matchWildcardLinear(name.toLowerCase(), lower);
+  }
   return (name: string) => name.toLowerCase().includes(lower);
+}
+
+const MAX_LINE_SLICE_FILE_BYTES = 25 * 1024 * 1024;
+
+function readSliceBytes(
+  filePath: string,
+  offsetBytes: number,
+  maxBytes: number,
+): { buf: Buffer; truncated: boolean; totalBytes: number; offsetBytes: number; bytesRead: number; nextOffsetBytes: number | null } {
+  const st = statSync(filePath);
+  const safeOffset = Math.max(0, Math.min(st.size, Math.floor(offsetBytes)));
+  const toRead = Math.max(0, Math.min(st.size - safeOffset, maxBytes));
+  let fd: number | null = null;
+  try {
+    fd = openSync(filePath, "r");
+    const buf = Buffer.allocUnsafe(toRead);
+    let readTotal = 0;
+    while (readTotal < toRead) {
+      const n = readSync(fd, buf, readTotal, toRead - readTotal, safeOffset + readTotal);
+      if (n <= 0) break;
+      readTotal += n;
+    }
+    const finalBuf = readTotal === toRead ? buf : buf.subarray(0, readTotal);
+    const nextPos = safeOffset + readTotal;
+    const truncated = nextPos < st.size;
+    return {
+      buf: finalBuf,
+      truncated,
+      totalBytes: st.size,
+      offsetBytes: safeOffset,
+      bytesRead: readTotal,
+      nextOffsetBytes: truncated ? nextPos : null,
+    };
+  } finally {
+    if (fd !== null) {
+      try {
+        closeSync(fd);
+      } catch {
+        // ignora erro ao fechar descritor
+      }
+    }
+  }
 }
 
 function hasNullByteInPrefix(filePath: string): boolean {
@@ -265,17 +339,38 @@ export async function executeFilesystemTool(
       throw new Error(`Arquivo não encontrado ou inválido: '${rawPath}'.`);
     }
     const ext = extname(realPath).toLowerCase();
-    const maxBytes = Math.min(65_536, Math.max(256, Math.floor(Number(args.maxBytes ?? 32_768) || 32_768)));
+    const maxBytes = Math.min(131_072, Math.max(256, Math.floor(Number(args.maxBytes ?? 48_000) || 48_000)));
     if (ext === ".pdf") {
-      const extracted = await extractPdfTextFromFile(realPath, { maxChars: maxBytes });
+      const parsedStartPage =
+        args.startPage !== undefined && Number.isFinite(Number(args.startPage))
+          ? Math.max(1, Math.floor(Number(args.startPage)))
+          : undefined;
+      const parsedEndPage =
+        args.endPage !== undefined && Number.isFinite(Number(args.endPage))
+          ? Math.max(1, Math.floor(Number(args.endPage)))
+          : undefined;
+      const extracted = await extractPdfTextFromFile(realPath, {
+        maxChars: maxBytes,
+        startPage: parsedStartPage,
+        endPage: parsedEndPage,
+      });
       if (!extracted.ok) {
         throw new Error(`Falha ao ler PDF '${basename(realPath)}': ${extracted.error ?? "erro desconhecido"}`);
       }
       return {
         ok: true,
         path: realPath,
+        startPage: extracted.startPage,
+        endPage: extracted.endPage,
         totalPages: extracted.totalPages,
+        hasMorePages: extracted.hasMorePages,
+        nextStartPage: extracted.nextStartPage,
         truncated: extracted.truncated,
+        ...(extracted.hasMorePages && extracted.nextStartPage
+          ? {
+              guidance: `Páginas ${extracted.startPage}–${extracted.endPage} de ${extracted.totalPages} retornadas. Chame fs_read novamente com startPage=${extracted.nextStartPage} para continuar até o fim do PDF.`,
+            }
+          : {}),
         content: extracted.text || "(PDF sem camada de texto extraível — possivelmente escaneado como imagem.)",
       };
     }
@@ -284,9 +379,15 @@ export async function executeFilesystemTool(
         `Arquivo binário ou mídia não suportado em fs_read ('${basename(realPath)}'). Use 'read_image' para imagens ou 'read_video' para vídeos.`,
       );
     }
-    const rawContent = readFileSync(realPath, "utf8");
+    const fileStat = statSync(realPath);
     const hasLineSlice = args.startLine !== undefined || args.endLine !== undefined;
     if (hasLineSlice) {
+      if (fileStat.size > MAX_LINE_SLICE_FILE_BYTES) {
+        throw new Error(
+          `Arquivo excede o limite de 25 MB para leitura por intervalo de linhas (${Math.round(fileStat.size / (1024 * 1024))} MB). Use offsetBytes para leitura paginada em blocos.`,
+        );
+      }
+      const rawContent = readFileSync(realPath, "utf8");
       const allLines = rawContent.split(/\r?\n/);
       const start = Math.max(1, Math.floor(Number(args.startLine ?? 1) || 1));
       const end = Math.min(
@@ -297,24 +398,43 @@ export async function executeFilesystemTool(
       const buf = Buffer.from(sliced, "utf8");
       const truncated = buf.byteLength > maxBytes;
       const text = truncated ? buf.subarray(0, maxBytes).toString("utf8") : sliced;
+      const linesDelivered = truncated ? Math.max(1, text.split("\n").length - 1) : end - start + 1;
+      const effectiveEnd = Math.min(end, start + linesDelivered - 1);
+      const nextStartLine = effectiveEnd < allLines.length ? effectiveEnd + 1 : null;
       return {
         ok: true,
         path: realPath,
         startLine: start,
-        endLine: end,
+        endLine: effectiveEnd,
         totalLines: allLines.length,
-        truncated,
+        nextStartLine,
+        truncated: truncated || effectiveEnd < allLines.length,
         content: text,
       };
     }
-    const buf = Buffer.from(rawContent, "utf8");
-    const truncated = buf.byteLength > maxBytes;
-    const content = truncated ? buf.subarray(0, maxBytes).toString("utf8") : rawContent;
+    const requestedOffset =
+      args.offsetBytes !== undefined && Number.isFinite(Number(args.offsetBytes))
+        ? Math.max(0, Math.floor(Number(args.offsetBytes)))
+        : 0;
+    const { buf, truncated, totalBytes, offsetBytes, bytesRead, nextOffsetBytes } = readSliceBytes(
+      realPath,
+      requestedOffset,
+      maxBytes,
+    );
+    const content = buf.toString("utf8");
     return {
       ok: true,
       path: realPath,
-      bytes: buf.byteLength,
+      bytes: totalBytes,
+      offsetBytes,
+      bytesRead,
+      nextOffsetBytes,
       truncated,
+      ...(nextOffsetBytes !== null
+        ? {
+            guidance: `Conteúdo parcial (${offsetBytes}–${offsetBytes + bytesRead} de ${totalBytes} bytes). Chame fs_read novamente com offsetBytes=${nextOffsetBytes} (ou startLine/endLine) para ler o restante.`,
+          }
+        : {}),
       content,
     };
   }

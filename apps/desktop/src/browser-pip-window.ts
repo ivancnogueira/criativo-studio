@@ -1,5 +1,8 @@
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { BrowserWindow } from "electron";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export interface BrowserPipOpenOptions {
   daemonBaseUrl: string;

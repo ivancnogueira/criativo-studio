@@ -3,7 +3,10 @@ import https from "node:https";
 import type { Duplex } from "node:stream";
 import type { FetchLike } from "../engine/providers/provider-interface.ts";
 import type { LicenseClientService } from "../license/license-service.ts";
+import { safeDecodeUriComponent } from "../server/http-security-headers.ts";
 import type { LocalServerManager } from "./local-server-manager.ts";
+
+const MAX_PROXY_REQUEST_BYTES = 140 * 1024 * 1024;
 
 export interface ServerProxyRouterOptions {
   localServerManager: LocalServerManager;
@@ -54,7 +57,7 @@ export class ServerProxyRouter {
 
     const proxyMatch = url.pathname.match(/^\/api\/servers-proxy\/([^/]+)(\/.*)$/);
     if (proxyMatch) {
-      const serverId = decodeURIComponent(proxyMatch[1]);
+      const serverId = safeDecodeUriComponent(proxyMatch[1]);
       if (!serverId || serverId === "primary") return null;
       return {
         serverId,
@@ -86,10 +89,26 @@ export class ServerProxyRouter {
     };
   }
 
-  private async readBodyBuffer(req: IncomingMessage): Promise<Buffer> {
+  private async readBodyBuffer(req: IncomingMessage, maxBytes = MAX_PROXY_REQUEST_BYTES): Promise<Buffer> {
+    const contentLen = Number(req.headers["content-length"] ?? 0);
+    if (Number.isFinite(contentLen) && contentLen > maxBytes) {
+      req.pause();
+      const err = new Error(`Payload do proxy excede o limite de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
+      (err as Error & { statusCode?: number }).statusCode = 413;
+      throw err;
+    }
     const chunks: Buffer[] = [];
+    let total = 0;
     for await (const chunk of req) {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      total += buf.length;
+      if (total > maxBytes) {
+        req.pause();
+        const err = new Error(`Payload do proxy excede o limite de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
+        (err as Error & { statusCode?: number }).statusCode = 413;
+        throw err;
+      }
+      chunks.push(buf);
     }
     return Buffer.concat(chunks);
   }
@@ -138,7 +157,19 @@ export class ServerProxyRouter {
     }
 
     const hasBody = method !== "GET" && method !== "HEAD";
-    const bodyBuf = hasBody ? await this.readBodyBuffer(req) : undefined;
+    let bodyBuf: Buffer | undefined;
+    if (hasBody) {
+      try {
+        bodyBuf = await this.readBodyBuffer(req);
+      } catch (err) {
+        if ((err as { statusCode?: number })?.statusCode === 413) {
+          res.writeHead(413, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ erro: err instanceof Error ? err.message : "Payload muito grande." }));
+          return true;
+        }
+        throw err;
+      }
+    }
     const destUrl = `${resolvedSrv.base_url.replace(/\/+$/, "")}${target.forwardPathWithQuery}`;
 
     try {
@@ -148,29 +179,64 @@ export class ServerProxyRouter {
         ...(hasBody && bodyBuf ? { body: new Uint8Array(bodyBuf) } : {}),
       });
 
-      const outHeaders: Record<string, string> = {
-        "Access-Control-Allow-Origin": "*",
-      };
+      const outHeaders: Record<string, string> = {};
+      let contentType = "";
       upstream.headers?.forEach?.((value: string, key: string) => {
         const lower = key.toLowerCase();
-        if (!SKIP_HOP_BY_HOP.has(lower) && lower !== "content-encoding") {
+        if (lower === "content-type") contentType = value.toLowerCase();
+        if (
+          !SKIP_HOP_BY_HOP.has(lower) &&
+          lower !== "content-encoding" &&
+          lower !== "access-control-allow-origin"
+        ) {
           outHeaders[key] = value;
         }
       });
+
+      if (contentType.includes("text/event-stream")) {
+        res.setTimeout?.(0);
+      }
+
+      if (upstream.body && typeof upstream.body.getReader === "function") {
+        res.writeHead(upstream.status, outHeaders);
+        const reader = upstream.body.getReader();
+        const onClose = () => {
+          reader.cancel().catch(() => {});
+        };
+        res.once("close", onClose);
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value && value.byteLength > 0 && !res.destroyed && !res.writableEnded) {
+              res.write(Buffer.from(value.buffer, value.byteOffset, value.byteLength));
+            }
+          }
+        } finally {
+          res.off("close", onClose);
+          reader.releaseLock();
+          if (!res.writableEnded) res.end();
+        }
+        return true;
+      }
 
       const respBuf = Buffer.from(await upstream.arrayBuffer());
       res.writeHead(upstream.status, outHeaders);
       res.end(respBuf);
       return true;
     } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(
-        JSON.stringify({
-          erro: `Falha ao conectar ao servidor '${resolvedSrv.nome}': ${
-            err instanceof Error ? err.message : String(err)
-          }`,
-        }),
-      );
+      if (!res.headersSent) {
+        res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(
+          JSON.stringify({
+            erro: `Falha ao conectar ao servidor '${resolvedSrv.nome}': ${
+              err instanceof Error ? err.message : String(err)
+            }`,
+          }),
+        );
+      } else if (!res.writableEnded) {
+        res.end();
+      }
       return true;
     }
   }
@@ -218,7 +284,7 @@ export class ServerProxyRouter {
     const proxyReq = transport.request({
       hostname: destParsed.hostname,
       port: targetPort,
-      path: accessToken ? `/ws?token=${encodeURIComponent(accessToken)}` : "/ws",
+      path: "/ws",
       method: "GET",
       headers,
     });

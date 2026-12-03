@@ -178,11 +178,12 @@ export class WebSocketHub {
       | null
       | { agenteId?: string | null; threadId?: string | null; canalId?: string | null },
   ): () => void {
+    res.setTimeout?.(0);
     res.writeHead(200, {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
-      "Access-Control-Allow-Origin": "*",
+      "X-Content-Type-Options": "nosniff",
     });
     res.write(`: conectado\n\n`);
 

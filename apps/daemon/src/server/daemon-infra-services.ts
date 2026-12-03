@@ -220,7 +220,8 @@ export async function createDaemonInfraServices(
     if (!configuredAccessToken) return true;
     const authHeader = String(req.headers.authorization ?? "");
     const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-    const queryTok = urlObj.searchParams.get("token") ?? "";
+    // Aceita ?token= apenas no upgrade WebSocket (/ws) onde navegadores não suportam header Authorization
+    const queryTok = urlObj.pathname === "/ws" ? (urlObj.searchParams.get("token") ?? "") : "";
     const provided = bearer || queryTok;
     if (!provided) return false;
     const bufA = Buffer.from(provided, "utf8");

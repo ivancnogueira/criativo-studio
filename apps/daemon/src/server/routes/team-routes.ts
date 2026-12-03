@@ -58,7 +58,13 @@ export async function tryHandleTeamAndAuditRoutes(ctx: StudioRouteContext): Prom
     }
 
     if (method === "GET" && path === "/api/team/members") {
-      sendJson(res, 200, { members: teamService.listMembers(), invites: teamService.listInvites() });
+      try {
+        assertTeamRoleAtLeast(actor, "admin");
+        sendJson(res, 200, { members: teamService.listMembers(), invites: teamService.listInvites() });
+      } catch (err) {
+        const code = err instanceof TeamRbacError ? err.statusCode : 403;
+        sendJson(res, code, { erro: err instanceof Error ? err.message : String(err) });
+      }
       return true;
     }
 
@@ -129,7 +135,15 @@ export async function tryHandleTeamAndAuditRoutes(ctx: StudioRouteContext): Prom
     if (permMatch) {
       const memberId = decodeURIComponent(permMatch[1]!);
       if (method === "GET") {
-        sendJson(res, 200, { permissions: teamService.listMemberPermissions(memberId) });
+        try {
+          if (actor.mode === "team_member" && actor.memberId !== memberId) {
+            assertTeamRoleAtLeast(actor, "admin");
+          }
+          sendJson(res, 200, { permissions: teamService.listMemberPermissions(memberId) });
+        } catch (err) {
+          const code = err instanceof TeamRbacError ? err.statusCode : 403;
+          sendJson(res, code, { erro: err instanceof Error ? err.message : String(err) });
+        }
         return true;
       }
       if (method === "POST") {

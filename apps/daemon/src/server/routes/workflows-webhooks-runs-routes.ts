@@ -71,26 +71,35 @@ export async function tryHandleWorkflowsWebhooksAndRunsRoutes(ctx: StudioRouteCo
     const expectedSecret =
       deps.vault?.getSecret("TELEGRAM_WEBHOOK_SECRET") ??
       deps.vault?.getSecret("telegram_webhook_secret");
-    if (expectedSecret) {
-      const provided =
-        typeof req.headers["x-telegram-bot-api-secret-token"] === "string"
-          ? req.headers["x-telegram-bot-api-secret-token"]
-          : "";
-      const a = Buffer.from(provided, "utf8");
-      const b = Buffer.from(expectedSecret, "utf8");
-      if (a.length !== b.length || !timingSafeEqual(a, b)) {
-        sendJson(res, 401, { erro: "Secret token Telegram inválido." });
-        return true;
-      }
+    if (!expectedSecret) {
+      sendJson(res, 503, {
+        erro: "Webhook do Telegram desabilitado: configure TELEGRAM_WEBHOOK_SECRET no Cofre antes de receber eventos.",
+      });
+      return true;
+    }
+    const provided =
+      typeof req.headers["x-telegram-bot-api-secret-token"] === "string"
+        ? req.headers["x-telegram-bot-api-secret-token"]
+        : "";
+    const a = Buffer.from(provided, "utf8");
+    const b = Buffer.from(expectedSecret, "utf8");
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      sendJson(res, 401, { erro: "Secret token Telegram inválido." });
+      return true;
     }
 
     const body = await readJsonBody(req);
     if (body.callback_query && typeof body.callback_query === "object") {
-      const cq = body.callback_query as { id?: unknown; data?: unknown };
+      const cq = body.callback_query as {
+        id?: unknown;
+        data?: unknown;
+        from?: { id?: number | string };
+      };
       if (typeof cq.id === "string") {
         await deps.telegramBot?.handleCallbackQuery({
           id: cq.id,
           data: typeof cq.data === "string" ? cq.data : undefined,
+          from: cq.from?.id !== undefined ? { id: cq.from.id } : undefined,
         });
       }
     }

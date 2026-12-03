@@ -2,6 +2,7 @@
  * Snapshot semântico seguro AX+DOM com `ref` + `revision`, mascaramento de campos sensíveis,
  * proteção anti-SSRF em URLs de navegação e confinamento de caminhos em `upload_files` (BRWS-01).
  */
+import { lookup } from "node:dns/promises";
 import { existsSync, statSync } from "node:fs";
 import { isIP } from "node:net";
 import { isAbsolute, relative, resolve } from "node:path";
@@ -43,8 +44,19 @@ function isPrivateOrBlockedIpv4(ip: string): boolean {
 }
 
 function isLoopbackHost(hostname: string): boolean {
-  const lower = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  return lower === "localhost" || lower === "127.0.0.1" || lower === "::1";
+  const lower = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  return lower === "localhost" || lower.endsWith(".localhost") || lower === "127.0.0.1" || lower === "::1";
+}
+
+function decodeIpv4MappedIpv6(cleanIpv6: string): string | null {
+  const dotted = cleanIpv6.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/i);
+  if (dotted?.[1]) return dotted[1];
+  const hex = cleanIpv6.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+  if (!hex?.[1] || !hex[2]) return null;
+  const hi = Number.parseInt(hex[1], 16);
+  const lo = Number.parseInt(hex[2], 16);
+  if (!Number.isFinite(hi) || !Number.isFinite(lo)) return null;
+  return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
 }
 
 function isBlockedHostnameOrIp(hostname: string, allowLocalhost: boolean): boolean {
@@ -73,14 +85,14 @@ function isBlockedHostnameOrIp(hostname: string, allowLocalhost: boolean): boole
     if (clean === "::" || clean === "::1") {
       return !allowLocalhost;
     }
+    const mappedIpv4 = decodeIpv4MappedIpv6(clean);
+    if (mappedIpv4) {
+      return isPrivateOrBlockedIpv4(mappedIpv4);
+    }
     if (
       clean.startsWith("fc") ||
       clean.startsWith("fd") ||
-      clean.startsWith("fe80:") ||
-      clean.startsWith("::ffff:127.") ||
-      clean.startsWith("::ffff:10.") ||
-      clean.startsWith("::ffff:169.254.") ||
-      clean.startsWith("::ffff:192.168.")
+      clean.startsWith("fe80:")
     ) {
       return true;
     }
@@ -121,6 +133,36 @@ export function assertSafeNavigationUrl(rawUrl: string): URL {
     );
   }
 
+  return parsed;
+}
+
+/**
+ * Validação assíncrona anti-DNS Rebinding: além da checagem sintática de `assertSafeNavigationUrl`,
+ * inspeciona os IPs resolvidos via DNS quando aplicável para impedir que um domínio público
+ * aponte para loopback (`127.0.0.1`/`::1`), link-local (`169.254.0.0/16`) ou redes privadas RFC1918.
+ */
+export async function assertSafeResolvedNavigationUrl(rawUrl: string): Promise<URL> {
+  const parsed = assertSafeNavigationUrl(rawUrl);
+  const cleanHost = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  const allowLocalhost = process.env.CRIATIVO_ALLOW_LOCALHOST_BROWSER === "1";
+  if (isIP(cleanHost) !== 0 || isLoopbackHost(cleanHost)) {
+    return parsed;
+  }
+  try {
+    const records = await lookup(cleanHost, { all: true, verbatim: true });
+    for (const rec of records) {
+      if (isBlockedHostnameOrIp(rec.address, allowLocalhost)) {
+        throw new Error(
+          `Resolução DNS para IP interno/restrito bloqueada pela proteção anti-SSRF ('${cleanHost}' -> '${rec.address}').`,
+        );
+      }
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes("anti-SSRF")) {
+      throw err;
+    }
+    // Se a resolução DNS falhar (ex.: ambiente offline ou fetchImpl mockado), mantém fluxo normal
+  }
   return parsed;
 }
 

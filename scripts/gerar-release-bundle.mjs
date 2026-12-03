@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const FORBIDDEN_ROOT_PREFIXES = [
+  ".git/",
+  ".planning/",
+  ".documentos/",
+  "node_modules/",
   ".env",
   "dados/",
   "conteudos/",
@@ -15,6 +19,7 @@ const FORBIDDEN_ROOT_PREFIXES = [
   "servidores/",
   "recursos/",
   "atualizacoes/",
+  "updates/",
 ];
 
 const UTF8_TEXT_EXTENSIONS = new Set([
@@ -86,7 +91,13 @@ function parseArgs(argv) {
 function isProtectedPath(relPath) {
   const norm = relPath.replaceAll("\\", "/").replace(/^\/+/, "");
   if (!norm || norm.includes("..")) return true;
-  if (norm === ".env" || norm.endsWith("/.env") || norm.endsWith(".db") || norm.endsWith(".db-wal") || norm.endsWith(".db-shm")) {
+  if (/(^|\/)\.env(\.[^/]+)?$/i.test(norm) && !/(^|\/)\.env\.example$/i.test(norm)) {
+    return true;
+  }
+  if (/(^|\/)dados(\/|$)/i.test(norm) || /(^|\/)vault\.key\.(enc|fallback)$/i.test(norm)) {
+    return true;
+  }
+  if (norm.endsWith(".db") || norm.endsWith(".db-wal") || norm.endsWith(".db-shm")) {
     return true;
   }
   return FORBIDDEN_ROOT_PREFIXES.some((prefix) => norm === prefix.replace(/\/$/, "") || norm.startsWith(prefix));
@@ -103,14 +114,14 @@ function hasUtf8Extension(relPath) {
 function walkFiles(baseDir, currentDir = baseDir, acc = []) {
   for (const name of readdirSync(currentDir)) {
     const abs = join(currentDir, name);
-    const st = statSync(abs);
+    const st = lstatSync(abs);
+    if (st.isSymbolicLink()) continue;
+    const rel = relative(baseDir, abs).replaceAll("\\", "/");
+    if (isProtectedPath(rel)) continue;
     if (st.isDirectory()) {
       walkFiles(baseDir, abs, acc);
     } else if (st.isFile()) {
-      const rel = relative(baseDir, abs).replaceAll("\\", "/");
-      if (!isProtectedPath(rel)) {
-        acc.push({ abs, rel });
-      }
+      acc.push({ abs, rel });
     }
   }
   return acc;
@@ -206,7 +217,7 @@ async function main() {
     };
   }
 
-  const defaultOutDir = join(tmpdir(), "criativo-releases");
+  const defaultOutDir = opts.out ? null : mkdtempSync(join(tmpdir(), "criativo-releases-"));
   const outPath = resolve(
     opts.out || join(defaultOutDir, `criativo-update-${cleanVersion}.json`),
   );
@@ -237,6 +248,11 @@ async function main() {
       throw new Error(
         "CRIATIVO_PAINEL_ADMIN_TOKEN (ou CRIATIVO_ADMIN_TOKEN) não definido no ambiente para --publish.",
       );
+    }
+    const parsedHub = new URL(opts.hubUrl);
+    const isLoopbackHub = parsedHub.hostname === "127.0.0.1" || parsedHub.hostname === "localhost";
+    if (parsedHub.protocol !== "https:" && !(parsedHub.protocol === "http:" && isLoopbackHub)) {
+      throw new Error("URL do Painel (--hub-url) deve usar HTTPS ao publicar com token administrativo.");
     }
     const endpoint = `${opts.hubUrl.replace(/\/+$/, "")}/api/admin/releases`;
     const res = await fetch(endpoint, {

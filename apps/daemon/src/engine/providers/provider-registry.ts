@@ -74,7 +74,7 @@ export class ProviderRegistry {
       { provider: "grok", keys: ["grok_api_key", "xai_api_key"] },
     ];
     for (const item of vaultMap) {
-      if (item.keys.some((k) => Boolean(this.vault.getSecret(k)))) {
+      if (item.keys.some((k) => Boolean(this.vault.tryGetSecret(k)))) {
         const client = this.providers.get(item.provider);
         if (client) {
           return { client, provider: item.provider, model: item.provider };

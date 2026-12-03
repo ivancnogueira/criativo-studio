@@ -21,6 +21,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build (${{ matrix.os_name }})
@@ -50,14 +53,19 @@ jobs:
           cache: "npm"
 
       - name: Instalar dependências
-        run: npm install
+        run: npm ci --include=dev --no-audit --no-fund
 
       - name: Sincronizar versão com a tag da release (quando aplicável)
+        env:
+          RAW_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag_name }}
         run: |
-          RAW_TAG="${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.tag_name }}"
+          set -euo pipefail
           CLEAN_VER="${RAW_TAG#v}"
           if [[ "$CLEAN_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             node scripts/release-bump.mjs --set "$CLEAN_VER" --no-painel
+          else
+            echo "Erro: tag/versão inválida: '${RAW_TAG}'" >&2
+            exit 1
           fi
         shell: bash
 
@@ -124,7 +132,11 @@ jobs:
           REPO_SLUG: ${{ github.repository }}
         run: |
           set -euo pipefail
-          CLEAN_VER="${TARGET_TAG#v}"
+          export CLEAN_VER="${TARGET_TAG#v}"
+          if [[ ! "$CLEAN_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Erro: TARGET_TAG inválida: '${TARGET_TAG}'" >&2
+            exit 1
+          fi
 
           cd dist-artifacts
           rm -f SHA256SUMS.txt release-manifest.json
@@ -138,7 +150,7 @@ jobs:
             const crypto = require("node:crypto");
 
             const dir = "dist-artifacts";
-            const cleanVer = process.env.CLEAN_VER || "${CLEAN_VER}";
+            const cleanVer = process.env.CLEAN_VER || "";
             const repo = process.env.REPO_SLUG;
             const tag = process.env.TARGET_TAG;
 
@@ -153,8 +165,11 @@ jobs:
               if (lower.endsWith(".appimage") || lower.endsWith(".deb")) {
                 return { platform: "linux", arch: lower.includes("arm64") ? "arm64" : "x64", install_mode: "native_installer" };
               }
+              if (lower.includes("vps") && (lower.endsWith(".tar.gz") || lower.endsWith(".tgz"))) {
+                return { platform: "vps-tarball", arch: "x64", install_mode: "hot_bundle" };
+              }
               if (lower.endsWith(".tar.gz") || lower.endsWith(".tgz")) {
-                return { platform: "vps-tarball", arch: "x64", install_mode: "native_installer" };
+                return { platform: "linux", arch: lower.includes("arm64") ? "arm64" : "x64", install_mode: "native_installer" };
               }
               return null;
             }
@@ -235,16 +250,17 @@ jobs:
           REPO_SLUG: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [ -z "${SYNC_URL}" ] && [ -z "${SYNC_SECRET}" ]; then
-            echo "Secrets PAINEL_RELEASE_SYNC_URL / PAINEL_RELEASE_SYNC_SECRET não configurados; painel sincronizará via polling automático."
+          if [ -z "${SYNC_SECRET}" ]; then
+            echo "Secret PAINEL_RELEASE_SYNC_SECRET não configurado; painel sincronizará via polling automático."
             exit 0
           fi
           ENDPOINT="${SYNC_URL:-https://painel.criativoaistudio.com.br/api/releases/sync-webhook}"
+          PAYLOAD="$(node -e 'process.stdout.write(JSON.stringify({ repo: process.env.REPO_SLUG, tag: process.env.TARGET_TAG }))')"
           echo "Sincronizando release ${TARGET_TAG} (${REPO_SLUG}) com o Painel em ${ENDPOINT}..."
           curl --fail-with-body --silent --show-error --max-time 25 \
             -X POST "${ENDPOINT}" \
             -H "Content-Type: application/json" \
             -H "x-release-sync-secret: ${SYNC_SECRET}" \
-            -d "{\"repo\":\"${REPO_SLUG}\",\"tag\":\"${TARGET_TAG}\"}"
+            -d "${PAYLOAD}"
           echo ""
           echo "Painel sincronizado com sucesso para ${TARGET_TAG}."

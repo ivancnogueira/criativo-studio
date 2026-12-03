@@ -95,7 +95,7 @@ export class CustomEndpointsService {
   }
 
   private mapRow(row: CustomProviderRow): CustomOpenAIEndpointConfig {
-    const secretVal = row.vault_secret_key ? this.vault.getSecret(row.vault_secret_key) : null;
+    const secretVal = row.vault_secret_key ? this.vault.tryGetSecret(row.vault_secret_key) : null;
     return {
       id: row.id,
       name: row.name,
@@ -223,7 +223,7 @@ export class CustomEndpointsService {
     }
 
     const fetchFn = this.fetchImpl ?? (fetch as unknown as FetchLike);
-    const apiKey = row.vault_secret_key ? this.vault.getSecret(row.vault_secret_key) : null;
+    const apiKey = row.vault_secret_key ? this.vault.tryGetSecret(row.vault_secret_key) : null;
     const headers: Record<string, string> = {
       ...(parseCustomHeaders(row.headers_json) ?? {}),
       Accept: "application/json",

@@ -6,7 +6,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { CarbonSelect } from "../../components/ui/CarbonControls";
-import { getCriativoDesktopBridge } from "../../types/desktop-bridge";
+import { FolderBrowserModal } from "./FolderBrowserModal";
 import { FOLDER_MODE_OPTIONS } from "./inspector-types";
 import type { RightInspectorPanelProps } from "./inspector-types";
 import type { RightInspectorController } from "./useRightInspectorController";
@@ -39,6 +39,9 @@ export function InspectorAgentExtraTabs({
     newFolderMode,
     setNewFolderMode,
     folderError,
+    pickingFolder,
+    folderBrowserOpen,
+    setFolderBrowserOpen,
     autoMemoryDraft,
     setAutoMemoryDraft,
     browserProfileDraft,
@@ -60,6 +63,7 @@ export function InspectorAgentExtraTabs({
     handleAddMemory,
     handleAddAllowedFolderPath,
     handlePickNativeFolder,
+    handleSelectFolderFromBrowser,
     handleRemoveAllowedFolder,
     browserProfileOptions,
     authorizedFoldersLabel,
@@ -187,16 +191,15 @@ export function InspectorAgentExtraTabs({
                   onChange={(val) => setNewFolderMode(val)}
                 />
 
-                {getCriativoDesktopBridge()?.pickFolder && (
-                  <button
-                    type="button"
-                    onClick={() => void handlePickNativeFolder()}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-studio-info hover:opacity-90 px-3 py-2 text-[12px] font-semibold text-white transition-colors"
-                  >
-                    <FolderOpen className="h-3.5 w-3.5" />
-                    <span>Escolher pasta do computador</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  disabled={pickingFolder}
+                  onClick={() => void handlePickNativeFolder()}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-studio-info hover:opacity-90 disabled:opacity-60 px-3 py-2 text-[12px] font-semibold text-white transition-colors"
+                >
+                  <FolderOpen className="h-3.5 w-3.5" />
+                  <span>{pickingFolder ? "Abrindo seletor de pasta..." : "Escolher pasta do computador"}</span>
+                </button>
 
                 <div className="flex gap-1.5">
                   <input
@@ -256,6 +259,13 @@ export function InspectorAgentExtraTabs({
                 ))}
               </div>
             )}
+
+            <FolderBrowserModal
+              open={folderBrowserOpen}
+              initialPath={newFolderPath.trim() || allowedFoldersDraft[0]?.path || null}
+              onClose={() => setFolderBrowserOpen(false)}
+              onSelect={(pickedPath) => void handleSelectFolderFromBrowser(pickedPath)}
+            />
           </div>
         )}
 

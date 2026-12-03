@@ -1,6 +1,9 @@
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { BrowserWindow, screen } from "electron";
 import { computeDetachedWindowBounds, type DetachedDisplayInfo } from "./browser-window-bounds.ts";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export interface DetachedBrowserOpenOptions {
   daemonBaseUrl: string;

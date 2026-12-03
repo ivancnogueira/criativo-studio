@@ -32,6 +32,8 @@ function getOrBuildRuntime(ctx: StudioRouteContext) {
   });
 }
 
+import { safeDecodeUriComponent } from "./http-security-headers.ts";
+
 function safeTokenMatch(a: string, b: string): boolean {
   const bufA = Buffer.from(a, "utf8");
   const bufB = Buffer.from(b, "utf8");
@@ -48,15 +50,30 @@ export async function tryHandleSocialCommentDmRoutes(ctx: StudioRouteContext): P
   const { sendJson, readJsonBody } = deps;
 
   if (method === "GET" && path.startsWith("/api/instagram/t/")) {
-    const token = decodeURIComponent(path.slice("/api/instagram/t/".length));
+    const token = safeDecodeUriComponent(path.slice("/api/instagram/t/".length));
+    if (!token) {
+      sendJson(res, 400, { ok: false, erro: "Token de redirecionamento malformado." });
+      return true;
+    }
     const rt = getOrBuildRuntime(ctx);
     const resolved = rt.linkTracker.resolveAndRecordClick(token);
-    if (!resolved.ok || !resolved.targetUrl || !resolved.targetUrl.startsWith("https://")) {
+    if (!resolved.ok || !resolved.targetUrl || /[\r\n]/.test(resolved.targetUrl)) {
       sendJson(res, 404, { ok: false, erro: "Link não encontrado ou expirado." });
       return true;
     }
+    let parsedTarget: URL;
+    try {
+      parsedTarget = new URL(resolved.targetUrl);
+    } catch {
+      sendJson(res, 404, { ok: false, erro: "Link de destino inválido." });
+      return true;
+    }
+    if (parsedTarget.protocol !== "https:") {
+      sendJson(res, 404, { ok: false, erro: "Link de destino deve usar HTTPS." });
+      return true;
+    }
     res.statusCode = 302;
-    res.setHeader("Location", resolved.targetUrl);
+    res.setHeader("Location", parsedTarget.toString());
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.end();

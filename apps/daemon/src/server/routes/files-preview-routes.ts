@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { parseDocxPreviewFromBuffer } from "../docx-preview-parser.ts";
 import { resolveOrCreateImageThumbnail } from "../image-thumbnail-service.ts";
@@ -13,9 +13,18 @@ export class UnsafeFilePathError extends Error {
   }
 }
 
+function isContainedInAnyRoot(target: string, roots: string[]): boolean {
+  const normTarget = process.platform === "win32" ? target.toLowerCase() : target;
+  return roots.some((root) => {
+    const normRoot = process.platform === "win32" ? root.toLowerCase() : root;
+    const rel = relative(normRoot, normTarget);
+    return rel === "" || (!rel.startsWith("..") && !rel.includes(`..${sep}`) && !isAbsolute(rel));
+  });
+}
+
 /**
- * Valida caminhos relativos contra path traversal e restringe acesso a
- * `recursos/`, `conteudos/`, `saidas/` e `previas/`.
+ * Valida caminhos relativos contra path traversal e escape via symlink, restringindo
+ * acesso a `recursos/`, `conteudos/`, `saidas/` e `previas/`.
  */
 export function resolveSafeAllowedFilePath(workspaceRoot: string, requestedRel: string): string {
   const clean = String(requestedRel ?? "").trim();
@@ -34,14 +43,37 @@ export function resolveSafeAllowedFilePath(workspaceRoot: string, requestedRel: 
     resolve(workspaceRoot, d),
   );
   const resolvedTarget = resolve(workspaceRoot, clean);
-  const isAllowed = allowedRoots.some((root) => {
-    const rel = relative(root, resolvedTarget);
-    return rel === "" || (!rel.startsWith("..") && !rel.includes(`..${sep}`) && !isAbsolute(rel));
-  });
-
-  if (!isAllowed) {
+  if (!isContainedInAnyRoot(resolvedTarget, allowedRoots)) {
     throw new UnsafeFilePathError("Acesso negado fora dos diretórios de mídia permitidos.");
   }
+
+  let lstatEntry: ReturnType<typeof lstatSync> | null = null;
+  try {
+    lstatEntry = lstatSync(resolvedTarget);
+  } catch {
+    lstatEntry = null;
+  }
+
+  if (lstatEntry) {
+    let realTarget: string;
+    try {
+      realTarget = realpathSync(resolvedTarget);
+    } catch {
+      throw new UnsafeFilePathError("Link simbólico inválido ou inacessível bloqueado.");
+    }
+    const realAllowedRoots = allowedRoots.map((r) => {
+      try {
+        return existsSync(r) ? realpathSync(r) : r;
+      } catch {
+        return r;
+      }
+    });
+    if (!isContainedInAnyRoot(realTarget, realAllowedRoots)) {
+      throw new UnsafeFilePathError("Acesso negado: link simbólico aponta para fora dos diretórios permitidos.");
+    }
+    return realTarget;
+  }
+
   return resolvedTarget;
 }
 
@@ -93,7 +125,7 @@ export async function tryHandleFilesPreviewRoutes(ctx: StudioRouteContext): Prom
       ETag: etag,
       "Cache-Control": "private, max-age=86400",
       "X-Thumbnail-Mode": thumb.mode,
-      "Access-Control-Allow-Origin": "*",
+      "X-Content-Type-Options": "nosniff",
     };
 
     if (req.headers["if-none-match"] === etag) {

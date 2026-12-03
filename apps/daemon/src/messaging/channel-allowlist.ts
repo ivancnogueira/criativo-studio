@@ -66,9 +66,9 @@ export function evaluateMessagingAccess(
 
   if (policy.allowlist.length === 0) {
     return {
-      allowed: true,
-      role: "operator",
-      reason: "Allowlist vazia: acesso padrão como operador permitido.",
+      allowed: false,
+      role: null,
+      reason: "Allowlist vazia: acesso bloqueado por padrão (fail-closed). Cadastre os remetentes autorizados.",
     };
   }
 

@@ -1,5 +1,5 @@
-import { spawn, type ChildProcess } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, renameSync, statSync } from "node:fs";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, realpathSync, renameSync, statSync } from "node:fs";
 import { createServer as createNetServer } from "node:net";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +41,7 @@ export interface EmbeddedDaemonOptions {
   appVersion?: string;
   vaultKey?: string;
   onUpdateRestartRequested?: (payload: UpdateRestartPayload) => void;
+  onPickFolderRequested?: () => Promise<{ canceled: boolean; path: string | null }>;
   onDaemonRestarted?: (port: number, attempt: number) => void;
   onDaemonCrashed?: (code: number | null, signal: string | null) => void;
 }
@@ -63,6 +64,20 @@ export function resolveSafeUpdateArtifactPath(
     process.platform === "win32" ? resolvedCandidate.toLowerCase() : resolvedCandidate;
   if (!normalizedTarget.startsWith(normalizedBase + sep)) {
     return null;
+  }
+  try {
+    const lstat = lstatSync(resolvedCandidate);
+    if (lstat.isSymbolicLink()) return null;
+    const realUpdatesDir = existsSync(updatesDir) ? realpathSync(updatesDir) : updatesDir;
+    const realTarget = realpathSync(resolvedCandidate);
+    const normRealBase = process.platform === "win32" ? realUpdatesDir.toLowerCase() : realUpdatesDir;
+    const normRealTarget = process.platform === "win32" ? realTarget.toLowerCase() : realTarget;
+    if (!normRealTarget.startsWith(normRealBase + sep)) {
+      return null;
+    }
+    return realTarget;
+  } catch {
+    // Arquivo ainda pode não existir (chamada pré-staging em testes) — mantém validação lexical
   }
   return resolvedCandidate;
 }
@@ -244,7 +259,12 @@ async function waitForDaemonHealthy(port: number, proc: ChildProcess, getLogs: (
     }
     try {
       const res = await fetch(healthUrl, { signal: AbortSignal.timeout(1200) });
-      if (res.ok) return;
+      if (res.ok) {
+        const body = (await res.json().catch(() => null)) as { ok?: boolean; service?: string } | null;
+        if (body?.ok === true && (!body.service || body.service === "criativo-daemon")) {
+          return;
+        }
+      }
     } catch {
       // aguardando escuta HTTP
     }
@@ -299,6 +319,46 @@ export async function startEmbeddedDaemon(options: EmbeddedDaemonOptions): Promi
           typeof msg.stagedArtifactPath === "string" ? msg.stagedArtifactPath : null;
         const version = typeof msg.version === "string" ? msg.version : null;
         options.onUpdateRestartRequested?.({ mode, stagedArtifactPath, version });
+        return;
+      }
+      if (
+        msg.type === "criativo:request-pick-folder" &&
+        typeof msg.requestId === "string" &&
+        typeof options.onPickFolderRequested === "function"
+      ) {
+        const requestId = msg.requestId;
+        try {
+          child.send({ type: "criativo:pick-folder-ack", requestId });
+        } catch {
+          // canal IPC fechado
+        }
+        void options
+          .onPickFolderRequested()
+          .then((result) => {
+            try {
+              child.send({
+                type: "criativo:pick-folder-result",
+                requestId,
+                canceled: Boolean(result?.canceled),
+                path: typeof result?.path === "string" ? result.path : null,
+              });
+            } catch {
+              // canal IPC fechado
+            }
+          })
+          .catch((err) => {
+            try {
+              child.send({
+                type: "criativo:pick-folder-result",
+                requestId,
+                canceled: true,
+                path: null,
+                error: err instanceof Error ? err.message : String(err),
+              });
+            } catch {
+              // canal IPC fechado
+            }
+          });
       }
     });
 
@@ -411,7 +471,14 @@ export async function startEmbeddedDaemon(options: EmbeddedDaemonOptions): Promi
       await new Promise<void>((resolveStop) => {
         const forceTimer = setTimeout(() => {
           try {
-            proc.kill("SIGKILL");
+            if (process.platform === "win32" && typeof proc.pid === "number" && proc.pid > 0) {
+              spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], {
+                stdio: "ignore",
+                windowsHide: true,
+              });
+            } else {
+              proc.kill("SIGKILL");
+            }
           } catch {
             // já encerrado
           }

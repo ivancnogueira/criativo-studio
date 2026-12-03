@@ -1,6 +1,6 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { basename, extname, relative, resolve, sep } from "node:path";
+import { createReadStream, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { basename, extname, isAbsolute, relative, resolve, sep } from "node:path";
 import {
   resolveMetaGraphApiVersion,
   type AgentAllowedFolder,
@@ -84,6 +84,7 @@ import {
   type Phase14ToolServices,
 } from "../studio-tools-bridge.ts";
 import { readRawBody as defaultReadRawBody } from "../daemon-http-utils.ts";
+import { safeDecodeUriComponent } from "../http-security-headers.ts";
 import {
   resolveSafeAllowedFilePath,
   tryHandleFilesPreviewRoutes,
@@ -94,6 +95,18 @@ import { inferTipoUso, RAW_MIME_MAP, sanitizeFileName } from "./route-helpers.ts
 
 export const MAX_UPLOAD_FILE_BYTES = 100 * 1024 * 1024;
 const MAX_UPLOAD_JSON_RAW_BYTES = 140 * 1024 * 1024;
+const ACTIVE_WEB_ASSET_EXTS = new Set([".html", ".htm", ".svg", ".js", ".mjs", ".xml", ".xhtml"]);
+
+function isActiveWebMimeOrExt(ext: string, mime: string): boolean {
+  if (ACTIVE_WEB_ASSET_EXTS.has(ext)) return true;
+  const lowerMime = mime.toLowerCase();
+  return (
+    lowerMime.includes("text/html") ||
+    lowerMime.includes("svg") ||
+    lowerMime.includes("javascript") ||
+    lowerMime.includes("xml")
+  );
+}
 
 function sendUploadTooLarge(
   sendJson: StudioRouteContext["deps"]["sendJson"],
@@ -196,9 +209,11 @@ export async function tryHandleFilesRoutes(ctx: StudioRouteContext): Promise<boo
         return true;
       }
       const headerName = req.headers["x-file-name"];
+      const decodedHeaderName =
+        typeof headerName === "string" ? safeDecodeUriComponent(headerName)?.trim() ?? "" : "";
       rawFileName =
         url.searchParams.get("nome")?.trim() ||
-        (typeof headerName === "string" ? decodeURIComponent(headerName).trim() : "") ||
+        decodedHeaderName ||
         "arquivo.bin";
       rawMimeType =
         url.searchParams.get("mime_type")?.trim() ||
@@ -348,7 +363,11 @@ export async function tryHandleFilesRoutes(ctx: StudioRouteContext): Promise<boo
     deleteArquivoMatch[1] !== "raw" &&
     deleteArquivoMatch[1] !== "upload"
   ) {
-    const arquivoId = decodeURIComponent(deleteArquivoMatch[1]);
+    const arquivoId = safeDecodeUriComponent(deleteArquivoMatch[1]);
+    if (!arquivoId) {
+      sendJson(res, 400, { erro: "Identificador de arquivo malformado na URL." });
+      return true;
+    }
     const row = db.connection
       .prepare(`SELECT arquivo_id, caminho_relativo FROM projecao_arquivos WHERE arquivo_id = ? LIMIT 1;`)
       .get(arquivoId) as { arquivo_id: string; caminho_relativo: string } | undefined;
@@ -374,19 +393,39 @@ export async function tryHandleFilesRoutes(ctx: StudioRouteContext): Promise<boo
       resolve(workspaceRoot, "saidas"),
     ];
     const resolvedTarget = resolve(workspaceRoot, relClean);
-    const isDeleteAllowed = deleteRoots.some((root) => {
-      const rel = relative(root, resolvedTarget);
-      return rel !== "" && !rel.startsWith("..") && !rel.includes(`..${sep}`);
-    });
+    const isInDeleteRoots = (candidate: string, roots: string[]): boolean => {
+      const normCandidate = process.platform === "win32" ? candidate.toLowerCase() : candidate;
+      return roots.some((root) => {
+        const normRoot = process.platform === "win32" ? root.toLowerCase() : root;
+        const rel = relative(normRoot, normCandidate);
+        return rel !== "" && !rel.startsWith("..") && !rel.includes(`..${sep}`) && !isAbsolute(rel);
+      });
+    };
 
-    if (!isDeleteAllowed) {
+    if (!isInDeleteRoots(resolvedTarget, deleteRoots)) {
       sendJson(res, 403, { erro: "Exclusão permitida apenas dentro de recursos/ ou saidas/." });
       return true;
     }
 
     try {
-      if (existsSync(resolvedTarget)) {
-        unlinkSync(resolvedTarget);
+      let lstatEntry: ReturnType<typeof lstatSync> | null = null;
+      try {
+        lstatEntry = lstatSync(resolvedTarget);
+      } catch {
+        lstatEntry = null;
+      }
+      if (lstatEntry) {
+        if (lstatEntry.isSymbolicLink()) {
+          sendJson(res, 403, { erro: "Exclusão de links simbólicos bloqueada por segurança." });
+          return true;
+        }
+        const realTarget = realpathSync(resolvedTarget);
+        const realDeleteRoots = deleteRoots.map((r) => (existsSync(r) ? realpathSync(r) : r));
+        if (!isInDeleteRoots(realTarget, realDeleteRoots)) {
+          sendJson(res, 403, { erro: "Caminho real fora de recursos/ ou saidas/." });
+          return true;
+        }
+        unlinkSync(realTarget);
       }
     } catch (err) {
       const code = (err as { code?: string } | null)?.code;
@@ -409,9 +448,17 @@ export async function tryHandleFilesRoutes(ctx: StudioRouteContext): Promise<boo
   }
 
   if ((method === "GET" || method === "HEAD") && (path === "/api/arquivos/raw" || path.startsWith("/api/arquivos/raw/"))) {
-    const requestedRel = path.startsWith("/api/arquivos/raw/")
-      ? decodeURIComponent(path.slice("/api/arquivos/raw/".length))
-      : (url.searchParams.get("path") ?? "");
+    let requestedRel: string;
+    if (path.startsWith("/api/arquivos/raw/")) {
+      const decoded = safeDecodeUriComponent(path.slice("/api/arquivos/raw/".length));
+      if (decoded === null) {
+        sendJson(res, 400, { erro: "Caminho de arquivo malformado na URL." });
+        return true;
+      }
+      requestedRel = decoded;
+    } else {
+      requestedRel = url.searchParams.get("path") ?? "";
+    }
     let resolvedTarget: string;
     try {
       resolvedTarget = resolveSafeAllowedFilePath(workspaceRoot, requestedRel);
@@ -432,13 +479,22 @@ export async function tryHandleFilesRoutes(ctx: StudioRouteContext): Promise<boo
     }
 
     const fileSize = st.size;
-    const mime = RAW_MIME_MAP[extname(resolvedTarget).toLowerCase()] ?? "application/octet-stream";
+    const ext = extname(resolvedTarget).toLowerCase();
+    const mime = RAW_MIME_MAP[ext] ?? "application/octet-stream";
+    const activeWebAsset = isActiveWebMimeOrExt(ext, mime);
     const baseHeaders: Record<string, string> = {
       "Content-Type": mime,
       "Accept-Ranges": "bytes",
-      "Access-Control-Allow-Origin": "*",
+      "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, max-age=300",
-      ...(mime === "application/pdf" ? { "Content-Disposition": "inline" } : {}),
+      ...(activeWebAsset
+        ? {
+            "Content-Disposition": "attachment",
+            "Content-Security-Policy": "sandbox; default-src 'none'",
+          }
+        : mime === "application/pdf"
+          ? { "Content-Disposition": "inline" }
+          : {}),
     };
 
     if (method === "HEAD") {
@@ -468,7 +524,11 @@ export async function tryHandleFilesRoutes(ctx: StudioRouteContext): Promise<boo
         "Content-Range": `bytes ${start}-${end}/${fileSize}`,
         "Content-Length": String(end - start + 1),
       });
-      createReadStream(resolvedTarget, { start, end }).pipe(res);
+      const rangeStream = createReadStream(resolvedTarget, { start, end });
+      rangeStream.on("error", () => {
+        if (!res.writableEnded) res.destroy();
+      });
+      rangeStream.pipe(res);
       return true;
     }
 
@@ -476,7 +536,11 @@ export async function tryHandleFilesRoutes(ctx: StudioRouteContext): Promise<boo
     if (fileSize === 0) {
       res.end(Buffer.alloc(0));
     } else {
-      createReadStream(resolvedTarget).pipe(res);
+      const fileStream = createReadStream(resolvedTarget);
+      fileStream.on("error", () => {
+        if (!res.writableEnded) res.destroy();
+      });
+      fileStream.pipe(res);
     }
     return true;
   }

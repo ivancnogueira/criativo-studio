@@ -496,7 +496,6 @@ export class AutoUpdateService {
         })();
 
       if (!canReuseStaged) {
-        const headers = this.#licenseService.getCredentialHeaders() ?? {};
         this.#state = "downloading";
         this.#progressPercent = 10;
         this.#errorMessage = null;
@@ -505,6 +504,21 @@ export class AutoUpdateService {
         const dlUrl = artifact.download_path.startsWith("http")
           ? artifact.download_path
           : `${this.#licenseService.hubBaseUrl}${artifact.download_path}`;
+
+        const parsedDl = new URL(dlUrl);
+        const parsedHub = new URL(this.#licenseService.hubBaseUrl);
+        const isLoopbackDl =
+          parsedDl.hostname === "127.0.0.1" ||
+          parsedDl.hostname === "localhost" ||
+          parsedDl.hostname === "::1";
+        if (parsedDl.protocol !== "https:" && !isLoopbackDl) {
+          throw new Error("Download de atualização bloqueado: protocolo HTTPS obrigatório (SEC-C08).");
+        }
+        // Envia credenciais de licença exclusivamente para a mesma origem do Hub oficial
+        const headers =
+          parsedDl.origin === parsedHub.origin
+            ? (this.#licenseService.getCredentialHeaders() ?? {})
+            : {};
 
         const res = await this.#fetchImpl(dlUrl, { method: "GET", headers });
         if (res.status === 401 || res.status === 403) {

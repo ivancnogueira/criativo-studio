@@ -63,7 +63,7 @@ import {
 } from "./mcp-lazy-catalog.ts";
 import type { McpGateway } from "./mcp-gateway.ts";
 import type { AcpMcpServer } from "./mcp-provider-shapes.ts";
-import { redactMcpPayload, redactMcpSecrets } from "./mcp-redaction.ts";
+import { redactMcpPayload, redactMcpSecrets, stripUntrustedLlmApprovalArgs } from "./mcp-redaction.ts";
 
 export interface CriativoStudioMcpBridgeOptions {
   db: CriativoDatabase;
@@ -688,17 +688,14 @@ export class CriativoStudioMcpBridge {
     if (rpcMethod === "tools/call") {
       const toolName = typeof params.name === "string" ? params.name.trim() : "";
       if (!toolName) {
-        sendJsonRpc(res, 200, {
-          jsonrpc: "2.0",
-          id,
-          error: { code: -32602, message: "Parâmetro 'name' obrigatório em tools/call." },
-        });
+        sendJsonRpc(res, 200, { jsonrpc: "2.0", id, error: { code: -32602, message: "Parâmetro 'name' obrigatório em tools/call." } });
         return true;
       }
       const rawArgs =
         params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments)
           ? (params.arguments as Record<string, unknown>)
           : {};
+      const sanitizedArgs = stripUntrustedLlmApprovalArgs(toolName, rawArgs, false);
 
       try {
         const result = await trackMcpToolExecution(resolvedAgentId, async () => {
@@ -706,41 +703,22 @@ export class CriativoStudioMcpBridge {
             this.listToolsForAgent(resolvedAgentId, parsedScopes),
             { agentId: resolvedAgentId, provider: providerFromQuery, lazyEnabled: lazyFromQuery }
           );
-          const metaHandled = await tryHandleLazyMetaMcpCall(
-            router,
-            toolName,
-            rawArgs,
-            (targetName, targetArgs) =>
-              this.callToolForAgent(targetName, targetArgs, resolvedAgentId, callCtx)
+          const metaHandled = await tryHandleLazyMetaMcpCall(router, toolName, sanitizedArgs, (targetName, targetArgs) =>
+            this.callToolForAgent(targetName, stripUntrustedLlmApprovalArgs(targetName, targetArgs, false), resolvedAgentId, callCtx),
           );
-          if (metaHandled.handled) {
-            return metaHandled.result;
-          }
-          return await this.callToolForAgent(toolName, rawArgs, resolvedAgentId, callCtx);
+          if (metaHandled.handled) return metaHandled.result;
+          return await this.callToolForAgent(toolName, sanitizedArgs, resolvedAgentId, callCtx);
         });
         const text = typeof result === "string" ? result : JSON.stringify(result, null, 2);
-        sendJsonRpc(res, 200, {
-          jsonrpc: "2.0",
-          id,
-          result: { content: [{ type: "text", text }], isError: false },
-        });
+        sendJsonRpc(res, 200, { jsonrpc: "2.0", id, result: { content: [{ type: "text", text }], isError: false } });
       } catch (err) {
-        const rawErr = err instanceof Error ? err.message : String(err);
-        const safeErr = redactMcpSecrets(rawErr, this.collectVaultSecretValues());
-        sendJsonRpc(res, 200, {
-          jsonrpc: "2.0",
-          id,
-          result: { content: [{ type: "text", text: JSON.stringify({ erro: safeErr }) }], isError: true },
-        });
+        const safeErr = redactMcpSecrets(err instanceof Error ? err.message : String(err), this.collectVaultSecretValues());
+        sendJsonRpc(res, 200, { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify({ erro: safeErr }) }], isError: true } });
       }
       return true;
     }
 
-    sendJsonRpc(res, 200, {
-      jsonrpc: "2.0",
-      id,
-      error: { code: -32601, message: `Método JSON-RPC não implementado: ${rpcMethod}` },
-    });
+    sendJsonRpc(res, 200, { jsonrpc: "2.0", id, error: { code: -32601, message: `Método JSON-RPC não implementado: ${rpcMethod}` } });
     return true;
   }
 }

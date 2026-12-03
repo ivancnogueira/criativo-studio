@@ -1,5 +1,14 @@
 import { execFile } from "node:child_process";
 import type { PasswordManagerDriverStatus } from "@criativo/contracts";
+import { sanitizeChildEnv } from "../../engine/sandbox/process-confinement.ts";
+
+const SAFE_EXTERNAL_PASSWORD_ID_RE = /^[^\s\x00-\x1f]{1,256}$/;
+
+export function isSafeExternalPasswordId(externalId: string): boolean {
+  const trimmed = String(externalId ?? "").trim();
+  if (!trimmed || trimmed.startsWith("-")) return false;
+  return SAFE_EXTERNAL_PASSWORD_ID_RE.test(trimmed);
+}
 
 export interface CliExecResult {
   exitCode: number;
@@ -47,7 +56,19 @@ export const defaultCliExecutor: CliExecutor = (
     execFile(
       binary,
       args,
-      { timeout: timeoutMs, windowsHide: true, maxBuffer: 1024 * 1024 },
+      {
+        timeout: timeoutMs,
+        windowsHide: true,
+        maxBuffer: 1024 * 1024,
+        env: sanitizeChildEnv({
+          passthroughKeys: [
+            "BW_SESSION",
+            "OP_SESSION",
+            "OP_SERVICE_ACCOUNT_TOKEN",
+            "PROTON_PASS_KEY_PROVIDER",
+          ],
+        }).env,
+      },
       (error, stdout, stderr) => {
         if (!error) {
           resolve({ exitCode: 0, stdout: String(stdout ?? ""), stderr: String(stderr ?? "") });

@@ -2,13 +2,18 @@ import { ipcMain, type IpcMainInvokeEvent, type Session } from "electron";
 
 /**
  * Monta política CSP restritiva para o Cockpit servido pelo daemon loopback.
+ * Quando `expectedPort` é informada, trava todas as diretivas à porta exata do daemon.
  */
-export function buildDesktopCspHeader(): string {
+export function buildDesktopCspHeader(expectedPort?: number | null): string {
+  const portSpec =
+    typeof expectedPort === "number" && Number.isInteger(expectedPort) && expectedPort > 0
+      ? String(expectedPort)
+      : "*";
   return [
-    "default-src 'self' http://127.0.0.1:*",
-    "connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*",
-    "img-src 'self' data: blob: http://127.0.0.1:* http://localhost:*",
-    "media-src 'self' data: blob: http://127.0.0.1:* http://localhost:*",
+    `default-src 'self' http://127.0.0.1:${portSpec}`,
+    `connect-src 'self' http://127.0.0.1:${portSpec} ws://127.0.0.1:${portSpec} http://localhost:${portSpec} ws://localhost:${portSpec}`,
+    `img-src 'self' data: blob: http://127.0.0.1:${portSpec} http://localhost:${portSpec}`,
+    `media-src 'self' data: blob: http://127.0.0.1:${portSpec} http://localhost:${portSpec}`,
     "style-src 'self' 'unsafe-inline'",
     "script-src 'self'",
     "object-src 'none'",
@@ -65,15 +70,16 @@ export function registerTrustedIpcHandle<TArgs extends unknown[], TResult>(
  */
 export function installDesktopCsp(
   targetSession: Session,
-  isAllowedOrigin: (url: string) => boolean
+  isAllowedOrigin: (url: string) => boolean,
+  getDaemonPort?: () => number | null | undefined,
 ): void {
-  const cspHeader = buildDesktopCspHeader();
   targetSession.webRequest.onHeadersReceived((details, callback) => {
     const url = details.url || "";
     if (!isAllowedOrigin(url)) {
       callback({ responseHeaders: details.responseHeaders });
       return;
     }
+    const cspHeader = buildDesktopCspHeader(getDaemonPort?.() ?? null);
     const headers: Record<string, string | string[]> = {
       ...(details.responseHeaders ?? {}),
     };

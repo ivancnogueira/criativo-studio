@@ -1,5 +1,8 @@
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, dialog, nativeTheme, screen, shell } from "electron";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 import {
   resolveDesktopProductRoot,
   type EmbeddedDaemonHandle,
@@ -55,21 +58,35 @@ export function registerDesktopIpcHandlers(deps: DesktopIpcDeps): void {
     await shell.openPath(deps.userDataDir);
   });
 
+  const buildDaemonFetchHeaders = (extra?: Record<string, string>, targetServerId?: string): Record<string, string> => {
+    const headers: Record<string, string> = { ...(extra ?? {}) };
+    const token = process.env.CRIATIVO_SERVER_ACCESS_TOKEN?.trim();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (targetServerId && targetServerId.trim() && targetServerId.trim() !== "primary") {
+      headers["X-Criativo-Server-Id"] = targetServerId.trim();
+    }
+    return headers;
+  };
+
   handleTrusted("criativo:check-updates", async () => {
     const handle = deps.getDaemonHandle();
     if (!handle) return null;
-    const res = await fetch(`${handle.baseUrl}/api/studio/updates/check`, { method: "POST" });
+    const res = await fetch(`${handle.baseUrl}/api/studio/updates/check`, {
+      method: "POST",
+      headers: buildDaemonFetchHeaders(),
+    });
     return await res.json();
   });
 
   handleTrusted("criativo:trigger-update", async (_evt, targetServerId: unknown) => {
     const handle = deps.getDaemonHandle();
     if (!handle) return null;
+    const cleanServerId = typeof targetServerId === "string" ? targetServerId.trim() : undefined;
     const res = await fetch(`${handle.baseUrl}/api/studio/updates/apply`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: buildDaemonFetchHeaders({ "Content-Type": "application/json" }, cleanServerId),
       body: JSON.stringify({
-        target_server_id: typeof targetServerId === "string" ? targetServerId : undefined,
+        target_server_id: cleanServerId,
         restart: true,
         force: true,
       }),
@@ -82,7 +99,7 @@ export function registerDesktopIpcHandlers(deps: DesktopIpcDeps): void {
     if (!handle) return null;
     const res = await fetch(`${handle.baseUrl}/api/studio/updates/restart`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: buildDaemonFetchHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ force: true }),
     });
     return await res.json();
@@ -312,7 +329,6 @@ export function registerDesktopIpcHandlers(deps: DesktopIpcDeps): void {
       return { action: "allow" };
     });
     childWin.webContents.on("will-navigate", (event: { preventDefault: () => void }, url: string) => {
-      if (url.startsWith("data:text/html")) return;
       if (!deps.isLocalDaemonOrigin(url, port)) {
         event.preventDefault();
         deps.openExternalValidated(url);

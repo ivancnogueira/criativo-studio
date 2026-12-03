@@ -20,7 +20,7 @@ import {
   type HumanCdpInputEvent,
   type ManagedTabEntry,
 } from "./browser-cdp-session.ts";
-import { assertSafeNavigationUrl, buildSemanticSnapshot } from "./browser-snapshot.ts";
+import { assertSafeResolvedNavigationUrl, buildSemanticSnapshot } from "./browser-snapshot.ts";
 import { BrowserSessionRecorder } from "./browser-session-recorder.ts";
 import { UserBrowsingLogService } from "./user-browsing-log.ts";
 import {
@@ -231,7 +231,7 @@ export class BrowserAutomationService {
   public async inspectPublicPage(
     params: BrowserNavigationParams,
   ): Promise<BrowserNavigationResult> {
-    const parsedUrl = assertSafeNavigationUrl(params.url);
+    const parsedUrl = await assertSafeResolvedNavigationUrl(params.url);
     const bin = this.sessionManager.detectBinary();
 
     if (bin.available && process.env.CRIATIVO_SKIP_LOCAL_PROBE !== "1") {

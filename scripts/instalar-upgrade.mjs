@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { cp, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { cp, existsSync, lstatSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { cp as cpAsync, mkdir, readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -30,6 +30,7 @@ export const PACOTES_UPGRADE = {
       "criar-video-reels",
       "roteirista-faceless",
       "roteirista-talking-head",
+      "produzir-cenas-ia",
     ],
   },
 };
@@ -83,10 +84,47 @@ export async function instalarPacoteUpgrade({
   let origemLocal = fonte ? resolve(diretorioRaiz, fonte) : "";
   let tempDir = null;
 
+  const cloneHardened = (repoUrl, targetDir) => {
+    const cleanUrl = String(repoUrl).trim();
+    if (!cleanUrl || cleanUrl.startsWith("-")) {
+      throw new Error("Fonte Git inválida.");
+    }
+    if (/^http:\/\//i.test(cleanUrl)) {
+      throw new Error("URL Git remota insegura (HTTP sem TLS). Utilize HTTPS ou SSH.");
+    }
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-c",
+        "core.fsmonitor=false",
+        "-c",
+        "protocol.file.allow=never",
+        "clone",
+        "--depth",
+        "1",
+        "--no-recurse-submodules",
+        "--",
+        cleanUrl,
+        targetDir,
+      ],
+      { stdio: "inherit" },
+    );
+  };
+
+  const skipSymlinks = (srcPath) => {
+    try {
+      return !lstatSync(srcPath).isSymbolicLink();
+    } catch {
+      return false;
+    }
+  };
+
   try {
     if (fonte && (/^https?:\/\//i.test(fonte) || /^git@/i.test(fonte))) {
       tempDir = mkdtempSync(join(tmpdir(), `criativo-upgrade-${pacoteId}-`));
-      execFileSync("git", ["clone", "--depth", "1", fonte, tempDir], { stdio: "inherit" });
+      cloneHardened(fonte, tempDir);
       origemLocal = tempDir;
     } else if (!fonte) {
       const irmaoBonus = resolve(diretorioRaiz, "..", "skills-agents-bonus");
@@ -96,7 +134,7 @@ export async function instalarPacoteUpgrade({
         origemLocal = fallbackIrmao;
       } else {
         tempDir = mkdtempSync(join(tmpdir(), `criativo-upgrade-${pacoteId}-`));
-        execFileSync("git", ["clone", "--depth", "1", def.repoPadrao, tempDir], { stdio: "inherit" });
+        cloneHardened(def.repoPadrao, tempDir);
         origemLocal = tempDir;
       }
     }
@@ -112,7 +150,11 @@ export async function instalarPacoteUpgrade({
     for (const slug of def.skills) {
       const pastaSkill = await encontrarPastaSkill(origemLocal, slug);
       if (!pastaSkill) continue;
-      await cpAsync(pastaSkill, join(destinoSkills, slug), { recursive: true, force: true });
+      await cpAsync(pastaSkill, join(destinoSkills, slug), {
+        recursive: true,
+        force: true,
+        filter: skipSymlinks,
+      });
       instaladas.push(slug);
     }
 
@@ -126,7 +168,11 @@ export async function instalarPacoteUpgrade({
       await mkdir(join(diretorioRaiz, "saidas", "videos"), { recursive: true });
       const moduloVideo = join(origemLocal, "modulo-video");
       if (existsSync(moduloVideo)) {
-        await cpAsync(moduloVideo, join(diretorioRaiz, "video"), { recursive: true, force: true });
+        await cpAsync(moduloVideo, join(diretorioRaiz, "video"), {
+          recursive: true,
+          force: true,
+          filter: skipSymlinks,
+        });
       }
     }
 

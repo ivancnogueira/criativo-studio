@@ -60,21 +60,57 @@ function checkDangerousSystemOrCredentialPath(normalized: string): string | null
   }
 
   const lower = normalized.toLowerCase();
+  const baseName = basename(normalized).toLowerCase();
   const home = homedir();
   const sensitiveUserDirs = [
     join(home, ".ssh"),
     join(home, ".gnupg"),
     join(home, ".aws"),
+    join(home, ".claude"),
+    join(home, ".codex"),
+    join(home, ".gemini"),
+    join(home, ".kube"),
+    join(home, ".docker"),
+    join(home, ".azure"),
+    join(home, ".op"),
+    join(home, ".password-store"),
+    join(home, ".config", "gcloud"),
   ].map((d) => normalizePathForCompare(d));
 
   for (const sensitive of sensitiveUserDirs) {
     if (lower === sensitive || lower.startsWith(sensitive + sep) || lower.startsWith(sensitive + "/")) {
-      return "Por segurança, pastas sensíveis de credenciais (.ssh, .gnupg, .aws) não podem ser autorizadas.";
+      return "Por segurança, pastas sensíveis de credenciais (.ssh, .gnupg, .aws, .claude, .codex, .gemini, .kube, .docker) não podem ser autorizadas.";
     }
   }
 
-  if (/[\\/]\.(?:ssh|gnupg|aws)(?:[\\/]|$)/i.test(normalized)) {
-    return "Por segurança, pastas sensíveis de credenciais (.ssh, .gnupg, .aws) não podem ser autorizadas.";
+  if (/[\\/]\.(?:ssh|gnupg|aws|claude|codex|gemini|kube|docker|azure)(?:[\\/]|$)/i.test(normalized)) {
+    return "Por segurança, pastas sensíveis de credenciais (.ssh, .gnupg, .aws, .claude, .codex, .gemini, .kube, .docker) não podem ser autorizadas.";
+  }
+
+  if (/[\\/]dados[\\/]contas(?:[\\/]|$)/i.test(normalized)) {
+    return "Por segurança, o diretório interno de credenciais de contas (dados/contas) não pode ser acessado por agentes.";
+  }
+
+  const isSensitiveEnvFile =
+    (baseName === ".env" || baseName.startsWith(".env.")) &&
+    baseName !== ".env.example" &&
+    baseName !== ".env.sample" &&
+    baseName !== ".env.template";
+  const isSensitiveCredentialFile =
+    isSensitiveEnvFile ||
+    baseName === "vault.key.enc" ||
+    baseName === "vault.key.fallback" ||
+    baseName === "criativo.db" ||
+    baseName === "criativo.db-wal" ||
+    baseName === "criativo.db-shm" ||
+    baseName === "shared-tables.db" ||
+    baseName === "shared-tables.db-wal" ||
+    baseName === "shared-tables.db-shm" ||
+    baseName === ".npmrc" ||
+    baseName === ".netrc" ||
+    baseName === ".pypirc";
+  if (isSensitiveCredentialFile) {
+    return `Por segurança, arquivos de credenciais, banco interno ou chave mestra (${baseName}) não podem ser acessados por agentes.`;
   }
 
   for (const blocked of BLOCKED_SYSTEM_PATHS_LOWER) {
@@ -91,12 +127,26 @@ function checkDangerousSystemOrCredentialPath(normalized: string): string | null
   return null;
 }
 
+export function isUncNetworkPath(rawPath: string): boolean {
+  const clean = String(rawPath ?? "").trim();
+  if (!clean) return false;
+  if (/^(?:\\\\|\/\/)/.test(clean)) return true;
+  if (/^\\\\\?\\UNC\\/i.test(clean)) return true;
+  return false;
+}
+
 export function validateAllowedFolderPath(rawPath: string):
   | { ok: true; normalized: string }
   | { ok: false; error: string } {
   const trimmed = String(rawPath ?? "").trim();
   if (!trimmed || trimmed.includes("\0")) {
     return { ok: false, error: "Informe um caminho de pasta válido." };
+  }
+  if (isUncNetworkPath(trimmed)) {
+    return {
+      ok: false,
+      error: "Por segurança, caminhos de rede UNC (\\\\servidor\\compartilhamento) não podem ser autorizados.",
+    };
   }
   if (!isAbsolute(trimmed)) {
     return {

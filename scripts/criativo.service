@@ -17,7 +17,18 @@ RuntimeDirectoryMode=0750
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ReadWritePaths=/var/lib/criativo /opt/criativo-ai-studio-online /run/criativo
+ReadWritePaths=/var/lib/criativo /run/criativo /home/criativo
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
+TasksMax=512
 
 [Install]
 WantedBy=multi-user.target

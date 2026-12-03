@@ -157,7 +157,7 @@ export async function getProvidersStatusOp(deps: ProviderConnectionDeps, forcePr
               } else {
                 const apiKey =
                   meta.vaultKeys
-                    .map((k) => deps.vault.getSecret(k) ?? deps.vault.getSecret(k.toUpperCase()))
+                    .map((k) => deps.vault.tryGetSecret(k) ?? deps.vault.tryGetSecret(k.toUpperCase()))
                     .find((val): val is string => typeof val === "string" && val.trim().length > 0)
                     ?.trim() ?? "";
                 const liveApiModels = apiKey

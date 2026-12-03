@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import type { McpAcessoAgentes, ToolDefinition } from "@criativo/contracts";
 import type { CriativoDatabase } from "../../database/client.ts";
 import {
+  assertSafeWindowsBatchArgs,
   buildStdioEnvironment,
   parseSseJsonRpcMessages,
   resolveExecutableCommand,
@@ -211,6 +212,9 @@ export class McpClient {
 
     const resolvedCommand = resolveExecutableCommand(this.config.comando, env.PATH) ?? this.config.comando;
     const isWinBatch = process.platform === "win32" && /\.(cmd|bat)$/i.test(resolvedCommand);
+    if (isWinBatch) {
+      assertSafeWindowsBatchArgs(this.config.args);
+    }
     const spawnCmd = isWinBatch ? process.env.ComSpec || "cmd.exe" : resolvedCommand;
     const spawnArgs = isWinBatch
       ? ["/d", "/s", "/c", resolvedCommand, ...this.config.args]
@@ -539,7 +543,7 @@ function resolveVaultReferences(
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(record)) {
     if (typeof v === "string" && v.startsWith("vault://")) {
-      out[k] = vault.getSecret(v.slice("vault://".length)) ?? "";
+      out[k] = vault.tryGetSecret(v.slice("vault://".length)) ?? "";
     } else {
       out[k] = v;
     }

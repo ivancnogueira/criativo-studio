@@ -249,15 +249,49 @@ export class TelegramNotificationBot {
     }
   }
 
+  private isAuthorizedCallbackSender(
+    senderId: string | null,
+    defaultChatId: string | null,
+  ): boolean {
+    const cleanSender = String(senderId ?? "").trim();
+    if (!cleanSender) return false;
+    if (defaultChatId && cleanSender === defaultChatId.trim()) {
+      return true;
+    }
+    if (this.messagingService) {
+      const policy = this.messagingService.getPolicy("telegram");
+      if (policy.enabled && policy.allowlist.length > 0) {
+        return policy.allowlist.some((entry) => {
+          const id = entry.senderId.trim().toLowerCase();
+          return (
+            entry.role !== "viewer" &&
+            (id === "*" || id === cleanSender.toLowerCase())
+          );
+        });
+      }
+    }
+    return false;
+  }
+
   public async handleCallbackQuery(callbackQuery: {
     id: string;
     data?: string;
+    from?: { id: number | string };
   }): Promise<{ action: string; tarefaId: string } | null> {
     const data = callbackQuery.data ?? "";
     const sepIdx = data.indexOf(":");
     const action = sepIdx >= 0 ? data.slice(0, sepIdx) : "";
     const targetId = sepIdx >= 0 ? data.slice(sepIdx + 1) : "";
     if (!action || !targetId) return null;
+
+    const { token, defaultChatId } = this.getCredentials();
+    const senderId =
+      callbackQuery.from?.id !== undefined && callbackQuery.from?.id !== null
+        ? String(callbackQuery.from.id)
+        : null;
+    if (!this.isAuthorizedCallbackSender(senderId, defaultChatId)) {
+      return null;
+    }
 
     if (action === "aprovar") {
       await this.onApproveTask?.(targetId);
@@ -268,8 +302,6 @@ export class TelegramNotificationBot {
     } else if (action === "wf_rejeitar") {
       await this.onWorkflowApproval?.(targetId, false);
     }
-
-    const { token } = this.getCredentials();
     try {
       await this.fetchFn(
         `https://api.telegram.org/bot${encodeURIComponent(token)}/answerCallbackQuery`,

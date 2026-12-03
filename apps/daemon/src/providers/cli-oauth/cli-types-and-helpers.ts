@@ -280,22 +280,36 @@ export function spawnCommandWithStdin(input: {
   });
 }
 
+export function isSafeExternalAuthLaunchUrl(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(String(rawUrl ?? "").trim());
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 export function openExternalUrlIfNeeded(url: string): void {
   if (process.env.CRIATIVO_ISOLATED_SERVER === "1") return;
   if (process.platform === "linux" && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return;
+  const safeUrl = isSafeExternalAuthLaunchUrl(url);
+  if (!safeUrl) return;
   try {
     if (process.platform === "win32") {
       // rundll32 passa a URL inteira por argv sem cmd.exe cortar query params no '&'
-      spawn("rundll32.exe", ["url.dll,FileProtocolHandler", url], {
+      spawn("rundll32.exe", ["url.dll,FileProtocolHandler", safeUrl], {
         detached: true,
         stdio: "ignore",
         shell: false,
         windowsHide: true,
       }).unref();
     } else if (process.platform === "darwin") {
-      spawn("open", [url], { detached: true, stdio: "ignore", shell: false }).unref();
+      spawn("open", ["--", safeUrl], { detached: true, stdio: "ignore", shell: false }).unref();
     } else {
-      spawn("xdg-open", [url], { detached: true, stdio: "ignore", shell: false }).unref();
+      spawn("xdg-open", ["--", safeUrl], { detached: true, stdio: "ignore", shell: false }).unref();
     }
   } catch {
     // fallback silencioso caso ambiente headless bloqueie abertura do navegador

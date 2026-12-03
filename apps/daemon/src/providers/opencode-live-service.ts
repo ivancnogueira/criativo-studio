@@ -177,12 +177,12 @@ export class OpenCodeLiveService {
       return { detected: false, version: null, executable: null, modelos: [] };
     }
 
-    const hasApiKey = Boolean(this.vault?.getSecret("opencode_api_key"));
+    const hasApiKey = Boolean(this.vault?.tryGetSecret("opencode_api_key"));
     const isCmd = process.platform === "win32" && /\.(cmd|bat)$/i.test(executable);
 
     let models: ModeloProvedorInfo[] = [];
     try {
-      const apiKey = this.vault?.getSecret("opencode_api_key");
+      const apiKey = this.vault?.tryGetSecret("opencode_api_key");
       const isoEnv = this.buildIsolatedOpenCodeEnv(false, apiKey);
       const catalogEnv: NodeJS.ProcessEnv = {
         ...process.env,
@@ -356,7 +356,7 @@ export class OpenCodeLiveService {
       isLight ? ".light-cwd" : "opencode-sandbox"
     );
     mkdirSync(sandboxCwd, { recursive: true });
-    const apiKey = this.vault?.getSecret("opencode_api_key");
+    const apiKey = this.vault?.tryGetSecret("opencode_api_key");
     const resolvedMcpServers = isLight
       ? []
       : Array.isArray(input.mcpServers)

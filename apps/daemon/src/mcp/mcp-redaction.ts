@@ -5,6 +5,34 @@ import type { McpServidorConfig } from "@criativo/contracts";
  */
 export const SECRET_REDACTED_PLACEHOLDER = "[SEGREDO_REDIGIDO]";
 
+const APPROVAL_PROTECTED_TOOLS = new Set([
+  "fs_delete",
+  "delete_agent",
+  "cua_execute",
+  "publish_site",
+  "replace_site",
+  "delete_site",
+]);
+
+/**
+ * Remove sinalizadores de aprovação humana forjados em argumentos vindos diretamente de um LLM (SEC-C03).
+ */
+export function stripUntrustedLlmApprovalArgs(
+  toolName: string,
+  args: Record<string, unknown>,
+  trustedHumanApproved = false,
+): Record<string, unknown> {
+  if (trustedHumanApproved || !APPROVAL_PROTECTED_TOOLS.has(toolName)) {
+    return args;
+  }
+  const clean: Record<string, unknown> = { ...args };
+  delete clean.confirmed_by_human;
+  delete clean.confirmedByHuman;
+  delete clean.aprovadoPorHumano;
+  delete clean.aprovado_por_humano;
+  return clean;
+}
+
 /**
  * Máscara de exibição segura para UI/agentes sem vazar valores reais do Cofre.
  */

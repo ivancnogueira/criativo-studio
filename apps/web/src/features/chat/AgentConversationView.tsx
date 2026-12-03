@@ -47,8 +47,11 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
 
   const {
     messagesScrollRef,
+    messagesContentRef,
     messagesEndRef,
     prevScrollHeightRef,
+    handleMessagesScroll,
+    snapScrollToBottomInstant,
     channelMembers,
     agentAvatar,
     isWorking,
@@ -84,71 +87,79 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
         {/* Área de mensagens rolável */}
         <div
           ref={messagesScrollRef}
-          className="relative flex-1 overflow-y-auto px-5 py-5 space-y-5"
+          onScroll={handleMessagesScroll}
+          className="relative flex-1 overflow-y-auto px-5 py-5"
         >
-          {pagination?.has_older && onLoadOlderMessages && (
-            <div className="flex justify-center">
-              <button
-                type="button"
-                disabled={pagination.loading_older}
-                onClick={async () => {
-                  if (messagesScrollRef.current) {
-                    prevScrollHeightRef.current = messagesScrollRef.current.scrollHeight;
-                  }
-                  await onLoadOlderMessages();
-                }}
-                className="inline-flex items-center gap-1 rounded-full border border-studio bg-studio-surface px-4 py-1 text-[12px] font-semibold text-studio-secondary transition hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
+          <div
+            ref={messagesContentRef}
+            className={mensagens.length === 0 ? "h-full flex flex-col" : "space-y-5"}
+          >
+            {pagination?.has_older && onLoadOlderMessages && (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  disabled={pagination.loading_older}
+                  onClick={async () => {
+                    if (messagesScrollRef.current) {
+                      prevScrollHeightRef.current = messagesScrollRef.current.scrollHeight;
+                    }
+                    await onLoadOlderMessages();
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-studio bg-studio-surface px-4 py-1 text-[12px] font-semibold text-studio-secondary transition hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
+                >
+                  <ChevronUp className="h-3.5 w-3.5" />
+                  <span>
+                    {pagination.loading_older ? "Carregando anteriores..." : "Carregar anteriores"}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {mensagens.length === 0 ? (
+              <div
+                className={`h-full flex flex-col items-center justify-center text-center mx-auto ${
+                  emptyStateFooter ? "max-w-2xl w-full" : "max-w-md"
+                }`}
               >
-                <ChevronUp className="h-3.5 w-3.5" />
-                <span>
-                  {pagination.loading_older ? "Carregando anteriores..." : "Carregar anteriores"}
-                </span>
-              </button>
-            </div>
-          )}
+                {mode === "channel" ? (
+                  <ChannelMascoteCluster members={channelMembers} size={64} />
+                ) : (
+                  <MascoteAvatar
+                    avatar={agentAvatar}
+                    agentKey={agente?.agente_id}
+                    size={68}
+                    animated={isWorking}
+                    trackCursor
+                    mood={liveMood}
+                    activity={liveActivity}
+                  />
+                )}
+                <h3 className="text-[17px] font-semibold text-studio-primary mt-4">{titleName}</h3>
+                <p className="text-[12.5px] text-studio-muted mt-1 max-w-md">
+                  {mode === "channel"
+                    ? "Envie um briefing para coordenar todos os especialistas deste canal simultaneamente."
+                    : `${agente?.papel}. Envie um tema ou anexe referências ImagePaths em + abaixo.`}
+                </p>
+                {emptyStateFooter}
+              </div>
+            ) : (
+              mensagens.map((msg) => (
+                <ChatMessageItem key={msg.mensagem_id} msg={msg} ctrl={ctrl} props={props} />
+              ))
+            )}
 
-          {mensagens.length === 0 ? (
-            <div
-              className={`h-full flex flex-col items-center justify-center text-center mx-auto ${
-                emptyStateFooter ? "max-w-2xl w-full" : "max-w-md"
-              }`}
-            >
-              {mode === "channel" ? (
-                <ChannelMascoteCluster members={channelMembers} size={64} />
-              ) : (
-                <MascoteAvatar
-                  avatar={agentAvatar}
-                  agentKey={agente?.agente_id}
-                  size={68}
-                  animated={isWorking}
-                  trackCursor
-                  mood={liveMood}
-                  activity={liveActivity}
-                />
-              )}
-              <h3 className="text-[17px] font-semibold text-studio-primary mt-4">{titleName}</h3>
-              <p className="text-[12.5px] text-studio-muted mt-1 max-w-md">
-                {mode === "channel"
-                  ? "Envie um briefing para coordenar todos os especialistas deste canal simultaneamente."
-                  : `${agente?.papel}. Envie um tema ou anexe referências ImagePaths em + abaixo.`}
-              </p>
-              {emptyStateFooter}
-            </div>
-          ) : (
-            mensagens.map((msg) => (
-              <ChatMessageItem key={msg.mensagem_id} msg={msg} ctrl={ctrl} props={props} />
-            ))
-          )}
+            <ChatLiveActivityAndCards ctrl={ctrl} props={props} />
 
-          <ChatLiveActivityAndCards ctrl={ctrl} props={props} />
-
-          <div ref={messagesEndRef} />
+            <div ref={messagesEndRef} />
+          </div>
 
           {pagination?.has_newer && onJumpToLatest && (
             <div className="sticky bottom-2 flex justify-center pointer-events-none">
               <button
                 type="button"
-                onClick={() => void onJumpToLatest()}
+                onClick={() => {
+                  void Promise.resolve(onJumpToLatest()).finally(() => snapScrollToBottomInstant());
+                }}
                 className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-studio-info bg-studio-surface px-4 py-1 text-[12px] font-semibold text-studio-primary shadow-studio-popover hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
               >
                 <span>Voltar ao fim</span>

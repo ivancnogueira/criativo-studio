@@ -3,10 +3,11 @@ import { basename, extname, resolve } from "node:path";
 import type { AnexoChat, MensagemChat } from "@criativo/contracts";
 import { extractText } from "unpdf";
 
-const DEFAULT_MAX_PDF_CHARS = 24_000;
-const HISTORY_MAX_PDF_CHARS = 16_000;
-const DEFAULT_MAX_PDF_PAGES = 25;
-const MAX_PDF_FILE_BYTES = 20 * 1024 * 1024;
+const DEFAULT_MAX_PDF_CHARS = 32_000;
+const HISTORY_MAX_PDF_CHARS = 18_000;
+const DEFAULT_CONTEXT_MAX_PDF_PAGES = 40;
+const MAX_PDF_FILE_BYTES = 60 * 1024 * 1024;
+const MAX_HARD_PDF_PAGES_GUARD = 2_000;
 const MAX_ATTACHED_PDFS_PER_TURN = 3;
 const MAX_HISTORY_PDFS_PER_TURN = 2;
 
@@ -14,6 +15,10 @@ export interface PdfExtractionResult {
   ok: boolean;
   text: string;
   totalPages: number;
+  startPage: number;
+  endPage: number;
+  hasMorePages: boolean;
+  nextStartPage: number | null;
   truncated: boolean;
   error?: string;
 }
@@ -39,66 +44,120 @@ function normalizeExtractedPageText(raw: string): string {
 
 export async function extractPdfTextFromFile(
   absPath: string,
-  opts?: { maxChars?: number; maxPages?: number },
+  opts?: { maxChars?: number; maxPages?: number; startPage?: number; endPage?: number },
 ): Promise<PdfExtractionResult> {
   const maxChars = Math.max(500, Math.floor(opts?.maxChars ?? DEFAULT_MAX_PDF_CHARS));
-  const maxPages = Math.max(1, Math.floor(opts?.maxPages ?? DEFAULT_MAX_PDF_PAGES));
+  const emptyFail = (error: string, totalPages = 0): PdfExtractionResult => ({
+    ok: false,
+    text: "",
+    totalPages,
+    startPage: 0,
+    endPage: 0,
+    hasMorePages: false,
+    nextStartPage: null,
+    truncated: false,
+    error,
+  });
   try {
     if (!existsSync(absPath)) {
-      return { ok: false, text: "", totalPages: 0, truncated: false, error: `Arquivo não encontrado: ${absPath}` };
+      return emptyFail(`Arquivo não encontrado: ${absPath}`);
     }
     const st = statSync(absPath);
     if (!st.isFile()) {
-      return { ok: false, text: "", totalPages: 0, truncated: false, error: `Caminho não é arquivo: ${absPath}` };
+      return emptyFail(`Caminho não é arquivo: ${absPath}`);
     }
     if (st.size > MAX_PDF_FILE_BYTES) {
-      return {
-        ok: false,
-        text: "",
-        totalPages: 0,
-        truncated: false,
-        error: `PDF excede o limite de 20 MB (${Math.round(st.size / (1024 * 1024))} MB).`,
-      };
+      return emptyFail(
+        `PDF excede o limite de 60 MB (${Math.round(st.size / (1024 * 1024))} MB).`,
+      );
     }
 
     const buf = readFileSync(absPath);
     const { totalPages, text: pages } = await extractText(new Uint8Array(buf), { mergePages: false });
+    const effectiveTotal = Math.max(totalPages, pages.length);
+    if (effectiveTotal > MAX_HARD_PDF_PAGES_GUARD) {
+      return emptyFail(
+        `PDF excede o limite de segurança de ${MAX_HARD_PDF_PAGES_GUARD} páginas (${effectiveTotal} páginas detectadas).`,
+        effectiveTotal,
+      );
+    }
+    if (effectiveTotal === 0) {
+      return {
+        ok: true,
+        text: "",
+        totalPages: 0,
+        startPage: 0,
+        endPage: 0,
+        hasMorePages: false,
+        nextStartPage: null,
+        truncated: false,
+      };
+    }
+
+    const requestedStart =
+      typeof opts?.startPage === "number" && Number.isFinite(opts.startPage)
+        ? Math.max(1, Math.floor(opts.startPage))
+        : 1;
+    if (requestedStart > effectiveTotal) {
+      return emptyFail(
+        `Página inicial ${requestedStart} excede o total de páginas do PDF (${effectiveTotal}).`,
+        effectiveTotal,
+      );
+    }
+
+    let targetEnd = effectiveTotal;
+    if (typeof opts?.endPage === "number" && Number.isFinite(opts.endPage)) {
+      targetEnd = Math.min(effectiveTotal, Math.max(requestedStart, Math.floor(opts.endPage)));
+    } else if (typeof opts?.maxPages === "number" && Number.isFinite(opts.maxPages)) {
+      targetEnd = Math.min(effectiveTotal, requestedStart + Math.max(1, Math.floor(opts.maxPages)) - 1);
+    }
+
     const parts: string[] = [];
     let currentLen = 0;
-    let truncated = pages.length > maxPages;
+    let lastIncludedPage = requestedStart - 1;
+    let cutByBudget = false;
 
-    const limitPages = Math.min(pages.length, maxPages);
-    for (let i = 0; i < limitPages; i += 1) {
-      const cleaned = normalizeExtractedPageText(pages[i] ?? "");
-      if (!cleaned) continue;
-      const section = `--- Página ${i + 1} ---\n${cleaned}`;
+    for (let pageNum = requestedStart; pageNum <= targetEnd; pageNum += 1) {
+      const rawPage = pages[pageNum - 1] ?? "";
+      const cleaned = normalizeExtractedPageText(rawPage);
+      if (!cleaned) {
+        lastIncludedPage = pageNum;
+        continue;
+      }
+      const section = `--- Página ${pageNum} ---\n${cleaned}`;
       const separator = parts.length > 0 ? "\n\n" : "";
       if (currentLen + separator.length + section.length > maxChars) {
-        const remaining = maxChars - currentLen - separator.length;
-        if (remaining > 60) {
-          parts.push(section.slice(0, remaining));
+        if (parts.length === 0) {
+          // Página individual excede o orçamento: inclui fatia máxima e avança para não travar a paginação
+          parts.push(section.slice(0, maxChars));
+          currentLen = maxChars;
+          lastIncludedPage = pageNum;
         }
-        truncated = true;
+        cutByBudget = true;
         break;
       }
       parts.push(section);
       currentLen += separator.length + section.length;
+      lastIncludedPage = pageNum;
     }
+
+    const finalEndPage = Math.max(requestedStart, lastIncludedPage);
+    const hasMorePages = finalEndPage < effectiveTotal;
+    const nextStartPage = hasMorePages ? finalEndPage + 1 : null;
+    const truncated = cutByBudget || hasMorePages;
 
     return {
       ok: true,
       text: parts.join("\n\n"),
-      totalPages,
+      totalPages: effectiveTotal,
+      startPage: requestedStart,
+      endPage: finalEndPage,
+      hasMorePages,
+      nextStartPage,
       truncated,
     };
   } catch (err) {
-    return {
-      ok: false,
-      text: "",
-      totalPages: 0,
-      truncated: false,
-      error: err instanceof Error ? err.message : String(err),
-    };
+    return emptyFail(err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -157,12 +216,18 @@ export async function buildPdfAttachmentsContextBlock(
     const absPath = resolve(workspaceRoot, anexo.caminho_relativo);
     if (!existsSync(absPath)) continue;
     const perFileMax = Math.max(1_000, Math.min(budgetRemaining, totalBudget));
-    const res = await extractPdfTextFromFile(absPath, { maxChars: perFileMax });
+    const res = await extractPdfTextFromFile(absPath, {
+      maxChars: perFileMax,
+      maxPages: DEFAULT_CONTEXT_MAX_PDF_PAGES,
+    });
     const displayName = anexo.nome?.trim() || basename(absPath);
 
     if (res.ok && res.text.trim().length > 0) {
       extractedCount += 1;
-      const suffix = res.truncated ? "\n[Conteúdo PDF truncado ao limite do turno]" : "";
+      const suffix =
+        res.truncated || res.hasMorePages
+          ? `\n[Conteúdo PDF parcialmente extraído: páginas ${res.startPage}–${res.endPage} de ${res.totalPages}. Para ler as páginas restantes, chame fs_read com path="${absPath}" e startPage=${res.nextStartPage ?? res.endPage + 1}]`
+          : "";
       const header = fromHistory
         ? `[Conteúdo extraído do PDF presente no contexto recente da conversa "${displayName}" (${res.totalPages} página(s)) — arquivo: ${absPath}]`
         : `[Conteúdo extraído automaticamente do PDF anexado "${displayName}" (${res.totalPages} página(s)) — arquivo: ${absPath}]`;

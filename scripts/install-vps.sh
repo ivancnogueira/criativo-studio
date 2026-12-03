@@ -54,10 +54,29 @@ mkdir -p "$APP_DIR" "$DATA_DIR" "$ENV_DIR" /run/criativo
 chown -R "$APP_USER:$APP_USER" "$DATA_DIR" /run/criativo
 
 echo "==> [4/6] Copiando e compilando CriativoOS..."
-cp -a "$REPO_SOURCE_DIR"/. "$APP_DIR"/
+tar -C "$REPO_SOURCE_DIR" \
+  --exclude='.git' \
+  --exclude='.env' \
+  --exclude='.env.*' \
+  --exclude='./dados' \
+  --exclude='./apps/daemon/dados' \
+  --exclude='./conteudos' \
+  --exclude='./recursos' \
+  --exclude='./saidas' \
+  --exclude='./previas' \
+  --exclude='./logs' \
+  --exclude='./servidores' \
+  --exclude='./updates' \
+  --exclude='./.planning' \
+  --exclude='./.documentos' \
+  --exclude='./node_modules' \
+  -cf - . | tar -C "$APP_DIR" -xf -
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
 
-su -s /bin/bash "$APP_USER" -c "cd '$APP_DIR' && npm ci --omit=dev && npm run build && npm run build --workspace=apps/web && node scripts/configurar-local.mjs"
+su -s /bin/bash "$APP_USER" -c "cd '$APP_DIR' && npm ci --include=dev --no-audit --no-fund && npm run build && npm run build --workspace=apps/web && npm prune --omit=dev && node scripts/configurar-local.mjs --sem-build"
+rm -f "$APP_DIR/.env"
+chown -R root:root "$APP_DIR"
+chown -R "$APP_USER:$APP_USER" "$DATA_DIR" /run/criativo "/home/${APP_USER}"
 
 # Pré-instala em best-effort o binário standalone oficial do Antigravity CLI para descoberta real de modelos via ACP
 (
@@ -83,14 +102,16 @@ su -s /bin/bash "$APP_USER" -c "cd '$APP_DIR' && npm ci --omit=dev && npm run bu
     MANIFEST_JSON="$(curl -fsSL "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_${AGY_CDN_ARCH}.json" 2>/dev/null || true)"
     CDN_URL="$(printf '%s' "$MANIFEST_JSON" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{console.log(JSON.parse(d).url||'')}catch{}})" || true)"
     CDN_VER="$(printf '%s' "$MANIFEST_JSON" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{console.log(String(JSON.parse(d).version||'').replace(/^v/i,''))}catch{}})" || true)"
-    if [[ -n "$CDN_URL" ]] && curl -fsSL "$CDN_URL" -o "${AGY_TMP}/agy-cdn.tar.gz" 2>/dev/null; then
+    if [[ "$CDN_URL" =~ ^https:// ]] && curl -fsSL "$CDN_URL" -o "${AGY_TMP}/agy-cdn.tar.gz" 2>/dev/null; then
       mkdir -p "${AGY_TMP}/cdn-out"
       tar -xzf "${AGY_TMP}/agy-cdn.tar.gz" -C "${AGY_TMP}/cdn-out" 2>/dev/null || true
       AGY_BIN="$(find "${AGY_TMP}/cdn-out" -type f \( -name "antigravity" -o -name "agy" \) | head -n 1 || true)"
       if [[ -n "$CDN_VER" ]]; then AGY_VER="$CDN_VER"; fi
     fi
   fi
-  AGY_VER="${AGY_VER:-latest}"
+  if [[ ! "$AGY_VER" =~ ^[0-9A-Za-z._-]+$ ]]; then
+    AGY_VER="latest"
+  fi
   AGY_DEST="${AGY_HOME}/CriativoStudio/provider-runtimes/antigravity/${AGY_ARCH}/${AGY_VER}/bin"
   if [[ -n "$AGY_BIN" && -s "$AGY_BIN" ]]; then
     mkdir -p "$AGY_DEST"
@@ -104,14 +125,20 @@ su -s /bin/bash "$APP_USER" -c "cd '$APP_DIR' && npm ci --omit=dev && npm run bu
 echo "==> [5/6] Configurando Cofre Mestre e variaveis de ambiente..."
 if [[ ! -f "$ENV_FILE" ]]; then
   MASTER_KEY="$(openssl rand -hex 32)"
-  cat > "$ENV_FILE" <<EOF
+  ACCESS_TOKEN="$(openssl rand -hex 32)"
+  (
+    umask 077
+    cat > "$ENV_FILE" <<EOF
 NODE_ENV=production
 PORT=3000
-HOST=0.0.0.0
+HOST=127.0.0.1
 CRIATIVO_DB_PATH=/var/lib/criativo/criativo.db
+CRIATIVO_USER_DATA_DIR=/var/lib/criativo
 CRIATIVO_SOCKET_PATH=/run/criativo/control.sock
 CRIATIVO_VAULT_KEY=$MASTER_KEY
+CRIATIVO_SERVER_ACCESS_TOKEN=$ACCESS_TOKEN
 EOF
+  )
   chmod 600 "$ENV_FILE"
   chown "$APP_USER:$APP_USER" "$ENV_FILE"
 fi

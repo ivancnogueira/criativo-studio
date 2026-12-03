@@ -568,7 +568,7 @@ export class ShowcaseSiteService {
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "SAMEORIGIN",
       "Content-Security-Policy":
-        "default-src 'self' 'unsafe-inline' data: blob:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; frame-ancestors 'self';",
+        "sandbox allow-scripts allow-forms; default-src http: https: data: blob: 'unsafe-inline'; img-src http: https: data: blob:; media-src http: https: data: blob:; connect-src 'none'; form-action 'none'; frame-ancestors 'self';",
       "Cache-Control": "no-cache",
     });
     res.end(content);
@@ -591,8 +591,8 @@ export function executeShowcaseTool(
   args: Record<string, unknown>,
   ctx?: { agenteId?: string | null; aprovadoPorHumano?: boolean },
 ): Record<string, unknown> {
-  const aprovadoPorHumano =
-    ctx?.aprovadoPorHumano === true || args.aprovadoPorHumano === true;
+  // Somente o contexto confiável do servidor (confirmação humana real) autoriza publicação/exclusão.
+  const aprovadoPorHumano = ctx?.aprovadoPorHumano === true;
 
   switch (toolName) {
     case "list_sites":

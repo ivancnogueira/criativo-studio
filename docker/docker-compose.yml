@@ -5,15 +5,24 @@ services:
       dockerfile: docker/Dockerfile
     container_name: criativo-ai-studio-online
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 4g
+    pids_limit: 512
     ports:
-      - "${PORT:-3000}:3000"
+      # Exposto apenas em loopback por padrao; publique externamente via proxy reverso TLS (Caddy/Nginx)
+      - "127.0.0.1:${PORT:-3000}:3000"
     environment:
       NODE_ENV: production
       PORT: "3000"
       HOST: "0.0.0.0"
       CRIATIVO_DB_PATH: /data/criativo.db
-      CRIATIVO_SOCKET_PATH: /tmp/criativo-control.sock
+      CRIATIVO_USER_DATA_DIR: /data
+      CRIATIVO_SOCKET_PATH: /run/criativo/control.sock
       CRIATIVO_VAULT_KEY: ${CRIATIVO_VAULT_KEY:?Defina CRIATIVO_VAULT_KEY no .env ou ambiente antes de iniciar}
+      CRIATIVO_SERVER_ACCESS_TOKEN: ${CRIATIVO_SERVER_ACCESS_TOKEN:?Defina CRIATIVO_SERVER_ACCESS_TOKEN (ex.: openssl rand -hex 32) antes de iniciar}
     volumes:
       - criativo_dados:/data
 

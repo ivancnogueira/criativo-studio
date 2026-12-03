@@ -20,15 +20,34 @@ import { executeRequestFolderAccessTool } from "../src/server/tools/phase14-fold
 import { isAgentAuthorizedForStudioTool } from "../src/server/tools/studio-tool-auth.ts";
 
 function buildMinimalTextPdf(sampleText: string): Buffer {
-  const escaped = sampleText.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-  const streamContent = `BT\n/F1 14 Tf\n72 720 Td\n(${escaped}) Tj\nET`;
-  const objects = [
-    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
-    `4 0 obj\n<< /Length ${Buffer.byteLength(streamContent, "utf8")} >>\nstream\n${streamContent}\nendstream\nendobj\n`,
-    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
-  ];
+  return buildMultiPageTextPdf([sampleText]);
+}
+
+function buildMultiPageTextPdf(pageTexts: string[]): Buffer {
+  const objects: string[] = [];
+  // 1: Catalog, 2: Pages, 3: Font, depois pares (PageObj, ContentObj)
+  const pageCount = pageTexts.length;
+  const kidsRefs: string[] = [];
+  for (let i = 0; i < pageCount; i += 1) {
+    const pageObjId = 4 + i * 2;
+    kidsRefs.push(`${pageObjId} 0 R`);
+  }
+  objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  objects.push(`2 0 obj\n<< /Type /Pages /Kids [${kidsRefs.join(" ")}] /Count ${pageCount} >>\nendobj\n`);
+  objects.push("3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
+
+  for (let i = 0; i < pageCount; i += 1) {
+    const pageObjId = 4 + i * 2;
+    const contentObjId = pageObjId + 1;
+    const escaped = pageTexts[i]!.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+    const streamContent = `BT\n/F1 12 Tf\n72 720 Td\n(${escaped}) Tj\nET`;
+    objects.push(
+      `${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contentObjId} 0 R /Resources << /Font << /F1 3 0 R >> >> >>\nendobj\n`,
+    );
+    objects.push(
+      `${contentObjId} 0 obj\n<< /Length ${Buffer.byteLength(streamContent, "utf8")} >>\nstream\n${streamContent}\nendstream\nendobj\n`,
+    );
+  }
 
   let body = "%PDF-1.4\n";
   const offsets: number[] = [0];
@@ -310,5 +329,141 @@ test("Fase 60.4: selectBalancedVisualAssets ignora PDF e collectContextualPdfAtt
     if (prevSkip === undefined) delete process.env.CRIATIVO_SKIP_LOCAL_PROBE;
     else process.env.CRIATIVO_SKIP_LOCAL_PROBE = prevSkip;
     rmSync(ws, { recursive: true, force: true });
+  }
+});
+
+test("Fase 60.5: fs_read lê PDFs grandes (>25 páginas) integralmente e com paginação startPage/endPage + offsetBytes em texto", async () => {
+  const ws = mkdtempSync(join(tmpdir(), "crv-ph60-bigpdf-ws-"));
+  const extDir = mkdtempSync(join(tmpdir(), "crv-ph60-bigpdf-ext-"));
+  const prevSkip = process.env.CRIATIVO_SKIP_LOCAL_PROBE;
+  process.env.CRIATIVO_SKIP_LOCAL_PROBE = "1";
+
+  const pages60 = Array.from({ length: 60 }, (_, idx) => {
+    const n = idx + 1;
+    return `Capitulo ${n}: Conteudo integral da pagina ${n} sobre recursos e processo.`;
+  });
+  const bigPdfPath = join(extDir, "apostila-60-paginas.pdf");
+  writeFileSync(bigPdfPath, buildMultiPageTextPdf(pages60));
+
+  const bigTxtPath = join(extDir, "relatorio-grande.txt");
+  const bigTxt = Array.from({ length: 120 }, (_, i) => `BLOCO_${String(i + 1).padStart(3, "0")}_${"x".repeat(40)}`).join("\n");
+  writeFileSync(bigTxtPath, bigTxt, "utf8");
+
+  const rt = await createDaemonServer({
+    workspaceRoot: ws,
+    dbPath: join(ws, "ph60-5.sqlite"),
+    port: 0,
+    bypassLicense: true,
+    autoStartLoops: false,
+    controlSocketPath: null,
+  });
+
+  try {
+    const now = new Date().toISOString();
+    rt.db.connection
+      .prepare(`UPDATE projecao_agentes SET config_json = ?, atualizado_em = ? WHERE agente_id = ?;`)
+      .run(
+        JSON.stringify({ allowed_folders: [{ path: extDir, mode: "read", added_at: now }] }),
+        now,
+        "estrategista",
+      );
+
+    // 1. Sem teto artificial de 25 páginas: lê todas as 60 páginas numa chamada quando cabem em maxBytes
+    const fullRead = (await executeFilesystemTool(
+      "fs_read",
+      { path: bigPdfPath },
+      { db: rt.db, agenteId: "estrategista", workspaceRoot: ws },
+    )) as {
+      ok: boolean;
+      startPage: number;
+      endPage: number;
+      totalPages: number;
+      hasMorePages: boolean;
+      nextStartPage: number | null;
+      truncated: boolean;
+      content: string;
+    };
+    assert.equal(fullRead.ok, true);
+    assert.equal(fullRead.totalPages, 60);
+    assert.equal(fullRead.startPage, 1);
+    assert.equal(fullRead.endPage, 60);
+    assert.equal(fullRead.hasMorePages, false);
+    assert.equal(fullRead.nextStartPage, null);
+    assert.equal(fullRead.truncated, false);
+    assert.match(fullRead.content, /Capitulo 1:/);
+    assert.match(fullRead.content, /Capitulo 60:/);
+
+    // 2. Paginação explícita startPage=26..60
+    const secondHalf = (await executeFilesystemTool(
+      "fs_read",
+      { path: bigPdfPath, startPage: 26, endPage: 60 },
+      { db: rt.db, agenteId: "estrategista", workspaceRoot: ws },
+    )) as {
+      ok: boolean;
+      startPage: number;
+      endPage: number;
+      totalPages: number;
+      hasMorePages: boolean;
+      content: string;
+    };
+    assert.equal(secondHalf.ok, true);
+    assert.equal(secondHalf.startPage, 26);
+    assert.equal(secondHalf.endPage, 60);
+    assert.equal(secondHalf.hasMorePages, false);
+    assert.equal(secondHalf.content.includes("Capitulo 25:"), false);
+    assert.match(secondHalf.content, /Capitulo 26:/);
+    assert.match(secondHalf.content, /Capitulo 60:/);
+
+    // 3. Paginação automática por orçamento pequeno (maxBytes=1400) cobrindo de 1 a 60 sem perder páginas
+    let cursor: number | null = 1;
+    let combined = "";
+    let loops = 0;
+    while (cursor !== null && loops < 30) {
+      loops += 1;
+      const chunk = (await executeFilesystemTool(
+        "fs_read",
+        { path: bigPdfPath, startPage: cursor, maxBytes: 1400 },
+        { db: rt.db, agenteId: "estrategista", workspaceRoot: ws },
+      )) as {
+        ok: boolean;
+        startPage: number;
+        endPage: number;
+        hasMorePages: boolean;
+        nextStartPage: number | null;
+        content: string;
+      };
+      assert.equal(chunk.ok, true);
+      assert.ok(chunk.endPage >= chunk.startPage);
+      combined += "\n" + chunk.content;
+      cursor = chunk.nextStartPage;
+    }
+    assert.equal(cursor, null);
+    assert.match(combined, /Capitulo 1:/);
+    assert.match(combined, /Capitulo 30:/);
+    assert.match(combined, /Capitulo 60:/);
+
+    // 4. Paginação em texto grande via offsetBytes
+    let offset: number | null = 0;
+    let rebuiltTxt = "";
+    let txtLoops = 0;
+    while (offset !== null && txtLoops < 20) {
+      txtLoops += 1;
+      const part = (await executeFilesystemTool(
+        "fs_read",
+        { path: bigTxtPath, offsetBytes: offset, maxBytes: 1200 },
+        { db: rt.db, agenteId: "estrategista", workspaceRoot: ws },
+      )) as { ok: boolean; nextOffsetBytes: number | null; content: string };
+      assert.equal(part.ok, true);
+      rebuiltTxt += part.content;
+      offset = part.nextOffsetBytes;
+    }
+    assert.equal(offset, null);
+    assert.equal(rebuiltTxt, bigTxt);
+  } finally {
+    await rt.close().catch(() => {});
+    if (prevSkip === undefined) delete process.env.CRIATIVO_SKIP_LOCAL_PROBE;
+    else process.env.CRIATIVO_SKIP_LOCAL_PROBE = prevSkip;
+    rmSync(ws, { recursive: true, force: true });
+    rmSync(extDir, { recursive: true, force: true });
   }
 });

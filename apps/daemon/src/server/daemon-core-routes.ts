@@ -11,6 +11,9 @@ import { AgentWaitStore } from "../waits/agent-wait-store.ts";
 import { AgentWaitsService } from "../waits/agent-waits-service.ts";
 import type { WaVersionFetcher, WhatsAppStudioClient } from "@criativo/whatsapp";
 import { readJsonBody, sendJson } from "./daemon-http-utils.ts";
+import { safeDecodeUriComponent } from "./http-security-headers.ts";
+import { browseLocalFolders } from "./local-folder-browser.ts";
+import { isLoopbackRemoteAddress, pickNativeLocalFolder } from "./native-folder-picker.ts";
 
 export interface DaemonCoreRoutesDeps {
   db: CriativoDatabase;
@@ -34,16 +37,49 @@ export async function tryHandleDaemonCoreRoute(
 ): Promise<boolean> {
   const { db, wsHub, queue, vault, cron, whatsapp, waitStore, waitsService, recoveryReport } = deps;
 
-      // Healthcheck
+      // Healthcheck (sem expor caminho absoluto do filesystem)
       if (method === "GET" && path === "/health") {
         sendJson(res, 200, {
           status: "ok",
           service: "criativo-daemon",
-          dbPath: db.dbPath,
+          dbConfigured: Boolean(db.dbPath),
           websocketClients: wsHub.connectedCount,
           crashRecovery: recoveryReport,
           timestamp: new Date().toISOString(),
         });
+        return true;
+      }
+
+      // Explorador seguro de diretórios do host para o seletor de Pastas Autorizadas na UI web
+      if (method === "GET" && path === "/api/sistema/explorar-pastas") {
+        try {
+          const rawPath = url.searchParams.get("path");
+          const query = url.searchParams.get("q");
+          const snapshot = browseLocalFolders({ rawPath, query });
+          sendJson(res, 200, snapshot);
+        } catch (err) {
+          sendJson(res, 400, {
+            erro: err instanceof Error ? err.message : "Não foi possível explorar este diretório.",
+          });
+        }
+        return true;
+      }
+
+      // Seletor nativo de pastas (somente acesso loopback local, bloqueado em VPS/servidor isolado)
+      if (method === "POST" && path === "/api/sistema/escolher-pasta") {
+        if (
+          process.env.CRIATIVO_ISOLATED_SERVER === "1" ||
+          !isLoopbackRemoteAddress(req.socket?.remoteAddress)
+        ) {
+          sendJson(res, 403, {
+            canceled: true,
+            path: null,
+            erro: "Seletor nativo de pastas disponível apenas em instância local.",
+          });
+          return true;
+        }
+        const picked = await pickNativeLocalFolder();
+        sendJson(res, 200, picked);
         return true;
       }
 
@@ -88,7 +124,11 @@ export async function tryHandleDaemonCoreRoute(
 
       const tarefaActionMatch = path.match(/^\/api\/tarefas\/([^/]+)\/(aprovar|cancelar|retentar)$/);
       if (method === "POST" && tarefaActionMatch) {
-        const tarefaId = decodeURIComponent(tarefaActionMatch[1]);
+        const tarefaId = safeDecodeUriComponent(tarefaActionMatch[1]);
+        if (!tarefaId) {
+          sendJson(res, 400, { erro: "Identificador de tarefa malformado." });
+          return true;
+        }
         const acao = tarefaActionMatch[2];
         const existing = queue.getTask(tarefaId);
         if (!existing) {
@@ -148,7 +188,11 @@ export async function tryHandleDaemonCoreRoute(
 
       const agentUpdateMatch = path.match(/^\/api\/agentes\/([^/]+)$/);
       if (method === "PUT" && agentUpdateMatch) {
-        const agenteId = decodeURIComponent(agentUpdateMatch[1]);
+        const agenteId = safeDecodeUriComponent(agentUpdateMatch[1]);
+        if (!agenteId) {
+          sendJson(res, 400, { erro: "Identificador de agente malformado." });
+          return true;
+        }
         const body = await readJsonBody(req);
         const existing = db.connection
           .prepare(`SELECT * FROM projecao_agentes WHERE agente_id = ?;`)
@@ -173,7 +217,11 @@ export async function tryHandleDaemonCoreRoute(
 
       const agentLogsMatch = path.match(/^\/api\/agentes\/([^/]+)\/logs$/);
       if (method === "GET" && agentLogsMatch) {
-        const agenteId = decodeURIComponent(agentLogsMatch[1]);
+        const agenteId = safeDecodeUriComponent(agentLogsMatch[1]);
+        if (!agenteId) {
+          sendJson(res, 400, { erro: "Identificador de agente malformado." });
+          return true;
+        }
         const logs = db.connection
           .prepare(
             `SELECT * FROM projecao_canal_mensagens WHERE de_agente_id = ? OR para_agente_id = ? ORDER BY enviado_em DESC LIMIT 50;`
@@ -208,7 +256,11 @@ export async function tryHandleDaemonCoreRoute(
 
       const webhookMatch = path.match(/^\/api\/webhooks\/disparo\/([^/]+)$/);
       if (method === "POST" && webhookMatch) {
-        const token = decodeURIComponent(webhookMatch[1]);
+        const token = safeDecodeUriComponent(webhookMatch[1]);
+        if (!token) {
+          sendJson(res, 400, { erro: "Token de webhook malformado." });
+          return true;
+        }
         const tokenHash = createHash("sha256").update(token).digest("hex");
         const webhook = db.connection
           .prepare(
@@ -312,7 +364,9 @@ export async function tryHandleDaemonCoreRoute(
 
       // Vault
       if (method === "GET" && path === "/api/vault/status") {
-        sendJson(res, 200, { chaves: vault.listSecretsMetadata() });
+        const chaves = vault.listSecretsHealth();
+        const chavesIlegiveis = chaves.filter((c) => !c.legivel).map((c) => c.chave_nome);
+        sendJson(res, 200, { chaves, chaves_ilegiveis: chavesIlegiveis });
         return true;
       }
 

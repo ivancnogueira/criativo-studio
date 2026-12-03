@@ -179,14 +179,13 @@ export function sendJson(res: ServerResponse, statusCode: number, body: unknown)
   const payload = JSON.stringify(body);
   res.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type,Authorization,X-Criativo-Server-Id",
+    "X-Content-Type-Options": "nosniff",
   });
   res.end(payload);
 }
 
 const MAX_RAW_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_OVERFLOW_DRAIN_BYTES = 256 * 1024;
 
 export async function readRawBody(
   req: IncomingMessage,
@@ -201,6 +200,10 @@ export async function readRawBody(
     totalBytes += buf.length;
     if (totalBytes > maxBytes) {
       exceeded = true;
+      if (totalBytes - maxBytes > MAX_OVERFLOW_DRAIN_BYTES) {
+        req.pause();
+        break;
+      }
       continue;
     }
     chunks.push(buf);

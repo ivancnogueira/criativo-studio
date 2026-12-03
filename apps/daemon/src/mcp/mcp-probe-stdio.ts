@@ -26,6 +26,19 @@ import {
   redactMcpSecrets,
 } from "./mcp-redaction.ts";
 import { MAX_CAPTURED_TOOLS, STDIO_KILL_GRACE_MS, MAX_STDERR_BYTES, type JsonRpcEnvelope } from "./mcp-probe-helpers.ts";
+import { HARD_BLOCKED_CHILD_ENV_KEYS } from "../engine/sandbox/process-confinement.ts";
+
+const UNSAFE_WIN_BATCH_ARG_PATTERN = /[\r\n&|<>^%!`]/;
+
+export function assertSafeWindowsBatchArgs(args: readonly string[]): void {
+  for (const arg of args) {
+    if (UNSAFE_WIN_BATCH_ARG_PATTERN.test(arg)) {
+      throw new Error(
+        "Argumento MCP bloqueado por segurança: contém metacaracteres de shell incompatíveis com scripts .cmd/.bat no Windows."
+      );
+    }
+  }
+}
 
 export function expandHomeDirectory(inputPath: string): string {
   const trimmed = inputPath.trim();
@@ -111,6 +124,7 @@ export function buildStdioEnvironment(config: McpServidorConfig): Record<string,
   }
 
   for (const passthroughKey of config.envPassthrough ?? []) {
+    if (HARD_BLOCKED_CHILD_ENV_KEYS.has(passthroughKey.trim().toUpperCase())) continue;
     const val = process.env[passthroughKey];
     if (val !== undefined) {
       env[passthroughKey] = val;
@@ -118,6 +132,7 @@ export function buildStdioEnvironment(config: McpServidorConfig): Record<string,
   }
 
   for (const [k, v] of Object.entries(config.env ?? {})) {
+    if (HARD_BLOCKED_CHILD_ENV_KEYS.has(k.trim().toUpperCase())) continue;
     env[k] = v;
   }
 
@@ -206,6 +221,20 @@ export async function probeStdioServer(
   }
 
   const isWinBatch = process.platform === "win32" && /\.(cmd|bat)$/i.test(resolvedCommand);
+  if (isWinBatch) {
+    try {
+      assertSafeWindowsBatchArgs(config.args);
+    } catch (err) {
+      return {
+        status: "failed",
+        toolCount: 0,
+        toolNames: [],
+        needs: null,
+        error: err instanceof Error ? err.message : "Argumento MCP bloqueado.",
+        durationMs: Date.now() - startedAt,
+      };
+    }
+  }
   const spawnCmd = isWinBatch ? process.env.ComSpec || "cmd.exe" : resolvedCommand;
   const spawnArgs = isWinBatch ? ["/d", "/s", "/c", resolvedCommand, ...config.args] : [...config.args];
 

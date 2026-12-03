@@ -182,7 +182,7 @@ export class LocalServerManager {
       .prepare(`SELECT access_token_vault_key FROM projecao_servidores_conectados WHERE server_id = ?;`)
       .get(serverId) as { access_token_vault_key: string | null } | undefined;
     if (!row?.access_token_vault_key) return null;
-    return this.#vault.getSecret(row.access_token_vault_key);
+    return this.#vault.tryGetSecret(row.access_token_vault_key);
   }
 
   getQuotaSummary(requestedKind?: Exclude<ServerConnectionKind, "primary">): ServerQuotaSummary {

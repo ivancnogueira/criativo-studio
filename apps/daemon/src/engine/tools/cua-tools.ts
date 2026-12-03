@@ -57,7 +57,8 @@ export async function executeCuaTool(
     throw new Error(`Ferramenta CUA desconhecida: ${toolName}`);
   }
 
-  const approved = Boolean(ctx.aprovadoPorHumano ?? args.aprovadoPorHumano ?? args.aprovado_por_humano);
+  // Nunca aceitar flags de aprovação vindas dos argumentos do LLM; exige contexto confiável do servidor.
+  const approved = ctx.aprovadoPorHumano === true;
   if (!approved) {
     return {
       ok: false,

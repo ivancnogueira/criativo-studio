@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
@@ -107,17 +107,20 @@ export async function configurarLocal({
       ? await readFile(envExamplePath, "utf8")
       : "NODE_ENV=development\nPORT=3000\nHOST=127.0.0.1\nCRIATIVO_VAULT_KEY=\n";
     if (cofreExistente) {
-      await writeFile(envPath, baseEnv, "utf8");
+      await writeFile(envPath, baseEnv, { encoding: "utf8", mode: 0o600 });
+      if (process.platform !== "win32") await chmod(envPath, 0o600).catch(() => {});
       console.log("  ⚠️ .env criado preservando CRIATIVO_VAULT_KEY vazia por haver cofre_segredos pré-existente.");
     } else {
       const key = randomBytes(32).toString("hex");
       const filled = baseEnv.includes("CRIATIVO_VAULT_KEY=")
         ? baseEnv.replace(/CRIATIVO_VAULT_KEY=.*/g, `CRIATIVO_VAULT_KEY=${key}`)
         : `${baseEnv}\nCRIATIVO_VAULT_KEY=${key}\n`;
-      await writeFile(envPath, filled, "utf8");
+      await writeFile(envPath, filled, { encoding: "utf8", mode: 0o600 });
+      if (process.platform !== "win32") await chmod(envPath, 0o600).catch(() => {});
       console.log("  ✅ .env criado com chave mestra CRIATIVO_VAULT_KEY segura.");
     }
   } else {
+    if (process.platform !== "win32") await chmod(envPath, 0o600).catch(() => {});
     console.log("  ✅ .env preservado (nenhuma credencial alterada).");
   }
 

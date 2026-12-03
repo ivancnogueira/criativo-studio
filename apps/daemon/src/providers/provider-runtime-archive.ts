@@ -482,8 +482,18 @@ export async function downloadAndStageStandaloneArchive(params: {
 
     const verMatch = (res.url || params.downloadUrl).match(/\/download\/(?:rust-)?v?([0-9]+\.[0-9]+\.[0-9][^/]*)\//i);
     const cleanExplicit = params.explicitVersion?.replace(/^v/i, "").trim();
-    const version = cleanExplicit || verMatch?.[1] || "latest";
-    const versionRoot = join(baseDir, params.archFolder, version);
+    const rawVersion = cleanExplicit || verMatch?.[1] || "latest";
+    const version = /^[0-9A-Za-z._-]{1,64}$/.test(rawVersion) && !rawVersion.includes("..") ? rawVersion : "latest";
+    const versionRoot = resolve(baseDir, params.archFolder, version);
+    const relVersionRoot = relative(resolve(baseDir), versionRoot);
+    if (!relVersionRoot || relVersionRoot.startsWith("..") || relVersionRoot.includes(`..${sep}`)) {
+      return {
+        executable: null,
+        version: null,
+        installedNow: false,
+        error: `Segmento de versão inválido ao preparar diretório de runtime para ${params.label}.`,
+      };
+    }
     const finalBinPath = join(versionRoot, "bin", params.binName);
     const packageRoot =
       params.preservePackageTree === true && params.archiveKind !== "raw"

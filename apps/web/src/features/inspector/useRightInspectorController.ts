@@ -65,6 +65,8 @@ export function useRightInspectorController(props: RightInspectorPanelProps) {
   const [newFolderPath, setNewFolderPath] = useState("");
   const [newFolderMode, setNewFolderMode] = useState<"read_write" | "read">("read_write");
   const [folderError, setFolderError] = useState<string | null>(null);
+  const [pickingFolder, setPickingFolder] = useState(false);
+  const [folderBrowserOpen, setFolderBrowserOpen] = useState(false);
   const [autoMemoryDraft, setAutoMemoryDraft] = useState(initialCfg.auto_memory_enabled !== false);
   const [permissionDraft, setPermissionDraft] = useState<PermissionLevel>("workspace");
   const [pendingPermissionModal, setPendingPermissionModal] =
@@ -320,15 +322,36 @@ export function useRightInspectorController(props: RightInspectorPanelProps) {
   };
 
   const handlePickNativeFolder = async () => {
+    if (pickingFolder) return;
+    setFolderError(null);
     const bridge = getCriativoDesktopBridge();
     if (bridge?.pickFolder) {
-      const picked = await bridge.pickFolder();
-      if (!picked.canceled && picked.path) {
-        await handleAddAllowedFolderPath(picked.path, newFolderMode);
-        return;
+      setPickingFolder(true);
+      try {
+        const picked = await bridge.pickFolder();
+        if (!picked.canceled && picked.path) {
+          await handleAddAllowedFolderPath(picked.path, newFolderMode);
+          return;
+        }
+      } catch (err) {
+        setFolderError(
+          err instanceof Error
+            ? err.message
+            : "Não foi possível abrir o seletor de pastas. Cole o caminho manualmente.",
+        );
+      } finally {
+        setPickingFolder(false);
       }
+      setSubView("folders");
+      return;
     }
-    setSubView("folders");
+    // No navegador web (local ou servidor remoto/VPS), abre imediatamente o Explorador de Pastas embutido
+    setFolderBrowserOpen(true);
+  };
+
+  const handleSelectFolderFromBrowser = async (pickedPath: string) => {
+    setFolderBrowserOpen(false);
+    await handleAddAllowedFolderPath(pickedPath, newFolderMode);
   };
 
   const handleRemoveAllowedFolder = async (targetPath: string) => {
@@ -497,6 +520,9 @@ export function useRightInspectorController(props: RightInspectorPanelProps) {
     setNewFolderMode,
     folderError,
     setFolderError,
+    pickingFolder,
+    folderBrowserOpen,
+    setFolderBrowserOpen,
     autoMemoryDraft,
     setAutoMemoryDraft,
     permissionDraft,
@@ -561,6 +587,7 @@ export function useRightInspectorController(props: RightInspectorPanelProps) {
     handleAddMemory,
     handleAddAllowedFolderPath,
     handlePickNativeFolder,
+    handleSelectFolderFromBrowser,
     handleRemoveAllowedFolder,
     exportingTemplate,
     templateExportInfo,

@@ -90,7 +90,6 @@ export async function tryHandlePhase14Routes(ctx: StudioRouteContext): Promise<b
         "Content-Type": exported.mimeType,
         "Content-Disposition": `attachment; filename="${exported.filename}"`,
         "X-Truncated": exported.truncated ? "1" : "0",
-        "Access-Control-Allow-Origin": "*",
         "Access-Control-Expose-Headers": "Content-Disposition, X-Truncated",
       });
       res.end(exported.content);

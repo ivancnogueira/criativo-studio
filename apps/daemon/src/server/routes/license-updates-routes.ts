@@ -174,12 +174,12 @@ export async function tryHandleLicenseAndUpdatesRoutes(ctx: StudioRouteContext):
       return true;
     }
     const body = await readJsonBody(req);
+    // Nunca aceitar target_product_dir via HTTP (SEC-C08): aplica sempre no productRoot autorizado do daemon.
     const status = await deps.autoUpdateService.downloadAndApplyUpdate({
       platform:
         typeof body.platform === "string"
           ? (body.platform as "win32" | "darwin" | "linux" | "vps-tarball")
           : undefined,
-      targetProductDir: typeof body.target_product_dir === "string" ? body.target_product_dir : undefined,
       restartAfterApply: body.restart === true,
       forceRestart: body.force === true,
     });

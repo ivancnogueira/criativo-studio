@@ -9,7 +9,11 @@ import type { CriativoDatabase } from "../../database/client.ts";
 import type { CatalogService } from "../../marketplace/catalog-service.ts";
 import type { SkillsManager } from "../../marketplace/skills-manager.ts";
 import type { McpGateway, McpOAuthRequiredNotice } from "../../mcp/mcp-gateway.ts";
-import { redactMcpPayload, redactMcpSecrets } from "../../mcp/mcp-redaction.ts";
+import {
+  redactMcpPayload,
+  redactMcpSecrets,
+  stripUntrustedLlmApprovalArgs,
+} from "../../mcp/mcp-redaction.ts";
 import type { FifoQueueManager } from "../../queue/fifo-queue.ts";
 import {
   assertAgentPermissionForPath,
@@ -101,15 +105,22 @@ export async function executeAgentToolCall(
       const governance = readAgentGovernance(deps.db, context.agenteId);
       const effectiveRoot = deps.workspaceRoot ?? process.cwd();
 
-      return await executePhase15ToolCall(
+      const trustedHumanApproved = Boolean(payloadRec.aprovadoPorHumano);
+      const safePhase15Args = stripUntrustedLlmApprovalArgs(
         call.name,
         call.arguments,
+        trustedHumanApproved,
+      );
+
+      return await executePhase15ToolCall(
+        call.name,
+        safePhase15Args,
         {
           agenteId: context.agenteId,
           canalId,
           permissionLevel: governance.permissionLevel,
           browserProfileId: governance.browserProfileId,
-          aprovadoPorHumano: Boolean(payloadRec.aprovadoPorHumano),
+          aprovadoPorHumano: trustedHumanApproved,
           generatedArtifacts: context.generatedArtifacts,
         },
         {
@@ -222,7 +233,14 @@ export async function executeAgentToolCall(
       });
     }
     if (deps.customTools[call.name]) {
-      const customResult = await deps.customTools[call.name](call.arguments, {
+      const payloadRec = (context.tarefa.payload ?? {}) as Record<string, unknown>;
+      const trustedCustomApproval = Boolean(payloadRec.aprovadoPorHumano || context.wokenWaitsBlock);
+      const safeCustomArgs = stripUntrustedLlmApprovalArgs(
+        call.name,
+        call.arguments,
+        trustedCustomApproval,
+      );
+      const customResult = await deps.customTools[call.name](safeCustomArgs, {
         tarefa: context.tarefa,
         agenteId: context.agenteId,
       });

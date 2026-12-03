@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { loadavg } from "node:os";
 import { dirname } from "node:path";
 import type { CriativoDatabase } from "../database/client.ts";
+import { readPackageVersion } from "../license/license-sync-helpers.ts";
 import type { FifoQueueManager } from "../queue/fifo-queue.ts";
 
 export interface ControlSocketOptions {
@@ -52,7 +53,7 @@ export class ControlSocketServer {
 
       this.sendJson(res, 200, {
         status: "ok",
-        version: "1.0.0",
+        version: process.env.CRIATIVO_APP_VERSION?.trim() || readPackageVersion(),
         uptime_sec: Math.round((Date.now() - this.startedAt) / 1000),
         cpu_load_1m: Number(loadavg()[0].toFixed(2)),
         memoria_rss_mb: Math.round(mem.rss / 1024 / 1024),

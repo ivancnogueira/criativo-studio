@@ -81,6 +81,25 @@ export async function probeHttpServer(
     };
   }
 
+  const hostLower = parsedUrl.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (
+    hostLower === "169.254.169.254" ||
+    hostLower === "metadata.google.internal" ||
+    hostLower === "metadata" ||
+    hostLower === "fd00:ec2::254" ||
+    hostLower === "::ffff:a9fe:a9fe" ||
+    hostLower === "::ffff:169.254.169.254"
+  ) {
+    return {
+      status: "failed",
+      toolCount: 0,
+      toolNames: [],
+      needs: null,
+      error: "Endpoint de metadados de nuvem bloqueado por política anti-SSRF no transporte MCP HTTP.",
+      durationMs: Date.now() - startedAt,
+    };
+  }
+
   const fetchFn = options.fetchImpl ?? fetch;
   const controller = new AbortController();
   const timer = setTimeout(() => {
@@ -383,7 +402,12 @@ export async function tryLegacySseHandshakeEndpoint(
         buffer += decoder.decode(value, { stream: true });
         const endpointRel = extractSseEndpointEvent(buffer);
         if (endpointRel) {
-          return new URL(endpointRel, baseUrl).toString();
+          const resolvedEndpoint = new URL(endpointRel, baseUrl);
+          const expectedOrigin = new URL(baseUrl).origin;
+          if (resolvedEndpoint.origin !== expectedOrigin) {
+            return null;
+          }
+          return resolvedEndpoint.toString();
         }
       }
     } finally {

@@ -139,12 +139,13 @@ export function ChatVisualReply({
       }
 
       if (method === "ui/update-model-context") {
-        const text =
+        const rawText =
           typeof params.text === "string"
             ? params.text.trim()
             : typeof params.context === "string"
               ? params.context.trim()
               : JSON.stringify(params);
+        const text = rawText.slice(0, 4096);
         setHasActiveContext(Boolean(text));
         onUpdatePageContext?.(text);
         replyRpc({ ok: true });

@@ -44,11 +44,21 @@ export function resolveVaultKeyOrThrow(
   keyNames: string[],
   providerLabel: string
 ): string {
+  const unreadableKeys: string[] = [];
   for (const keyName of keyNames) {
-    const val = vault.getSecret(keyName);
-    if (val && val.trim().length > 0) {
-      return val.trim();
+    const res = vault.getSecretSafe(keyName);
+    if (!res.ok) {
+      unreadableKeys.push(keyName);
+      continue;
     }
+    if (res.value && res.value.trim().length > 0) {
+      return res.value.trim();
+    }
+  }
+  if (unreadableKeys.length > 0) {
+    throw new Error(
+      `[CRV-VAULT-002] Não foi possível decifrar a chave salva no Cofre para ${providerLabel} (${unreadableKeys.join(", ")}). Salve a credencial novamente em Conexões → API Keys.`
+    );
   }
   throw new Error(
     `Chave de API ausente no Cofre para ${providerLabel}. Configure uma das chaves: ${keyNames.join(", ")}.`

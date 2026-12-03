@@ -58,7 +58,6 @@ export async function tryHandleAgentsMemoryRoutes(ctx: StudioRouteContext): Prom
     if (url.searchParams.get("raw") === "1") {
       res.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",
-        "Access-Control-Allow-Origin": "*",
         "Content-Security-Policy": "sandbox allow-scripts allow-forms;",
       });
       res.end(page.html);

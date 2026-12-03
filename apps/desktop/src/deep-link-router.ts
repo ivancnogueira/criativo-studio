@@ -30,10 +30,15 @@ export function parseCriativoDeepLink(rawUrl: string): DeepLinkRoute {
   }
 
   const host = parsed.hostname.toLowerCase();
-  const pathSegments = parsed.pathname
-    .split("/")
-    .map((s) => decodeURIComponent(s).trim())
-    .filter(Boolean);
+  let pathSegments: string[];
+  try {
+    pathSegments = parsed.pathname
+      .split("/")
+      .map((s) => decodeURIComponent(s).trim())
+      .filter(Boolean);
+  } catch {
+    throw new DeepLinkSecurityError("Segmento de caminho malformado no deep link.");
+  }
 
   if (host === "agent") {
     const agenteId = pathSegments[0] ?? parsed.searchParams.get("id")?.trim() ?? "";
@@ -76,8 +81,12 @@ export function parseCriativoDeepLink(rawUrl: string): DeepLinkRoute {
     } catch {
       throw new DeepLinkSecurityError("URL de servidor inválida no deep link.");
     }
-    if (targetUrl.protocol !== "http:" && targetUrl.protocol !== "https:") {
-      throw new DeepLinkSecurityError("Esquema de URL de servidor não permitido.");
+    if (targetUrl.username || targetUrl.password) {
+      throw new DeepLinkSecurityError("Credenciais embutidas na URL de servidor não são permitidas.");
+    }
+    const isLoopback = targetUrl.hostname === "127.0.0.1" || targetUrl.hostname === "localhost";
+    if (targetUrl.protocol !== "https:" && !(targetUrl.protocol === "http:" && isLoopback)) {
+      throw new DeepLinkSecurityError("URL de servidor remoto deve usar HTTPS (HTTP permitido apenas para loopback).");
     }
     return {
       kind: "server_connect",
@@ -91,6 +100,9 @@ export function parseCriativoDeepLink(rawUrl: string): DeepLinkRoute {
   if (host === "template" && (pathSegments[0] ?? "").toLowerCase() === "install") {
     const sourceUrl = parsed.searchParams.get("url")?.trim() || null;
     const templateJson = parsed.searchParams.get("data")?.trim() || null;
+    if (templateJson && Buffer.byteLength(templateJson, "utf8") > 128 * 1024) {
+      throw new DeepLinkSecurityError("Payload 'data' do template excede o limite de 128 KB.");
+    }
     if (sourceUrl) {
       let src: URL;
       try {
