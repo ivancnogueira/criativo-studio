@@ -32,6 +32,10 @@ import {
   getLastMcpActivityAt,
   hasActiveMcpToolForAgent,
 } from "../turn-stall-watchdog.ts";
+import type {
+  ClaudeAccountAuthState,
+  ClaudeSessionProbeResult,
+} from "./claude-cli-probe.ts";
 
 export interface CliAccountRecord {
   id: string;
@@ -370,6 +374,8 @@ export interface CliServiceRuntimeContext {
   pendingLoopbackTarget: Map<"claude" | "openai", { host: string; port: number }>;
   dynamicModelsCache: Map<"claude" | "openai", { expiresAt: number; modelos: ModeloProvedorInfo[] }>;
   accountsQuotaCache: Map<string, { expiresAt: number; grupos: GrupoCotaConta[] }>;
+  claudeAuthStateCache: Map<string, ClaudeAccountAuthState>;
+  inFlightClaudeProbe: Map<string, Promise<ClaudeSessionProbeResult>>;
   getMcpConfigResolver: () => ((agentId?: string | null) => Record<string, unknown> | null) | undefined;
   cancelPendingSignIn: (provedor: "claude" | "openai") => boolean;
   getStoredRecords: () => CliAccountRecord[];

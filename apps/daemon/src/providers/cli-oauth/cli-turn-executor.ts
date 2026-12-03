@@ -197,8 +197,22 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
         }
       }
 
+      const markExpiredIfNeeded = (errMsg: string) => {
+        if (/OAuth session expired|Failed to authenticate|not logged in/i.test(errMsg)) {
+          ctx.invalidateQuotaCache("claude");
+          ctx.claudeAuthStateCache.set(rec.id, {
+            authenticated: false,
+            subscriptionType: null,
+            email: rec.email,
+            checkedAt: Date.now(),
+          });
+        }
+      };
+
       if (attempt.res.code !== 0) {
-        throw new Error(attempt.res.stderr.trim() || attempt.res.stdout.trim() || "Claude CLI retornou erro.");
+        const errMsg = attempt.res.stderr.trim() || attempt.res.stdout.trim() || "Claude CLI retornou erro.";
+        markExpiredIfNeeded(errMsg);
+        throw new Error(errMsg);
       }
 
       const parsed = JSON.parse(attempt.res.stdout.trim()) as {
@@ -213,7 +227,9 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
       };
 
       if (parsed.is_error || !parsed.result?.trim()) {
-        throw new Error(parsed.result || "Claude retornou resposta vazia ou erro de sessão.");
+        const errMsg = parsed.result || "Claude retornou resposta vazia ou erro de sessão.";
+        markExpiredIfNeeded(errMsg);
+        throw new Error(errMsg);
       }
 
       claudeSessionCache.set(sessionKey, {

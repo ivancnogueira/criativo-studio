@@ -78,16 +78,16 @@ export async function getProvidersStatusOp(deps: ProviderConnectionDeps, forcePr
           4_000,
           { detected: false, version: null, executable: null, modelos: [] }
         ),
-        withProviderProbeTimeout(deps.cliOAuth.listDynamicModels("claude", forceProbe), 4_000, []),
-        withProviderProbeTimeout(deps.cliOAuth.listDynamicModels("openai", forceProbe), 4_000, []),
+        withProviderProbeTimeout(deps.cliOAuth.listDynamicModels("claude", forceProbe), forceProbe ? 12_000 : 8_000, []),
+        withProviderProbeTimeout(deps.cliOAuth.listDynamicModels("openai", forceProbe), forceProbe ? 12_000 : 8_000, []),
         withProviderProbeTimeout(
           deps.cliOAuth.listAccountsWithQuotas("claude", forceProbe),
-          4_000,
+          forceProbe ? 12_000 : 8_000,
           deps.cliOAuth.listAccounts("claude")
         ),
         withProviderProbeTimeout(
           deps.cliOAuth.listAccountsWithQuotas("openai", forceProbe),
-          4_000,
+          forceProbe ? 12_000 : 8_000,
           deps.cliOAuth.listAccounts("openai")
         ),
       ]);
@@ -477,7 +477,7 @@ export async function getUsageSnapshotOp(deps: ProviderConnectionDeps, forceRefr
         provedoresList.push({
           provedor: st.provedor,
           rotulo: acc.email ? `${st.rotulo} - ${acc.email}` : st.rotulo,
-          conectado: true,
+          conectado: acc.estado === "conectado" && acc.token_valido !== false,
           email: acc.email,
           janelas: buildUsageWindowsFromGroups(acc.grupos_cota ?? [], true),
           grupos: acc.grupos_cota,

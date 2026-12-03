@@ -176,7 +176,9 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = (props) => {
                     aria-label={
                       hasQuota
                         ? `Uso da conta ${providerDisplayTitle(acc)}: ${minPct}% restante`
-                        : `Conta ${providerDisplayTitle(acc)} conectada`
+                        : acc.token_valido === false || acc.estado === "erro"
+                          ? `Conta ${providerDisplayTitle(acc)} com sessão expirada`
+                          : `Conta ${providerDisplayTitle(acc)} conectada`
                     }
                     className={`h-9 w-9 rounded-xl flex items-center justify-center transition-colors ${
                       isSelectedRing ? "bg-studio-canvas" : "hover:bg-studio-canvas"

@@ -274,19 +274,24 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
 
                   {contas.map((acc) => {
                     const isDraining = acc.removendo === true;
+                    const isExpired = acc.token_valido === false || acc.estado === "erro";
                     const isExcluded =
                       detailProvider.pool?.contas_excluidas?.includes(acc.id) ?? false;
                     const isInUse =
-                      !isDraining && (detailProvider.pool?.conta_em_uso === acc.id || acc.padrao);
+                      !isDraining &&
+                      !isExpired &&
+                      (detailProvider.pool?.conta_em_uso === acc.id || acc.padrao);
                     const statusLabel = isDraining
                       ? acc.turnos_ativos && acc.turnos_ativos > 0
                         ? `Encerrando turno (${acc.turnos_ativos})...`
                         : "Encerrando turno..."
-                      : isExcluded
-                        ? "Fora do grupo"
-                        : isInUse
-                          ? "Padrão"
-                          : "Disponível";
+                      : isExpired
+                        ? "Sessão expirada"
+                        : isExcluded
+                          ? "Fora do grupo"
+                          : isInUse
+                            ? "Padrão"
+                            : "Disponível";
                     const menuOpen = openAccountMenuId === acc.id;
 
                     return (
@@ -322,7 +327,7 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                         <div className="flex items-center gap-2 shrink-0 relative">
                           <span
                             className={`text-[12px] ${
-                              isDraining
+                              isDraining || isExpired
                                 ? "rounded-full bg-studio-warning/15 px-2 py-0.5 font-medium text-studio-warning"
                                 : "text-studio-muted"
                             }`}

@@ -32,6 +32,9 @@ import {
 import {
   OpenCodeLiveService,
 } from "./opencode-live-service.ts";
+import {
+  formatClaudeModelLabel,
+} from "./cli-oauth/claude-cli-probe.ts";
 
 export interface ProviderCatalogMeta {
   provedor: ProviderName;
@@ -67,10 +70,10 @@ export const PROVIDER_CATALOG: readonly ProviderCatalogMeta[] = [
     managedRuntimeFolder: "claude",
     vaultKeys: ["anthropic_api_key", "claude_api_key"],
     fallbackModelos: [
-      { id: "claude-sonnet-4-6", rotulo: "Claude Sonnet 4.6", padrao: true, esforcos_suportados: ["baixo", "medio", "alto"] },
-      { id: "claude-opus-4-6", rotulo: "Claude Opus 4.6", esforcos_suportados: ["baixo", "medio", "alto"] },
-      { id: "claude-3-7-sonnet-latest", rotulo: "Claude 3.7 Sonnet", esforcos_suportados: ["baixo", "medio", "alto"] },
-      { id: "claude-3-5-haiku-latest", rotulo: "Claude 3.5 Haiku", esforcos_suportados: ["baixo", "medio"] },
+      { id: "claude-sonnet-4-6", rotulo: "Claude Sonnet 4.6", padrao: true, suporta_imagem: true, esforcos_suportados: ["baixo", "medio", "alto"] },
+      { id: "claude-opus-4-6", rotulo: "Claude Opus 4.6", suporta_imagem: true, esforcos_suportados: ["baixo", "medio", "alto"] },
+      { id: "claude-3-7-sonnet-latest", rotulo: "Claude 3.7 Sonnet", suporta_imagem: true, esforcos_suportados: ["baixo", "medio", "alto"] },
+      { id: "claude-3-5-haiku-latest", rotulo: "Claude 3.5 Haiku", suporta_imagem: true, esforcos_suportados: ["baixo", "medio"] },
     ],
   },
   {
@@ -205,13 +208,20 @@ export async function fetchApiModelsForProvider(
       };
       return (payload.data ?? [])
         .filter((item) => typeof item.id === "string" && item.id.trim().length > 0)
-        .map((item, idx) => ({
-          id: item.id!.trim(),
-          rotulo: item.display_name?.trim() || item.id!.trim(),
-          padrao: idx === 0,
-          esforcos_suportados: ["baixo", "medio", "alto"],
-          descoberto_em_conta: true,
-        }));
+        .map((item, idx) => {
+          const cleanId = item.id!.trim();
+          return {
+            id: cleanId,
+            rotulo: formatClaudeModelLabel({
+              id: cleanId,
+              displayName: item.display_name,
+            }),
+            padrao: idx === 0,
+            suporta_imagem: true,
+            esforcos_suportados: ["baixo", "medio", "alto"],
+            descoberto_em_conta: true,
+          };
+        });
     }
 
     if (provedor === "gemini") {

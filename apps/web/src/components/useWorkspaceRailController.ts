@@ -47,7 +47,13 @@ export function useWorkspaceRailController(props: WorkspaceRailProps) {
 
   const allAccounts = uso?.contas ?? [];
   const hasAnyMissingQuota = useMemo(
-    () => allAccounts.some((c) => !c.grupos_cota || c.grupos_cota.length === 0),
+    () =>
+      allAccounts.some(
+        (c) =>
+          c.token_valido !== false &&
+          c.estado === "conectado" &&
+          (!c.grupos_cota || c.grupos_cota.length === 0)
+      ),
     [allAccounts]
   );
 

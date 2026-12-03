@@ -32,6 +32,12 @@ import { executeCliAgentTurn } from "./cli-oauth/cli-turn-executor.ts";
 import { codexAppServerPool } from "./cli-oauth/codex-app-server-client.ts";
 import { claudeSessionCache } from "./cli-oauth/claude-session-settings.ts";
 import {
+  formatClaudeSubscriptionPlan,
+  inspectLocalClaudeAuthFile,
+  type ClaudeAccountAuthState,
+  type ClaudeSessionProbeResult,
+} from "./cli-oauth/claude-cli-probe.ts";
+import {
   importCliCodexAuthAccount,
   registerCliLoopbackTargetFromAuthUrl,
   registerCliPendingLoopbackPort,
@@ -63,6 +69,8 @@ export class CliOAuthAccountsService {
     string,
     { expiresAt: number; grupos: GrupoCotaConta[] }
   >();
+  private readonly claudeAuthStateCache = new Map<string, ClaudeAccountAuthState>();
+  private readonly inFlightClaudeProbe = new Map<string, Promise<ClaudeSessionProbeResult>>();
 
   constructor(options: {
     db: CriativoDatabase;
@@ -191,23 +199,21 @@ export class CliOAuthAccountsService {
       let email = rec.email;
       let plano = rec.plano;
       let hasAuthFile = false;
+      let isExpired = false;
 
       if (provedor === "claude") {
-        const credPath = join(absDir, ".credentials.json");
-        hasAuthFile = existsSync(credPath);
-        const claudeJson = join(absDir, ".claude.json");
-        if (existsSync(claudeJson)) {
-          try {
-            const parsed = JSON.parse(readFileSync(claudeJson, "utf8")) as {
-              oauthAccount?: { emailAddress?: string; billingType?: string };
-            };
-            email = parsed.oauthAccount?.emailAddress ?? email;
-            plano = parsed.oauthAccount?.billingType ?? plano ?? "Claude.ai";
-            if (parsed.oauthAccount?.emailAddress) hasAuthFile = true;
-          } catch {
-            // ignora
-          }
-        }
+        const localInfo = inspectLocalClaudeAuthFile(absDir);
+        const authState = this.claudeAuthStateCache.get(rec.id);
+        hasAuthFile = localInfo.hasCredentialsFile || Boolean(localInfo.email);
+        email = authState?.email ?? localInfo.email ?? email;
+        plano =
+          formatClaudeSubscriptionPlan(
+            authState?.subscriptionType ?? localInfo.subscriptionType,
+            localInfo.billingType ?? plano,
+          ) ?? "Claude.ai";
+        isExpired =
+          authState?.authenticated === false ||
+          (authState === undefined && localInfo.explicitlyExpired);
       } else {
         const authPath = join(absDir, "auth.json");
         if (existsSync(authPath)) {
@@ -233,10 +239,10 @@ export class CliOAuthAccountsService {
         provedor: provedor as ProviderName,
         rotulo: rec.label,
         email: email ?? null,
-        plano: plano ?? (provedor === "claude" ? "Claude Pro / Max" : "ChatGPT Plus / Pro"),
-        estado: "conectado",
+        plano: plano ?? (provedor === "claude" ? "Claude.ai" : "ChatGPT Plus / Pro"),
+        estado: isExpired ? "erro" : "conectado",
         padrao: out.length === 0,
-        token_valido: true,
+        token_valido: !isExpired,
         grupos_cota: [],
         origem: "criativo",
         removendo: accountTurnCoordinator.isDraining(provedor, rec.id),
@@ -258,6 +264,8 @@ export class CliOAuthAccountsService {
       pendingLoopbackTarget: this.pendingLoopbackTarget,
       dynamicModelsCache: this.dynamicModelsCache,
       accountsQuotaCache: this.accountsQuotaCache,
+      claudeAuthStateCache: this.claudeAuthStateCache,
+      inFlightClaudeProbe: this.inFlightClaudeProbe,
       getMcpConfigResolver: () => this.mcpConfigResolver,
       cancelPendingSignIn: (p) => this.cancelPendingSignIn(p),
       getStoredRecords: () => this.getStoredRecords(),
@@ -296,7 +304,11 @@ export class CliOAuthAccountsService {
   public invalidateQuotaCache(provedor?: "claude" | "openai"): void {
     if (!provedor) {
       this.accountsQuotaCache.clear();
+      this.claudeAuthStateCache.clear();
       return;
+    }
+    if (provedor === "claude") {
+      this.claudeAuthStateCache.clear();
     }
     for (const key of this.accountsQuotaCache.keys()) {
       if (key.startsWith(`${provedor}:`)) {
@@ -343,6 +355,9 @@ export class CliOAuthAccountsService {
     }
 
     this.saveStoredRecords(records.filter((r) => !(r.provedor === provedor && r.id === contaId)));
+    if (provedor === "claude") {
+      this.claudeAuthStateCache.delete(contaId);
+    }
     this.invalidateModelCache(provedor);
     this.invalidateQuotaCache(provedor);
     return true;

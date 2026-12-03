@@ -1,41 +1,90 @@
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import type {
   ContaProvedorInfo,
   GrupoCotaConta,
   ModeloProvedorInfo,
-  NivelEsforco,
-  PoolContasConfig,
-  ProviderName,
 } from "@criativo/contracts";
 import {
   buildDualWindowQuotaGroup,
   refreshCachedQuotaGroupCountdowns,
 } from "../provider-quota-utils.ts";
 import {
-  ensureProviderRuntimeInstalled,
   forceUpgradeProviderRuntime,
-  resolveManagedProviderRuntime,
   spawnProviderProcess,
 } from "../provider-runtime-resolver.ts";
 import {
   fetchCodexAccountModelsHttp,
   isCodexSchemaMismatchError,
-  isImageGenerationCodexModel,
   isInternalHiddenCodexModel,
   modelSupportsImageCodex,
 } from "./codex-models-http.ts";
-import { EXEC_TIMEOUT_MS, MODEL_CATALOG_TTL_MS, QUOTA_CACHE_TTL_MS, mapEffortList, resolveCliBinaryForProvider, type CliServiceRuntimeContext } from "./cli-types-and-helpers.ts";
+import {
+  fetchCliClaudeQuotaHttp,
+  formatClaudeSubscriptionPlan,
+  probeCliClaudeSession,
+  type ClaudeSessionProbeResult,
+} from "./claude-cli-probe.ts";
+import { MODEL_CATALOG_TTL_MS, QUOTA_CACHE_TTL_MS, mapEffortList, resolveCliBinaryForProvider, type CliServiceRuntimeContext } from "./cli-types-and-helpers.ts";
+
+async function runDeduplicatedClaudeProbe(
+  ctx: CliServiceRuntimeContext,
+  executable: string,
+  configDir: string | null,
+  includeUsage: boolean
+): Promise<ClaudeSessionProbeResult> {
+  const absDir = configDir ? resolve(configDir) : null;
+  const key = absDir ?? "__global__";
+  const existing = ctx.inFlightClaudeProbe.get(key);
+  if (existing) {
+    return await existing;
+  }
+
+  const promise = (async (): Promise<ClaudeSessionProbeResult> => {
+    const result = await probeCliClaudeSession({
+      executable,
+      configDir: absDir,
+      workspaceCwd: ctx.workspaceCwd,
+      includeUsage,
+    });
+    const now = Date.now();
+    if (result.modelos.length > 0) {
+      ctx.dynamicModelsCache.set("claude", {
+        expiresAt: now + MODEL_CATALOG_TTL_MS,
+        modelos: result.modelos,
+      });
+    }
+    if (absDir) {
+      const rec = ctx
+        .getStoredRecords()
+        .find((r) => r.provedor === "claude" && resolve(r.configDir) === absDir);
+      if (rec) {
+        if (result.authenticated !== null) {
+          ctx.claudeAuthStateCache.set(rec.id, {
+            authenticated: result.authenticated,
+            subscriptionType: result.subscriptionType,
+            email: result.email,
+            checkedAt: now,
+          });
+        }
+        if (result.authenticated === false) {
+          ctx.accountsQuotaCache.delete(`claude:${rec.id}`);
+        } else if (result.grupos.length > 0) {
+          ctx.accountsQuotaCache.set(`claude:${rec.id}`, {
+            expiresAt: now + QUOTA_CACHE_TTL_MS,
+            grupos: result.grupos,
+          });
+        }
+      }
+    }
+    return result;
+  })().finally(() => {
+    ctx.inFlightClaudeProbe.delete(key);
+  });
+
+  ctx.inFlightClaudeProbe.set(key, promise);
+  return await promise;
+}
 
 export async function listCliAccountsWithQuotas(
   ctx: CliServiceRuntimeContext,
@@ -56,6 +105,20 @@ export async function listCliAccountsWithQuotas(
         const cacheKey = `${provedor}:${acc.id}`;
         const cached = ctx.accountsQuotaCache.get(cacheKey);
         if (!forceRefresh && cached && cached.expiresAt > now) {
+          if (provedor === "claude") {
+            const authState = ctx.claudeAuthStateCache.get(acc.id);
+            if (authState?.authenticated === false) {
+              ctx.accountsQuotaCache.delete(cacheKey);
+              return {
+                ...acc,
+                email: authState.email ?? acc.email,
+                plano: formatClaudeSubscriptionPlan(authState.subscriptionType, acc.plano) ?? acc.plano,
+                estado: "erro",
+                token_valido: false,
+                grupos_cota: [],
+              };
+            }
+          }
           return {
             ...acc,
             grupos_cota: refreshCachedQuotaGroupCountdowns(cached.grupos),
@@ -68,13 +131,44 @@ export async function listCliAccountsWithQuotas(
         if (rec) {
           try {
             if (provedor === "claude") {
-              grupos = await fetchCliClaudeQuota(ctx, resolve(rec.configDir));
+              grupos = await fetchCliClaudeQuota(ctx, resolve(rec.configDir), acc.id);
             } else if (openaiCli) {
               grupos = await probeCliCodexQuota(ctx, openaiCli, resolve(rec.configDir));
             }
           } catch {
             // fallback gracioso abaixo para cache prévio caso indisponível momentaneamente
           }
+        }
+
+        if (provedor === "claude") {
+          const authState = ctx.claudeAuthStateCache.get(acc.id);
+          if (authState?.authenticated === false) {
+            ctx.accountsQuotaCache.delete(cacheKey);
+            return {
+              ...acc,
+              email: authState.email ?? acc.email,
+              plano: formatClaudeSubscriptionPlan(authState.subscriptionType, acc.plano) ?? acc.plano,
+              estado: "erro",
+              token_valido: false,
+              grupos_cota: [],
+            };
+          }
+          if (grupos.length > 0) {
+            ctx.accountsQuotaCache.set(cacheKey, {
+              expiresAt: now + QUOTA_CACHE_TTL_MS,
+              grupos,
+            });
+          } else if (cached?.grupos?.length) {
+            grupos = refreshCachedQuotaGroupCountdowns(cached.grupos);
+          }
+          return {
+            ...acc,
+            email: authState?.email ?? acc.email,
+            plano: formatClaudeSubscriptionPlan(authState?.subscriptionType, acc.plano) ?? acc.plano,
+            estado: authState?.authenticated === true ? "conectado" : acc.estado,
+            token_valido: authState?.authenticated === true ? true : acc.token_valido,
+            grupos_cota: grupos,
+          };
         }
 
         if (grupos.length > 0) {
@@ -96,63 +190,39 @@ export async function listCliAccountsWithQuotas(
 
 export async function fetchCliClaudeQuota(
   ctx: CliServiceRuntimeContext,
-configDir: string): Promise<GrupoCotaConta[]> {
-    const credPath = join(configDir, ".credentials.json");
-    if (!existsSync(credPath)) return [];
+  configDir: string,
+  accountId?: string
+): Promise<GrupoCotaConta[]> {
+    const absDir = resolve(configDir);
+    const { executable, version } = resolveCliBinaryForProvider("claude", ctx.appDataDir);
 
-    let accessToken: string | null = null;
-    try {
-      const parsed = JSON.parse(readFileSync(credPath, "utf8")) as {
-        claudeAiOauth?: { accessToken?: string };
-      };
-      accessToken = parsed.claudeAiOauth?.accessToken?.trim() || null;
-    } catch {
-      return [];
+    if (executable && process.env.CRIATIVO_SKIP_LOCAL_PROBE !== "1") {
+      try {
+        const probe = await runDeduplicatedClaudeProbe(ctx, executable, absDir, true);
+        if (accountId && probe.authenticated !== null) {
+          ctx.claudeAuthStateCache.set(accountId, {
+            authenticated: probe.authenticated,
+            subscriptionType: probe.subscriptionType,
+            email: probe.email,
+            checkedAt: Date.now(),
+          });
+        }
+        if (probe.authenticated === false) {
+          return [];
+        }
+        if (probe.grupos.length > 0) {
+          return probe.grupos;
+        }
+      } catch {
+        // segue para fallback HTTP quando .credentials.json tem accessToken válido
+      }
     }
-    if (!accessToken) return [];
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8_000);
-    timer.unref?.();
-
-    try {
-      const res = await ctx.fetchImpl("https://api.anthropic.com/api/oauth/usage", {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "anthropic-beta": "oauth-2025-04-20",
-          Accept: "application/json",
-          "User-Agent": "claude-code/2.1.0",
-        },
-        signal: controller.signal,
-      });
-      if (!res.ok) return [];
-
-      const body = (await res.json()) as {
-        five_hour?: { utilization?: number; resets_at?: string | null } | null;
-        seven_day?: { utilization?: number; resets_at?: string | null } | null;
-      };
-
-      const fiveHourRem =
-        typeof body.five_hour?.utilization === "number"
-          ? 100 - body.five_hour.utilization
-          : null;
-      const weeklyRem =
-        typeof body.seven_day?.utilization === "number"
-          ? 100 - body.seven_day.utilization
-          : null;
-
-      const group = buildDualWindowQuotaGroup({
-        nome: "Claude",
-        fiveHourRemaining: fiveHourRem,
-        fiveHourResetIso: body.five_hour?.resets_at ?? null,
-        weeklyRemaining: weeklyRem,
-        weeklyResetIso: body.seven_day?.resets_at ?? null,
-      });
-      return group ? [group] : [];
-    } finally {
-      clearTimeout(timer);
-    }
+    return await fetchCliClaudeQuotaHttp({
+      configDir: absDir,
+      fetchImpl: ctx.fetchImpl,
+      cliVersion: version,
+    });
   }
 
 export async function probeCliCodexQuota(
@@ -392,102 +462,14 @@ export async function probeCliCodexModels(
 
 export async function probeCliClaudeModels(
   ctx: CliServiceRuntimeContext,
-
-    executable: string,
-    configDir: string | null
-  ): Promise<ModeloProvedorInfo[]> {
-    const args = ["--print", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"];
-    return new Promise((resolvePromise) => {
-      const child = spawnProviderProcess(executable, args, {
-        cwd: ctx.workspaceCwd,
-        env: {
-          ...process.env,
-          DISABLE_AUTOUPDATER: "1",
-          ...(configDir ? { CLAUDE_CONFIG_DIR: configDir } : {}),
-        },
-        stdio: ["pipe", "pipe", "pipe"],
-        windowsHide: true,
-      });
-      child.stdin.on("error", () => {});
-
-      let settled = false;
-      const done = (res: ModeloProvedorInfo[]) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        rl.close();
-        try {
-          child.stdin.end();
-          child.kill();
-        } catch {
-          // ignora
-        }
-        resolvePromise(res);
-      };
-
-      const timer = setTimeout(() => done([]), 6_000);
-      timer.unref?.();
-
-      const rl = createInterface({ input: child.stdout });
-      child.on("error", () => done([]));
-      child.on("exit", () => done([]));
-
-      rl.on("line", (line) => {
-        const trimmed = line.trim();
-        if (!trimmed.startsWith("{")) return;
-        try {
-          const msg = JSON.parse(trimmed) as {
-            type?: string;
-            response?: {
-              response?: {
-                models?: Array<{
-                  value?: string;
-                  resolvedModel?: string;
-                  displayName?: string;
-                  supportedEffortLevels?: string[];
-                }>;
-              };
-            };
-          };
-          if (msg.type !== "control_response") return;
-          const rawList = msg.response?.response?.models;
-          if (!Array.isArray(rawList)) {
-            done([]);
-            return;
-          }
-          const mapped: ModeloProvedorInfo[] = [];
-          const seen = new Set<string>();
-          for (const item of rawList) {
-            const id = (item.resolvedModel?.trim() || item.value?.trim() || "").replace(/\[1m\]$/i, "");
-            if (!id || seen.has(id)) continue;
-            seen.add(id);
-            const rawName = item.displayName?.trim() || id;
-            const rotulo =
-              rawName.toLowerCase() === "default (recommended)"
-                ? id
-                : rawName.toLowerCase().startsWith("claude")
-                  ? rawName
-                  : `Claude ${rawName}`;
-            mapped.push({
-              id,
-              rotulo,
-              padrao: item.value === "default" || mapped.length === 0,
-              esforcos_suportados: mapEffortList(item.supportedEffortLevels),
-              descoberto_em_conta: Boolean(configDir),
-            });
-          }
-          done(mapped);
-        } catch {
-          // ignora JSON parcial
-        }
-      });
-
-      child.stdin.write(
-        `${JSON.stringify({
-          type: "control_request",
-          request_id: "init-models",
-          request: { subtype: "initialize" },
-        })}\n`
-      );
-    });
+  executable: string,
+  configDir: string | null
+): Promise<ModeloProvedorInfo[]> {
+    const probe = await runDeduplicatedClaudeProbe(
+      ctx,
+      executable,
+      configDir,
+      Boolean(configDir)
+    );
+    return probe.modelos;
   }

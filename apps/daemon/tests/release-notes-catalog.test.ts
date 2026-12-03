@@ -42,11 +42,11 @@ describe("Catálogo de Notas de Versão e Link de Changelog", () => {
     const tempDir = join(tmpdir(), `criativo-whatsnew-${Date.now()}`);
     mkdirSync(tempDir, { recursive: true });
     try {
-      writeFileSync(join(tempDir, "produto.json"), JSON.stringify({ versao: "1.2.3" }), "utf8");
+      writeFileSync(join(tempDir, "produto.json"), JSON.stringify({ versao: "9.9.8" }), "utf8");
       const info = getWhatsNewInfo(tempDir, tempDir);
-      assert.equal(info.versao_atual, "1.2.3");
-      assert.equal(info.notas[0]?.versao, "1.2.3");
-      assert.ok(info.notas[0]?.added[0]?.includes("1.2.3"));
+      assert.equal(info.versao_atual, "9.9.8");
+      assert.equal(info.notas[0]?.versao, "9.9.8");
+      assert.ok(info.notas[0]?.added[0]?.includes("9.9.8"));
     } finally {
       if (existsSync(tempDir)) rmSync(tempDir, { recursive: true, force: true });
     }

@@ -139,7 +139,13 @@ export function formatUsageWindowLabel(
 export function shouldShowGroupHeading(acc: ContaProvedorInfo, grupo: GrupoCotaConta): boolean {
   if (acc.grupos_cota.length > 1) return true;
   const lower = grupo.nome.trim().toLowerCase();
-  return lower !== "chatgpt" && lower !== "openai" && lower !== "padrão" && lower !== "default";
+  return (
+    lower !== "chatgpt" &&
+    lower !== "openai" &&
+    lower !== "claude" &&
+    lower !== "padrão" &&
+    lower !== "default"
+  );
 }
 
 export const MiniQuotaRing: React.FC<{ percentage: number }> = ({ percentage }) => {

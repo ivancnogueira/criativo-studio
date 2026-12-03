@@ -59,6 +59,10 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
             <div className="space-y-1 max-h-[320px] overflow-y-auto pr-0.5">
               {orderedAccounts.map((acc) => {
                 const hasQuota = Boolean(acc.grupos_cota && acc.grupos_cota.length > 0);
+                const isExpired =
+                  acc.token_valido === false ||
+                  acc.estado === "erro" ||
+                  acc.estado === "desconectado";
                 const bars = flattenAccountBars(acc.grupos_cota);
                 const percents = bars.map((b) => b.restante);
                 const ringPercents = hasQuota
@@ -72,7 +76,7 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                     onClick={() => {
                       setMoreRingsMenuOpen(false);
                       setActiveAccountId(acc.id);
-                      if (!hasQuota) triggerFallbackUsageSync();
+                      if (!hasQuota && !isExpired) triggerFallbackUsageSync();
                     }}
                     className="w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-studio-control-hover transition-colors text-left"
                   >
@@ -89,7 +93,9 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                         <span
                           className={`text-[11px] font-semibold tabular-nums shrink-0 ${
                             minPct === null
-                              ? "text-studio-success"
+                              ? isExpired
+                                ? "text-studio-warning"
+                                : "text-studio-success"
                               : minPct >= 50
                                 ? "text-studio-secondary"
                                 : minPct >= 20
@@ -97,7 +103,7 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                                   : "text-studio-danger"
                           }`}
                         >
-                          {minPct !== null ? `${minPct}%` : "Conectada"}
+                          {minPct !== null ? `${minPct}%` : isExpired ? "Expirada" : "Conectada"}
                         </span>
                       </div>
                       <p className="text-[10.5px] text-studio-muted truncate">
@@ -162,6 +168,10 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
               {popoverAccounts.length > 0 ? (
                 popoverAccounts.map((acc) => {
                   const hasAccountQuotas = acc.grupos_cota && acc.grupos_cota.length > 0;
+                  const isExpired =
+                    acc.token_valido === false ||
+                    acc.estado === "erro" ||
+                    acc.estado === "desconectado";
                   return (
                     <div key={acc.id} className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-studio-primary">
@@ -229,6 +239,28 @@ export function WorkspaceRailUsagePopovers({ ctrl }: { ctrl: WorkspaceRailContro
                               </div>
                             );
                           })}
+                        </div>
+                      ) : isExpired ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-[11.5px]">
+                            <span className="text-studio-muted">Status</span>
+                            <span className="text-studio-warning font-medium">Sessão expirada</span>
+                          </div>
+                          <p className="text-[11px] text-studio-dim leading-relaxed">
+                            Sessão OAuth expirada. Reconecte esta conta em Conexões para restaurar o acesso e sincronizar as cotas.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveAccountId(null);
+                              setMoreRingsMenuOpen(false);
+                              setFallbackPopoverOpen(false);
+                              onSelectSection("conexoes");
+                            }}
+                            className="studio-btn-primary w-full py-1.5 text-[11px] text-center"
+                          >
+                            Reconectar em Conexões
+                          </button>
                         </div>
                       ) : (
                         <div className="space-y-1.5">
