@@ -40,6 +40,7 @@ export async function tryHandleDaemonCoreRoute(
       // Healthcheck (sem expor caminho absoluto do filesystem)
       if (method === "GET" && path === "/health") {
         sendJson(res, 200, {
+          ok: true,
           status: "ok",
           service: "criativo-daemon",
           dbConfigured: Boolean(db.dbPath),

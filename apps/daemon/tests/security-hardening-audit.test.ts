@@ -34,6 +34,7 @@ import { TeamService } from "../src/team/team-service.ts";
 import { BitwardenDriver } from "../src/vault/password-managers/bitwarden-driver.ts";
 import { isSafeExternalPasswordId } from "../src/vault/password-managers/driver-types.ts";
 import { evaluateDeterministicClause } from "../src/workflows/workflow-deterministic-condition.ts";
+import { isDaemonHealthPayloadValid } from "../../desktop/src/daemon-launcher.ts";
 import { parseCriativoDeepLink } from "../../desktop/src/deep-link-router.ts";
 import { loadOrCreateSafeVaultMasterKey } from "../../desktop/src/safe-vault-key.ts";
 
@@ -100,12 +101,20 @@ describe("Security Hardening Audit — Regressão P0/P1/P2 (Ondas 1–3)", () =>
     });
     assert.equal(evilOpt.status, 403);
 
-    // 2. /health não expõe dbPath absoluto
+    // 2. /health não expõe dbPath absoluto e mantém contrato compatível com Desktop launcher
     const healthRes = await fetch(`${baseUrl}/health`);
     assert.equal(healthRes.status, 200);
     const healthJson = (await healthRes.json()) as Record<string, unknown>;
+    assert.equal(healthJson.ok, true);
+    assert.equal(healthJson.status, "ok");
+    assert.equal(healthJson.service, "criativo-daemon");
     assert.equal(healthJson.dbConfigured, true);
     assert.equal(healthJson.dbPath, undefined);
+    assert.equal(isDaemonHealthPayloadValid(healthJson), true);
+    assert.equal(isDaemonHealthPayloadValid({ status: "ok", service: "criativo-daemon" }), true);
+    assert.equal(isDaemonHealthPayloadValid({ ok: true, service: "criativo-daemon" }), true);
+    assert.equal(isDaemonHealthPayloadValid({ status: "ok", service: "outro-servico" }), false);
+    assert.equal(isDaemonHealthPayloadValid({ ok: false, status: "error" }), false);
 
     // 3. SVG em /api/arquivos/raw exige Content-Disposition: attachment + CSP sandbox + nosniff
     const svgRes = await fetch(`${baseUrl}/api/arquivos/raw?path=recursos/poc.svg`);

@@ -247,6 +247,14 @@ export async function findFreeLoopbackPort(preferredPort = 3000): Promise<number
   }
 }
 
+export function isDaemonHealthPayloadValid(body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  const payload = body as { ok?: unknown; status?: unknown; service?: unknown };
+  const healthy = payload.ok === true || payload.status === "ok";
+  if (!healthy) return false;
+  return !payload.service || payload.service === "criativo-daemon";
+}
+
 async function waitForDaemonHealthy(port: number, proc: ChildProcess, getLogs: () => string[]): Promise<void> {
   const deadline = Date.now() + 45_000;
   const healthUrl = `http://127.0.0.1:${port}/health`;
@@ -260,8 +268,8 @@ async function waitForDaemonHealthy(port: number, proc: ChildProcess, getLogs: (
     try {
       const res = await fetch(healthUrl, { signal: AbortSignal.timeout(1200) });
       if (res.ok) {
-        const body = (await res.json().catch(() => null)) as { ok?: boolean; service?: string } | null;
-        if (body?.ok === true && (!body.service || body.service === "criativo-daemon")) {
+        const body = (await res.json().catch(() => null)) as unknown;
+        if (isDaemonHealthPayloadValid(body)) {
           return;
         }
       }
@@ -380,8 +388,8 @@ export async function startEmbeddedDaemon(options: EmbeddedDaemonOptions): Promi
         signal: AbortSignal.timeout(1500),
       });
       if (!res.ok) return false;
-      const body = (await res.json()) as { ok?: boolean };
-      return body.ok === true;
+      const body = (await res.json().catch(() => null)) as unknown;
+      return isDaemonHealthPayloadValid(body);
     } catch {
       return false;
     }
