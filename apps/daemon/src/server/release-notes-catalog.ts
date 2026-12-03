@@ -18,6 +18,15 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.6",
+    data: "2026-12-03",
+    added: [],
+    changed: [],
+    fixed: [
+      "Corrigido timeout fatal na inicialização do CriativoOS Desktop (v1.2.5) onde waitForDaemonHealthy e checkDaemonHealthNow exigiam ok === true enquanto /health retornava status === \"ok\". Agora GET /health envia ok: true + status: \"ok\" e o launcher do Electron aceita ambos.",
+    ],
+  },
+  {
     versao: "1.2.5",
     data: "2026-12-03",
     added: [
