@@ -18,6 +18,23 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.5",
+    data: "2026-12-03",
+    added: [
+      "Seletor nativo de pastas do sistema operacional (Windows Explorer / Finder / seletor desktop) direto no painel de Pastas Autorizadas com alternativa de navegador local seguro.",
+      "Leitura e exibição de cota real do OpenCode nos anéis de uso e paginação explícita (startPage/endPage e offsetBytes) para leitura integral de documentos PDF extensos.",
+      "Diagnóstico granular de saúde do Cofre SQLite em /api/vault/status indicando chaves legíveis e ilegíveis separadamente.",
+    ],
+    changed: [
+      "Hardening completo de segurança no daemon local, Electron, WebSocket, Docker e instaladores (CORS/Origin estrito, fail-closed em bind remoto, RBAC fail-closed, proteção XSS em arquivos raw, rate limit em rotas sensíveis, sanitização de ambiente de processos filhos e validação HMAC de webhooks).",
+      "Abertura de conversas já posicionada diretamente no final do histórico mais recente, preservando o estado da rolagem ao trocar de agente.",
+    ],
+    fixed: [
+      "Resiliência do Cofre SQLite (CRV-VAULT-002): uma credencial antiga cifrada com outra chave mestra (ex.: troca de PC/perfil Windows ou migração dev/prod) não derruba mais conversas no chat, listagem de contas nativas, MCPs nem provedores gratuitos como OpenCode.",
+      "Corrigido ponto final duplicado nas mensagens de falha do chat e o carregamento de documentos PDF grandes acima de 25 páginas.",
+    ],
+  },
+  {
     versao: "1.2.4",
     data: "2026-12-03",
     added: [
