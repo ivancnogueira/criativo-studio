@@ -18,6 +18,24 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.3",
+    data: "2026-12-02",
+    added: [
+      "Leitura universal automática de arquivos PDF anexados no chat para todos os provedores (Claude, OpenCode, ChatGPT/Codex, Google Antigravity/Gemini e APIs), extraindo o conteúdo das páginas via unpdf multiplataforma tanto no envio direto quanto a partir de PDFs recentes no contexto da conversa (como em tente novamente e perguntas de acompanhamento).",
+      "Suporte a leitura de arquivos .pdf em fs_read dentro de Pastas Autorizadas sem bloqueio de arquivo binário.",
+      "Nova ferramenta request_folder_access no chat que exibe um cartão de confirmação e, ao ser aprovada, grava a pasta em Pastas Autorizadas do agente no SQLite, invalida caches de sessão e libera fs_list e fs_read imediatamente no mesmo turno.",
+    ],
+    changed: [
+      "Envio nativo de imagens anexadas como blocos multimodais no OpenCode ACP (com fallback automático para texto em modelos text-only que recusarem blocos de imagem) e inclusão dos caminhos absolutos dos anexos no contexto do turno.",
+      "Claude CLI passa a habilitar leitura segura de anexos (--tools Read e --add-dir na pasta recursos) somente quando o turno possui anexos locais, preservando o isolamento padrão sem ferramentas quando não há pastas autorizadas nem anexos.",
+    ],
+    fixed: [
+      "Corrigido o erro INVALID_ARGUMENT (code 400): Unable to process input image no Gemini e Antigravity filtrando estritamente arquivos não-imagem em selectBalancedVisualAssets, agent-reply-visual-intent, codeassist-executor e antigravity-acp-connection.",
+      "Corrigida a desconexão onde aprovar o acesso a uma pasta via ask_ui no chat não gravava a permissão em Pastas Autorizadas nem liberava ferramentas de leitura na sessão ativa.",
+      "Filtragem estrita de extensões de imagem no preparo de anexos visuais em todos os provedores (Codex, OpenCode e Antigravity), evitando enviar arquivos .pdf como imagem.",
+    ],
+  },
+  {
     versao: "1.2.2",
     data: "2026-12-02",
     added: [
