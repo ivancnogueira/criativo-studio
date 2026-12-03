@@ -45,6 +45,7 @@ export function computeClaudeFingerprint(input: {
   mcpConfig?: Record<string, unknown> | null;
   turnMode?: "light" | "action";
   folderGovernance?: FolderGovernanceContext | null;
+  allowWorkspaceReadForAttachments?: boolean;
 }): string {
   const hash = createHash("sha256");
   hash.update(String(input.modelId ?? "").trim());
@@ -56,6 +57,8 @@ export function computeClaudeFingerprint(input: {
   hash.update(JSON.stringify(input.turnMode === "light" ? null : (input.mcpConfig ?? null)));
   hash.update("\0");
   hash.update(serializeFolderGovernanceDigest(input.turnMode === "light" ? null : input.folderGovernance));
+  hash.update("\0");
+  hash.update(input.turnMode !== "light" && input.allowWorkspaceReadForAttachments ? "read-att:1" : "read-att:0");
   return hash.digest("hex").slice(0, 16);
 }
 
@@ -70,6 +73,7 @@ export function buildClaudeCliArgs(input: {
   minimalCompat?: boolean;
   includeAllowedMcpTools?: boolean;
   folderGovernance?: FolderGovernanceContext | null;
+  allowWorkspaceReadForAttachments?: boolean;
 }): string[] {
   const gov = input.folderGovernance ?? null;
   const hasFolderAccess =
@@ -84,11 +88,19 @@ export function buildClaudeCliArgs(input: {
     gov !== null &&
     (gov.permissionLevel === "full" || gov.allowedFolders.some((f) => f.mode === "read_write"));
 
+  const attachmentReadOnly =
+    !hasFolderAccess &&
+    input.turnMode !== "light" &&
+    gov !== null &&
+    input.allowWorkspaceReadForAttachments === true;
+
   const nativeTools = hasFolderAccess
     ? hasWriteAccess
       ? "Read,Glob,Grep,LS,Edit,Write,MultiEdit,Bash"
       : "Read,Glob,Grep,LS"
-    : "";
+    : attachmentReadOnly
+      ? "Read"
+      : "";
 
   const args: string[] = [
     "-p",
@@ -108,6 +120,8 @@ export function buildClaudeCliArgs(input: {
     for (const dir of dirs) {
       args.push("--add-dir", dir);
     }
+  } else if (attachmentReadOnly && gov) {
+    args.push("--add-dir", resolve(gov.workspaceRoot, "recursos"));
   }
 
   const mappedEffort = input.effort === "xhigh" ? "max" : input.effort;

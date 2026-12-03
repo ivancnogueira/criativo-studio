@@ -489,6 +489,7 @@ export function formatAllowedFoldersPromptSection(gov: AgentGovernanceState): st
   }
   return (
     `- Pastas Autorizadas externas: nenhuma configurada. Se o usuário pedir acesso a pastas como Downloads/Documentos, ` +
-    `peça autorização via \`ask_ui\` ou em Controle do Agente.`
+    `chame \`request_folder_access\` (via \`tool_call\`) com o caminho absoluto e \`mode\` ('read' ou 'read_write'); ` +
+    `assim que o usuário aprovar, \`fs_list\` e \`fs_read\` ficam liberados imediatamente no mesmo turno.`
   );
 }

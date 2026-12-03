@@ -117,11 +117,22 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
           studioToolsPromptGuidance,
         });
         const cliMsgs = compactRecentHistory(history, cliPolicy.historyLimit, cliPolicy.historyMaxChars);
+        const existingAttachmentImagePaths = Array.from(
+          new Set(
+            anexos
+              .filter((a) => /\.(png|jpe?g|webp|gif)$/i.test(a.caminho_relativo))
+              .map((a) => resolve(workspaceRoot, a.caminho_relativo))
+              .filter((p) => existsSync(p)),
+          ),
+        );
+        const formattedCliAttachments = anexos
+          .map((a) => `${a.caminho_relativo} (caminho: ${resolve(workspaceRoot, a.caminho_relativo)})`)
+          .join(", ");
         cliMsgs.push({
           role: "user",
           text:
             anexos.length > 0
-              ? `${userPrompt}\n\n[Anexos ImagePaths disponíveis: ${anexos.map((a) => a.caminho_relativo).join(", ")}]`
+              ? `${userPrompt}\n\n[Anexos disponíveis: ${formattedCliAttachments}]`
               : userPrompt,
         });
 
@@ -133,15 +144,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
         const effAccountId = preferredAccId ?? poolAccount?.id ?? null;
 
         const codexImagePaths =
-          targetProvider === "openai"
-            ? Array.from(
-                new Set(
-                  anexos
-                    .map((a) => resolve(workspaceRoot, a.caminho_relativo))
-                    .filter((p) => existsSync(p))
-                )
-              ).slice(0, 5)
-            : [];
+          targetProvider === "openai" ? existingAttachmentImagePaths.slice(0, 5) : [];
 
         const cliResult = await deps.providerConnection.getCliOAuthService().executeTurn({
           provedor: targetProvider as "claude" | "openai",
@@ -155,6 +158,9 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
           preferredAccountId: effAccountId,
           mcpConfig: effectiveCliMcpConfig,
           folderGovernance: folderGov,
+          ...(targetProvider === "claude" && anexos.length > 0
+            ? { allowWorkspaceReadForAttachments: true }
+            : {}),
           ...(codexImagePaths.length > 0 ? { imagePaths: codexImagePaths } : {}),
           signal: options?.signal,
           onDelta: (delta) => {
@@ -289,11 +295,22 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
           studioToolsPromptGuidance,
         });
         const ocMsgs = compactRecentHistory(history, ocPolicy.historyLimit, ocPolicy.historyMaxChars);
+        const openCodeImagePaths = Array.from(
+          new Set(
+            anexos
+              .filter((a) => /\.(png|jpe?g|webp|gif)$/i.test(a.caminho_relativo))
+              .map((a) => resolve(workspaceRoot, a.caminho_relativo))
+              .filter((p) => existsSync(p)),
+          ),
+        ).slice(0, 4);
+        const formattedOcAttachments = anexos
+          .map((a) => `${a.caminho_relativo} (caminho: ${resolve(workspaceRoot, a.caminho_relativo)})`)
+          .join(", ");
         ocMsgs.push({
           role: "user",
           text:
             anexos.length > 0
-              ? `${userPrompt}\n\n[Anexos disponíveis: ${anexos.map((a) => a.caminho_relativo).join(", ")}]`
+              ? `${userPrompt}\n\n[Anexos disponíveis: ${formattedOcAttachments}]`
               : userPrompt,
         });
 
@@ -311,6 +328,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
           channelOrigin: options?.channelOrigin,
           mcpServers: effectiveOcMcpServers,
           folderGovernance: folderGov,
+          ...(openCodeImagePaths.length > 0 ? { imagePaths: openCodeImagePaths } : {}),
           onDelta: (delta) => {
             onProgress?.({
               fase: "chunk",

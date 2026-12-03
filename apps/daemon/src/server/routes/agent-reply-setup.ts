@@ -580,10 +580,14 @@ export async function prepareAgentReplySetup(
   }
 
   if (anexos.length > 0) {
+    const visualCount = anexos.filter((a) => /\.(png|jpe?g|webp|gif)$/i.test(a.caminho_relativo)).length;
     steps.push({
       id: `step-${randomUUID().slice(0, 8)}`,
       ferramenta: "image_paths_attach",
-      titulo: `${anexos.length} arquivo(s) anexado(s) para referência visual / ImagePaths`,
+      titulo:
+        visualCount > 0 && visualCount === anexos.length
+          ? `${anexos.length} arquivo(s) anexado(s) para referência visual / ImagePaths`
+          : `${anexos.length} anexo(s) recebido(s) no turno`,
       detalhes: anexos.map((a) => a.caminho_relativo).join(", "),
       status: "concluido",
       duracao_ms: 28,

@@ -1,4 +1,6 @@
 import { type ChildProcessWithoutNullStreams } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { extname } from "node:path";
 import type { FolderGovernanceContext } from "../server/tools/phase15-governance.ts";
 import { buildAcpAdditionalDirectories, evaluateAcpPermissionRequest, sendAcpSessionNewWithFallback } from "./acp-folder-governance.ts";
 import { spawnProviderProcess } from "./provider-runtime-resolver.ts";
@@ -35,6 +37,7 @@ export class OpenCodeAcpConnection {
   private nextId = 1;
   private closed = false;
   private initialized = false;
+  private supportsImages = true;
   private stderrTail: string[] = [];
   private onChunk: ((txt: string) => void) | null = null;
   private onUsage: ((used: number) => void) | null = null;
@@ -335,6 +338,7 @@ export class OpenCodeAcpConnection {
     agentId?: string | null;
     mcpServers?: unknown[];
     folderGovernance?: FolderGovernanceContext | null;
+    imagePaths?: string[];
     onDelta?: (chunk: string) => void;
     onToolStep?: (step: AcpToolStepEvent) => void;
   }): Promise<{
@@ -343,7 +347,9 @@ export class OpenCodeAcpConnection {
     usage: { uncachedInput: number; cachedInput: number; output: number };
   }> {
     if (!this.initialized) {
-      await this.request(
+      const initRes = await this.request<{
+        agentCapabilities?: { promptCapabilities?: { image?: boolean } };
+      }>(
         "initialize",
         {
           protocolVersion: 1,
@@ -353,6 +359,7 @@ export class OpenCodeAcpConnection {
         20_000,
         { signal: input.signal }
       );
+      this.supportsImages = initRes?.agentCapabilities?.promptCapabilities?.image !== false;
       this.initialized = true;
     }
 
@@ -459,10 +466,42 @@ export class OpenCodeAcpConnection {
         this.openToolCalls.clear();
         this.detectedBackgroundTaskInTurn = false;
         this.streamPresentation.reset(input.onToolStep);
-        try {
+
+        const promptBlocks: Array<Record<string, unknown>> = [{ type: "text", text: effectivePromptText }];
+        let attachedImages = 0;
+        if (this.supportsImages && Array.isArray(input.imagePaths) && input.imagePaths.length > 0) {
+          let totalBase64Bytes = 0;
+          const MAX_OPENCODE_MEDIA_BASE64 = 8 * 1024 * 1024;
+          for (const rawPath of input.imagePaths.slice(0, 4)) {
+            try {
+              if (!existsSync(rawPath)) continue;
+              const ext = extname(rawPath).toLowerCase();
+              const mimeType =
+                ext === ".png"
+                  ? "image/png"
+                  : ext === ".webp"
+                    ? "image/webp"
+                    : ext === ".gif"
+                      ? "image/gif"
+                      : ext === ".jpg" || ext === ".jpeg"
+                        ? "image/jpeg"
+                        : null;
+              if (!mimeType) continue;
+              const data = readFileSync(rawPath).toString("base64");
+              if (totalBase64Bytes + data.length > MAX_OPENCODE_MEDIA_BASE64) continue;
+              totalBase64Bytes += data.length;
+              attachedImages += 1;
+              promptBlocks.push({ type: "image", data, mimeType });
+            } catch {
+              // Ignora anexo ilegível sem abortar o turno
+            }
+          }
+        }
+
+        const sendPromptReq = async (blocks: Array<Record<string, unknown>>) => {
           await this.request(
             "session/prompt",
-            { sessionId, prompt: [{ type: "text", text: effectivePromptText }] },
+            { sessionId, prompt: blocks },
             input.timeoutMs,
             {
               signal: input.signal,
@@ -471,6 +510,21 @@ export class OpenCodeAcpConnection {
               onAbortSendCancelSessionId: sessionId,
             }
           );
+        };
+
+        try {
+          try {
+            await sendPromptReq(promptBlocks);
+          } catch (promptErr) {
+            const isAbort = promptErr instanceof Error && promptErr.name === "AbortError";
+            if (!isAbort && attachedImages > 0) {
+              // Fallback text-only para modelos OpenCode sem suporte multimodal de imagem
+              chunks.length = 0;
+              await sendPromptReq([{ type: "text", text: effectivePromptText }]);
+            } else {
+              throw promptErr;
+            }
+          }
         } finally {
           this.openToolCalls.clear();
           this.streamPresentation.reset(null);

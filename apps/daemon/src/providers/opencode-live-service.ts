@@ -327,6 +327,7 @@ export class OpenCodeLiveService {
     channelOrigin?: "web" | "whatsapp";
     mcpServers?: unknown[];
     folderGovernance?: FolderGovernanceContext | null;
+    imagePaths?: string[];
     onDelta?: (chunk: string) => void;
     onToolStep?: (step: AcpToolStepEvent) => void;
   }): Promise<{
@@ -419,6 +420,7 @@ export class OpenCodeLiveService {
           agentId: input.agentId,
           mcpServers: resolvedMcpServers,
           folderGovernance: input.folderGovernance,
+          imagePaths: input.imagePaths,
           onDelta: input.onDelta,
           onToolStep: input.onToolStep,
         })

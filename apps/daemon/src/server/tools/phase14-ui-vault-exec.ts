@@ -9,6 +9,7 @@ import {
   loadSkillPromptBySlug,
 } from "../analytics-skills-service.ts";
 import { executePhase14MemoryDataTool, isPhase14MemoryDataTool } from "./phase14-memory-data-exec.ts";
+import { executeRequestFolderAccessTool } from "./phase14-folder-access-exec.ts";
 import type { Phase14ToolContext, Phase14ToolServices } from "./phase14-tools-schema.ts";
 import { isUpgradeUnlocked } from "./studio-tool-auth.ts";
 import { readStringArg, readStringArrayArg } from "./studio-tool-helpers.ts";
@@ -47,6 +48,10 @@ export async function executePhase14ToolCall(
   }
 
   switch (toolName) {
+    case "request_folder_access": {
+      return await executeRequestFolderAccessTool(args, ctx, services);
+    }
+
     case "ask_user": {
       if (!services.uiBlockRegistry) {
         throw new Error("UiBlockRegistry não inicializado neste daemon.");

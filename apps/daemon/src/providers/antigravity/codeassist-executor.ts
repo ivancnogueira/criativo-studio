@@ -135,6 +135,7 @@ export async function executeAntigravityCodeAssistGenerate(
         if (idx === input.messages.length - 1 && restImages.length > 0) {
           for (const { item, labeled } of restImages) {
             try {
+              if (!/\.(png|jpe?g|webp|gif)$/i.test(item.path)) continue;
               if (existsSync(item.path)) {
                 if (labeled) {
                   parts.push({ text: formatLabeledImageInstruction(item) });

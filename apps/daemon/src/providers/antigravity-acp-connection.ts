@@ -572,6 +572,7 @@ export class AcpProcessConnection {
         if (labeledList.length > 0) {
           for (const item of labeledList) {
             try {
+              if (!/\.(png|jpe?g|webp|gif)$/i.test(item.path)) continue;
               if (existsSync(item.path)) {
                 if (input.labeledImages && input.labeledImages.length > 0) {
                   promptBlocks.push({ type: "text", text: formatLabeledImageInstruction(item) });

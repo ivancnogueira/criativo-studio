@@ -177,10 +177,12 @@ export function selectBalancedVisualAssets(
     return "referencia_estilo";
   };
 
+  const isSupportedRasterImagePath = (p: string): boolean => /\.(png|jpe?g|webp|gif)$/i.test(p);
+
   const pushAsset = (relRaw: string, role: LabeledImageInput["role"]) => {
     if (picked.length >= maxTotal) return;
     const cleanRel = relRaw.replaceAll("\\", "/").replace(/^\/+/, "");
-    if (!cleanRel || cleanRel.includes("..")) return;
+    if (!cleanRel || cleanRel.includes("..") || !isSupportedRasterImagePath(cleanRel)) return;
     const abs = resolve(workspaceRoot, cleanRel);
     if (seenAbs.has(abs) || !existsSync(abs)) return;
     seenAbs.add(abs);

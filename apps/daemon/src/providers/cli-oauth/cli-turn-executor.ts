@@ -116,6 +116,7 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
         mcpConfig: effectiveMcpConfig,
         turnMode: input.turnMode,
         folderGovernance: input.folderGovernance,
+        allowWorkspaceReadForAttachments: input.allowWorkspaceReadForAttachments,
       });
       const sessionKey = claudeSessionCache.buildKey(rec.id, input.agentId, input.threadId);
       const lastUserMessage = input.messages[input.messages.length - 1]?.text ?? "";
@@ -148,6 +149,7 @@ input: CliExecutionInput): Promise<CliExecutionOutput> {
           effort: claudeEffort,
           minimalCompat,
           folderGovernance: input.folderGovernance,
+          allowWorkspaceReadForAttachments: input.allowWorkspaceReadForAttachments,
         });
 
         try {

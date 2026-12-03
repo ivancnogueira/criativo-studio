@@ -590,6 +590,30 @@ export const PHASE14_TOOLS_SCHEMA: ToolDefinition[] = [
       properties: {},
     },
   },
+  {
+    name: "request_folder_access",
+    description:
+      "Solicita aprovação do usuário para adicionar uma pasta externa (ex.: Downloads/Documentos) em Pastas Autorizadas do agente, liberando fs_list e fs_read imediatamente após confirmar.",
+    parameters: {
+      type: "object",
+      properties: {
+        path: {
+          type: "string",
+          description: "Caminho absoluto da pasta no computador do usuário.",
+        },
+        mode: {
+          type: "string",
+          enum: ["read", "read_write"],
+          description: "Nível de acesso solicitado (padrão: 'read').",
+        },
+        reason: {
+          type: "string",
+          description: "Motivo curto exibido no cartão de confirmação.",
+        },
+      },
+      required: ["path"],
+    },
+  },
 ];
 
 export const PHASE14_TOOL_NAMES: ReadonlySet<string> = new Set(

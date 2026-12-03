@@ -169,10 +169,11 @@ export async function prepareAndGenerateVisualAssets(params: {
 
   const anexosGerados: AnexoChat[] = [];
   let labeledVisualAssets: LabeledVisualAsset[] = [];
+  const imageAnexos = anexos.filter((a) => /\.(png|jpe?g|webp|gif)$/i.test(a.caminho_relativo));
 
-  if (asksVisualAsset || anexos.length > 0) {
+  if (asksVisualAsset || imageAnexos.length > 0) {
     labeledVisualAssets = selectBalancedVisualAssets(deps.db, workspaceRoot, {
-      explicitAttachments: anexos,
+      explicitAttachments: imageAnexos,
       maxFotos: 6,
       maxReferencias: 4,
       maxLogos: 1,
@@ -183,7 +184,10 @@ export async function prepareAndGenerateVisualAssets(params: {
   let resolvedImageDiskPaths =
     labeledVisualAssets.length > 0
       ? labeledVisualAssets.map((a) => a.path)
-      : anexos.map((a) => resolve(workspaceRoot, a.caminho_relativo)).filter((p) => existsSync(p));
+      : anexos
+          .filter((a) => /\.(png|jpe?g|webp|gif)$/i.test(a.caminho_relativo))
+          .map((a) => resolve(workspaceRoot, a.caminho_relativo))
+          .filter((p) => existsSync(p));
 
   const formatoVisualPedido: "3:4" | "9:16" | "1:1" | "16:9" = lower.includes("storie")
     ? "9:16"

@@ -81,6 +81,10 @@ import { tryCliOrOpenCodeAttempt } from "./agent-reply-cli-opencode.ts";
 import { tryApiKeyOrOllamaAttempt } from "./agent-reply-api-provider.ts";
 import { tryAntigravityAttempt } from "./agent-reply-antigravity.ts";
 import type { AgentReplyOptions, AgentReplyTarget } from "./agent-reply-types.ts";
+import {
+  buildPdfAttachmentsContextBlock,
+  collectContextualPdfAttachments,
+} from "../../engine/tools/pdf-text-extractor.ts";
 
 function sanitizeMarkdownTableCell(raw: string, maxLen: number): string {
   const flat = String(raw ?? "")
@@ -138,6 +142,29 @@ export async function generateAgentChatReply(
   } = setup;
   const { tarefaCriadaId, anexosGerados } = visual;
 
+  const ctxPdfs = collectContextualPdfAttachments(anexos, history);
+  const pdfExtract =
+    ctxPdfs.pdfs.length > 0
+      ? await buildPdfAttachmentsContextBlock(ctxPdfs.pdfs, setup.workspaceRoot, {
+          fromHistory: ctxPdfs.fromHistory,
+        })
+      : { block: "", extractedCount: 0 };
+  const effectiveUserPrompt = pdfExtract.block ? `${userPrompt}\n\n${pdfExtract.block}` : userPrompt;
+  if (pdfExtract.extractedCount > 0) {
+    const pdfStep: PassoChat = {
+      id: `step-pdf-${randomUUID().slice(0, 8)}`,
+      ferramenta: "pdf_extract",
+      titulo: `${pdfExtract.extractedCount} PDF(s) lido(s) automaticamente${ctxPdfs.fromHistory ? " (contexto da conversa)" : ""}`,
+      status: "concluido",
+    };
+    steps.push(pdfStep);
+    onProgress?.({
+      fase: "etapa",
+      mensagem_status: pdfStep.titulo,
+      step: pdfStep,
+    });
+  }
+
   const execState: {
     lastExecutionError: string | null;
     lastErrorRetryable: boolean;
@@ -166,7 +193,7 @@ export async function generateAgentChatReply(
     const attemptCtx = {
       deps,
       agente,
-      userPrompt,
+      userPrompt: effectiveUserPrompt,
       anexos,
       history,
       onProgress,

@@ -54,6 +54,7 @@ export interface CliExecutionInput {
   preferredAccountId?: string | null;
   mcpConfig?: Record<string, unknown> | null;
   folderGovernance?: FolderGovernanceContext | null;
+  allowWorkspaceReadForAttachments?: boolean;
   imagePaths?: string[];
   timeoutMs?: number;
   signal?: AbortSignal;

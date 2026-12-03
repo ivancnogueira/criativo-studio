@@ -20,6 +20,7 @@ import {
   readAgentGovernance,
   resolveRealContainedPath,
 } from "../../server/tools/phase15-governance.ts";
+import { extractPdfTextFromFile } from "./pdf-text-extractor.ts";
 
 export const FILESYSTEM_TOOL_NAMES = new Set([
   "fs_list",
@@ -264,12 +265,25 @@ export async function executeFilesystemTool(
       throw new Error(`Arquivo não encontrado ou inválido: '${rawPath}'.`);
     }
     const ext = extname(realPath).toLowerCase();
+    const maxBytes = Math.min(65_536, Math.max(256, Math.floor(Number(args.maxBytes ?? 32_768) || 32_768)));
+    if (ext === ".pdf") {
+      const extracted = await extractPdfTextFromFile(realPath, { maxChars: maxBytes });
+      if (!extracted.ok) {
+        throw new Error(`Falha ao ler PDF '${basename(realPath)}': ${extracted.error ?? "erro desconhecido"}`);
+      }
+      return {
+        ok: true,
+        path: realPath,
+        totalPages: extracted.totalPages,
+        truncated: extracted.truncated,
+        content: extracted.text || "(PDF sem camada de texto extraível — possivelmente escaneado como imagem.)",
+      };
+    }
     if (BINARY_EXTENSIONS.has(ext) || hasNullByteInPrefix(realPath)) {
       throw new Error(
         `Arquivo binário ou mídia não suportado em fs_read ('${basename(realPath)}'). Use 'read_image' para imagens ou 'read_video' para vídeos.`,
       );
     }
-    const maxBytes = Math.min(65_536, Math.max(256, Math.floor(Number(args.maxBytes ?? 32_768) || 32_768)));
     const rawContent = readFileSync(realPath, "utf8");
     const hasLineSlice = args.startLine !== undefined || args.endLine !== undefined;
     if (hasLineSlice) {

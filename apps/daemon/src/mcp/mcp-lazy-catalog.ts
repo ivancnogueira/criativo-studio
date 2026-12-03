@@ -339,6 +339,7 @@ const INTERNAL_STUDIO_TOOLS = new Set<string>([
   "list_skills",
   "ask_user",
   "ask_ui",
+  "request_folder_access",
   "attach_files_to_response",
   "list_agents",
   "send_message",
