@@ -18,6 +18,20 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.4",
+    data: "2026-12-03",
+    added: [
+      "Descoberta universal das cotas reais do Claude (janelas de 5h e semanal, além de limites específicos por família quando enviados) via protocolo nativo get_usage do Claude CLI com auto-refresh OAuth em Windows, Linux e macOS (com fallback HTTP em /api/oauth/usage) e deduplicação de processos concorrentes.",
+    ],
+    changed: [
+      "Normalização completa dos modelos reais do Claude exibindo família e versão completas (ex.: Claude Opus 5.5, Claude Sonnet 5.5, Claude Fable 5.2, Claude Haiku 5.5), indicador Suporta imagem e esforços suportados a partir do catálogo oficial e do CLI.",
+      "Formatação legível do plano da conta Claude (Claude Pro, Claude Max, Claude Team, etc.) no lugar de stripe_subscription e ocultação do título redundante no popover de cotas.",
+    ],
+    fixed: [
+      "Detecção real de sessão OAuth expirada nas contas Claude (respeitando Windows Credential Manager e macOS Keychain), exibindo Sessão expirada com atalho direto para Conexões no anel de uso e nos detalhes da conta, em vez de mascarar como Conectada com anel vazio.",
+    ],
+  },
+  {
     versao: "1.2.3",
     data: "2026-12-02",
     added: [
