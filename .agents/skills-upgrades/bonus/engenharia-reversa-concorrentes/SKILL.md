@@ -16,14 +16,14 @@ O usuário ativa esta habilidade com comandos como:
 - `/engenharia-reversa-concorrentes`
 - `/espiao-concorrentes`
 - "faça uma pesquisa de concorrentes no nicho X"
-- "analise esses perfis de concorrentes para mim: @perfil1, @perfil2"
+- "analise esses perfis de concorrentes para mim: `[@EXEMPLO_CONCORRENTE_1]`, `[@EXEMPLO_CONCORRENTE_2]`"
 - "o que está dando certo no meu mercado no Instagram?"
 
 ---
 
-## 1. Triagem Inicial de Entrada
+## 1. Triagem Inicial de Entrada (Condicional)
 
-Ao iniciar, faça uma pergunta objetiva ao usuário:
+Se o usuário ou Diretor solicitante já informou `@handles`, links ou o nicho/objetivo no pedido ou nos arquivos da marca, pule a pergunta inicial e inicie imediatamente a pesquisa ativa. Caso não tenha sido informado, faça uma pergunta objetiva:
 
 > *"Você já possui perfis de concorrentes específicos que gostaria que eu investigasse (pode enviar `@handles` ou links), ou prefere que eu realize uma busca ativa de inteligência para mapear os maiores players e referências do seu nicho?"*
 
@@ -56,7 +56,7 @@ Desmonte a arquitetura dos posts de alta retenção:
 Analise como o concorrente se apresenta visualmente:
 - Paleta de cores, tipografia e enquadramento.
 - Uso de fotos reais vs ilustrações vs templates genéricos do Canva.
-- **A Brecha de Superioridade Visual**: Identifique onde o concorrente é esteticamente fraco ou preguiçoso. Exemplo: *"O concorrente usa fundos brancos simples com fontes genéricas. O CriativoOS pode contra-atacar com estética Dark Luxury, mockups em tela 3D e iluminação cinematográfica, gerando autoridade visual instantânea."*
+- **A Brecha de Superioridade Visual**: Identifique onde o concorrente é esteticamente fraco ou inconsistente em relação ao posicionamento da marca do usuário (consultando `recursos/brand/design-system.md` e `brandbook.md`). Exemplo: *"O concorrente usa templates genéricos de baixo contraste; podemos superar aplicando o sistema visual próprio da marca com hierarquia clara e referências consistentes."*
 
 ### Pilar 4: Rastreamento do Mecanismo de Conversão & Funil Oculto
 Descubra a máquina de vendas por trás do perfil:
@@ -64,15 +64,15 @@ Descubra a máquina de vendas por trás do perfil:
 - Qual o CTA dominante nos posts? (Automação de direct ManyChat: "comente X", link na bio, grupo de WhatsApp).
 - Como ele aquece o público nos stories para a oferta do feed?
 
-### Pilar 5: Mineração de Dores nos Comentários (Voice of Customer)
-Analise os comentários e dúvidas da audiência nos posts dos concorrentes:
-- Dúvidas recorrentes que o concorrente ignorou ou não respondeu com profundidade.
-- Objeções comuns levantadas pelo público.
+### Pilar 5: Mineração de Dores nos Comentários (Voice of Customer — Somente Evidência Real)
+Analise comentários, discussões públicas ou feedbacks reais encontrados em buscas verificáveis — **nunca invente métricas, números de seguidores, citações de comentários ou URLs não observadas**:
+- Dúvidas recorrentes ainda sem resposta aprofundada (ou marque explicitamente quando comentários não puderem ser acessados).
+- Objeções comuns levantadas pelo público em fontes pesquisadas.
 - Sentimentos expressos: frustração com métodos tradicionais, desejo de atalhos confiáveis.
-- Transforme cada dúvida ignorada em uma pauta proprietária do usuário.
+- Transforme cada dúvida real ou hipótese marcada em uma pauta estratégica.
 
 ### Pilar 6: Dossiê de Contra-Ataque (Matriz de Pautas)
-Entregue de 10 a 15 pautas de conteúdo estratégicas estruturadas em tabela:
+Entregue de 8 a 15 pautas de conteúdo estratégicas (ou a quantidade pedida no brief) estruturadas em tabela:
 1. `Tema / Título Modelado`
 2. `Pilar Editorial` (Autoridade, Educação, Quebra de Objeção, Venda)
 3. `Formato Recomendado` (Carrossel 7-9 slides, Post Único, Story Sequência)

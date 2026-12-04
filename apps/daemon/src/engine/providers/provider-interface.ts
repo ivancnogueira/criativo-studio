@@ -46,7 +46,16 @@ export function resolveVaultKeyOrThrow(
 ): string {
   const unreadableKeys: string[] = [];
   for (const keyName of keyNames) {
-    const res = vault.getSecretSafe(keyName);
+    const res =
+      typeof vault.getSecretSafe === "function"
+        ? vault.getSecretSafe(keyName)
+        : (() => {
+            try {
+              return { ok: true as const, value: vault.getSecret(keyName) };
+            } catch {
+              return { ok: false as const };
+            }
+          })();
     if (!res.ok) {
       unreadableKeys.push(keyName);
       continue;

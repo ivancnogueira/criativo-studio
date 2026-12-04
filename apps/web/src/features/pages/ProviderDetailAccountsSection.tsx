@@ -1,6 +1,9 @@
+import { useState } from "react";
 import {
   ArrowLeft,
+  CheckCircle2,
   ExternalLink,
+  Loader2,
   MoreHorizontal,
   UserPlus,
 } from "lucide-react";
@@ -54,7 +57,27 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
     isDefault,
     statusBadge,
   } = ctrl;
+  const [busyAccountAction, setBusyAccountAction] = useState<{
+    accountId: string;
+    kind: "switch" | "exclude" | "remove";
+  } | null>(null);
+  const [activatedAccountId, setActivatedAccountId] = useState<string | null>(null);
   if (!detailProvider) return null;
+
+  const excludedIds = new Set(detailProvider.pool?.contas_excluidas ?? []);
+  const isAccountUsable = (acc: (typeof contas)[number]) =>
+    acc.removendo !== true &&
+    acc.token_valido !== false &&
+    acc.estado !== "erro" &&
+    !excludedIds.has(acc.id);
+  const poolCurrentId = detailProvider.pool?.conta_em_uso ?? null;
+  const activeAccountId =
+    (poolCurrentId && contas.some((c) => c.id === poolCurrentId && isAccountUsable(c))
+      ? poolCurrentId
+      : null) ??
+    contas.find((c) => c.padrao && isAccountUsable(c))?.id ??
+    contas.find((c) => isAccountUsable(c))?.id ??
+    null;
   return (
     <>
         <button
@@ -275,23 +298,40 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                   {contas.map((acc) => {
                     const isDraining = acc.removendo === true;
                     const isExpired = acc.token_valido === false || acc.estado === "erro";
-                    const isExcluded =
-                      detailProvider.pool?.contas_excluidas?.includes(acc.id) ?? false;
+                    const isExcluded = excludedIds.has(acc.id);
+                    const isSwitching =
+                      busyAccountAction?.accountId === acc.id &&
+                      busyAccountAction.kind === "switch";
+                    const isExcluding =
+                      busyAccountAction?.accountId === acc.id &&
+                      busyAccountAction.kind === "exclude";
+                    const isRemoving =
+                      busyAccountAction?.accountId === acc.id &&
+                      busyAccountAction.kind === "remove";
+                    const isRowBusy = busyAccountAction?.accountId === acc.id;
                     const isInUse =
                       !isDraining &&
                       !isExpired &&
-                      (detailProvider.pool?.conta_em_uso === acc.id || acc.padrao);
-                    const statusLabel = isDraining
-                      ? acc.turnos_ativos && acc.turnos_ativos > 0
-                        ? `Encerrando turno (${acc.turnos_ativos})...`
-                        : "Encerrando turno..."
-                      : isExpired
-                        ? "Sessão expirada"
-                        : isExcluded
-                          ? "Fora do grupo"
-                          : isInUse
-                            ? "Padrão"
-                            : "Disponível";
+                      !isExcluded &&
+                      activeAccountId === acc.id;
+                    const justActivated = activatedAccountId === acc.id && isInUse;
+                    const statusLabel = isSwitching
+                      ? "Ativando..."
+                      : isRemoving
+                        ? "Removendo..."
+                        : isExcluding
+                          ? "Atualizando grupo..."
+                          : isDraining
+                            ? acc.turnos_ativos && acc.turnos_ativos > 0
+                              ? `Encerrando turno (${acc.turnos_ativos})...`
+                              : "Encerrando turno..."
+                            : isExpired
+                              ? "Sessão expirada"
+                              : isExcluded
+                                ? "Fora do grupo"
+                                : isInUse
+                                  ? "Padrão"
+                                  : "Disponível";
                     const menuOpen = openAccountMenuId === acc.id;
 
                     return (
@@ -312,27 +352,71 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                           </div>
                           {acc.grupos_cota.length > 0 && (
                             <div className="mt-1.5 flex flex-wrap gap-3 text-[11px] text-studio-muted">
-                              {acc.grupos_cota.map((grp) => (
-                                <span key={grp.nome}>
-                                  {grp.nome}:{" "}
-                                  <strong className="text-studio-secondary">
-                                    {grp.janela_5h?.restante_percentual ?? 100}%
-                                  </strong>
-                                </span>
-                              ))}
+                              {acc.grupos_cota.map((grp) => {
+                                const w5h = grp.janela_5h;
+                                const wSem = grp.janela_semanal;
+                                const pct5h =
+                                  typeof w5h?.restante_percentual === "number"
+                                    ? Math.max(0, Math.min(100, Math.round(w5h.restante_percentual)))
+                                    : null;
+                                const pctSem =
+                                  typeof wSem?.restante_percentual === "number"
+                                    ? Math.max(0, Math.min(100, Math.round(wSem.restante_percentual)))
+                                    : null;
+                                const availablePcts = [pct5h, pctSem].filter(
+                                  (v): v is number => v !== null,
+                                );
+                                const minPct =
+                                  availablePcts.length > 0 ? Math.min(...availablePcts) : 100;
+                                const quotaColorCls =
+                                  minPct <= 10
+                                    ? "text-studio-danger"
+                                    : minPct <= 25
+                                      ? "text-studio-warning"
+                                      : "text-studio-secondary";
+                                const quotaSummary =
+                                  pct5h !== null && pctSem !== null
+                                    ? `5h ${pct5h}% · Sem ${pctSem}%`
+                                    : pctSem !== null
+                                      ? `${pctSem}% (semanal)`
+                                      : pct5h !== null
+                                        ? `${pct5h}% (5h)`
+                                        : "100%";
+                                const resetTitle = [
+                                  w5h?.reseta_em_texto ? `5h: ${w5h.reseta_em_texto}` : "",
+                                  wSem?.reseta_em_texto ? `Semanal: ${wSem.reseta_em_texto}` : "",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" | ");
+                                return (
+                                  <span key={grp.nome} title={resetTitle || undefined}>
+                                    {grp.nome}:{" "}
+                                    <strong className={quotaColorCls}>{quotaSummary}</strong>
+                                  </span>
+                                );
+                              })}
                             </div>
                           )}
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0 relative">
                           <span
-                            className={`text-[12px] ${
-                              isDraining || isExpired
-                                ? "rounded-full bg-studio-warning/15 px-2 py-0.5 font-medium text-studio-warning"
-                                : "text-studio-muted"
+                            className={`inline-flex items-center gap-1 text-[12px] ${
+                              isRowBusy
+                                ? "rounded-full bg-studio-info/15 px-2.5 py-0.5 font-medium text-studio-info"
+                                : isDraining || isExpired
+                                  ? "rounded-full bg-studio-warning/15 px-2 py-0.5 font-medium text-studio-warning"
+                                  : isInUse
+                                    ? "rounded-full bg-studio-accent/15 px-2.5 py-0.5 font-medium text-studio-accent"
+                                    : "text-studio-muted"
                             }`}
                           >
-                            {statusLabel}
+                            {isRowBusy ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : justActivated ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : null}
+                            <span>{statusLabel}</span>
                           </span>
                           <button
                             type="button"
@@ -347,14 +431,26 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
 
                           {menuOpen && (
                             <div className="absolute right-0 top-8 w-48 rounded-xl bg-studio-surface border border-studio-strong shadow-studio-popover p-1 z-30">
-                              {onSetAccountActive && (
+                              {onSetAccountActive && !isInUse && !isExcluded && !isExpired && !isDraining && (
                                 <button
                                   type="button"
+                                  disabled={Boolean(busyAccountAction)}
                                   onClick={async () => {
-                                    await onSetAccountActive(detailProvider.provedor, acc.id);
                                     setOpenAccountMenuId(null);
+                                    setBusyAccountAction({ accountId: acc.id, kind: "switch" });
+                                    try {
+                                      await onSetAccountActive(detailProvider.provedor, acc.id);
+                                      setActivatedAccountId(acc.id);
+                                      onShowToast("Conta padrão atualizada.");
+                                    } catch (err) {
+                                      onShowToast(
+                                        err instanceof Error ? err.message : "Falha ao trocar conta padrão.",
+                                      );
+                                    } finally {
+                                      setBusyAccountAction(null);
+                                    }
                                   }}
-                                  className="w-full text-left px-3 py-1.5 rounded-lg text-[12px] text-studio-primary hover:bg-studio-control-hover"
+                                  className="w-full text-left px-3 py-1.5 rounded-lg text-[12px] text-studio-primary hover:bg-studio-control-hover disabled:opacity-60"
                                 >
                                   Usar esta conta agora
                                 </button>
@@ -362,30 +458,63 @@ export function ProviderDetailAccountsSection({ ctrl }: { ctrl: ProvidersCatalog
                               {detailProvider.pool && onToggleAccountExcluded && (
                                 <button
                                   type="button"
+                                  disabled={Boolean(busyAccountAction)}
                                   onClick={async () => {
-                                    await onToggleAccountExcluded(
-                                      detailProvider.provedor,
-                                      acc.id,
-                                      !isExcluded
-                                    );
                                     setOpenAccountMenuId(null);
+                                    setBusyAccountAction({ accountId: acc.id, kind: "exclude" });
+                                    try {
+                                      await onToggleAccountExcluded(
+                                        detailProvider.provedor,
+                                        acc.id,
+                                        !isExcluded
+                                      );
+                                      onShowToast(
+                                        isExcluded
+                                          ? "Conta incluída novamente no grupo."
+                                          : "Conta retirada do grupo de alternância.",
+                                      );
+                                    } catch (err) {
+                                      onShowToast(
+                                        err instanceof Error ? err.message : "Falha ao atualizar participação da conta no grupo.",
+                                      );
+                                    } finally {
+                                      setBusyAccountAction(null);
+                                    }
                                   }}
-                                  className="w-full text-left px-3 py-1.5 rounded-lg text-[12px] text-studio-primary hover:bg-studio-control-hover"
+                                  className="w-full text-left px-3 py-1.5 rounded-lg text-[12px] text-studio-primary hover:bg-studio-control-hover disabled:opacity-60"
                                 >
-                                  {isExcluded ? "Incluir no grupo" : "Tirar do grupo"}
+                                  {isExcluding
+                                    ? "Atualizando..."
+                                    : isExcluded
+                                      ? "Incluir no grupo"
+                                      : "Tirar do grupo"}
                                 </button>
                               )}
                               {onRemoveAccount && (
                                 <button
                                   type="button"
-                                  disabled={isDraining}
+                                  disabled={isDraining || Boolean(busyAccountAction)}
                                   onClick={async () => {
-                                    await onRemoveAccount(detailProvider.provedor, acc.id);
                                     setOpenAccountMenuId(null);
+                                    setBusyAccountAction({ accountId: acc.id, kind: "remove" });
+                                    try {
+                                      await onRemoveAccount(detailProvider.provedor, acc.id);
+                                      onShowToast("Conta desconectada e removida do CriativoOS.");
+                                    } catch (err) {
+                                      onShowToast(
+                                        err instanceof Error ? err.message : "Falha ao remover a conta.",
+                                      );
+                                    } finally {
+                                      setBusyAccountAction(null);
+                                    }
                                   }}
                                   className="w-full text-left px-3 py-1.5 rounded-lg text-[12px] text-studio-danger hover:bg-studio-danger/15 disabled:opacity-45 disabled:cursor-not-allowed"
                                 >
-                                  {isDraining ? "Encerrando turno..." : "Remover conta"}
+                                  {isRemoving
+                                    ? "Removendo..."
+                                    : isDraining
+                                      ? "Encerrando turno..."
+                                      : "Remover conta"}
                                 </button>
                               )}
                             </div>

@@ -58,6 +58,7 @@ import type {
   WorkflowNo,
   WorkflowVisual,
 } from "@criativo/contracts";
+import type { ChatLiveRunState, InterAgentMessageStatusEntry } from "../features/chat/chat-types";
 import {
   Crown,
   MessageSquare,
@@ -80,7 +81,6 @@ import { Sidebar } from "../components/Sidebar";
 import { WorkspaceRail, type StudioNavSection } from "../components/WorkspaceRail";
 import {
   AgentConversationView,
-  type ChatLiveRunState,
   type McpSignInCardState,
 } from "../features/chat/AgentConversationView";
 import {
@@ -134,6 +134,9 @@ export function useStudioState() {
     }
   }, []);
   const [onboarding, setOnboarding] = useState<OnboardingEstado | null>(null);
+  const [setupReadyToFinish, setSetupReadyToFinish] = useState(false);
+  const [setupCompletionSummary, setSetupCompletionSummary] = useState<string[]>([]);
+  const [showSetupConfetti, setShowSetupConfetti] = useState(false);
   const [activeSection, setActiveSection] = useState<StudioNavSection>("agentes");
   const [centerMode, setCenterMode] = useState<AgentCenterMode>({
     type: "agent",
@@ -194,18 +197,9 @@ export function useStudioState() {
   const [newChannelLeader, setNewChannelLeader] = useState<string>("estrategista");
 
   const [chatByKey, setChatByKey] = useState<Record<string, MensagemChat[]>>({});
-  const [liveRunByChat, setLiveRunByChat] = useState<
-    Record<
-      string,
-      {
-        agenteId: string | null;
-        agenteNome: string;
-        startedAt: number;
-        statusText: string;
-        steps: PassoChat[];
-        streamingText: string;
-      }
-    >
+  const [liveRunByChat, setLiveRunByChat] = useState<Record<string, ChatLiveRunState>>({});
+  const [interAgentUpdatesByMsg, setInterAgentUpdatesByMsg] = useState<
+    Record<string, InterAgentMessageStatusEntry>
   >({});
   const [sendingChatByKey, setSendingChatByKey] = useState<Record<string, boolean>>({});
   const chatAbortControllersRef = useRef<Record<string, AbortController>>({});
@@ -405,6 +399,12 @@ export function useStudioState() {
     setSplashDismissed,
     onboarding,
     setOnboarding,
+    setupReadyToFinish,
+    setSetupReadyToFinish,
+    setupCompletionSummary,
+    setSetupCompletionSummary,
+    showSetupConfetti,
+    setShowSetupConfetti,
     activeSection,
     setActiveSection,
     centerMode,
@@ -489,6 +489,8 @@ export function useStudioState() {
     setChatByKey,
     liveRunByChat,
     setLiveRunByChat,
+    interAgentUpdatesByMsg,
+    setInterAgentUpdatesByMsg,
     sendingChatByKey,
     setSendingChatByKey,
     chatAbortControllersRef,

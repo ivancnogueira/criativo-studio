@@ -53,7 +53,15 @@ import type { StudioRouteContext } from "./route-helpers.ts";
 import { applyBrandToMessage, mapChatRow, safeJsonParse, type BrandSummary } from "./route-helpers.ts";
 import { extractMentionedAgentIds, isGreetingOrCapabilityQuestion } from "./chat-routing-helpers.ts";
 import { generateAgentChatReply } from "./agent-reply-runner.ts";
-import { getCanalRow, mapCanalRow, normalizeNavegadorModo } from "./channels-crud-routes.ts";
+import {
+  getCanalRow,
+  mapCanalRow,
+  normalizeMaxRodadas,
+  normalizeModoColaboracao,
+  normalizeNavegadorModo,
+  readChannelCollabConfig,
+  saveChannelCollabConfig,
+} from "./channels-crud-routes.ts";
 import {
   INITIAL_CONVERSATION_PAGE_SIZE,
   MAX_UNREAD_INITIAL_PAGE_SIZE,
@@ -138,6 +146,20 @@ export async function tryHandleChannelsMessagesRoutes(ctx: StudioRouteContext): 
         agora,
         canalId
       );
+
+    if (body.modo_colaboracao !== undefined || body.max_rodadas !== undefined) {
+      const prevCollab = readChannelCollabConfig(db, canalId);
+      saveChannelCollabConfig(db, canalId, {
+        modo_colaboracao:
+          body.modo_colaboracao !== undefined
+            ? normalizeModoColaboracao(body.modo_colaboracao)
+            : prevCollab.modo_colaboracao,
+        max_rodadas:
+          body.max_rodadas !== undefined
+            ? normalizeMaxRodadas(body.max_rodadas)
+            : prevCollab.max_rodadas,
+      });
+    }
 
     const updated = getCanalRow(db, canalId)!;
     wsHub.broadcast("sidebar:updated", { revision: Date.now() });
@@ -330,101 +352,278 @@ export async function tryHandleChannelsMessagesRoutes(ctx: StudioRouteContext): 
     const respostas: MensagemChat[] = [];
     const liveTurnId = `turn-${randomUUID().slice(0, 8)}`;
     const handoffBus = new HandoffBus(db, deps.queue);
-
-    for (let idx = 0; idx < membrosAtivos.length; idx += 1) {
-      const mId = membrosAtivos[idx];
-      const ag = db.connection
-        .prepare(`SELECT * FROM projecao_agentes WHERE agente_id = ?;`)
-        .get(mId) as Parameters<typeof generateAgentChatReply>[1] | undefined;
-      if (!ag) continue;
-
-      const isLeader = Boolean(liderId && ag.agente_id === liderId);
-      const colegasAnteriores = respostas
-        .map((r) => `### Contribuição anterior de ${r.autor_nome ?? r.agente_id} (@${r.agente_id}):\n${r.conteudo_markdown}`)
-        .join("\n\n");
-
-      const promptCanal =
-        idx === 0 || !colegasAnteriores
-          ? `[Equipe ${canal.nome}${isLeader ? " · Líder/Coordenador" : ""}] Pedido do usuário: ${userMsg.conteudo_markdown}\n(Sua equipe neste canal: ${membrosAtivos.map((id) => `@${id}${id === liderId ? " [líder]" : ""}`).join(", ")}. Entregue a parte da sua especialidade para o próximo colega continuar.)${canalContextBlock}`
-          : `[Equipe ${canal.nome}${isLeader ? " · Líder/Coordenador" : ""}] Pedido original: ${userMsg.conteudo_markdown}${canalContextBlock}\n\n${colegasAnteriores}\n\nAgora é a sua vez (${ag.nome} / @${ag.agente_id}). Leia o que seus colegas produziram acima e execute a sua etapa especializada complementando e avançando a produção sem repetir o que já foi feito.`;
-
-      if (idx > 0 && respostas[idx - 1]?.agente_id) {
-        handoffBus.dispatchHandoff({
-          tarefa_id: respostas[idx - 1].tarefa_id ?? null,
-          de_agente_id: respostas[idx - 1].agente_id!,
-          para_agente_id: ag.agente_id,
-          instrucao: `Passagem de bastão no canal ${canal.nome}`,
-          artefatos: respostas[idx - 1].anexos.map((a) => a.caminho_relativo),
-          enfileirarNovaTarefa: false,
-        });
+    const savedCollabCfg = readChannelCollabConfig(db, canalId);
+    const activeCollabMode =
+      body.modo_colaboracao !== undefined
+        ? normalizeModoColaboracao(body.modo_colaboracao)
+        : savedCollabCfg.modo_colaboracao;
+    const totalRounds =
+      activeCollabMode === "mesa_redonda" && membrosAtivos.length > 1
+        ? normalizeMaxRodadas(
+            body.max_rodadas !== undefined ? body.max_rodadas : savedCollabCfg.max_rodadas,
+          )
+        : 1;
+    const requestAbort = new AbortController();
+    const onReqAborted = () => {
+      if (!res.writableEnded) {
+        requestAbort.abort(new Error("Requisição do canal cancelada."));
       }
+    };
+    res.once("close", onReqAborted);
 
-      const reply = await generateAgentChatReply(
-        deps,
-        ag,
-        promptCanal,
-        anexos,
-        runningHistory,
-        (prog) => {
+    let msgSeqIndex = 0;
+    try {
+      let mesaConcluida = false;
+      for (let roundIdx = 1; roundIdx <= totalRounds; roundIdx += 1) {
+        if (requestAbort.signal.aborted || mesaConcluida) break;
+
+        for (let idx = 0; idx < membrosAtivos.length; idx += 1) {
+          if (requestAbort.signal.aborted) break;
+          const mId = membrosAtivos[idx]!;
+          const ag = db.connection
+            .prepare(`SELECT * FROM projecao_agentes WHERE agente_id = ?;`)
+            .get(mId) as Parameters<typeof generateAgentChatReply>[1] | undefined;
+          if (!ag) continue;
+
+          const isLeader = Boolean(liderId && ag.agente_id === liderId);
+          const colegasAnteriores = respostas
+            .slice(-Math.max(membrosAtivos.length, 6))
+            .map(
+              (r) =>
+                `### Contribuição anterior de ${r.autor_nome ?? r.agente_id} (@${r.agente_id}):\n${r.conteudo_markdown}`,
+            )
+            .join("\n\n");
+
+          const isFirstTurnEver = roundIdx === 1 && (idx === 0 || !colegasAnteriores);
+          const isRoundTable = activeCollabMode === "mesa_redonda" && totalRounds > 1;
+          const isClosingLeaderTurn = isRoundTable && roundIdx === totalRounds && isLeader;
+          const roundLabel = isRoundTable
+            ? ` · Mesa Redonda (Rodada ${roundIdx}/${totalRounds})`
+            : "";
+          const roundClosingNote = isClosingLeaderTurn
+            ? "\n(Esta é a rodada final da Mesa Redonda: como líder, revise as entregas anteriores e consolide a decisão/entrega final para o usuário. Se já estiver tudo resolvido, termine com `[MESA_CONCLUIDA]`.)"
+            : isRoundTable && roundIdx > 1
+              ? "\n(Reaja criticamente ao que seus colegas trouxeram acima dentro da sua especialidade — corrija lacunas, valide dependências ou aprove objetivamente sem repetir texto.)"
+              : "";
+
+          const promptCanal = isFirstTurnEver
+            ? `[Equipe ${canal.nome}${isLeader ? " · Líder/Coordenador" : ""}${roundLabel}] Pedido do usuário: ${userMsg.conteudo_markdown}\n(Sua equipe neste canal: ${membrosAtivos.map((id) => `@${id}${id === liderId ? " [líder]" : ""}`).join(", ")}. Entregue a parte da sua especialidade para o próximo colega continuar.)${canalContextBlock}`
+            : `[Equipe ${canal.nome}${isLeader ? " · Líder/Coordenador" : ""}${roundLabel}] Pedido original: ${userMsg.conteudo_markdown}${canalContextBlock}\n\n${colegasAnteriores}\n\nAgora é a sua vez (${ag.nome} / @${ag.agente_id}). Leia o que seus colegas produziram acima e execute a sua etapa especializada complementando e avançando a produção sem repetir o que já foi feito.${roundClosingNote}`;
+
+          const prevReply = respostas[respostas.length - 1];
+          if (prevReply?.agente_id && prevReply.agente_id !== ag.agente_id) {
+            handoffBus.dispatchHandoff({
+              tarefa_id: prevReply.tarefa_id ?? null,
+              de_agente_id: prevReply.agente_id,
+              para_agente_id: ag.agente_id,
+              instrucao: `Passagem de bastão no canal ${canal.nome} (${activeCollabMode}, rodada ${roundIdx}/${totalRounds})`,
+              artefatos: prevReply.anexos.map((a) => a.caminho_relativo),
+              enfileirarNovaTarefa: false,
+            });
+          }
+
           wsHub.broadcast("chat:progress", {
             canal_id: canalId,
             agente_id: ag.agente_id,
             turno_id: liveTurnId,
-            ...prog,
+            fase: "iniciado",
+            mensagem_status: `${ag.nome} analisando e respondendo...`,
           });
-        },
-        {
-          isHandoff: idx > 0,
-          originalUserPrompt: userMsg.conteudo_markdown,
+          let reply: Awaited<ReturnType<typeof generateAgentChatReply>>;
+          try {
+            reply = await generateAgentChatReply(
+              deps,
+              ag,
+              promptCanal,
+              anexos,
+              runningHistory,
+              (prog) => {
+                wsHub.broadcast("chat:progress", {
+                  canal_id: canalId,
+                  agente_id: ag.agente_id,
+                  turno_id: liveTurnId,
+                  ...prog,
+                });
+              },
+              {
+                isHandoff: !isFirstTurnEver,
+                originalUserPrompt: userMsg.conteudo_markdown,
+                signal: requestAbort.signal,
+              },
+            );
+          } finally {
+            wsHub.broadcast("chat:progress", {
+              canal_id: canalId,
+              agente_id: ag.agente_id,
+              turno_id: liveTurnId,
+              fase: "concluido",
+            });
+          }
+
+          msgSeqIndex += 1;
+          const collabMeta: Record<string, unknown> = {
+            collab_mode: activeCollabMode,
+            round: roundIdx,
+            max_rounds: totalRounds,
+            round_role: isLeader ? "leader" : "member",
+          };
+          const cleanMarkdown = reply.markdown.replace(/\s*\[MESA_CONCLUIDA\]\s*/g, "").trim() || reply.markdown;
+          if (/\[MESA_CONCLUIDA\]/i.test(reply.markdown) && isLeader && roundIdx >= 1) {
+            mesaConcluida = true;
+          }
+
+          const agentMsg: MensagemChat = {
+            mensagem_id: `msg-${randomUUID()}`,
+            canal_id: canalId,
+            agente_id: ag.agente_id,
+            autor: "agente",
+            autor_nome: ag.nome,
+            conteudo_markdown: cleanMarkdown,
+            anexos: reply.anexosGerados,
+            steps:
+              prevReply
+                ? [
+                    {
+                      id: `step-${randomUUID().slice(0, 8)}`,
+                      ferramenta: "handoff_agente",
+                      titulo: `Recebeu contexto de ${prevReply.autor_nome ?? prevReply.agente_id}`,
+                      status: "concluido",
+                      duracao_ms: 18,
+                    },
+                    ...reply.steps,
+                  ]
+                : reply.steps,
+            tarefa_id: reply.tarefaCriadaId,
+            metadados: collabMeta,
+            lida: true,
+            criado_em: new Date(Date.now() + 5 + msgSeqIndex * 5).toISOString(),
+          };
+
+          db.connection
+            .prepare(
+              `INSERT INTO projecao_conversas_chat (
+                mensagem_id, canal_id, agente_id, autor, autor_nome,
+                conteudo_markdown, anexos_json, steps_json, tarefa_id,
+                lida, criado_em, metadados_json
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+            )
+            .run(
+              agentMsg.mensagem_id,
+              canalId,
+              ag.agente_id,
+              "agente",
+              ag.nome,
+              agentMsg.conteudo_markdown,
+              JSON.stringify(agentMsg.anexos),
+              JSON.stringify(agentMsg.steps),
+              agentMsg.tarefa_id ?? null,
+              1,
+              agentMsg.criado_em,
+              JSON.stringify(collabMeta),
+            );
+          wsHub.broadcast("chat:message", {
+            canal_id: canalId,
+            agente_id: ag.agente_id,
+            mensagem: agentMsg,
+          });
+          respostas.push(agentMsg);
+          runningHistory.push(agentMsg);
         }
-      );
 
-      const agentMsg: MensagemChat = {
-        mensagem_id: `msg-${randomUUID()}`,
-        canal_id: canalId,
-        agente_id: ag.agente_id,
-        autor: "agente",
-        autor_nome: ag.nome,
-        conteudo_markdown: reply.markdown,
-        anexos: reply.anexosGerados,
-        steps:
-          idx > 0 && respostas[idx - 1]
-            ? [
-                {
-                  id: `step-${randomUUID().slice(0, 8)}`,
-                  ferramenta: "handoff_agente",
-                  titulo: `Recebeu contexto de ${respostas[idx - 1].autor_nome ?? respostas[idx - 1].agente_id}`,
-                  status: "concluido",
-                  duracao_ms: 18,
-                },
-                ...reply.steps,
-              ]
-            : reply.steps,
-        tarefa_id: reply.tarefaCriadaId,
-        lida: true,
-        criado_em: new Date(Date.now() + 5 + idx * 5).toISOString(),
-      };
-
-      insertStmt.run(
-        agentMsg.mensagem_id,
-        canalId,
-        ag.agente_id,
-        "agente",
-        ag.nome,
-        agentMsg.conteudo_markdown,
-        JSON.stringify(agentMsg.anexos),
-        JSON.stringify(agentMsg.steps),
-        agentMsg.tarefa_id ?? null,
-        1,
-        agentMsg.criado_em
-      );
-      wsHub.broadcast("chat:message", {
-        canal_id: canalId,
-        agente_id: ag.agente_id,
-        mensagem: agentMsg,
-      });
-      respostas.push(agentMsg);
-      runningHistory.push(agentMsg);
+        // Síntese final opcional do líder após a última rodada da mesa redonda (se o líder foi o 1º na lista)
+        if (
+          activeCollabMode === "mesa_redonda" &&
+          totalRounds > 1 &&
+          roundIdx === totalRounds &&
+          liderId &&
+          membrosAtivos.length > 1 &&
+          membrosAtivos[membrosAtivos.length - 1] !== liderId &&
+          !mesaConcluida &&
+          !requestAbort.signal.aborted
+        ) {
+          const leaderAg = db.connection
+            .prepare(`SELECT * FROM projecao_agentes WHERE agente_id = ?;`)
+            .get(liderId) as Parameters<typeof generateAgentChatReply>[1] | undefined;
+          if (leaderAg) {
+            const debateSummary = respostas
+              .slice(-Math.max(membrosAtivos.length, 6))
+              .map((r) => `### ${r.autor_nome ?? r.agente_id}:\n${r.conteudo_markdown}`)
+              .join("\n\n");
+            const finalReply = await generateAgentChatReply(
+              deps,
+              leaderAg,
+              `[Equipe ${canal.nome} · Síntese Final do Líder após Mesa Redonda (${totalRounds} rodadas)] Pedido original: ${userMsg.conteudo_markdown}${canalContextBlock}\n\n${debateSummary}\n\nConsolide o veredicto final, os arquivos gerados e os próximos passos práticos para o usuário.`,
+              anexos,
+              runningHistory,
+              (prog) => {
+                wsHub.broadcast("chat:progress", {
+                  canal_id: canalId,
+                  agente_id: leaderAg.agente_id,
+                  turno_id: liveTurnId,
+                  ...prog,
+                });
+              },
+              {
+                isHandoff: true,
+                originalUserPrompt: userMsg.conteudo_markdown,
+                signal: requestAbort.signal,
+              },
+            );
+            msgSeqIndex += 1;
+            const synthesisMeta: Record<string, unknown> = {
+              collab_mode: activeCollabMode,
+              round: totalRounds,
+              max_rounds: totalRounds,
+              round_role: "leader_synthesis",
+            };
+            const finalMsg: MensagemChat = {
+              mensagem_id: `msg-${randomUUID()}`,
+              canal_id: canalId,
+              agente_id: leaderAg.agente_id,
+              autor: "agente",
+              autor_nome: leaderAg.nome,
+              conteudo_markdown: finalReply.markdown.replace(/\s*\[MESA_CONCLUIDA\]\s*/g, "").trim() || finalReply.markdown,
+              anexos: finalReply.anexosGerados,
+              steps: finalReply.steps,
+              tarefa_id: finalReply.tarefaCriadaId,
+              metadados: synthesisMeta,
+              lida: true,
+              criado_em: new Date(Date.now() + 5 + msgSeqIndex * 5).toISOString(),
+            };
+            db.connection
+              .prepare(
+                `INSERT INTO projecao_conversas_chat (
+                  mensagem_id, canal_id, agente_id, autor, autor_nome,
+                  conteudo_markdown, anexos_json, steps_json, tarefa_id,
+                  lida, criado_em, metadados_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+              )
+              .run(
+                finalMsg.mensagem_id,
+                canalId,
+                leaderAg.agente_id,
+                "agente",
+                leaderAg.nome,
+                finalMsg.conteudo_markdown,
+                JSON.stringify(finalMsg.anexos),
+                JSON.stringify(finalMsg.steps),
+                finalMsg.tarefa_id ?? null,
+                1,
+                finalMsg.criado_em,
+                JSON.stringify(synthesisMeta),
+              );
+            wsHub.broadcast("chat:message", {
+              canal_id: canalId,
+              agente_id: leaderAg.agente_id,
+              mensagem: finalMsg,
+            });
+            respostas.push(finalMsg);
+            runningHistory.push(finalMsg);
+          }
+        }
+      }
+    } finally {
+      res.removeListener("close", onReqAborted);
     }
 
     if (canal.manter_memorias && userMsg.conteudo_markdown.trim().length > 16) {

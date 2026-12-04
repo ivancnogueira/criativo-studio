@@ -51,6 +51,7 @@ export function ChatLiveActivityAndCards({
     onAuthorizeScreenCapture,
     onDeclineScreenCapture,
     onResolveUsageLimit,
+    onStopRoutine,
   } = props;
 
   const {
@@ -178,7 +179,18 @@ export function ChatLiveActivityAndCards({
             </div>
 
             <div className="flex-1 min-w-0 space-y-2.5">
-              <div className="flex items-center gap-2.5 text-[12.5px]">
+              <div className="flex items-center gap-2.5 text-[12.5px] flex-wrap">
+                {liveRun?.isRoutine && (
+                  <span
+                    data-testid="live-routine-badge"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-studio-strong bg-studio-info/15 px-2.5 py-0.5 text-[11px] font-semibold text-studio-info shrink-0"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-studio-info animate-pulse" />
+                    <span>
+                      Rotina em execução: {liveRun.routineName || "Rotina"}
+                    </span>
+                  </span>
+                )}
                 <span className="text-studio-secondary font-medium truncate">
                   {liveRun?.statusText ||
                     (mode === "channel"
@@ -188,6 +200,23 @@ export function ChatLiveActivityAndCards({
                 <span className="text-[11.5px] text-studio-dim tabular-nums shrink-0">
                   {formatElapsedClock(elapsedSec)}
                 </span>
+                {liveRun?.isRoutine &&
+                  liveRun.routineId &&
+                  liveRun.routineExecutionId &&
+                  onStopRoutine && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void onStopRoutine(
+                          liveRun.routineId!,
+                          liveRun.routineExecutionId!
+                        )
+                      }
+                      className="rounded-lg border border-studio-strong bg-studio-surface hover:bg-studio-control-hover px-2 py-0.5 text-[11px] font-semibold text-studio-danger shrink-0"
+                    >
+                      Parar rotina
+                    </button>
+                  )}
               </div>
 
               {activeImageStep && (

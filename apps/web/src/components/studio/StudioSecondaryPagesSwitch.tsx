@@ -1,100 +1,25 @@
 import { useState } from "react";
-import type {
-  AgenteEspera,
-  AgenteRegistro,
-  AgenteThreadBranch,
-  AgenteThreadRegistro,
-  AgenteThreadsSnapshot,
-  AnexoChat,
-  ArquivoStudio,
-  AvatarShape,
-  BackupModelChoice,
-  BibliotecasPastasSnapshot,
-  BrowserProfileInfo,
-  BrowserProfileProxyPayload,
-  BrowserProxyConfig,
-  BrowserSecretRequest,
-  BrowserStatusReport,
-  BrowserTabSummary,
-  BrowserTakeoverSession,
-  CanalEquipe,
-  CaptureScreenConsentRequest,
-  ConectorIntegracaoInfo,
-  DeletedNativeAgentInfo,
-  FilaChatEntrega,
-  FilaChatSnapshot,
-  GranularidadeAnalyticsUso,
-  HabilidadeInstaladaInfo,
-  LicenseActivationStatus,
-  MensagemChat,
-  MensagemFixada,
-  NivelEsforco,
-  OnboardingEstado,
-  PacoteUpgradeInfo,
-  PaginaConversaThread,
-  PassoChat,
-  ProvedorStatusInfo,
-  ProviderName,
-  RelatorioAnalyticsHost,
-  ServerClaimTicket,
-  ServerQuotaSummary,
-  ShowcaseSiteSummary,
-  SidebarLayoutMutation,
-  SidebarLayoutSnapshot,
-  StatusMensageria,
-  StorageUsageSnapshot,
-  StudioServerRecord,
-  StudioUserSettings,
-  TarefaRegistro,
-  UiBlockSubmitPayload,
-  UpdateStatusSnapshot,
-  UsageLimitAskPayload,
-  UserBrowsingStep,
-  UsoProvedoresSnapshot,
-  WhatsAppContaResumo,
-  WhatsNewReleaseInfo,
-  WorkflowAresta,
-  WorkflowNo,
-  WorkflowVisual,
-} from "@criativo/contracts";
-import {
-  FilePreviewPanel,
-  ImageLightbox,
-  type PreviewableFileItem,
-} from "../../features/chat/FilePreviewPanel";
+import type { GranularidadeAnalyticsUso } from "@criativo/contracts";
+import { FilePreviewPanel } from "../../features/chat/FilePreviewPanel";
 import { MarketplacePage } from "../../features/marketplace/MarketplacePage";
-import { ConnectorsPage } from "../../features/pages/ConnectorsPage";
 import { FilesVaultPage } from "../../features/pages/FilesVaultPage";
 import { TasksQueuePage } from "../../features/pages/TasksQueuePage";
 import { UsageMetricsPage } from "../../features/pages/UsageMetricsPage";
 import { SchedulePage } from "../../features/schedule/SchedulePage";
 import { PublishedGalleryMetricsPage } from "../../features/social-studio/PublishedGalleryMetricsPage";
 import { CrmPage } from "../../features/crm/CrmPage";
-import {
-  DEFAULT_FRONTEND_USER_SETTINGS,
-  SettingsModal,
-  type SettingsModalTabId,
-  applyUserSettingsToDocument,
-} from "../../features/settings/SettingsModal";
 import { AutomationsHubPage } from "../../features/automations/AutomationsHubPage";
-import {
-  daemonApi,
-  getActiveServerId,
-  setActiveServerId,
-  setOnLicenseRequiredHandler,
-  WebSocketClient,
-} from "../../services/websocket-client";
-import { DEFAULT_INSPECTOR_WIDTH, DEFAULT_SIDEBAR_WIDTH, getAgentAvatar, getThreadLaneKey, INSPECTOR_WIDTH_KEY, mergeUniqueMessages, SIDEBAR_WIDTH_KEY, writeStoredWidth } from "../../utils/studio-storage";
+import { daemonApi } from "../../services/websocket-client";
 import type { StudioUiCtx } from "./studio-ui-ctx";
 import { StudioRoutinesWorkspace } from "./StudioRoutinesWorkspace";
+import { StudioConnectorsSwitchSection } from "./StudioConnectorsSwitchSection";
+import { StudioSettingsSwitchSection } from "./StudioSettingsSwitchSection";
 
 export function StudioSecondaryPagesSwitch({ ctx }: { ctx: StudioUiCtx }) {
-  const { state, boot, serverActions, nav, chatSend, threadActions } = ctx;
+  const { state, derived, boot, nav, chatSend } = ctx;
   const [usoLoading, setUsoLoading] = useState(false);
   const [usoGranularidade, setUsoGranularidade] = useState<"auto" | GranularidadeAnalyticsUso>("auto");
   const {
-    onboarding,
-    setOnboarding,
     activeSection,
     setActiveSection,
     setInspectorOpen,
@@ -122,68 +47,30 @@ export function StudioSecondaryPagesSwitch({ ctx }: { ctx: StudioUiCtx }) {
     setHabilidades,
     upgrades,
     setUpgrades,
-    conectores,
-    setConectores,
-    vaultKeys,
-    setVaultKeys,
     selectedTaskId,
     setSelectedTaskId,
     steps,
     thoughtStream,
-    whatsappStatus,
     setWhatsappModalOpen,
     lojaInitialAppSlug,
     setLojaInitialAppSlug,
     setPrefilledChatPrompt,
-    pendingAuthLink,
     setSidebarViewMode,
     routinesRefreshNonce,
     setRoutineInspectorSignal,
-    deletedNativeAgents,
     allThreads,
     setAllThreads,
     previewFile,
     setPreviewFile,
     setLightboxImage,
     foldersSnapshot,
-    userSettings,
-    setUserSettings,
     setRoutinesAgentId,
     setRoutinesSelectedRoutineId,
     setRoutinesRightOpen,
-    sidebarLayout,
-    browserStatus,
-    browserProfiles,
-    setBrowserProfiles,
-    browserProxies,
-    setBrowserProxies,
-    storageUsage,
-    setStorageUsage,
-    whatsNew,
-    setWhatsNew,
-    showcaseSites,
-    setShowcaseSites,
-    licenseStatus,
-    setLicenseStatus,
-    servers,
-    activeServerId,
-    updateStatus,
-    setUpdateStatus,
-    settingsInitialTab,
-    closeSettings,
   } = state;
   const { refreshLibraryFolders, refreshAgentThreadsState, hydrateAll } = boot;
-  const { handleApplyUpdate, handleResetLayoutWidths, handleSyncLicenseNow } = serverActions;
-  const {
-    handleSelectAgent,
-    handleRestoreDeletedAgent,
-    handleRestoreAllDeletedAgents,
-    handleOpenThreadInChat,
-    handleSelectChannel,
-  } = nav;
-
+  const { handleSelectAgent, handleOpenThreadInChat, handleSelectChannel } = nav;
   const { handleUploadFile, handleDeleteFile } = chatSend;
-  const { handleConnectViaBrowser, handleCancelBrowserSignIn } = threadActions;
 
   return (
     <>
@@ -277,6 +164,7 @@ export function StudioSecondaryPagesSwitch({ ctx }: { ctx: StudioUiCtx }) {
               agentes={agentes}
               threads={allThreads}
               selectedTaskId={selectedTaskId}
+              brandProfile={derived.brandProfile}
               steps={steps}
               thoughtStream={thoughtStream}
               onSelectTask={setSelectedTaskId}
@@ -315,9 +203,17 @@ export function StudioSecondaryPagesSwitch({ ctx }: { ctx: StudioUiCtx }) {
               onCancelTask={(id) => {
                 void daemonApi.cancelTask(id).then(() => daemonApi.listTasks().then(setTarefas));
               }}
-              onApproveTask={async (id) => {
-                await daemonApi.approveTask(id);
+              onApproveTask={async (id, opts) => {
+                const res = await daemonApi.approveTask(id, opts);
                 setTarefas(await daemonApi.listTasks());
+                return res;
+              }}
+              onTaskUpdated={(updatedTask) => {
+                setTarefas((prev) =>
+                  prev.some((t) => t.tarefa_id === updatedTask.tarefa_id)
+                    ? prev.map((t) => (t.tarefa_id === updatedTask.tarefa_id ? updatedTask : t))
+                    : [updatedTask, ...prev]
+                );
               }}
               onRequestRevision={async (t) => {
                 await daemonApi.createTask({
@@ -477,239 +373,11 @@ export function StudioSecondaryPagesSwitch({ ctx }: { ctx: StudioUiCtx }) {
             />
           )}
 
-          {activeSection === "conexoes" && (
-            <ConnectorsPage
-              provedores={provedores}
-              vaultKeys={vaultKeys}
-              whatsappStatus={whatsappStatus}
-              agentes={agentes}
-              conectores={conectores}
-              showcaseSites={showcaseSites}
-              onPublishShowcase={async (payload) => {
-                const res = await daemonApi.publishShowcaseSite(payload);
-                if (res.ok) {
-                  setShowcaseSites(await daemonApi.listShowcaseSites());
-                }
-                return res;
-              }}
-              onReplaceShowcase={async (siteId, payload) => {
-                const res = await daemonApi.replaceShowcaseSite(siteId, payload);
-                if (res.ok) {
-                  setShowcaseSites(await daemonApi.listShowcaseSites());
-                }
-                return res;
-              }}
-              onDeleteShowcase={async (siteId) => {
-                await daemonApi.deleteShowcaseSite(siteId, true);
-                setShowcaseSites(await daemonApi.listShowcaseSites());
-              }}
-              defaultProvider={onboarding?.provedor_selecionado ?? "gemini"}
-              onSelectDefaultProvider={async (prov) => {
-                const updated = await daemonApi.updateOnboarding({ provedor_selecionado: prov });
-                setOnboarding(updated);
-              }}
-              onRefreshProviders={async () => {
-                const [provList, usageSnap, connList, skillsList] = await Promise.all([
-                  daemonApi.listProvidersStatus(true),
-                  daemonApi.getProvidersUsage(true),
-                  daemonApi.listConnectors(),
-                  daemonApi.listSkills(),
-                ]);
-                setProvedores(provList);
-                setUso(usageSnap);
-                setConectores(connList);
-                setHabilidades(skillsList);
-              }}
-              onTogglePool={async (prov, habilitado, estrategia) => {
-                const nextProvs = await daemonApi.setProviderPool(prov, {
-                  habilitado,
-                  ...(estrategia ? { estrategia } : {}),
-                });
-                setProvedores(nextProvs);
-                setUso(await daemonApi.getProvidersUsage(true));
-              }}
-              onSetAccountActive={async (prov, contaId) => {
-                const nextProvs = await daemonApi.setProviderPool(prov, { conta_em_uso: contaId });
-                setProvedores(nextProvs);
-                setUso(await daemonApi.getProvidersUsage(true));
-              }}
-              onToggleAccountExcluded={async (prov, contaId, exclude) => {
-                const currentExcl =
-                  provedores.find((p) => p.provedor === prov)?.pool?.contas_excluidas ?? [];
-                const nextExcl = exclude
-                  ? Array.from(new Set([...currentExcl, contaId]))
-                  : currentExcl.filter((id) => id !== contaId);
-                const nextProvs = await daemonApi.setProviderPool(prov, {
-                  contas_excluidas: nextExcl,
-                });
-                setProvedores(nextProvs);
-                setUso(await daemonApi.getProvidersUsage(true));
-              }}
-              onSetModelsVisibility={async (prov, hiddenIds) => {
-                const nextProvs = await daemonApi.setProviderModelsVisibility(prov, hiddenIds);
-                setProvedores(nextProvs);
-              }}
-              onConnectProviderViaBrowser={handleConnectViaBrowser}
-              onCancelProviderBrowserSignIn={handleCancelBrowserSignIn}
-              pendingAuthUrl={pendingAuthLink}
-              activeServerName={
-                servers.find((s) => s.server_id === activeServerId)?.nome ?? "Servidor Principal"
-              }
-              activeServerKind={
-                servers.find((s) => s.server_id === activeServerId)?.kind ?? "primary"
-              }
-              onSubmitManualOAuthCallback={async (prov, callbackUrl) => {
-                const relay = await daemonApi.enviarCallbackOAuthManual(prov, callbackUrl);
-                if (!relay.ok) {
-                  throw new Error(relay.erro ?? "Não foi possível entregar o callback OAuth.");
-                }
-              }}
-              onAddProviderAccount={async (prov, payload) => {
-                const res = await daemonApi.addProviderAccount(prov, payload);
-                setProvedores(res.provedores);
-                setUso(await daemonApi.getProvidersUsage(true));
-              }}
-              onRemoveProviderAccount={async (prov, contaId) => {
-                const nextProvs = await daemonApi.removeProviderAccount(prov, contaId);
-                setProvedores(nextProvs);
-                setUso(await daemonApi.getProvidersUsage(true));
-              }}
-              onConfigureConnector={async (conectorId, payload) => {
-                const res = await daemonApi.configureConnector(conectorId, payload);
-                setConectores(res.conectores);
-                setVaultKeys(await daemonApi.getVaultStatus());
-              }}
-              onTestConnector={(conectorId) => daemonApi.testConnector(conectorId)}
-              onConnectProvider={async (prov: ProviderName, key?: string) => {
-                await daemonApi.connectProvider(prov, key);
-                setProvedores(await daemonApi.listProvidersStatus(false));
-                setUso(await daemonApi.getProvidersUsage(true));
-              }}
-              onDisconnectProvider={async (prov: ProviderName) => {
-                await daemonApi.disconnectProvider(prov);
-                setProvedores(await daemonApi.listProvidersStatus(false));
-                setUso(await daemonApi.getProvidersUsage(true));
-              }}
-              onSaveVaultSecret={async (chave, valor) => {
-                await daemonApi.saveVaultSecret(chave, valor);
-                setVaultKeys(await daemonApi.getVaultStatus());
-                setConectores(await daemonApi.listConnectors());
-              }}
-              onOpenWhatsAppModal={() => setWhatsappModalOpen(true)}
-              onReopenOnboarding={async () => {
-                const reset = await daemonApi.updateOnboarding({ onboarding_concluido: false });
-                setOnboarding(reset);
-              }}
-            />
-          )}
+          {activeSection === "conexoes" && <StudioConnectorsSwitchSection ctx={ctx} />}
 
       <StudioRoutinesWorkspace ctx={ctx} />
 
-          {activeSection === "configuracoes" && (
-            <SettingsModal
-              variant="page"
-              open={true}
-              initialTab={settingsInitialTab}
-              settings={userSettings}
-              storageUsage={storageUsage}
-              whatsNew={whatsNew}
-              browserProfiles={browserProfiles}
-              browserProxies={browserProxies}
-              browserStatus={browserStatus}
-              agentes={agentes}
-              canais={canais}
-              onClose={closeSettings}
-              onSaveSettings={async (nextSettings) => {
-                const saved = await daemonApi.updateUserSettings(nextSettings);
-                setUserSettings(saved);
-                applyUserSettingsToDocument(saved);
-              }}
-              onRefreshStorage={async () => {
-                setStorageUsage(await daemonApi.getStorageUsage());
-              }}
-              onClearStorage={async (category) => {
-                const res = await daemonApi.clearStorageCategory(category);
-                setStorageUsage(res.snapshot);
-              }}
-              onDeleteStorageFile={async (arquivoId) => {
-                const res = await daemonApi.deleteStorageFile(arquivoId);
-                setStorageUsage(res.snapshot);
-                setArquivos(await daemonApi.listFiles());
-              }}
-              onCheckUpdates={async () => {
-                const [wn, up] = await Promise.all([
-                  daemonApi.getWhatsNew().catch(() => null),
-                  daemonApi.verificarAtualizacoes().catch(() => null),
-                ]);
-                if (wn) setWhatsNew(wn);
-                if (up) setUpdateStatus(up);
-              }}
-              updateStatus={updateStatus}
-              activeServerName={
-                servers.find((s) => s.server_id === activeServerId)?.nome ?? "Servidor Principal"
-              }
-              onApplyUpdate={handleApplyUpdate}
-              onRestartForUpdate={async () => {
-                await daemonApi.triggerUpdateRestart();
-              }}
-              onResetLayoutWidths={handleResetLayoutWidths}
-              pinnedAgentIds={sidebarLayout?.pins ?? []}
-              onReopenSetupAssistant={async () => {
-                const res = await daemonApi.setSetupAssistantState("reopen");
-                setOnboarding(res.onboarding);
-                const nextAgents = await daemonApi.listAgents({ includeSetup: true });
-                setAgentes(nextAgents);
-                setActiveSection("agentes");
-                handleSelectAgent("assistente_setup");
-              }}
-              deletedNativeAgents={deletedNativeAgents}
-              onRestoreDeletedAgent={handleRestoreDeletedAgent}
-              onRestoreAllDeletedAgents={handleRestoreAllDeletedAgents}
-              licenseStatus={licenseStatus}
-              onRefreshLicense={async () => {
-                await handleSyncLicenseNow(false);
-              }}
-              onDeactivateLicenseDevice={async (payload) => {
-                const res = await daemonApi.desvincularDispositivoLicenca(payload);
-                if (res.status) setLicenseStatus(res.status);
-                return res;
-              }}
-              onCreateBrowserProfile={async (input) => {
-                await daemonApi.createBrowserProfile(input);
-                setBrowserProfiles(await daemonApi.listBrowserProfiles());
-              }}
-              onUpdateBrowserProfile={async (perfilId, patch) => {
-                await daemonApi.updateBrowserProfile(perfilId, patch);
-                setBrowserProfiles(await daemonApi.listBrowserProfiles());
-              }}
-              onOpenBrowserProfile={async (perfilId) => {
-                await daemonApi.openBrowserProfileWindow(perfilId);
-                setBrowserProfiles(await daemonApi.listBrowserProfiles());
-              }}
-              onClearBrowserProfile={async (perfilId) => {
-                await daemonApi.clearBrowserProfile(perfilId);
-                setBrowserProfiles(await daemonApi.listBrowserProfiles());
-              }}
-              onDeleteBrowserProfile={async (perfilId) => {
-                await daemonApi.deleteBrowserProfile(perfilId);
-                const [nextProfiles, nextAgents] = await Promise.all([
-                  daemonApi.listBrowserProfiles(),
-                  daemonApi.listAgents(),
-                ]);
-                setBrowserProfiles(nextProfiles);
-                setAgentes(nextAgents);
-              }}
-              onSaveBrowserProxy={async (input) => {
-                const saved = await daemonApi.saveBrowserProxy(input);
-                setBrowserProxies(await daemonApi.listBrowserProxies());
-                return saved;
-              }}
-              onDeleteBrowserProxy={async (proxyId) => {
-                await daemonApi.deleteBrowserProxy(proxyId);
-                setBrowserProxies(await daemonApi.listBrowserProxies());
-              }}
-            />
-          )}
+          {activeSection === "configuracoes" && <StudioSettingsSwitchSection ctx={ctx} />}
 
           {previewFile && activeSection !== "agentes" && (
             <FilePreviewPanel

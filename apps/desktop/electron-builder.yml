@@ -41,6 +41,7 @@ nsis:
   createStartMenuShortcut: true
   runAfterFinish: true
   shortcutName: "CriativoOS"
+  include: build/installer.nsh
 
 mac:
   target:

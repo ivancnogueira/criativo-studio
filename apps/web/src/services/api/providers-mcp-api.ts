@@ -69,6 +69,14 @@ export const providersMcpApi = {
     );
   },
 
+  async getOnboardingSnapshot(): Promise<{
+    onboarding: OnboardingEstado;
+    setup_assistant_visible: boolean;
+    setup_ready_to_finish: boolean;
+  }> {
+    return await requestJson("/api/onboarding");
+  },
+
   async getOnboarding(): Promise<OnboardingEstado> {
     const json = await requestJson<{ onboarding: OnboardingEstado }>("/api/onboarding");
     return json.onboarding;
@@ -84,8 +92,13 @@ export const providersMcpApi = {
   },
 
   async setSetupAssistantState(
-    action: "dismiss" | "reopen"
-  ): Promise<{ ok: boolean; onboarding: OnboardingEstado; setup_assistant_visible: boolean }> {
+    action: "dismiss" | "reopen" | "mark_ready"
+  ): Promise<{
+    ok: boolean;
+    onboarding: OnboardingEstado;
+    setup_assistant_visible: boolean;
+    setup_ready_to_finish?: boolean;
+  }> {
     return await requestJson("/api/onboarding/setup-assistant", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -12,6 +12,7 @@ const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import type {
   AnexoChat,
+  MensagemChat,
   NivelEsforco,
   UsageLimitAskPayload,
 } from "@criativo/contracts";
@@ -28,8 +29,21 @@ import {
   detectComposerTrigger,
   type ComposerAutocompleteItem,
 } from "./ComposerAutocomplete";
-import type { AgentConversationViewProps } from "./chat-types";
+import type { AgentConversationViewProps, ReplyingToMessage } from "./chat-types";
 import { useChatVoiceRecorder } from "./useChatVoiceRecorder";
+
+function buildReplyPreviewText(raw: string): string {
+  const cleaned = String(raw ?? "")
+    .replace(/```[\s\S]*?```/g, " [código] ")
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/^>\s?\*\*Respondendo a [^*\n]+\*\*\s*/i, "")
+    .replace(/^\s*>\s?/gm, "")
+    .replace(/[*_`~#]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned;
+}
 
 export function useChatConversationController(props: AgentConversationViewProps) {
   const {
@@ -56,6 +70,7 @@ export function useChatConversationController(props: AgentConversationViewProps)
     secretRequest = null,
     captureRequest = null,
     usageLimitAsk = null,
+    workingAgentIds,
     userBubbleColor = "#2A2A2A",
   } = props;
 
@@ -100,6 +115,7 @@ export function useChatConversationController(props: AgentConversationViewProps)
   const [savingEdit, setSavingEdit] = useState(false);
   const [openMessageMenuId, setOpenMessageMenuId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [replyingTo, setReplyingTo] = useState<ReplyingToMessage | null>(null);
   const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
   const [cursorPos, setCursorPos] = useState(0);
   const [autocompleteIndex, setAutocompleteIndex] = useState(0);
@@ -137,6 +153,10 @@ export function useChatConversationController(props: AgentConversationViewProps)
       ? `channel:${canal?.canal_id ?? ""}`
       : `agent:${agente?.agente_id ?? ""}:${currentThreadId}`;
   const allowNewChat = (agente?.config as Record<string, unknown> | undefined)?.allow_new_chat !== false;
+
+  useEffect(() => {
+    setReplyingTo(null);
+  }, [conversationKey]);
 
   const snapScrollToBottomInstant = useCallback(() => {
     const el = messagesScrollRef.current;
@@ -259,13 +279,65 @@ export function useChatConversationController(props: AgentConversationViewProps)
   }, [mode, canal, allAgentes]);
 
   const handleCopy = async (key: string, value: string) => {
+    let copied = false;
     try {
-      await navigator.clipboard?.writeText(value);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        copied = true;
+      }
     } catch {
-      // Fallback silencioso caso ambiente não libere clipboard
+      copied = false;
+    }
+    if (!copied && typeof document !== "undefined") {
+      try {
+        const tmp = document.createElement("textarea");
+        tmp.value = value;
+        tmp.setAttribute("readonly", "");
+        tmp.style.position = "fixed";
+        tmp.style.opacity = "0";
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        document.body.removeChild(tmp);
+        copied = true;
+      } catch {
+        // ambiente sem suporte a clipboard
+      }
     }
     setCopiedId(key);
-    setTimeout(() => setCopiedId((prev) => (prev === key ? null : prev)), 1800);
+    setTimeout(() => setCopiedId((prev) => (prev === key ? null : prev)), 2000);
+  };
+
+  const focusComposerEnd = (nextLength: number) => {
+    window.requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(nextLength, nextLength);
+      el.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+    });
+  };
+
+  const handleReplyToMessage = (msg: MensagemChat) => {
+    const raw = (msg.conteudo_markdown ?? "").trim();
+    const previewTexto = buildReplyPreviewText(raw);
+    const firstAnexo = msg.anexos?.[0];
+    setReplyingTo({
+      mensagemId: msg.mensagem_id,
+      autor: msg.autor,
+      autorNome: msg.autor === "usuario" ? "Você" : (msg.autor_nome?.trim() || titleName),
+      conteudoCompleto: raw,
+      previewTexto,
+      hasMedia: Boolean(msg.anexos && msg.anexos.length > 0),
+      mediaLabel: firstAnexo?.nome ?? null,
+    });
+    focusComposerEnd(draft.length);
+  };
+
+  const handleEditAsDraft = (conteudo: string) => {
+    const next = conteudo.trim();
+    setDraft(next);
+    focusComposerEnd(next.length);
   };
 
   const handlePickFiles = async (files: FileList | File[] | null) => {
@@ -338,10 +410,27 @@ export function useChatConversationController(props: AgentConversationViewProps)
     }
     const filesToSend = [...pendingAttachments];
     const ctxToSend = pageContext;
+    const replySnapshot = replyingTo;
+    const finalPayloadText = replySnapshot
+      ? (() => {
+          const replyAuthor =
+            replySnapshot.autor === "usuario" ? "Você" : replySnapshot.autorNome;
+          const fullQuote =
+            replySnapshot.conteudoCompleto || replySnapshot.mediaLabel || "Mídia anexada";
+          const quotedLines = fullQuote
+            .split(/\r?\n/)
+            .map((line) => `> ${line}`)
+            .join("\n");
+          return textToSend
+            ? `> **Respondendo a ${replyAuthor}**\n${quotedLines}\n\n${textToSend}`
+            : `> **Respondendo a ${replyAuthor}**\n${quotedLines}`;
+        })()
+      : textToSend;
     setDraft("");
+    setReplyingTo(null);
     setPendingAttachments([]);
     stickToBottomRef.current = true;
-    await onSendMessage(textToSend, filesToSend, ctxToSend);
+    await onSendMessage(finalPayloadText, filesToSend, ctxToSend);
     snapScrollToBottomInstant();
   };
 
@@ -478,6 +567,19 @@ export function useChatConversationController(props: AgentConversationViewProps)
     }
   };
 
+  const channelWorkingAgentIds = useMemo<Set<string>>(() => {
+    const out = new Set<string>(workingAgentIds ?? []);
+    if (liveRun?.agenteId) {
+      out.add(liveRun.agenteId);
+    }
+    for (const ag of allAgentes) {
+      if (ag.status === "trabalhando") {
+        out.add(ag.agente_id);
+      }
+    }
+    return out;
+  }, [allAgentes, liveRun?.agenteId, workingAgentIds]);
+
   return {
     draft,
     setDraft,
@@ -535,7 +637,12 @@ export function useChatConversationController(props: AgentConversationViewProps)
     currentProvider,
     titleName,
     channelMembers,
+    channelWorkingAgentIds,
     handleCopy,
+    replyingTo,
+    setReplyingTo,
+    handleReplyToMessage,
+    handleEditAsDraft,
     handlePickFiles,
     handlePaste,
     handleSend,

@@ -428,13 +428,15 @@ export async function executePhase14ToolCall(
       const replyToMessageId =
         readStringArg(args, "replyToMessageId", "reply_to_message_id") ?? null;
       const expectsReply = typeof args.expectsReply === "boolean" ? args.expectsReply : true;
+      const resolvedHopDepth =
+        ctx.hopDepth ?? services.getActiveHopDepth?.(ctx.agenteId, ctx.threadId ?? null) ?? 0;
 
       return services.handoffBus.sendMessageAsync({
         senderAgentId: ctx.agenteId,
         sourceCanalId: ctx.canalId,
         sourceThreadId: ctx.threadId ?? null,
         tarefaId: ctx.tarefaId ?? null,
-        hopDepth: ctx.hopDepth ?? 0,
+        hopDepth: resolvedHopDepth,
         recipientAgentIds,
         text,
         paths: safePaths,

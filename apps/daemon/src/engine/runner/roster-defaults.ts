@@ -5,6 +5,10 @@ import {
   LEGACY_OR_DEPRECATED_DEFAULT_MODELS,
 } from "../../providers/default-model-resolver.ts";
 import {
+  AGENT_PROMPT_CATALOG_V2,
+  PROMPT_TEMPLATE_VERSION,
+} from "./agent-prompts-catalog.ts";
+import {
   CREATOR_ARCHITECT_AGENT_DEF,
   HIDDEN_SYSTEM_ASSISTANT_IDS,
   isHiddenSystemAssistant,
@@ -381,6 +385,7 @@ export const ROSTER_15_AGENTES: readonly AgenteDefinicao[] = ([
   },
 ] as Array<Omit<AgenteDefinicao, "pacote" | "ferramentas">>).map((ag) => ({
   ...ag,
+  prompt_base: AGENT_PROMPT_CATALOG_V2[ag.agente_id] ?? ag.prompt_base,
   pacote: ag.frente === "bonus" ? "bonus" : ag.frente === "video" ? "video" : "base",
   ferramentas: DEFAULT_AGENT_TOOLS[ag.agente_id] ?? ["handoff_agente"],
 }));
@@ -503,6 +508,7 @@ export function seedDefaultAgents(db: CriativoDatabase): number {
         effort: ag.effort,
         ferramentas: ag.ferramentas,
         prompt_base: ag.prompt_base,
+        prompt_template_version: PROMPT_TEMPLATE_VERSION,
         customizado: false,
       };
       const res = insertStmt.run(
@@ -550,10 +556,17 @@ export function seedDefaultAgents(db: CriativoDatabase): number {
 
       if (!def && !theme) continue;
       const promptVazio = typeof parsed.prompt_base !== "string" || parsed.prompt_base.trim().length === 0;
+      const currentTemplateVersion = Number(parsed.prompt_template_version ?? 1);
+      const userCustomizedPrompt = parsed.prompt_customizado_usuario === true;
+      const shouldUpgradePrompt =
+        Boolean(def?.prompt_base) &&
+        !userCustomizedPrompt &&
+        (promptVazio || currentTemplateVersion < PROMPT_TEMPLATE_VERSION);
       const precisaAtualizar =
         !parsed.avatar_shape ||
         !parsed.avatar_color ||
         promptVazio ||
+        shouldUpgradePrompt ||
         !parsed.skill_slug ||
         !parsed.pacote ||
         !Array.isArray(parsed.ferramentas);
@@ -571,7 +584,8 @@ export function seedDefaultAgents(db: CriativoDatabase): number {
           ferramentas: Array.isArray(parsed.ferramentas)
             ? parsed.ferramentas
             : def?.ferramentas ?? ["handoff_agente"],
-          prompt_base: promptVazio ? def?.prompt_base ?? "" : parsed.prompt_base,
+          prompt_base: shouldUpgradePrompt ? def?.prompt_base ?? "" : parsed.prompt_base,
+          ...(shouldUpgradePrompt ? { prompt_template_version: PROMPT_TEMPLATE_VERSION } : {}),
         };
         updateConfigStmt.run(JSON.stringify(merged), row.agente_id);
       }

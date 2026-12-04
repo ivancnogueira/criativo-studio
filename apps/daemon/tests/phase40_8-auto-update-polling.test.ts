@@ -301,4 +301,64 @@ describe("Phase 40.8 — Auto-Update Automático Ponta a Ponta & Update Beam", (
       }
     }
   });
+
+  it("AutoUpdateService expõe telemetria MB/s, download assíncrono imediato e preferência auto_download_enabled", async () => {
+    const dir = makeTempDir("crv-p408-telemetry-");
+    try {
+      const productRoot = join(dir, "product");
+      mkdirSync(productRoot, { recursive: true });
+      writeFileSync(join(productRoot, "produto.json"), JSON.stringify({ versao: "1.2.5" }), "utf8");
+
+      const service = new AutoUpdateService({
+        licenseService: createMockLicenseService(true),
+        paths: resolveStudioPaths({ productRoot, dataRoot: join(dir, "dados") }),
+        currentVersion: "1.2.5",
+        autoDownload: false,
+        fetchImpl: async (url) => {
+          const u = String(url);
+          if (u.includes("/api/releases/latest")) {
+            return new Response(
+              JSON.stringify({
+                version: "1.2.6",
+                published_at: new Date().toISOString(),
+                channel: "stable",
+                changelog_markdown: "- Telemetria ao vivo",
+                artifacts: [
+                  {
+                    platform: "vps-tarball",
+                    filename: "criativo-bundle-1.2.6.json",
+                    download_path: "/api/releases/download/v1.2.6/criativo-bundle-1.2.6.json",
+                    sha256: "b".repeat(64),
+                    size_bytes: 1024 * 1024,
+                  },
+                ],
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            );
+          }
+          // Download lento simulado para verificar retorno imediato de startBackgroundDownload
+          await new Promise((r) => setTimeout(r, 120));
+          return new Response(JSON.stringify({ version: "1.2.6", files: {} }), { status: 200 });
+        },
+      });
+
+      const snap0 = service.getStatus();
+      assert.equal(snap0.auto_download_enabled, false);
+      service.setAutoDownloadEnabled(true);
+      assert.equal(service.getStatus().auto_download_enabled, true);
+
+      await service.checkForUpdates();
+      service.setAutoDownloadEnabled(false);
+      const immediate = service.startBackgroundDownload({ targetProductDir: productRoot });
+      assert.equal(immediate.state, "downloading");
+      assert.ok(immediate.progress_percent >= 2);
+      assert.equal(typeof immediate.downloaded_bytes, "number");
+      assert.equal(typeof immediate.total_bytes, "number");
+      assert.equal(immediate.auto_download_enabled, false);
+
+      await new Promise((r) => setTimeout(r, 180));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

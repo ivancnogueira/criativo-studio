@@ -643,6 +643,7 @@ export interface Phase14ToolServices {
   workspaceRoot?: string;
   productRoot?: string;
   isAgentBusy?: (agenteId: string) => { busy: boolean; policy: "steer" | "queue" };
+  getActiveHopDepth?: (agenteId: string, threadId?: string | null) => number | undefined;
   onSteerMessage?: (recipientId: string, row: CanalMensagemRow) => void;
   onDispatchQueuedInterAgent?: (
     recipientId: string,

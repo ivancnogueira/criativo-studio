@@ -395,6 +395,12 @@ export function selectPoolAccount(
   });
 
   const best = sorted[0]!;
+  if (preferredAccountId) {
+    const explicitPreferred = usable.find((c) => c.id === preferredAccountId);
+    if (explicitPreferred) {
+      return explicitPreferred;
+    }
+  }
   const stickyId = preferredAccountId ?? pool?.conta_em_uso ?? null;
   if (stickyId) {
     const sticky = usable.find((c) => c.id === stickyId);

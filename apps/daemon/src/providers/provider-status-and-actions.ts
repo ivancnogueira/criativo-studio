@@ -125,13 +125,28 @@ export async function getProvidersStatusOp(deps: ProviderConnectionDeps, forcePr
           }
 
           const hasValidAccount = contas.some((c) => c.estado === "conectado" || c.token_valido);
-          if (pool && contas.length > 0 && pool.habilitado) {
-            const picked = selectPoolAccount(contas, pool, pool.conta_em_uso, {
-              activeTurnsByAccount: accountTurnCoordinator.getActiveTurnsMap(meta.provedor),
-              drainingAccountIds: accountTurnCoordinator.getDrainingAccountIds(meta.provedor),
-            });
+          const activePool = pool;
+          if (activePool && contas.length > 0 && activePool.habilitado) {
+            const preferredId = activePool.conta_em_uso;
+            const excludedIds = activePool.contas_excluidas ?? [];
+            const explicitActive = preferredId
+              ? contas.find(
+                  (c) =>
+                    c.id === preferredId &&
+                    c.estado === "conectado" &&
+                    c.token_valido !== false &&
+                    !c.removendo &&
+                    !excludedIds.includes(c.id),
+                )
+              : undefined;
+            const picked =
+              explicitActive ??
+              selectPoolAccount(contas, activePool, preferredId, {
+                activeTurnsByAccount: accountTurnCoordinator.getActiveTurnsMap(meta.provedor),
+                drainingAccountIds: accountTurnCoordinator.getDrainingAccountIds(meta.provedor),
+              });
             if (picked) {
-              pool = { ...pool, conta_em_uso: picked.id };
+              pool = { ...activePool, conta_em_uso: picked.id };
             }
           }
 

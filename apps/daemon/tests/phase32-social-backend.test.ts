@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { CriativoDatabase } from "../src/database/client.ts";
 import { metaPublishTool } from "../src/engine/tools/meta-publish.ts";
@@ -179,17 +182,33 @@ test("MetaGalleryService: fallback sem credenciais retorna CRV-META-001 e sync c
     );
   };
 
-  // Publicar via metaPublishTool deve marcar a pauta editorial como publicada automaticamente
-  const pubResult = await metaPublishTool(
-    {
-      media_type: "IMAGE",
-      media_urls: ["/api/arquivos/raw?path=saidas/arte.png"],
-      caption: "Legenda aprovada",
-      approved_by_human: true,
-      editorial_post_id: pauta.id,
-    },
-    { vault, db, fetchImpl: fakeFetch as never }
-  );
+  // Cria mídia local real em tempWorkspace/saidas/arte.png para exercitar a ponte pública HTTPS
+  const tempWs = mkdtempSync(join(tmpdir(), "crv-p32-social-"));
+  mkdirSync(join(tempWs, "saidas"), { recursive: true });
+  writeFileSync(join(tempWs, "saidas", "arte.png"), Buffer.from("fake-png-bytes"));
+
+  let pubResult: Awaited<ReturnType<typeof metaPublishTool>>;
+  try {
+    // Publicar via metaPublishTool deve marcar a pauta editorial como publicada automaticamente
+    pubResult = await metaPublishTool(
+      {
+        media_type: "IMAGE",
+        media_urls: ["/api/arquivos/raw?path=saidas/arte.png"],
+        caption: "Legenda aprovada",
+        approved_by_human: true,
+        editorial_post_id: pauta.id,
+      },
+      {
+        vault,
+        db,
+        workspaceRoot: tempWs,
+        publicBaseUrl: "https://tunel-demo.criativo.invalid",
+        fetchImpl: fakeFetch as never,
+      }
+    );
+  } finally {
+    rmSync(tempWs, { recursive: true, force: true });
+  }
   assert.equal(pubResult.published, true);
   assert.equal(pubResult.media_id, "media-9001");
   const pautaAtualizada = editorial.getPost(pauta.id);

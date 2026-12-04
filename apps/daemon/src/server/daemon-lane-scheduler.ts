@@ -17,6 +17,7 @@ import { handleBackgroundJobCompletionWakeup } from "../waits/background-job-wak
 import type { DaemonServerOptions } from "./daemon-http-utils.ts";
 import type { DaemonInfraServices } from "./daemon-infra-services.ts";
 import type { DaemonRuntimeServices } from "./daemon-runtime-services.ts";
+import { extractArtifactsFromTaskResult } from "../routines/routine-artifacts-helper.ts";
 
 export function createDaemonLaneScheduler(
   options: DaemonServerOptions,
@@ -56,6 +57,7 @@ export function createDaemonLaneScheduler(
     routineFlowsEngine,
     memoryReview,
     phase14Services,
+    interAgentDispatcher,
     baseStudioDepsForLanes,
   } = rt;
 
@@ -363,6 +365,9 @@ export function createDaemonLaneScheduler(
       }
       queueMicrotask(() => {
         void drainChatLane(agenteId, normalizedThread);
+        void handoffBus.drainMailboxForAgent(agenteId, async (nextRec, nextRow, nextHop) => {
+          await interAgentDispatcher.runDispatchNow(nextRec, nextRow, nextHop);
+        });
       });
     }
   };
@@ -406,14 +411,14 @@ export function createDaemonLaneScheduler(
         typeof nextTask.payload?.rotina_execucao_id === "string"
           ? nextTask.payload.rotina_execucao_id
           : null;
-      if (options.taskExecutor && execucaoId) {
+      if (execucaoId) {
         routineExecutionService.markExecutionRunning(execucaoId);
       }
 
       await activeExecutor.execute(nextTask);
       const refreshedTask = queue.getTask(nextTask.tarefa_id);
 
-      if (options.taskExecutor && refreshedTask) {
+      if (refreshedTask) {
         if (execucaoId) {
           const currentExec = routineStore.getRun(execucaoId);
           if (currentExec && (currentExec.status === "queued" || currentExec.status === "running")) {
@@ -430,7 +435,7 @@ export function createDaemonLaneScheduler(
             await routineExecutionService.completeRoutineTaskExecution({
               execucaoId,
               finalText: outText,
-              artifacts: [],
+              artifacts: extractArtifactsFromTaskResult(refreshedTask.resultado),
               noUpdateCalled: false,
               failureReason: failureMsg,
               erro: failureMsg,
@@ -494,12 +499,70 @@ export function createDaemonLaneScheduler(
       }
     } catch (error) {
       const mensagem = error instanceof Error ? error.message : String(error);
+      const execucaoId =
+        typeof nextTask.payload?.rotina_execucao_id === "string"
+          ? nextTask.payload.rotina_execucao_id
+          : null;
+      const rotinaId =
+        typeof nextTask.payload?.rotina_id === "string" ? nextTask.payload.rotina_id : null;
+      const flowStepId =
+        typeof nextTask.payload?.routine_flow_step_id === "string"
+          ? nextTask.payload.routine_flow_step_id
+          : null;
+      const isRoutineTask = Boolean(execucaoId || nextTask.tipo === "rotina");
+
       queue.updateTaskStatus(nextTask.tarefa_id, "falha", null, mensagem);
       wsHub.broadcast("task:failed", {
         tarefa_id: nextTask.tarefa_id,
         erro: mensagem,
-        pode_retentar: true,
+        pode_retentar: !isRoutineTask,
       });
+
+      if (execucaoId) {
+        try {
+          await routineExecutionService.completeRoutineTaskExecution({
+            execucaoId,
+            finalText: "",
+            artifacts: [],
+            noUpdateCalled: false,
+            failureReason: mensagem,
+            erro: mensagem,
+          });
+        } catch {
+          // best-effort: evita que execução permaneça presa em running/queued
+        }
+      }
+      if (flowStepId) {
+        try {
+          const currentStep = routineFlowStore.getStepByTaskId(nextTask.tarefa_id);
+          if (currentStep && currentStep.status === "running") {
+            await routineFlowsEngine.onFlowStepTaskSettled({
+              stepId: flowStepId,
+              status: "failed",
+              output: null,
+              erro: mensagem,
+            });
+          }
+        } catch {
+          // ignora erro secundário de step
+        }
+      }
+      if (isRoutineTask) {
+        const routineObj = rotinaId ? routineStore.getById(rotinaId) : null;
+        const targetCanalId = routineObj
+          ? routineExecutionService.resolveTargetChatCanalId(routineObj)
+          : `agente:${targetAgentId}`;
+        wsHub.broadcast("chat:progress", {
+          canal_id: targetCanalId,
+          agente_id: targetAgentId,
+          turno_id: nextTask.tarefa_id,
+          fase: "erro",
+          mensagem_status: mensagem,
+          origem: "rotina",
+          rotina_id: rotinaId,
+          rotina_execucao_id: execucaoId,
+        });
+      }
     } finally {
       activeFifoTaskIds.delete(nextTask.tarefa_id);
       decrementAgentTurn(targetAgentId);

@@ -13,10 +13,10 @@ No CriativoOS Desktop, as diretrizes operacionais e visuais já vêm no contexto
 
 ## 🎨 Como Definir a Direção de Arte da Peça
 
-1. **Decisão Inteligente do Ponto Focal (Foto vs Tipográfico vs Infográfico):**
-   - **Se o conteúdo for provocação/manifesto/frase forte:** Use `ponto_focal: "tipografico_puro"`. Foque em tipografia dominante e texturas de fundo da marca. **NÃO use foto de pessoa.**
-   - **Se o conteúdo for método/processo/comparativo:** Use `ponto_focal: "diagrama_infografico"`. Foque em caixas, nós e fluxo estruturado. **NÃO use foto de pessoa.**
-   - **Se o conteúdo for história pessoal/autoridade/convite direto:** Use `ponto_focal: "foto_autoral"`. Selecione uma foto adequada em `recursos/fotos/` e inclua em `ImagePaths`.
+1. **Decisão Inteligente do Ponto Focal (Foto vs Tipográfico vs Infográfico vs Híbrido):**
+   - **Se o conteúdo for provocação/manifesto/frase forte:** Use `ponto_focal: "tipografico_puro"`. Foque em tipografia dominante e texturas de fundo da marca (use foto apenas se o briefing pedir composição híbrida).
+   - **Se o conteúdo for método/processo/comparativo:** Use `ponto_focal: "diagrama_infografico"`. Foque em caixas, nós e fluxo estruturado (evite distrações visuais que prejudiquem a leitura).
+   - **Se o conteúdo for história pessoal/autoridade/convite direto:** Use `ponto_focal: "foto_autoral"`. Selecione uma foto adequada em `recursos/fotos/` ou `recursos/personagens/` e inclua em `ImagePaths`.
    - **Se o conteúdo for software/tecnologia:** Use `ponto_focal: "mockup_cenario"`.
 
 2. **Inspecione as Referências do Usuário (APENAS Estilo e Composição):**

@@ -104,6 +104,7 @@ export async function tryHandleSkillsBrandConnectorsRoutes(ctx: StudioRouteConte
     sendJson(res, 200, {
       onboarding: synced.onboarding,
       setup_assistant_visible: synced.setup_assistant_visible,
+      setup_ready_to_finish: synced.setup_ready_to_finish,
     });
     return true;
   }
@@ -116,19 +117,29 @@ export async function tryHandleSkillsBrandConnectorsRoutes(ctx: StudioRouteConte
     wsHub.broadcast("onboarding:updated", {
       onboarding: synced.onboarding,
       setup_assistant_visible: synced.setup_assistant_visible,
+      setup_ready_to_finish: synced.setup_ready_to_finish,
     });
     sendJson(res, 200, {
       onboarding: synced.onboarding,
       setup_assistant_visible: synced.setup_assistant_visible,
+      setup_ready_to_finish: synced.setup_ready_to_finish,
     });
     return true;
   }
 
   if (method === "POST" && path === "/api/onboarding/setup-assistant") {
     const body = await readJsonBody(req);
-    const action = body.action === "reopen" ? "reopen" : "dismiss";
+    const action: "dismiss" | "reopen" | "mark_ready" =
+      body.action === "reopen"
+        ? "reopen"
+        : body.action === "mark_ready"
+          ? "mark_ready"
+          : "dismiss";
     const result = setSetupAssistantState(db, providerConnection, workspaceRoot, action);
-    wsHub.broadcast("onboarding:updated", result);
+    wsHub.broadcast("onboarding:updated", {
+      ...result,
+      ...(action === "mark_ready" ? { setup_completed_now: true } : {}),
+    });
     sendJson(res, 200, { ok: true, ...result });
     return true;
   }

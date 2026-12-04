@@ -112,7 +112,6 @@ export const MCP_CORE_DIRECT_TOOLS = new Set<string>([
   "send_message",
   "memory_recall",
   "remember",
-  "forget_memory",
   "generate_image",
   "criativo_browser",
 ]);
@@ -240,8 +239,8 @@ function compactListedToolDefinition(
   options: { compactAntigravity: boolean }
 ): ToolDefinition {
   const serializedSize = Buffer.byteLength(JSON.stringify(tool), "utf8");
-  const isHeavyTool = serializedSize > 420;
-  const isMegaTool = serializedSize > 2500;
+  const isHeavyTool = serializedSize > 280;
+  const isMegaTool = serializedSize > 2200;
   if (!options.compactAntigravity && !isHeavyTool) {
     return tool;
   }
@@ -249,8 +248,8 @@ function compactListedToolDefinition(
   const desc =
     tool.name === "tool_search"
       ? tool.description
-      : tool.description.length > 75
-        ? `${tool.description.slice(0, 72)}...`
+      : tool.description.length > 52
+        ? `${tool.description.slice(0, 49)}...`
         : tool.description;
   return {
     name: tool.name,
@@ -284,7 +283,7 @@ export function buildLazyMcpToolCatalog(
 
   let exposedTools = router.selectExposedTools({ includeCatalogInSearch: false });
   if (router.isLazyActive()) {
-    const catalogIndex = router.formatCatalogIndex(compactAntigravity ? 1150 : 2400);
+    const catalogIndex = router.formatCatalogIndex(compactAntigravity ? 1050 : 1850);
     exposedTools = exposedTools.map((t) => {
       if (t.name === "tool_search") {
         if (compactAntigravity) {

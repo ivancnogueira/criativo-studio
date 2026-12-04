@@ -131,10 +131,21 @@ export function resolveMetaCredentials(
     };
   }
 
+  const readVaultSecret = (key: string): string | null => {
+    if (typeof vault.tryGetSecret === "function") {
+      return vault.tryGetSecret(key);
+    }
+    try {
+      return vault.getSecret(key);
+    } catch {
+      return null;
+    }
+  };
+
   let accessToken: string | null = null;
   let tokenKeyFound: string | null = null;
   for (const k of ["instagram_access_token", "META_ACCESS_TOKEN", "IG_ACCESS_TOKEN"]) {
-    const val = vault.tryGetSecret(k);
+    const val = readVaultSecret(k);
     if (val && val.trim().length > 0) {
       accessToken = val.trim();
       tokenKeyFound = k;
@@ -145,7 +156,7 @@ export function resolveMetaCredentials(
   let accountId: string | null = null;
   let accountIdKeyFound: string | null = null;
   for (const k of ["instagram_business_account_id", "META_IG_USER_ID", "IG_USER_ID"]) {
-    const val = vault.tryGetSecret(k);
+    const val = readVaultSecret(k);
     if (val && val.trim().length > 0) {
       accountId = val.trim();
       accountIdKeyFound = k;

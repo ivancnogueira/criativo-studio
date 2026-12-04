@@ -1,4 +1,6 @@
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
+import { resolveHostedPublicMediaToken } from "../social/meta-media-hosting.ts";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AnexoChat, StatusTarefa, TarefaRegistro } from "@criativo/contracts";
 import { CriativoDatabase, initializeDatabase } from "../database/client.ts";
@@ -14,6 +16,14 @@ import { readJsonBody, sendJson } from "./daemon-http-utils.ts";
 import { safeDecodeUriComponent } from "./http-security-headers.ts";
 import { browseLocalFolders } from "./local-folder-browser.ts";
 import { isLoopbackRemoteAddress, pickNativeLocalFolder } from "./native-folder-picker.ts";
+import type { DeliverablePublisherService } from "../social/deliverable-publisher-service.ts";
+import type { StudioRoutesDeps } from "./routes/route-helpers.ts";
+import { approveAndPublishTaskOp, reconcileCancelledRoutineRunOp } from "./task-approval-publish.ts";
+import {
+  startBackgroundTaskCaptionOp,
+  startBackgroundTaskPublishOp,
+} from "./task-async-operations.ts";
+import { generateTaskCaptionWithCopywriterOp } from "./task-caption-helper.ts";
 
 export interface DaemonCoreRoutesDeps {
   db: CriativoDatabase;
@@ -25,6 +35,9 @@ export interface DaemonCoreRoutesDeps {
   waitStore: AgentWaitStore;
   waitsService: AgentWaitsService;
   recoveryReport: ReturnType<typeof recoverInterruptedTasks>;
+  workspaceRoot?: string;
+  deliverablePublisher?: DeliverablePublisherService;
+  studioDeps?: StudioRoutesDeps;
 }
 
 export async function tryHandleDaemonCoreRoute(
@@ -36,6 +49,26 @@ export async function tryHandleDaemonCoreRoute(
   deps: DaemonCoreRoutesDeps
 ): Promise<boolean> {
   const { db, wsHub, queue, vault, cron, whatsapp, waitStore, waitsService, recoveryReport } = deps;
+
+      // Entrega pública assinada por token temporário para ingestão de mídia pela Meta Graph API (sem Bearer de sessão)
+      const publicMediaMatch = path.match(/^\/public-media\/([a-f0-9]{24,64})$/i);
+      if (method === "GET" && publicMediaMatch) {
+        const resolvedMedia = resolveHostedPublicMediaToken(publicMediaMatch[1]!);
+        if (!resolvedMedia || !existsSync(resolvedMedia.filePath)) {
+          sendJson(res, 404, { erro: "Mídia temporária ausente ou expirada." });
+          return true;
+        }
+        const data = readFileSync(resolvedMedia.filePath);
+        const stat = statSync(resolvedMedia.filePath);
+        res.writeHead(200, {
+          "Content-Type": resolvedMedia.mimeType,
+          "Content-Length": String(stat.size),
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "private, max-age=300",
+        });
+        res.end(data);
+        return true;
+      }
 
       // Healthcheck (sem expor caminho absoluto do filesystem)
       if (method === "GET" && path === "/health") {
@@ -123,7 +156,7 @@ export async function tryHandleDaemonCoreRoute(
         return true;
       }
 
-      const tarefaActionMatch = path.match(/^\/api\/tarefas\/([^/]+)\/(aprovar|cancelar|retentar)$/);
+      const tarefaActionMatch = path.match(/^\/api\/tarefas\/([^/]+)\/(aprovar|cancelar|retentar|gerar-legenda)$/);
       if (method === "POST" && tarefaActionMatch) {
         const tarefaId = safeDecodeUriComponent(tarefaActionMatch[1]);
         if (!tarefaId) {
@@ -139,6 +172,7 @@ export async function tryHandleDaemonCoreRoute(
 
         if (acao === "cancelar") {
           const updated = queue.cancelTask(tarefaId);
+          reconcileCancelledRoutineRunOp({ db, wsHub }, tarefaId);
           wsHub.broadcast("task:failed", {
             tarefa_id: updated.tarefa_id,
             erro: "Tarefa encerrada manualmente.",
@@ -160,20 +194,89 @@ export async function tryHandleDaemonCoreRoute(
           return true;
         }
         if (acao === "aprovar") {
-          const updated = queue.updateTaskStatus(tarefaId, "concluido", {
-            ...(existing.resultado ?? {}),
-            aprovado: true,
-            aprovado_em: new Date().toISOString(),
+          const body: Record<string, unknown> = await readJsonBody(req).catch(() => ({}));
+          const explicitCaption = typeof body.caption === "string" ? body.caption : undefined;
+          const publishDeps = {
+            db,
+            wsHub,
+            queue,
+            vault,
+            deliverablePublisher: deps.deliverablePublisher,
+            workspaceRoot: deps.workspaceRoot,
+          };
+          if (body.async === true) {
+            const bgRes = startBackgroundTaskPublishOp(publishDeps, existing, {
+              caption: explicitCaption,
+            });
+            if (bgRes.status >= 400) {
+              sendJson(res, bgRes.status, {
+                erro: bgRes.error ?? "Falha ao iniciar publicação em segundo plano.",
+                ...(bgRes.code ? { code: bgRes.code } : {}),
+              });
+              return true;
+            }
+            sendJson(res, 202, {
+              accepted: true,
+              tarefa: bgRes.tarefa,
+            });
+            return true;
+          }
+          const resOp = await approveAndPublishTaskOp(
+            publishDeps,
+            existing,
+            { caption: explicitCaption },
+          );
+          if (resOp.status >= 400) {
+            sendJson(res, resOp.status, {
+              erro: resOp.error ?? "Falha ao aprovar e publicar tarefa.",
+              ...(resOp.code ? { code: resOp.code } : {}),
+            });
+            return true;
+          }
+          sendJson(res, 200, {
+            tarefa: resOp.tarefa,
+            published: resOp.published,
+            permalink: resOp.permalink ?? null,
+            media_id: resOp.media_id ?? null,
+            note: resOp.note ?? null,
           });
-          wsHub.broadcast("task:completed", {
-            tarefa_id: updated.tarefa_id,
-            permalink_instagram:
-              typeof updated.resultado?.permalink === "string"
-                ? updated.resultado.permalink
-                : null,
-            tempo_total_ms: 0,
+          return true;
+        }
+        if (acao === "gerar-legenda") {
+          const body: Record<string, unknown> = await readJsonBody(req).catch(() => ({}));
+          const captionDeps = {
+            db,
+            wsHub,
+            queue,
+            studioDeps: deps.studioDeps,
+            workspaceRoot: deps.workspaceRoot,
+          };
+          if (body.async === true) {
+            const bgRes = startBackgroundTaskCaptionOp(captionDeps, existing);
+            if (bgRes.status >= 400) {
+              sendJson(res, bgRes.status, {
+                erro: bgRes.error ?? "Falha ao iniciar geração de legenda com o Copywriter.",
+              });
+              return true;
+            }
+            sendJson(res, 202, {
+              accepted: true,
+              tarefa: bgRes.tarefa,
+            });
+            return true;
+          }
+          const resOp = await generateTaskCaptionWithCopywriterOp(captionDeps, existing);
+          if (resOp.status >= 400) {
+            sendJson(res, resOp.status, {
+              erro: resOp.error ?? "Falha ao gerar legenda com o Copywriter.",
+            });
+            return true;
+          }
+          sendJson(res, 200, {
+            tarefa: resOp.tarefa,
+            legenda: resOp.legenda,
+            agente_id: resOp.agente_id,
           });
-          sendJson(res, 200, { tarefa: updated });
           return true;
         }
       }

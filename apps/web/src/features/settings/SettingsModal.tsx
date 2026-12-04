@@ -230,6 +230,7 @@ export interface SettingsModalProps {
   activeServerName?: string;
   onApplyUpdate?: () => Promise<void>;
   onRestartForUpdate?: () => Promise<void>;
+  onInstallWhenIdle?: () => Promise<void>;
   onResetLayoutWidths?: () => void;
   onReopenSetupAssistant?: () => Promise<void>;
   pinnedAgentIds?: string[];
@@ -287,6 +288,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   activeServerName = "Servidor Principal",
   onApplyUpdate,
   onRestartForUpdate,
+  onInstallWhenIdle,
   onResetLayoutWidths,
   onReopenSetupAssistant,
   pinnedAgentIds = [],
@@ -567,6 +569,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               onCheckUpdates={onCheckUpdates}
               onApplyUpdate={onApplyUpdate}
               onRestartForUpdate={onRestartForUpdate}
+              onInstallWhenIdle={onInstallWhenIdle}
             />
           )}
 

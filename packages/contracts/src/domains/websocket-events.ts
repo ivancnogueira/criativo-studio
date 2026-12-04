@@ -9,7 +9,7 @@ import type { CuaStatusSnapshot, ThemeReloadEventPayload } from "../phase37-ecos
 import type { RoutineOwnerKind, RoutineRunStatus } from "../routines.ts";
 import type { WhatsAppMensagemRegistro, WhatsAppPairingRequest } from "../whatsapp-contracts.ts";
 import type { WorkflowBranch, WorkflowRunStatus, WorkflowStepStatus } from "../workflow-graph.ts";
-import type { CanalOrigem, ProviderName, StatusMensageria } from "./agents-core.ts";
+import type { CanalOrigem, ProviderName, StatusMensageria, TarefaRegistro } from "./agents-core.ts";
 import type {
   BrowserTabSummary,
   BrowserTakeoverSession,
@@ -62,6 +62,10 @@ export type WebSocketEventMap = {
     previews: string[];
     copy: string;
   };
+  "task:updated": {
+    tarefa: TarefaRegistro;
+    origem?: string;
+  };
   "task:completed": {
     tarefa_id: string;
     permalink_instagram?: string | null;
@@ -90,6 +94,10 @@ export type WebSocketEventMap = {
     mensagem_status?: string;
     step?: PassoChat;
     delta?: string;
+    origem?: "chat" | "rotina";
+    rotina_id?: string | null;
+    rotina_execucao_id?: string | null;
+    rotina_nome?: string | null;
   };
   "workflow:status": {
     workflow_id: string;
@@ -160,6 +168,9 @@ export type WebSocketEventMap = {
   "onboarding:updated": {
     onboarding: OnboardingEstado;
     setup_assistant_visible: boolean;
+    setup_ready_to_finish?: boolean;
+    setup_completed_now?: boolean;
+    setup_summary?: string[];
   };
   "vps_assistant:updated": {
     vps_assistant_visible: boolean;
@@ -177,6 +188,8 @@ export type WebSocketEventMap = {
     owner_id: string;
     status: RoutineRunStatus;
     silenciada: boolean;
+    target_canal_id?: string | null;
+    rotina_nome?: string | null;
   };
   "routine:webhook_received": {
     rotina_id: string;
@@ -308,6 +321,20 @@ export type WebSocketEventMap = {
     outcome: "steered" | "queued";
     reply_to_message_id: string | null;
     expects_reply: boolean;
+    canal_origem_id?: string | null;
+    review_round?: number;
+    max_review_rounds?: number;
+  };
+  "agent:message_updated": {
+    mensagem_id: string;
+    de_agente_id: string;
+    para_agente_id: string;
+    canal_origem_id?: string | null;
+    status: "enfileirada" | "entregue_steer" | "executando" | "respondida" | "erro" | "interrompida";
+    review_round?: number;
+    max_review_rounds?: number;
+    peer_role?: "director" | "specialist";
+    resumo?: string | null;
   };
   "browser:frame": {
     tabId: string;

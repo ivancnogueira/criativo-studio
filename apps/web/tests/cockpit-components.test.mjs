@@ -190,7 +190,8 @@ describe("Fase 5 — Componentes React do Cockpit Web & Mobile", () => {
         onRequestRevision: async () => {},
       })
     );
-    assert.match(approvalHtml, /✓ Aprovar e Publicar Agora/);
+    assert.match(approvalHtml, /Aprovar e Publicar Agora/);
+    assert.doesNotMatch(approvalHtml, /✓\s*Aprovar e Publicar Agora/);
 
     const modalHtml = renderToStaticMarkup(
       React.createElement(WhatsAppPairingModal, {

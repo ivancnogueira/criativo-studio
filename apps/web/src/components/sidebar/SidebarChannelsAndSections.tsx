@@ -254,6 +254,7 @@ export function SidebarChannelsAndSections({
   } = props;
   const {
     collapsedFolders,
+    workingAgentSet,
     setSectionMenuId,
     setAgentMenuKey,
     channelMenuId,
@@ -345,7 +346,11 @@ export function SidebarChannelsAndSections({
                             canal.erro_leitura ? "opacity-75" : ""
                           }`}
                         >
-                          <ChannelMascoteCluster members={members} size={38} />
+                          <ChannelMascoteCluster
+                            members={members}
+                            size={38}
+                            workingAgentIds={workingAgentSet}
+                          />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-[13.5px] font-medium text-studio-primary truncate">

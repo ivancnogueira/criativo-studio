@@ -47,6 +47,7 @@ export function ChatHeaderBar({
 
   const {
     channelMembers,
+    channelWorkingAgentIds,
     agentAvatar,
     liveMood,
     liveActivity,
@@ -70,7 +71,11 @@ export function ChatHeaderBar({
         <div className="h-[48px] shrink-0 border-b border-studio px-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {mode === "channel" ? (
-              <ChannelMascoteCluster members={channelMembers} size={34} />
+              <ChannelMascoteCluster
+                members={channelMembers}
+                size={34}
+                workingAgentIds={channelWorkingAgentIds}
+              />
             ) : (
               <MascoteAvatar
                 avatar={agentAvatar}
@@ -88,7 +93,7 @@ export function ChatHeaderBar({
               <div className="text-[11px] text-studio-dim truncate">
                 {mode === "channel"
                   ? canal?.descricao?.trim() ||
-                    `${canal?.membros_agentes.length ?? 0} Criativos coordenados`
+                    `${canal?.membros_agentes?.length ?? 0} Criativos coordenados`
                   : agente?.papel}
               </div>
             </div>

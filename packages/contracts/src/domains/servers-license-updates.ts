@@ -213,6 +213,10 @@ export interface UpdateStatusSnapshot {
   update_available: boolean;
   state: UpdatePhaseState;
   progress_percent: number;
+  downloaded_bytes?: number | null;
+  total_bytes?: number | null;
+  bytes_per_second?: number | null;
+  auto_download_enabled?: boolean;
   changelog_markdown?: string | null;
   requires_active_license: boolean;
   can_apply_in_app: boolean;

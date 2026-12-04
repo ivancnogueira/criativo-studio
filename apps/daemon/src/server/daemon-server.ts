@@ -1,25 +1,12 @@
-import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { dirname, extname, join, resolve, sep } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  DEFAULT_WHATSAPP_ACCOUNT_ID,
-  WhatsAppArchiveService,
-  WhatsAppMediaService,
-  WhatsAppOrchestrator,
-  WhatsAppSenderRules,
-  WhatsAppSessionManager,
-  type AuthorizedWhatsAppMessageEvent,
-  type WhatsAppApprovalNotifier,
-  type SocketFactory,
-} from "@criativo/whatsapp";
-import {
-  CriativoStudioMcpBridge,
-  INTERNAL_MCP_ROUTE_PATH,
-} from "../mcp/studio-mcp-bridge.ts";
+import { type AuthorizedWhatsAppMessageEvent } from "@criativo/whatsapp";
+import { INTERNAL_MCP_ROUTE_PATH } from "../mcp/studio-mcp-bridge.ts";
 import { ControlSocketServer } from "./control-socket.ts";
 import { tryHandleRoutineRoute } from "./routine-routes.ts";
-import { executeAgentConversationTurn, tryHandleStudioRoute } from "./studio-routes.ts";
+import { tryHandleStudioRoute } from "./studio-routes.ts";
 import { tryHandlePhase15Route } from "./phase15-routes.ts";
 import { readJsonBody, readRawBody, sendJson, type DaemonRuntime, type DaemonServerOptions } from "./daemon-http-utils.ts";
 import { tryServeWebStatic } from "./static-assets-handler.ts";
@@ -28,6 +15,11 @@ import { createDaemonInfraServices } from "./daemon-infra-services.ts";
 import { createDaemonRuntimeServices } from "./daemon-runtime-services.ts";
 import { createWhatsAppAuthorizedTurnHandler } from "./daemon-whatsapp-handler.ts";
 import { createDaemonLaneScheduler } from "./daemon-lane-scheduler.ts";
+import {
+  buildDaemonRuntimeObject,
+  buildStudioRoutesDeps,
+  handleDaemonWsUpgrade,
+} from "./daemon-server-wiring.ts";
 import { mapErrorToCatalog } from "./error-catalog-mapper.ts";
 import { reconcileAgentsDefaultModels } from "../providers/default-model-resolver.ts";
 import {
@@ -36,10 +28,8 @@ import {
 } from "../providers/provider-boot-preinstaller.ts";
 import {
   applyDefaultSecurityHeaders,
-  isAllowedStudioOrigin,
   isExternalAuthenticatedWebhookPath,
   isLoopbackBindHost,
-  isTrustedHostHeader,
   redactUrlQuerySecrets,
   safeDecodeUriComponent,
 } from "./http-security-headers.ts";
@@ -99,7 +89,9 @@ export async function createDaemonServer(
   scheduleLaneDrainImpl = laneScheduler.scheduleLaneDrain;
   laneBusyCheck = laneScheduler.isInteractiveSlotBusy;
   agentBusyCheck = laneScheduler.isAgentBusy;
-  whatsappAuthorizedTurnHandler = createWhatsAppAuthorizedTurnHandler(infra, rt);
+  whatsappAuthorizedTurnHandler = options.disableWhatsAppChatHandler
+    ? null
+    : createWhatsAppAuthorizedTurnHandler(infra, rt);
 
   const {
     studioPaths,
@@ -335,73 +327,14 @@ export async function createDaemonServer(
         return;
       }
 
-      const studioDepsForRequest = {
-        db,
-        structuredLogger,
-        queue,
-        vault,
-        providers,
-        providerConnection,
-        wsHub,
-        sendJson,
-        readJsonBody,
-        workspaceRoot: resolvedWorkspaceRoot,
-        productRoot: studioPaths.productRoot,
-        mcpGateway,
-        catalogService,
-        githubImporter,
-        skillsManager,
-        whatsappManager,
-        whatsappOrchestrator,
-        routineToolsDeps,
-        workflowStore,
-        workflowEngine,
-        workflowTriggers,
-        telegramBot,
+      const studioDepsForRequest = buildStudioRoutesDeps({
+        options,
+        infra,
+        rt,
         readRawBody,
-        phase13: phase13Bundle,
-        sharedTables,
-        memoryManager,
-        memoryReview,
-        skillLearning,
-        historySearch,
-        libraryFolders,
-        handoffBus,
-        visualPreview,
-        uiBlockRegistry,
-        apiKeysBridge,
-        phase14: phase14Services,
-        browserService,
-        screenCapture,
-        showcaseService,
-        connectorsWebhook,
-        transcription,
-        backupResolver,
-        licenseService,
-        localServerManager,
-        remoteClaimService,
-        remoteOAuthBridge,
-        autoUpdateService,
-        customEndpoints,
-        localProviderDetector,
-        mediaCatalog,
-        messagingService,
-        loginVault,
-        passwordManagerRegistry,
-        browserAutofillService,
-        telemetryService,
-        teamService,
-        instanceTransferService,
-        crmService,
-        voiceHostService,
-        cuaClient,
-        themePaletteFiles,
-        agentTemplatePublisher,
-        resourceMonitor,
-        metaFirstCommentService,
-        phase47: phase47Runtime,
-        fetchImpl: options.fetchImpl,
-      };
+        readJsonBody,
+        sendJson,
+      });
 
       if (
         await tryHandlePhase15Route(req, res, path, method, url, {
@@ -440,6 +373,9 @@ export async function createDaemonServer(
           waitStore,
           waitsService,
           recoveryReport,
+          workspaceRoot: resolvedWorkspaceRoot,
+          deliverablePublisher: phase47Runtime.deliverablePublisher,
+          studioDeps: studioDepsForRequest,
         })
       ) {
         return;
@@ -488,37 +424,16 @@ export async function createDaemonServer(
   httpServer.requestTimeout = 300_000;
 
   httpServer.on("upgrade", (req, socket, head) => {
-    const rawWsOrigin = req.headers.origin;
-    const wsOrigin = Array.isArray(rawWsOrigin) ? rawWsOrigin[0] : rawWsOrigin;
-    const rawWsHost = req.headers.host;
-    const wsHost = Array.isArray(rawWsHost) ? rawWsHost[0] : rawWsHost;
-    const wsTokenGate = Boolean(configuredAccessToken);
-    if (
-      !isTrustedHostHeader(wsHost, activeServerPort, { allowProxyWithToken: wsTokenGate }) ||
-      (wsOrigin && !isAllowedStudioOrigin(wsOrigin, activeServerPort, undefined, wsHost, wsTokenGate))
-    ) {
-      socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
-      socket.destroy();
-      return;
-    }
-    const reqUrl = new URL(req.url ?? "/", "http://localhost");
-    if (configuredAccessToken && !isAuthorizedByAccessToken(req, reqUrl)) {
-      socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
-      socket.destroy();
-      return;
-    }
-    if (serverProxyRouter && reqUrl.pathname === "/ws") {
-      const targetSid = reqUrl.searchParams.get("serverId")?.trim();
-      if (targetSid && targetSid !== "primary") {
-        void serverProxyRouter.tryProxyWebSocketUpgrade(req, socket, head, reqUrl);
-        return;
-      }
-    }
-    const handled = wsHub.handleUpgrade(req, socket, "/ws");
-    if (!handled) {
-      socket.write("HTTP/1.1 404 Not Found\r\n\r\n");
-      socket.destroy();
-    }
+    handleDaemonWsUpgrade({
+      req,
+      socket,
+      head,
+      activeServerPort,
+      configuredAccessToken,
+      isAuthorizedByAccessToken,
+      serverProxyRouter,
+      wsHub,
+    });
   });
 
   await new Promise<void>((resolveListen, rejectListen) => {
@@ -599,118 +514,19 @@ export async function createDaemonServer(
     });
   }
 
-  return {
+  return buildDaemonRuntimeObject({
     httpServer,
-    wsHub,
     controlSocket,
-    db,
-    paths: studioPaths,
-    queue,
-    vault,
-    licenseService,
-    localServerManager,
-    remoteClaimService,
-    autoUpdateService,
-    cron,
-    routineStore,
-    routineFlowStore,
-    routineTimer,
-    routineResultDispatcher,
-    routineExecutionService,
-    routineWebhookService,
-    routineFlowsEngine,
-    workflowStore,
-    workflowEngine,
-    workflowTriggers,
-    telegramBot,
-    providers,
-    providerConnection,
-    runner,
-    mcpGateway,
-    studioMcpBridge,
-    catalogService,
-    githubImporter,
-    skillsManager,
-    whatsappManager,
-    whatsappOrchestrator,
-    whatsapp,
-    approvalNotifier,
-    threadStore,
-    tasksService,
-    waitsService,
-    wakeupService,
-    backgroundJobService,
-    queueControls,
-    pinsService,
-    contextReset,
-    sharedTables,
-    memoryManager,
-    memoryReview,
-    skillLearning,
-    historySearch,
-    libraryFolders,
-    handoffBus,
-    visualPreview,
-    uiBlockRegistry,
-    apiKeysBridge,
-    browserService,
-    screenCapture,
-    showcaseService,
-    connectorsWebhook,
-    port: resolvedPort,
-    async close(): Promise<void> {
-      autoUpdateService.stopPeriodicCheck();
-      licenseService.stopHeartbeatTimer();
-      remoteOAuthBridge?.closeAll();
-      if (localServerManager) {
-        await localServerManager.stopAll();
-      }
-      cron.stop();
-      routineTimer.dispose();
-      eventRetention.dispose();
-      wakeupService.dispose();
-      backgroundJobService.dispose();
-      memoryReview.dispose();
-      cacheExpiryCompaction.dispose();
-      metaFirstCommentService.dispose();
-      phase47Runtime.dispose();
-      uiBlockRegistry.dispose();
-      screenCapture.dispose();
-      telegramBot.stopPolling();
-      voiceHostService.dispose();
-      themePaletteFiles.dispose();
-      await browserService.closeAll();
-      await workflowEngine.dispose();
-      whatsappArchiveService.stopPeriodicCleanup();
-      whatsappOrchestrator.stop();
+    resolvedPort,
+    infra,
+    rt,
+    stopWorkerTimer: () => {
       if (workerTimer) {
         clearInterval(workerTimer);
         workerTimer = null;
       }
-      if (controlSocket) {
-        await controlSocket.close();
-      }
-      await whatsappManager.shutdownAll();
-      await mcpGateway.close();
-      await sharedTables.close();
-      if (ephemeralSharedDbPath) {
-        for (const suffix of ["", "-wal", "-shm"]) {
-          try {
-            rmSync(`${ephemeralSharedDbPath}${suffix}`, { force: true });
-          } catch {
-            // ignora falha de limpeza efêmera
-          }
-        }
-      }
-      providerConnection.close();
-      wsHub.closeAll();
-      httpServer.closeAllConnections?.();
-      await new Promise<void>((resolveClose) => {
-        httpServer.close(() => resolveClose());
-      });
-      db.close();
     },
-  };
+  });
 }
 
 const isEntryPoint =

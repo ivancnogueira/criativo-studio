@@ -15,6 +15,7 @@ import type {
   BackupModelsConfig,
   CanalEquipe,
   CanalMemoria,
+  CanalModoColaboracao,
   CanalNavegadorModo,
   ConversationUiBlock,
   DeletedNativeAgentInfo,
@@ -56,12 +57,91 @@ export const agentsChatApi = {
     return json.tarefa;
   },
 
-  async approveTask(tarefaId: string): Promise<TarefaRegistro> {
+  async approveTask(
+    tarefaId: string,
+    opts?: { caption?: string; async?: boolean },
+  ): Promise<{
+    accepted?: boolean;
+    tarefa: TarefaRegistro;
+    published?: boolean;
+    permalink?: string | null;
+    media_id?: string | null;
+    note?: string | null;
+  }> {
+    const useAsync = opts?.async ?? true;
     const res = await apiFetch(`/api/tarefas/${encodeURIComponent(tarefaId)}/aprovar`, {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...(opts?.caption !== undefined ? { caption: opts.caption } : {}),
+        ...(useAsync ? { async: true } : {}),
+      }),
     });
-    const json = (await res.json()) as { tarefa: TarefaRegistro };
-    return json.tarefa;
+    const json = (await res.json().catch(() => ({}))) as {
+      accepted?: boolean;
+      tarefa?: TarefaRegistro;
+      published?: boolean;
+      permalink?: string | null;
+      media_id?: string | null;
+      note?: string | null;
+      erro?: string;
+      code?: string;
+    };
+    if (!res.ok || !json.tarefa) {
+      throw new DaemonHttpError(
+        json.erro ?? `Falha ao aprovar e publicar (HTTP ${res.status}).`,
+        res.status,
+        json.code,
+        json as Record<string, unknown>,
+      );
+    }
+    return {
+      accepted: Boolean(json.accepted),
+      tarefa: json.tarefa,
+      published: json.published,
+      permalink: json.permalink ?? null,
+      media_id: json.media_id ?? null,
+      note: json.note ?? null,
+    };
+  },
+
+  async generateTaskCaption(
+    tarefaId: string,
+    opts?: { async?: boolean },
+  ): Promise<{
+    accepted?: boolean;
+    tarefa: TarefaRegistro;
+    legenda?: string;
+    agente_id: string;
+  }> {
+    const useAsync = opts?.async ?? true;
+    const res = await apiFetch(`/api/tarefas/${encodeURIComponent(tarefaId)}/gerar-legenda`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ async: useAsync }),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      accepted?: boolean;
+      tarefa?: TarefaRegistro;
+      legenda?: string;
+      agente_id?: string;
+      erro?: string;
+      code?: string;
+    };
+    if (!res.ok || !json.tarefa || (!json.accepted && !json.legenda)) {
+      throw new DaemonHttpError(
+        json.erro ?? `Falha ao gerar legenda com o Copywriter (HTTP ${res.status}).`,
+        res.status,
+        json.code,
+        json as Record<string, unknown>,
+      );
+    }
+    return {
+      accepted: Boolean(json.accepted),
+      tarefa: json.tarefa,
+      legenda: json.legenda,
+      agente_id: json.agente_id ?? "copywriter",
+    };
   },
 
   async cancelTask(tarefaId: string): Promise<TarefaRegistro> {
@@ -463,6 +543,8 @@ export const agentsChatApi = {
     membros_agentes: string[];
     lider_agente_id?: string | null;
     navegador_modo?: CanalNavegadorModo;
+    modo_colaboracao?: CanalModoColaboracao;
+    max_rodadas?: number;
     manter_memorias?: boolean;
   }): Promise<CanalEquipe> {
     const json = await requestJson<{ canal: CanalEquipe }>("/api/canais", {
@@ -482,6 +564,8 @@ export const agentsChatApi = {
       membros_agentes?: string[];
       lider_agente_id?: string | null;
       navegador_modo?: CanalNavegadorModo;
+      modo_colaboracao?: CanalModoColaboracao;
+      max_rodadas?: number;
       manter_memorias?: boolean;
     }
   ): Promise<CanalEquipe> {

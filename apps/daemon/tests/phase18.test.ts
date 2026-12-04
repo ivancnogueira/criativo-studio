@@ -14,6 +14,7 @@ import {
 import { createDaemonServer, type DaemonRuntime } from "../src/server/daemon-server.ts";
 
 const landingServerUrl = new URL("../../../../criativo-ai-studio-landing/server.js", import.meta.url).href;
+const painelServerUrl = new URL("../../../../criativoos-painel/server.js", import.meta.url).href;
 const { createLandingApp } = (await import(landingServerUrl)) as {
   createLandingApp: (options?: Record<string, unknown>) => {
     app: { listen: (port: number, host: string, cb: () => void) => import("node:http").Server };
@@ -27,6 +28,12 @@ const { createLandingApp } = (await import(landingServerUrl)) as {
       issueOrUpdateLicenseFromSale: (input: Record<string, unknown>) => { license_key: string; id: string };
       close: () => void;
     };
+  };
+};
+const { createPainelApp } = (await import(painelServerUrl)) as {
+  createPainelApp: (options?: Record<string, unknown>) => {
+    app: { listen: (port: number, host: string, cb: () => void) => import("node:http").Server };
+    licenseHub: { close: () => void };
   };
 };
 
@@ -337,11 +344,32 @@ describe("Fase 18 — App Desktop Instalável, Isolamento UserData & Auto-Update
   });
 
   it("Bloco 4 — Script install-server.sh na VPS e fronteiras de segurança Electron Desktop", async () => {
-    const { hubUrl } = await startEphemeralHub();
-    const scriptRes = await fetch(`${hubUrl}/api/releases/install-server.sh`);
-    assert.equal(scriptRes.status, 200);
-    const scriptText = await scriptRes.text();
-    assert.match(scriptText, /CRIATIVO_CLAIM/);
+    const dir = makeTempDir("criativo-p18-painel-");
+    const keys = generateLicenseKeyPair();
+    const { app, licenseHub } = createPainelApp({
+      licenseHub: {
+        dbPath: join(dir, "licencas.db"),
+        releasesDir: join(dir, "releases"),
+        privateKeyPem: keys.privateKeyPem,
+        publicKeyPem: keys.publicKeyPem,
+        adminToken: "adm-token-phase18-painel",
+        enableAutoGithubSync: false,
+      },
+    });
+    const painelSrv = await new Promise<import("node:http").Server>((resolveListen) => {
+      const s = app.listen(0, "127.0.0.1", () => resolveListen(s));
+    });
+    const addr = painelSrv.address() as { port: number };
+    const painelUrl = `http://127.0.0.1:${addr.port}`;
+    try {
+      const scriptRes = await fetch(`${painelUrl}/api/releases/install-server.sh`);
+      assert.equal(scriptRes.status, 200);
+      const scriptText = await scriptRes.text();
+      assert.match(scriptText, /CRIATIVO_CLAIM/);
+    } finally {
+      licenseHub.close();
+      await new Promise<void>((resolveClose) => painelSrv.close(() => resolveClose()));
+    }
 
     const desktopMainPath = new URL("../../../apps/desktop/src/main.ts", import.meta.url);
     const mainSource = readFileSync(desktopMainPath, "utf8");

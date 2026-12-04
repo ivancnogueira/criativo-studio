@@ -54,6 +54,7 @@ export interface SidebarProps {
   onDeleteChannel?: (canalId: string) => Promise<void> | void;
   updateStatus?: UpdateStatusSnapshot | null;
   onApplyUpdate?: () => void;
+  onForceRestartUpdate?: () => void;
   onOpenUpdateSettings?: () => void;
   widthPx?: number;
   workingAgentIds?: Set<string> | ReadonlyArray<string>;

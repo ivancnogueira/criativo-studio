@@ -159,6 +159,43 @@ export async function tryHandleRoutineRoute(
     return true;
   }
 
+  // 5b. Lista execuções ativas/em andamento para hidratação do chat ao vivo
+  if (method === "GET" && path === "/api/rotinas/ativas") {
+    executionService.reconcileStaleOpenRuns();
+    const ownerKindFilter = url.searchParams.get("owner_kind");
+    const ownerIdFilter = url.searchParams.get("owner_id");
+    const openRuns = routineStore.listOpenRuns();
+    const rotinasAtivas = openRuns
+      .filter((run) => {
+        if (ownerKindFilter && run.owner_kind !== ownerKindFilter) return false;
+        if (ownerIdFilter && run.owner_id !== ownerIdFilter) return false;
+        return true;
+      })
+      .map((run) => {
+        const routine = routineStore.getById(run.rotina_id);
+        const targetCanalId = routine
+          ? executionService.resolveTargetChatCanalId(routine)
+          : run.thread_id
+            ? run.thread_id
+            : run.owner_kind === "canal"
+              ? run.owner_id
+              : `agente:${run.owner_id}`;
+        return {
+          execucao_id: run.execucao_id,
+          rotina_id: run.rotina_id,
+          rotina_nome: routine?.nome ?? run.rotina_nome ?? "Rotina",
+          owner_kind: run.owner_kind,
+          owner_id: run.owner_id,
+          target_canal_id: targetCanalId,
+          run_in: routine?.run_in ?? (run.thread_id ? "side_thread" : "main_chat"),
+          status: run.status,
+          criado_em: run.criado_em,
+        };
+      });
+    sendJson(res, 200, { rotinas_ativas: rotinasAtivas });
+    return true;
+  }
+
   // 6. Criar nova rotina gerenciada
   if (method === "POST" && path === "/api/rotinas/gerenciar") {
     try {

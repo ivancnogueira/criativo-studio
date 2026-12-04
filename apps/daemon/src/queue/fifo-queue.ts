@@ -44,6 +44,11 @@ export class FifoQueueManager {
     const agora = new Date().toISOString();
     const prioridade = Math.max(1, Math.min(10, Math.round(input.prioridade ?? 5)));
     const canalOrigem = input.canal_origem ?? "web";
+    const statusInicial: StatusTarefa = input.initialStatus ?? "pendente";
+    const concluidoEm =
+      statusInicial === "concluido" || statusInicial === "falha" || statusInicial === "cancelado"
+        ? agora
+        : null;
     const payloadJson = JSON.stringify(input.payload ?? {});
 
     return this.db.runInTransaction(() => {
@@ -52,7 +57,7 @@ export class FifoQueueManager {
           tarefa_id, agente_id, canal_origem, tipo, titulo, prioridade,
           status, payload_json, resultado_json, erro_detalhes, tentativas,
           criado_em, atualizado_em, concluido_em
-        ) VALUES (?, ?, ?, ?, ?, ?, 'pendente', ?, NULL, NULL, 0, ?, ?, NULL);
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 0, ?, ?, ?);
       `);
       insertStmt.run(
         tarefaId,
@@ -61,9 +66,11 @@ export class FifoQueueManager {
         input.tipo,
         input.titulo,
         prioridade,
+        statusInicial,
         payloadJson,
         agora,
-        agora
+        agora,
+        concluidoEm
       );
 
       this.registrarEvento(comandoId, tarefaId, "tarefa_criada", {
@@ -88,7 +95,9 @@ export class FifoQueueManager {
     return this.db.runInTransaction(() => {
       const selectStmt = this.db.connection.prepare(`
         SELECT * FROM projecao_tarefas
-        WHERE status = 'pendente' AND thread_id IS NULL
+        WHERE status = 'pendente'
+          AND thread_id IS NULL
+          AND (payload_json IS NULL OR payload_json NOT LIKE '%"managed_by_chat_runner":true%')
         ORDER BY prioridade ASC, criado_em ASC
         LIMIT 1;
       `);

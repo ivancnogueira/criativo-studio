@@ -5,16 +5,13 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
-  CornerUpLeft,
-  GitBranch,
-  MoreHorizontal,
   Pin,
-  PinOff,
   Smartphone,
   Sparkles,
   Wrench,
   X,
 } from "lucide-react";
+import { ChatMessageActionsBar } from "./ChatMessageActionsBar";
 import {
   computeBubbleColors,
   isStandaloneHrChunk,
@@ -68,9 +65,49 @@ export function ChatMessageItem({
     onDismissSkillSuggestion,
     onOpenFilePreview,
     onOpenImageLightbox,
+    onSelectAgent,
+    interAgentUpdatesByMsg = {},
     showAgentSteps = true,
     solidBubbles = true,
   } = props;
+
+  const metaRec = (msg.metadados ?? {}) as Record<string, unknown>;
+  const interAgentMeta =
+    metaRec.inter_agent && typeof metaRec.inter_agent === "object"
+      ? (metaRec.inter_agent as {
+          mensagem_id?: string;
+          de_agente_id?: string;
+          de_agente_nome?: string;
+          para_agente_id?: string;
+          status?: string;
+          review_round?: number;
+          max_review_rounds?: number;
+          peer_role?: string;
+        })
+      : null;
+  const interAgentWakeMeta =
+    metaRec.inter_agent_wake && typeof metaRec.inter_agent_wake === "object"
+      ? (metaRec.inter_agent_wake as {
+          from_agent_id?: string;
+          origin_message_id?: string;
+          review_round?: number;
+          max_review_rounds?: number;
+        })
+      : null;
+  const liveInterAgentEntry =
+    (interAgentMeta?.mensagem_id ? interAgentUpdatesByMsg[interAgentMeta.mensagem_id] : undefined) ??
+    (msg.resposta_para_mensagem_id ? interAgentUpdatesByMsg[msg.resposta_para_mensagem_id] : undefined) ??
+    (interAgentWakeMeta?.origin_message_id
+      ? interAgentUpdatesByMsg[interAgentWakeMeta.origin_message_id]
+      : undefined);
+  const collabModeMeta =
+    metaRec.collab_mode === "mesa_redonda"
+      ? {
+          round: typeof metaRec.round === "number" ? metaRec.round : 1,
+          maxRounds: typeof metaRec.max_rounds === "number" ? metaRec.max_rounds : 2,
+          role: typeof metaRec.round_role === "string" ? metaRec.round_role : "member",
+        }
+      : null;
 
   const {
     pageContext,
@@ -81,6 +118,8 @@ export function ChatMessageItem({
     setExpandedSteps,
     copiedId,
     handleCopy,
+    handleReplyToMessage,
+    handleEditAsDraft,
     setDraft,
     openMessageMenuId,
     setOpenMessageMenuId,
@@ -185,7 +224,25 @@ export function ChatMessageItem({
             }
 
             const isUser = msg.autor === "usuario";
-            const blocks = splitMarkdownBlocks(msg.conteudo_markdown);
+            const replyQuoteMatch = isUser
+              ? /^>\s?\*\*Respondendo a ([^*\n]+)\*\*\n((?:>\s?.*(?:\n|$))+)\n*([\s\S]*)$/.exec(
+                  msg.conteudo_markdown.trim(),
+                )
+              : null;
+            const parsedUserReply = replyQuoteMatch
+              ? {
+                  author: replyQuoteMatch[1]!.trim(),
+                  quotedText: replyQuoteMatch[2]!
+                    .split(/\r?\n/)
+                    .map((line) => line.replace(/^\s*>\s?/, ""))
+                    .join("\n")
+                    .trim(),
+                  bodyMarkdown: replyQuoteMatch[3]!.trim(),
+                }
+              : null;
+            const blocks = splitMarkdownBlocks(
+              parsedUserReply ? parsedUserReply.bodyMarkdown : msg.conteudo_markdown,
+            );
             const senderAgentForMsg =
               !isUser && mode === "channel" && msg.agente_id
                 ? allAgentes.find((a) => a.agente_id === msg.agente_id)
@@ -254,6 +311,16 @@ export function ChatMessageItem({
                         : "space-y-2.5"
                     }`}
                   >
+                  {isPinned && (
+                    <div
+                      className={`mb-1 inline-flex items-center gap-1 rounded-full bg-studio-info/15 px-2 py-0.5 text-[10.5px] font-semibold text-studio-info ${
+                        isUser ? "self-end" : ""
+                      }`}
+                    >
+                      <Pin className="h-2.5 w-2.5" />
+                      <span>Fixada</span>
+                    </div>
+                  )}
                   {isUser && isWhatsAppMsg && (
                     <div className="mb-1 inline-flex items-center gap-1 rounded-full bg-studio-success/15 px-2 py-0.5 text-[10.5px] font-semibold text-studio-success">
                       <Smartphone className="h-2.5 w-2.5" />
@@ -261,7 +328,7 @@ export function ChatMessageItem({
                     </div>
                   )}
                   {!isUser && msg.autor_nome && (
-                    <div className="text-[11.5px] font-semibold text-studio-muted flex items-center gap-2">
+                    <div className="text-[11.5px] font-semibold text-studio-muted flex items-center gap-2 flex-wrap">
                       <span>{msg.autor_nome}</span>
                       {isWhatsAppMsg && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-studio-success/15 px-2 py-0.5 text-[10.5px] font-semibold text-studio-success">
@@ -269,6 +336,55 @@ export function ChatMessageItem({
                           <span>WhatsApp</span>
                         </span>
                       )}
+                      {collabModeMeta && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-studio-info/15 px-2 py-0.5 text-[10.5px] font-semibold text-studio-info">
+                          <span>
+                            Mesa Redonda · Rodada {collabModeMeta.round}/{collabModeMeta.maxRounds}
+                          </span>
+                        </span>
+                      )}
+                      {(interAgentMeta || liveInterAgentEntry) && (() => {
+                        const peerId =
+                          interAgentMeta?.de_agente_id ??
+                          liveInterAgentEntry?.para_agente_id ??
+                          interAgentWakeMeta?.from_agent_id ??
+                          msg.agente_id;
+                        const statusKey = liveInterAgentEntry?.status ?? interAgentMeta?.status ?? "respondida";
+                        const statusLabel =
+                          statusKey === "enfileirada"
+                            ? "na fila"
+                            : statusKey === "entregue_steer"
+                              ? "aviso entregue"
+                              : statusKey === "executando"
+                                ? "em andamento"
+                                : statusKey === "erro"
+                                  ? "erro"
+                                  : statusKey === "interrompida"
+                                    ? "interrompida"
+                                    : "respondida";
+                        const roundCur = liveInterAgentEntry?.review_round ?? interAgentMeta?.review_round;
+                        const roundMax = liveInterAgentEntry?.max_review_rounds ?? interAgentMeta?.max_review_rounds;
+                        return (
+                          <span
+                            data-testid={`inter-agent-badge-${msg.mensagem_id}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-studio bg-studio-surface px-2 py-0.5 text-[10.5px] font-medium text-studio-secondary"
+                          >
+                            <span>
+                              Inter-agente{peerId ? ` · @${peerId}` : ""} · {statusLabel}
+                              {roundCur && roundMax ? ` (${roundCur}/${roundMax})` : ""}
+                            </span>
+                            {peerId && onSelectAgent && (
+                              <button
+                                type="button"
+                                onClick={() => onSelectAgent(peerId)}
+                                className="text-studio-info hover:underline font-semibold"
+                              >
+                                Abrir conversa
+                              </button>
+                            )}
+                          </span>
+                        );
+                      })()}
                       <span className="text-studio-dim font-normal">
                         {new Date(msg.criado_em).toLocaleTimeString("pt-BR", {
                           hour: "2-digit",
@@ -349,7 +465,7 @@ export function ChatMessageItem({
 
                   {/* Blocos de texto, códigos e tabelas Markdown com formatação inline */}
                   <div
-                    className={`text-[13.5px] leading-relaxed ${
+                    className={`min-w-0 max-w-full text-[13.5px] leading-relaxed ${
                       isUser
                         ? "space-y-2"
                         : solidBubbles
@@ -357,6 +473,20 @@ export function ChatMessageItem({
                           : "space-y-3 text-studio-secondary"
                     }`}
                   >
+                    {parsedUserReply && (
+                      <div
+                        data-testid="quoted-reply-card"
+                        style={{ borderColor: operatorPalette.borderColor }}
+                        className="rounded-xl border border-l-[3px] border-l-studio-accent bg-black/15 px-3 py-2 text-[12px] leading-snug"
+                      >
+                        <p className="font-semibold text-studio-accent mb-0.5">
+                          {parsedUserReply.author}
+                        </p>
+                        <p className="whitespace-pre-wrap line-clamp-3 break-words opacity-85">
+                          {parsedUserReply.quotedText}
+                        </p>
+                      </div>
+                    )}
                     {blocks.map((block, bIdx) => {
                       if (block.type === "code") {
                         if (block.language?.toLowerCase() === "mermaid") {
@@ -375,13 +505,16 @@ export function ChatMessageItem({
                         const mdKey = `${msg.mensagem_id}-md-${bIdx}`;
                         const csvKey = `${msg.mensagem_id}-csv-${bIdx}`;
                         return (
-                          <div key={bIdx} className="space-y-2">
-                            <div className="overflow-x-auto rounded-xl border border-studio-strong bg-studio-native-canvas">
+                          <div key={bIdx} className="min-w-0 max-w-full space-y-2">
+                            <div className="max-w-full overflow-x-auto rounded-xl border border-studio-strong bg-studio-native-canvas">
                               <table className="w-full text-left border-collapse text-[12.5px]">
                                 <thead>
                                   <tr className="border-b border-studio-strong bg-studio-canvas text-studio-muted">
                                     {block.headers.map((h, hIdx) => (
-                                      <th key={hIdx} className="px-3.5 py-2 font-medium">
+                                      <th
+                                        key={hIdx}
+                                        className="px-3.5 py-2 font-medium whitespace-normal break-words min-w-[96px]"
+                                      >
                                         {renderInlineMarkdown(h)}
                                       </th>
                                     ))}
@@ -391,7 +524,10 @@ export function ChatMessageItem({
                                   {block.rows.map((row, rIdx) => (
                                     <tr key={rIdx} className="hover:bg-studio-surface/60">
                                       {row.map((cell, cIdx) => (
-                                        <td key={cIdx} className="px-3.5 py-2 align-top">
+                                        <td
+                                          key={cIdx}
+                                          className="px-3.5 py-2 align-top whitespace-normal break-words min-w-[96px]"
+                                        >
                                           {renderInlineMarkdown(cell)}
                                         </td>
                                       ))}
@@ -481,73 +617,23 @@ export function ChatMessageItem({
                       onOpenFilePreview={onOpenFilePreview}
                     />
                   )}
+                  </div>
 
                   {mode === "agent" && msg.status !== "streaming" && (
-                    <div className="mt-2 flex items-center gap-2 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-                      {onBranchFromMessage && (
-                        <button
-                          type="button"
-                          onClick={() => void onBranchFromMessage(msg.mensagem_id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-studio-surface px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary"
-                        >
-                          <GitBranch className="h-3 w-3" />
-                          <span>Ramificar conversa</span>
-                        </button>
-                      )}
-
-                      {onTogglePinMessage && (
-                        <button
-                          type="button"
-                          onClick={() => void onTogglePinMessage(msg, !isPinned)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-studio-surface px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary"
-                        >
-                          {isPinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
-                          <span>{isPinned ? "Desafixar mensagem" : "Fixar mensagem"}</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => void handleCopy(msg.mensagem_id, msg.conteudo_markdown)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-studio-surface px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary"
-                      >
-                        <Copy className="h-3 w-3" />
-                        <span>Copiar texto</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft((prev) =>
-                            `> ${msg.conteudo_markdown.slice(0, 120).replace(/\n/g, " ")}\n\n${prev}`
-                          )
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg bg-studio-surface px-2 py-1 text-[12px] font-semibold text-studio-secondary hover:bg-studio-control-active hover:text-studio-primary"
-                      >
-                        <CornerUpLeft className="h-3 w-3" />
-                        <span>Responder mensagem</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        aria-label="Mais ações"
-                        onClick={() =>
-                          setOpenMessageMenuId((cur) =>
-                            cur === msg.mensagem_id ? null : msg.mensagem_id
-                          )
-                        }
-                        className="rounded-lg bg-studio-surface p-1 text-studio-muted hover:text-studio-primary"
-                      >
-                        <MoreHorizontal className="h-3 w-3" />
-                      </button>
-                      {openMessageMenuId === msg.mensagem_id && (
-                        <span className="text-[12px] font-normal text-studio-muted">
-                          {isPinned ? "Fixada" : ""}
-                        </span>
-                      )}
-                    </div>
+                    <ChatMessageActionsBar
+                      msg={msg}
+                      isUser={isUser}
+                      isPinned={isPinned}
+                      copiedId={copiedId}
+                      openMessageMenuId={openMessageMenuId}
+                      setOpenMessageMenuId={setOpenMessageMenuId}
+                      onBranchFromMessage={onBranchFromMessage}
+                      onTogglePinMessage={onTogglePinMessage}
+                      onCopy={handleCopy}
+                      onReplyToMessage={handleReplyToMessage}
+                      onEditAsDraft={handleEditAsDraft}
+                    />
                   )}
-                  </div>
 
                   {isUser && msg.reacao_emoji && (
                     <span

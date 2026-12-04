@@ -220,6 +220,7 @@ export interface MensagemChat {
 }
 
 export type CanalNavegadorModo = "all" | "leader" | "none";
+export type CanalModoColaboracao = "sequencial" | "mesa_redonda";
 
 export interface CanalMemoria {
   memoria_id: string;
@@ -238,6 +239,8 @@ export interface CanalEquipe {
   membros_agentes: string[];
   lider_agente_id?: string | null;
   navegador_modo?: CanalNavegadorModo;
+  modo_colaboracao?: CanalModoColaboracao;
+  max_rodadas?: number;
   manter_memorias?: boolean;
   context_cutoff_at?: string | null;
   context_summary?: string | null;

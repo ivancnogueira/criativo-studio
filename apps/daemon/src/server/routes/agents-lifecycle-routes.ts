@@ -261,11 +261,32 @@ export async function tryHandleAgentsLifecycleRoutes(ctx: StudioRouteContext): P
         ? body.modelo_padrao.trim()
         : null;
     const modelChangedExplicitly = Boolean(explicitModel && explicitModel !== existing.modelo_padrao);
+    const incomingPromptBase =
+      typeof body.prompt_base === "string"
+        ? body.prompt_base
+        : typeof incomingConfig.prompt_base === "string"
+          ? incomingConfig.prompt_base
+          : null;
+    const previousPromptBase =
+      typeof currentConfig.prompt_base === "string" ? currentConfig.prompt_base : "";
+    const promptChangedExplicitly =
+      incomingPromptBase !== null && incomingPromptBase !== previousPromptBase;
+    const explicitPromptCustomFlag =
+      typeof body.prompt_customizado_usuario === "boolean"
+        ? body.prompt_customizado_usuario
+        : typeof incomingConfig.prompt_customizado_usuario === "boolean"
+          ? incomingConfig.prompt_customizado_usuario
+          : undefined;
 
     const nextConfig = {
       ...currentConfig,
       ...incomingConfig,
       ...(modelChangedExplicitly ? { modelo_fixado_usuario: true } : {}),
+      ...(explicitPromptCustomFlag !== undefined
+        ? { prompt_customizado_usuario: explicitPromptCustomFlag }
+        : promptChangedExplicitly
+          ? { prompt_customizado_usuario: true }
+          : {}),
       ...(typeof body.effort === "string" ? { effort: body.effort } : {}),
       ...(typeof body.avatar_shape === "string" ? { avatar_shape: body.avatar_shape } : {}),
       ...(typeof body.avatar_color === "string" ? { avatar_color: body.avatar_color } : {}),

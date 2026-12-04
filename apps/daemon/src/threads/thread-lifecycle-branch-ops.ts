@@ -39,7 +39,7 @@ export function createThreadOp(deps: AgentThreadStoreDeps, input: CreateThreadIn
           `
           SELECT COUNT(*) AS total
           FROM projecao_agente_threads
-          WHERE agente_id = ? AND arquivada_em IS NULL;
+          WHERE agente_id = ? AND arquivada_em IS NULL AND rotina_id IS NULL;
         `,
         )
         .get(input.agenteId) as { total: number };
@@ -202,7 +202,7 @@ export function createBranchOp(deps: AgentThreadStoreDeps, input: CreateBranchIn
 
     const openCount = deps.db.connection
       .prepare(
-        "SELECT COUNT(*) AS total FROM projecao_agente_threads WHERE agente_id = ? AND arquivada_em IS NULL;",
+        "SELECT COUNT(*) AS total FROM projecao_agente_threads WHERE agente_id = ? AND arquivada_em IS NULL AND rotina_id IS NULL;",
       )
       .get(input.agenteId) as { total: number };
     if (openCount.total >= MAX_OPEN_THREADS_PER_AGENT) {

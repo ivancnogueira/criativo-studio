@@ -1,6 +1,6 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import {
-  resolveMetaGraphApiVersion, type AgentAllowedFolder, type AgentNotificationLevel, type AnexoChat, type AprendizadoConfig, type ArquivoStudio, type AvatarStyle, type BackupModelChoice, type BackupModelsConfig, type CanalEquipe, type CanalMemoria, type CanalNavegadorModo, type ChatVisualMeta, type ConversationMessage, type ConversationUiBlock, type DeletedNativeAgentInfo, type MemoriaInclusao, type MemoryReviewAlteracao, type MensagemChat, type OnboardingEstado, type PassoChat, type PermissionLevel, type ProviderName, type SkillSugestaoItem, type ToolDefinition, type UiBlockSubmitPayload, type UsageLimitAskPayload, type WorkflowAresta, type WorkflowNo, type WorkflowTraco, type WorkflowVisual, } from "@criativo/contracts";
+  resolveMetaGraphApiVersion, type AgentAllowedFolder, type AgentNotificationLevel, type AnexoChat, type AprendizadoConfig, type ArquivoStudio, type AvatarStyle, type BackupModelChoice, type BackupModelsConfig, type CanalEquipe, type CanalMemoria, type CanalModoColaboracao, type CanalNavegadorModo, type ChatVisualMeta, type ConversationMessage, type ConversationUiBlock, type DeletedNativeAgentInfo, type MemoriaInclusao, type MemoryReviewAlteracao, type MensagemChat, type OnboardingEstado, type PassoChat, type PermissionLevel, type ProviderName, type SkillSugestaoItem, type ToolDefinition, type UiBlockSubmitPayload, type UsageLimitAskPayload, type WorkflowAresta, type WorkflowNo, type WorkflowTraco, type WorkflowVisual, } from "@criativo/contracts";
 import type { StudioRouteContext, StudioRoutesDeps } from "./route-helpers.ts";
 import { mapChatRow, safeJsonParse } from "./route-helpers.ts";
 import { compactRecentHistory } from "./chat-routing-helpers.ts";
@@ -24,6 +24,53 @@ import { compactRecentHistory } from "./chat-routing-helpers.ts";
 
 export const normalizeNavegadorModo = (raw: unknown): CanalNavegadorModo =>
   raw === "leader" || raw === "none" ? raw : "all";
+
+export const normalizeModoColaboracao = (raw: unknown): CanalModoColaboracao =>
+  raw === "mesa_redonda" ? "mesa_redonda" : "sequencial";
+
+export const normalizeMaxRodadas = (raw: unknown): number => {
+  const num = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(num)) return 2;
+  return Math.max(1, Math.min(4, Math.round(num)));
+};
+
+export function readChannelCollabConfig(
+  db: StudioRoutesDeps["db"],
+  canalId: string,
+): { modo_colaboracao: CanalModoColaboracao; max_rodadas: number } {
+  const row = db.connection
+    .prepare("SELECT valor_json FROM projecao_studio_config WHERE chave = ? LIMIT 1;")
+    .get(`canal_collab_config:${canalId}`) as { valor_json?: string } | undefined;
+  if (!row?.valor_json) {
+    return { modo_colaboracao: "sequencial", max_rodadas: 2 };
+  }
+  const parsed = safeJsonParse<Record<string, unknown>>(row.valor_json, {});
+  return {
+    modo_colaboracao: normalizeModoColaboracao(parsed.modo_colaboracao),
+    max_rodadas: normalizeMaxRodadas(parsed.max_rodadas),
+  };
+}
+
+export function saveChannelCollabConfig(
+  db: StudioRoutesDeps["db"],
+  canalId: string,
+  cfg: { modo_colaboracao: CanalModoColaboracao; max_rodadas: number },
+): void {
+  db.connection
+    .prepare(
+      `INSERT INTO projecao_studio_config (chave, valor_json, atualizado_em)
+       VALUES (?, ?, ?)
+       ON CONFLICT(chave) DO UPDATE SET valor_json = excluded.valor_json, atualizado_em = excluded.atualizado_em;`,
+    )
+    .run(
+      `canal_collab_config:${canalId}`,
+      JSON.stringify({
+        modo_colaboracao: normalizeModoColaboracao(cfg.modo_colaboracao),
+        max_rodadas: normalizeMaxRodadas(cfg.max_rodadas),
+      }),
+      new Date().toISOString(),
+    );
+}
 
 export const mapCanalRow = (db: StudioRoutesDeps["db"], row: RawCanalRow): CanalEquipe => {
     const unreadRow = db.connection
@@ -55,6 +102,8 @@ export const mapCanalRow = (db: StudioRoutesDeps["db"], row: RawCanalRow): Canal
         ? row.lider_agente_id
         : membros[0] ?? null;
 
+    const collabCfg = readChannelCollabConfig(db, row.canal_id);
+
     return {
       canal_id: row.canal_id,
       nome: row.nome,
@@ -64,6 +113,8 @@ export const mapCanalRow = (db: StudioRoutesDeps["db"], row: RawCanalRow): Canal
       membros_agentes: membros,
       lider_agente_id: lider,
       navegador_modo: normalizeNavegadorModo(row.navegador_modo),
+      modo_colaboracao: collabCfg.modo_colaboracao,
+      max_rodadas: collabCfg.max_rodadas,
       manter_memorias: Boolean(row.manter_memorias),
       context_cutoff_at: row.context_cutoff_at ?? null,
       context_summary: row.context_summary ?? null,
@@ -90,6 +141,8 @@ export const safeMapCanalRow = (db: StudioRoutesDeps["db"], row: RawCanalRow): C
       membros_agentes: [],
       lider_agente_id: null,
       navegador_modo: normalizeNavegadorModo(row.navegador_modo),
+      modo_colaboracao: "sequencial",
+      max_rodadas: 2,
       manter_memorias: Boolean(row.manter_memorias),
       context_cutoff_at: row.context_cutoff_at ?? null,
       context_summary: row.context_summary ?? null,
@@ -146,6 +199,8 @@ export async function tryHandleChannelsCrudRoutes(ctx: StudioRouteContext): Prom
     const instrucoes =
       typeof body.instrucoes === "string" ? body.instrucoes.trim() : "";
     const navegadorModo = normalizeNavegadorModo(body.navegador_modo);
+    const modoColaboracao = normalizeModoColaboracao(body.modo_colaboracao);
+    const maxRodadas = normalizeMaxRodadas(body.max_rodadas);
     const manterMemorias = body.manter_memorias === true ? 1 : 0;
 
     const canalId = `canal-${randomUUID().slice(0, 8)}`;
@@ -171,6 +226,13 @@ export async function tryHandleChannelsCrudRoutes(ctx: StudioRouteContext): Prom
         agora,
         agora
       );
+
+    if (body.modo_colaboracao !== undefined || body.max_rodadas !== undefined) {
+      saveChannelCollabConfig(db, canalId, {
+        modo_colaboracao: modoColaboracao,
+        max_rodadas: maxRodadas,
+      });
+    }
 
     const createdRow = getCanalRow(db, canalId);
     wsHub.broadcast("sidebar:updated", { revision: Date.now() });

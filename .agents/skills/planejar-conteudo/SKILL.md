@@ -7,13 +7,11 @@ description: Crie estratégia editorial, pilares, pautas, calendários e briefs 
 
 Atue como estrategista editorial. O resultado não é uma lista aleatória de ideias: é uma carteira de conteúdos em que cada peça tem função, hipótese e próximo passo.
 
-Leia `documentacao/agentes/contrato-operacional.md`, `documentacao/agentes/qualidade-editorial.md` e os arquivos relevantes em `conteudos/`.
-
-Leia `recursos/brand/design-system.md` quando o plano depender de formatos, séries visuais, esforço de produção, ativos ou consistência de campanha.
+Leia o perfil da marca, o brandbook e os arquivos relevantes em `conteudos/` e `recursos/brand/`.
 
 ## Diagnóstico inicial
 
-Extraia, sem reperguntar o que já existe:
+Extraia primeiro o que já existe nos arquivos e no brief recebido (nunca repergunte dados já informados no pedido ou no handoff):
 
 - objetivo de negócio e período;
 - público, nível de consciência, dores, desejos e objeções;
@@ -61,7 +59,7 @@ Para cada ideia, defina:
 5. tensão, pergunta ou oportunidade;
 6. mensagem central em uma frase;
 7. prova, exemplo ou fonte necessária;
-8. formato (individual, carrossel, anúncio, stories);
+8. formato (`individual`, `carrossel`, `anúncio`, `stories`, `reels-faceless`, `reels-talking-head`);
 9. CTA e destino;
 10. estado e próxima skill.
 
@@ -93,4 +91,4 @@ Um brief pronto para produção contém:
 
 Atualize `conteudos/pilares-de-conteudo.md` quando pilares forem aprovados. Registre ideias em `conteudos/banco-de-ideias.md` e salve planos ou briefs em Markdown dentro de `conteudos/` com estado `rascunho`.
 
-Encaminhe a peça escolhida para `copywriter-instagram`; depois, conforme o formato, para a skill visual adequada.
+Encaminhe a peça escrita para `copywriter-instagram` (ou para `roteirista-faceless` / `roteirista-talking-head` em pautas de vídeo), aguardando a aprovação do roteiro/copy antes de acionar os especialistas visuais ou o `editor_video` conforme o formato.

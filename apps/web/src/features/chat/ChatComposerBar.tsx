@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   Check,
   FileText,
+  Image as ImageIcon,
   Loader2,
   Mic,
   Plus,
@@ -25,6 +26,7 @@ export function ChatComposerBar({
   ctrl: ChatConversationController;
   props: AgentConversationViewProps;
 }) {
+  const mirrorRef = useRef<HTMLDivElement | null>(null);
   const {
     mode,
     sending,
@@ -85,6 +87,8 @@ export function ChatComposerBar({
     handlePickFiles,
     handlePaste,
     handleSend,
+    replyingTo,
+    setReplyingTo,
     triggerKey,
     activeTrigger,
     autocompleteItems,
@@ -223,6 +227,36 @@ export function ChatComposerBar({
         </div>
 
         <div className="max-w-[820px] mx-auto rounded-2xl bg-studio-surface border border-studio-strong px-3.5 py-2.5 shadow-studio-popover">
+          {replyingTo && (
+            <div
+              data-testid="composer-reply-preview"
+              className="mb-2 flex items-start justify-between gap-2.5 rounded-xl border border-studio border-l-[3px] border-l-studio-accent bg-studio-canvas/90 px-3 py-2"
+            >
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="text-[11.5px] font-semibold text-studio-accent truncate">
+                  {replyingTo.autor === "usuario" ? "Você" : replyingTo.autorNome}
+                </p>
+                <div className="flex items-start gap-1.5 text-[12px] text-studio-secondary leading-snug">
+                  {replyingTo.hasMedia && (
+                    <ImageIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-studio-muted" />
+                  )}
+                  <p className="line-clamp-2 break-words">
+                    {replyingTo.previewTexto || replyingTo.mediaLabel || "Mídia anexada"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReplyingTo(null)}
+                aria-label="Cancelar resposta"
+                title="Cancelar resposta (Esc)"
+                className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-studio-muted hover:bg-studio-control-hover hover:text-studio-primary transition-colors"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           {listeningVoice && (
             <div className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-studio-danger/35 bg-studio-danger/10 px-3 py-2 text-[12px]">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -374,76 +408,110 @@ export function ChatComposerBar({
               }}
             />
 
-            <textarea
-              ref={textareaRef}
-              id="composer-message-input"
-              name="composer_message"
-              aria-label={`Mensagem para ${titleName}`}
-              rows={1}
-              value={draft}
-              onPaste={handlePaste}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                setCursorPos(e.target.selectionStart ?? e.target.value.length);
-              }}
-              onClick={(e) => {
-                setCursorPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
-              }}
-              onKeyUp={(e) => {
-                setCursorPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
-              }}
-              onKeyDown={(e) => {
-                if (activeTrigger && autocompleteItems.length > 0) {
-                  if (e.key === "ArrowDown") {
-                    e.preventDefault();
-                    setAutocompleteIndex((idx) => (idx + 1) % autocompleteItems.length);
-                    return;
+            <div className="relative w-full">
+              {draft.length > 0 && (
+                <div
+                  ref={mirrorRef}
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words px-1 pt-0.5 pb-1.5 text-[14px] leading-[1.55] text-studio-primary"
+                >
+                  {draft.split(/(@[a-zA-Z0-9_-]+)/g).map((part, idx) =>
+                    part.startsWith("@") && part.length > 1 ? (
+                      <span
+                        key={idx}
+                        className="rounded bg-studio-info/20 px-0.5 font-medium text-studio-info"
+                      >
+                        {part}
+                      </span>
+                    ) : (
+                      <span key={idx}>{part}</span>
+                    )
+                  )}
+                  {draft.endsWith("\n") ? "\u200b" : null}
+                </div>
+              )}
+              <textarea
+                ref={textareaRef}
+                id="composer-message-input"
+                name="composer_message"
+                aria-label={`Mensagem para ${titleName}`}
+                rows={1}
+                value={draft}
+                onPaste={handlePaste}
+                onScroll={(e) => {
+                  if (mirrorRef.current) {
+                    mirrorRef.current.scrollTop = e.currentTarget.scrollTop;
                   }
-                  if (e.key === "ArrowUp") {
-                    e.preventDefault();
-                    setAutocompleteIndex(
-                      (idx) => (idx - 1 + autocompleteItems.length) % autocompleteItems.length
-                    );
-                    return;
-                  }
-                  if (e.key === "Enter" || e.key === "Tab") {
-                    e.preventDefault();
-                    const picked = autocompleteItems[autocompleteIndex] ?? autocompleteItems[0];
-                    if (picked) {
-                      applyComposerItem(picked);
+                }}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  setCursorPos(e.target.selectionStart ?? e.target.value.length);
+                }}
+                onClick={(e) => {
+                  setCursorPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
+                }}
+                onKeyUp={(e) => {
+                  setCursorPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
+                }}
+                onKeyDown={(e) => {
+                  if (activeTrigger && autocompleteItems.length > 0) {
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      setAutocompleteIndex((idx) => (idx + 1) % autocompleteItems.length);
+                      return;
                     }
-                    return;
-                  }
-                  if (e.key === "Escape") {
-                    e.preventDefault();
-                    if (triggerKey) {
-                      setDismissedTriggerKey(triggerKey);
+                    if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      setAutocompleteIndex(
+                        (idx) => (idx - 1 + autocompleteItems.length) % autocompleteItems.length
+                      );
+                      return;
                     }
+                    if (e.key === "Enter" || e.key === "Tab") {
+                      e.preventDefault();
+                      const picked = autocompleteItems[autocompleteIndex] ?? autocompleteItems[0];
+                      if (picked) {
+                        applyComposerItem(picked);
+                      }
+                      return;
+                    }
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      if (triggerKey) {
+                        setDismissedTriggerKey(triggerKey);
+                      }
+                      return;
+                    }
+                  } else if (e.key === "Escape" && replyingTo) {
+                    e.preventDefault();
+                    setReplyingTo(null);
                     return;
                   }
-                }
 
-                if (sendShortcut === "mod_enter") {
-                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                  if (sendShortcut === "mod_enter") {
+                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                      e.preventDefault();
+                      void handleSend();
+                    }
+                  } else if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
                     void handleSend();
                   }
-                } else if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void handleSend();
+                }}
+                placeholder={
+                  uploading
+                    ? "Enviando arquivo..."
+                    : transcribingVoice
+                      ? "Transcrevendo áudio..."
+                      : sendShortcut === "mod_enter"
+                        ? `Mensagem para ${titleName} (/ comandos · @ menções · Ctrl/⌘+Enter)`
+                        : `Mensagem para ${titleName} (/ comandos · @ menções)`
                 }
-              }}
-              placeholder={
-                uploading
-                  ? "Enviando arquivo..."
-                  : transcribingVoice
-                    ? "Transcrevendo áudio..."
-                    : sendShortcut === "mod_enter"
-                      ? `Mensagem para ${titleName} (/ comandos · @ menções · Ctrl/⌘+Enter)`
-                      : `Mensagem para ${titleName} (/ comandos · @ menções)`
-              }
-              className="w-full bg-transparent px-1 pt-0.5 pb-1.5 text-[14px] leading-[1.55] text-studio-primary placeholder:text-studio-dim focus:outline-none resize-none min-h-[44px] max-h-[260px]"
-            />
+                className={`relative z-10 w-full bg-transparent px-1 pt-0.5 pb-1.5 text-[14px] leading-[1.55] caret-studio-primary placeholder:text-studio-dim focus:outline-none resize-none min-h-[44px] max-h-[260px] ${
+                  draft.length > 0 ? "text-transparent" : "text-studio-primary"
+                }`}
+              />
+            </div>
 
             <div className="flex items-center justify-between gap-2 pt-1">
               <div className="relative shrink-0">

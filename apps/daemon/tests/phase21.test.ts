@@ -215,7 +215,7 @@ describe("Fase 21 — Fotos Reais, generate_image, ACP Effort, MCP 2025-11-25, W
     assert.equal(hasExplicitVisualGenerationIntent("kd?", "designer_post"), true);
     assert.equal(hasExplicitVisualGenerationIntent("oi, tudo bem?", "designer_post"), false);
 
-    // Follow-up corretivo em agente não-visual com anexo gerado recente no histórico
+    // Follow-up corretivo em agente não-visual permanece bloqueado para evitar pré-geração indesejada (regra UAT v1.2.7)
     assert.equal(
       hasExplicitVisualGenerationIntent("refaca usando minha foto", "estrategista", false, [
         {
@@ -241,6 +241,10 @@ describe("Fase 21 — Fotos Reais, generate_image, ACP Effort, MCP 2025-11-25, W
           criado_em: new Date().toISOString(),
         },
       ]),
+      false
+    );
+    assert.equal(
+      hasExplicitVisualGenerationIntent("refaca usando minha foto", "consistencia_visual", false, []),
       true
     );
   });

@@ -64,7 +64,7 @@ describe("Fase 18 — UI Auto-Update 1 Clique Carbon Dark SSR & Auditoria Estát
       }),
     );
     assert.match(availableHtml, /Nova versão v1\.2\.0/);
-    assert.match(availableHtml, /Atualizar e reiniciar/);
+    assert.match(availableHtml, /Atualizar agora/);
 
     const downloadingHtml = renderToStaticMarkup(
       React.createElement(UpdateNotificationBanner, {
@@ -74,6 +74,9 @@ describe("Fase 18 — UI Auto-Update 1 Clique Carbon Dark SSR & Auditoria Estát
           update_available: true,
           state: "downloading",
           progress_percent: 45,
+          downloaded_bytes: 45 * 1024 * 1024,
+          total_bytes: 100 * 1024 * 1024,
+          bytes_per_second: 10 * 1024 * 1024,
           requires_active_license: true,
           can_apply_in_app: true,
           is_desktop_packaged: true,
@@ -83,8 +86,9 @@ describe("Fase 18 — UI Auto-Update 1 Clique Carbon Dark SSR & Auditoria Estát
         },
       }),
     );
-    assert.match(downloadingHtml, /Baixando em segundo plano \(45%\)/);
-    assert.match(downloadingHtml, /Baixando atualização\.\.\./);
+    assert.match(downloadingHtml, /Baixando \(45%\)/);
+    assert.match(downloadingHtml, /45,0 MB \/ 100,0 MB/);
+    assert.match(downloadingHtml, /10,0 MB\/s/);
 
     const readyHtml = renderToStaticMarkup(
       React.createElement(UpdateNotificationBanner, {

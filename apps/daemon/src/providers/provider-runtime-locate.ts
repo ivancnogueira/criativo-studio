@@ -85,7 +85,12 @@ export function scanProviderRuntimesBase(
         versions = readdirSync(archDir, { withFileTypes: true })
           .filter((d) => d.isDirectory())
           .map((d) => d.name)
-          .sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
+          .sort((a, b) => {
+            const semA = /^\d+\.\d+\.\d+/.test(a);
+            const semB = /^\d+\.\d+\.\d+/.test(b);
+            if (semA !== semB) return semA ? -1 : 1;
+            return b.localeCompare(a, "en", { numeric: true });
+          });
       } catch {
         continue;
       }

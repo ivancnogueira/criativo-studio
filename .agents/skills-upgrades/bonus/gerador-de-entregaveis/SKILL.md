@@ -20,9 +20,9 @@ O usuário ativa esta habilidade com comandos como:
 
 ---
 
-## 1. Entrevista Adaptativa (Triagem Rápida)
+## 1. Entrevista Adaptativa (Somente para Lacunas Reais)
 
-Sempre que a skill for ativada sem parâmetros completos, conduza uma entrevista ágil e acolhedora em até 3 etapas:
+Quando o usuário ou Diretor solicitante já indicar a pasta de origem, o formato desejado (`PDF`, `CSV`, `HTML` ou `Markdown`) ou quando `recursos/brand/design-system.md` estiver definido no projeto, produza imediatamente o entregável sem interromper com entrevistas repetitivas. Somente quando houver lacunas reais, pergunte de forma ágil:
 
 ### Pergunta 1: Origem do Conteúdo
 > *"Qual conteúdo vamos empacotar agora? Você pode me indicar a pasta do carrossel/post (ex: `saidas/carrosseis/nome-do-post`), enviar o texto/briefing aqui no chat ou apontar um calendário gerado?"*
@@ -40,10 +40,10 @@ Apresente com clareza as 4 opções de formatos disponíveis:
 
 ### Pergunta 3: Estilo Visual & Personalização
 > *"Qual estilo visual você prefere para a apresentação?"*
-> - **Dark Luxury** (Fundo escuro profundo `#080C14`, acentos laranja/ouro, estética de estúdio premium).
-> - **Minimalista Editorial** (Branco/off-white elegante, tipografia refinada, estilo revista de negócios).
-> - **Corporativo High-Tech** (Tons de grafite e azul marinho, cartões estruturados, selos e métricas).
-> - **Identidade da Marca** (Consumir automaticamente o `brandbook.md` e cores do projeto).
+> - **Identidade da Marca (Padrão Recomendado)** (Consumir automaticamente o `brandbook.md`, `design-system.md` e `tokens.css` do projeto).
+> - **Minimalista Editorial** (Claro elegante, tipografia refinada, estilo revista de negócios).
+> - **Dark Executivo** (Fundo escuro de alto contraste adaptado aos acentos da marca).
+> - **Corporativo Estruturado** (Cartões organizados, selos de validação e métricas).
 
 ---
 
@@ -101,20 +101,19 @@ Apresente com clareza as 4 opções de formatos disponíveis:
 
 ---
 
-## 3. Scripts e Automações Auxiliares
+## 3. Ferramentas Nativas e Scripts Auxiliares
 
-A pasta desta skill acompanha scripts executáveis para geração instantânea:
-- `scripts/compilar-pdf.mjs`: Script Node.js que lê os arquivos da pasta informada, monta o HTML diagramado e compila o PDF com paginação perfeita via Puppeteer/Chrome headless.
-- `scripts/exportar-planilha.mjs`: Gera a planilha formatada em CSV compatível com Excel e Google Sheets.
-- `scripts/gerar-showcase.mjs`: Cria a página HTML interativa de aprovação pronta para envio.
+Priorize sempre as ferramentas nativas do CriativoOS (`generate_deliverable_pdf` para PDFs diagramados, escrita direta em `saidas/entregaveis/` para Markdown, CSV e HTML interativo). Quando precisar dos scripts utilitários desta skill, use os caminhos completos da pasta do upgrade:
+- `.agents/skills-upgrades/bonus/gerador-de-entregaveis/scripts/compilar-pdf.mjs`: compila HTML diagramado em PDF com paginação via Chrome/Chromium headless.
+- `.agents/skills-upgrades/bonus/gerador-de-entregaveis/scripts/exportar-planilha.mjs`: gera planilha CSV UTF-8 com BOM compatível com Excel/Sheets.
+- `.agents/skills-upgrades/bonus/gerador-de-entregaveis/scripts/gerar-showcase.mjs`: gera página HTML autocontida de aprovação.
 
 ---
 
 ## 4. Fluxo de Execução Passo a Passo
 
-1. **Receber o pedido**: Identifique a pasta do carrossel ou post gerado.
-2. **Perguntar formato e estilo**: Use a entrevista adaptativa para alinhar a expectativa do usuário.
-3. **Coletar ativos**: Leia o `briefing.json`, `publicacao.json`, `copy.md` e as imagens `slide-*.png` ou `*.webp`.
-4. **Gerar o arquivo**: Execute o script correspondente ou gere o HTML/Markdown diretamente na pasta de saída `entregaveis/` da peça.
-5. **Apresentar o resultado**: Forneça o link clicável local (`file:///...`) para o usuário inspecionar imediatamente o entregável gerado.
-6. **Perguntar se deseja ajustes**: Solicite feedback e ofereça adaptação para outro formato se necessário.
+1. **Receber o pedido ou handoff**: Identifique a pasta do carrossel, post ou planejamento gerado.
+2. **Alinhar lacunas (se houver)**: Pergunte apenas o que não veio definido e use `design-system.md` da marca como padrão visual.
+3. **Coletar ativos reais**: Leia o `briefing.json`, `publicacao.json`, `copy.md`, pautas e imagens reais em `saidas/` e `conteudos/` antes de montar o documento.
+4. **Gerar o arquivo**: Execute via `generate_deliverable_pdf` / ferramentas nativas de arquivo diretamente em `saidas/entregaveis/` (ou pasta solicitada).
+5. **Auditar e apresentar o resultado**: Inspecione as páginas/arquivos gerados para garantir formatação limpa e forneça o caminho real salvo ou devolva ao Diretor solicitante.

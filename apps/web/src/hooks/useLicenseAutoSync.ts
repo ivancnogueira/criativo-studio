@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { LicenseActivationStatus, ServerQuotaSummary, StudioServerRecord } from "@criativo/contracts";
+import {
+  formatMaskedLicenseKey,
+  type LicenseActivationStatus,
+  type ServerQuotaSummary,
+  type StudioServerRecord,
+} from "@criativo/contracts";
 import { daemonApi } from "../services/websocket-client";
 
 const AUTO_SYNC_COOLDOWN_MS = 60_000;
@@ -75,7 +80,7 @@ export function useLicenseAutoSync(options: UseLicenseAutoSyncOptions) {
               : "Limites de licença atualizados";
             const srvLabel = next.max_servers < 0 ? "Ilimitado" : `${next.max_servers} servidores`;
             const message = res.last_migration
-              ? `Plano ${next.plan_label} ativo (${srvLabel}). Chave atual: ${next.masked_key ?? res.last_migration.new_key}.`
+              ? `Plano ${next.plan_label} ativo (${srvLabel}). Chave atual: ${next.masked_key ?? formatMaskedLicenseKey(res.last_migration.new_key)}.`
               : `Cota atualizada para ${next.plan_label} (${srvLabel}).`;
             setNotice({ id: `lic-sync-${now}`, title, message });
           }

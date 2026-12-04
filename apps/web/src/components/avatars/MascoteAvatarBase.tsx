@@ -606,6 +606,7 @@ export interface ChannelMascoteClusterProps {
     imageUrl?: string | null;
   }>;
   size?: number;
+  workingAgentIds?: Set<string> | ReadonlyArray<string>;
 }
 
 /**
@@ -614,8 +615,13 @@ export interface ChannelMascoteClusterProps {
 export const ChannelMascoteCluster: React.FC<ChannelMascoteClusterProps> = ({
   members,
   size = 38,
+  workingAgentIds,
 }) => {
   const top3 = members.slice(0, 3);
+  const workingSet =
+    workingAgentIds instanceof Set
+      ? workingAgentIds
+      : new Set(workingAgentIds ?? []);
   const avatarSize =
     top3.length <= 1
       ? size
@@ -632,14 +638,19 @@ export const ChannelMascoteCluster: React.FC<ChannelMascoteClusterProps> = ({
     >
       {top3.map((m, idx) => {
         const def = getDefaultMascotForAgent(m.agente_id || `m${idx}`);
+        const isWorking = workingSet.has(m.agente_id);
         return (
           <div
             key={`${m.agente_id}-${idx}`}
             style={{
               marginLeft: idx === 0 ? 0 : -overlapPx,
-              zIndex: idx + 1,
+              zIndex: isWorking ? 20 + idx : idx + 1,
             }}
-            className="relative rounded-full ring-2 ring-[#1A1A1A] bg-[#1A1A1A] flex items-center justify-center"
+            className={`relative rounded-full bg-[#1A1A1A] flex items-center justify-center transition-transform duration-300 ${
+              isWorking
+                ? "ring-2 ring-studio-accent animate-pulse scale-110"
+                : "ring-2 ring-[#1A1A1A]"
+            }`}
           >
             <MascoteAvatar
               style={m.style ?? "classic"}
@@ -648,6 +659,8 @@ export const ChannelMascoteCluster: React.FC<ChannelMascoteClusterProps> = ({
               color={m.color ?? def.color}
               imageUrl={m.imageUrl}
               size={avatarSize}
+              mood={isWorking ? "working" : "idle"}
+              animated={isWorking}
             />
           </div>
         );

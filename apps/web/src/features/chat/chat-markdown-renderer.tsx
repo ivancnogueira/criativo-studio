@@ -109,7 +109,7 @@ export function renderInlineMarkdown(
   palette?: BubbleColorPalette
 ): React.ReactNode[] {
   const parts = text.split(
-    /(\*\*[^*]+?\*\*|__[^_]+?__|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|~~[^~]+?~~|\*[^*\s][^*]*?\*|(?<![A-Za-z0-9_])_[^_\s][^_]*?_(?![A-Za-z0-9_]))/g
+    /(\*\*[^*]+?\*\*|__[^_]+?__|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|~~[^~]+?~~|\*[^*\s][^*]*?\*|(?<![A-Za-z0-9_])_[^_\s][^_]*?_(?![A-Za-z0-9_])|(?<![A-Za-z0-9._%+-])@[a-zA-Z][a-zA-Z0-9_-]{1,40}(?![A-Za-z0-9._%+-]*@))/g
   );
   const isFixedSolid = Boolean(palette && !palette.isAdaptive);
   const strongClass = isFixedSolid
@@ -201,6 +201,23 @@ export function renderInlineMarkdown(
             ? renderInlineMarkdown(part.slice(1, -1), depth + 1, palette)
             : part.slice(1, -1)}
         </em>
+      );
+    }
+    if (/^@[a-zA-Z][a-zA-Z0-9_-]{1,40}$/.test(part)) {
+      return (
+        <span
+          key={idx}
+          data-mention="true"
+          className={
+            isFixedSolid
+              ? palette!.isLightBg
+                ? "inline-flex items-center rounded-md bg-black/10 border border-black/15 px-1.5 py-0.5 font-mono text-[12px] font-semibold text-[#0B4F8A]"
+                : "inline-flex items-center rounded-md bg-white/15 border border-white/25 px-1.5 py-0.5 font-mono text-[12px] font-semibold text-white"
+              : "inline-flex items-center rounded-md bg-studio-info/15 border border-studio-info/30 px-1.5 py-0.5 font-mono text-[12px] font-semibold text-studio-info"
+          }
+        >
+          {part}
+        </span>
       );
     }
     return part;

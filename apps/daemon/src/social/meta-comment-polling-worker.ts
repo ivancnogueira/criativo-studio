@@ -143,7 +143,7 @@ export class MetaCommentPollingWorker {
       if (!creds.accessToken || !creds.accountId) {
         const msg = "Credenciais Meta ausentes para varredura de comentários.";
         this.service.recordPollStatus(activeConta, { ok: false, error: msg });
-        return { processed: 0, recovered: 0, mediaScanned: 0, error: msg };
+        return { processed: 0, recovered: 0, mediaScanned: 0, dmAdvanced: 0, dmError: null, error: msg };
       }
 
       const mediaList = await this.resolveTargetMediaIds(activeConta, rules);
@@ -300,7 +300,7 @@ export class MetaCommentPollingWorker {
         reason: msg,
         details: {},
       });
-      return { processed: 0, recovered: 0, mediaScanned: 0, error: msg };
+      return { processed: 0, recovered: 0, mediaScanned: 0, dmAdvanced: 0, dmError: null, error: msg };
     } finally {
       this.sweeping = false;
     }

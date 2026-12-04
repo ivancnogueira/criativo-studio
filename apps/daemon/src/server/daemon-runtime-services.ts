@@ -37,6 +37,7 @@ import { MemoryReviewService } from "../engine/runner/memory-review-service.ts";
 import { CacheExpiryCompactionService } from "../chat/cache-expiry-compaction-service.ts";
 import { MetaFirstCommentService } from "../social/meta-first-comment-service.ts";
 import { createPhase47Runtime } from "../social/phase47-runtime.ts";
+import { createInterAgentDispatcher } from "../engine/runner/inter-agent-reply-dispatcher.ts";
 import type { Phase14ToolServices } from "./studio-tools-bridge.ts";
 import { readJsonBody, readRawBody, sendJson, type DaemonServerOptions, type TaskExecutorHook } from "./daemon-http-utils.ts";
 import type { DaemonInfraServices } from "./daemon-infra-services.ts";
@@ -388,6 +389,35 @@ export async function createDaemonRuntimeServices(
     cacheExpiryCompaction.start(60_000);
   }
 
+  let phase14ServicesRef: Phase14ToolServices;
+  const interAgentDispatcher = createInterAgentDispatcher({
+    db,
+    wsHub,
+    handoffBus,
+    queueControls: phase13Bundle.queueControls,
+    getPhase14Services: () => phase14ServicesRef,
+    buildTurnDeps: () => ({
+      ...baseStudioDepsForLanes,
+      phase13: phase13Bundle,
+      sharedTables,
+      memoryManager,
+      memoryReview,
+      skillLearning,
+      historySearch,
+      libraryFolders,
+      handoffBus,
+      visualPreview,
+      uiBlockRegistry,
+      apiKeysBridge,
+      phase14: phase14ServicesRef,
+    }),
+    executeTurn: executeAgentConversationTurn,
+    isBaseAgentBusy: (agId) => runtimeState.isAgentBusy(agId),
+  });
+  phase13Bundle.queueControls.setOnAgentInterrupted((targetId, callerId) => {
+    interAgentDispatcher.cancelChainsInvolvingAgent(targetId, callerId);
+  });
+
   const phase14Services: Phase14ToolServices = {
     db,
     wsHub,
@@ -404,110 +434,13 @@ export async function createDaemonRuntimeServices(
     licenseService,
     workspaceRoot: resolvedWorkspaceRoot,
     productRoot: studioPaths.productRoot,
-    isAgentBusy: (agId) => runtimeState.isAgentBusy(agId),
-    onDispatchQueuedInterAgent: (recipientId, row, _nextHopDepth) => {
-      queueMicrotask(() => {
-        void (async () => {
-          const targetAg = db.connection
-            .prepare("SELECT * FROM projecao_agentes WHERE agente_id = ? LIMIT 1;")
-            .get(recipientId) as
-            | {
-                agente_id: string;
-                nome: string;
-                papel: string;
-                modelo_padrao: string;
-                config_json: string;
-              }
-            | undefined;
-          if (!targetAg) return;
-
-          try {
-            const turnOut = await executeAgentConversationTurn({
-              deps: {
-                ...baseStudioDepsForLanes,
-                phase13: phase13Bundle,
-                sharedTables,
-                memoryManager,
-                memoryReview,
-                skillLearning,
-                historySearch,
-                libraryFolders,
-                handoffBus,
-                visualPreview,
-                uiBlockRegistry,
-                apiKeysBridge,
-                phase14: phase14Services,
-              },
-              agente: targetAg,
-              userPrompt: `[Mensagem assíncrona de @${row.de_agente_id} — ID: ${row.mensagem_id}]\n${row.conteudo}`,
-              threadId: `main:${recipientId}`,
-              turnoId: `ia-${randomUUID().slice(0, 8)}`,
-              isHandoff: true,
-              originalUserPrompt: row.conteudo,
-            });
-
-            if (row.expects_reply === 1 && row.thread_origem_id) {
-              handoffBus.markRequestAnswered(row.mensagem_id);
-              const originCanalId = row.thread_origem_id.startsWith("agente:") ||
-                row.thread_origem_id.startsWith("canal-") ||
-                row.thread_origem_id.startsWith("thread:")
-                ? row.thread_origem_id
-                : row.thread_origem_id.startsWith("main:")
-                  ? `agente:${row.thread_origem_id.slice(5)}`
-                  : `thread:${row.thread_origem_id}`;
-
-              const returnMsgId = `msg-${randomUUID()}`;
-              const returnIso = new Date().toISOString();
-              const returnMarkdown = `**Retorno de ${targetAg.nome} (\`@${recipientId}\`):**\n\n${turnOut.agentMsg.conteudo_markdown}`;
-
-              db.connection
-                .prepare(
-                  `INSERT INTO projecao_conversas_chat (
-                    mensagem_id, canal_id, agente_id, autor, autor_nome,
-                    conteudo_markdown, anexos_json, steps_json, tarefa_id,
-                    lida, criado_em, thread_id, item_type, status, resposta_para_mensagem_id
-                  ) VALUES (?, ?, ?, 'agente', ?, ?, ?, '[]', NULL, 1, ?, ?, 'mensagem', 'completed', ?);`,
-                )
-                .run(
-                  returnMsgId,
-                  originCanalId,
-                  recipientId,
-                  targetAg.nome,
-                  returnMarkdown,
-                  JSON.stringify(turnOut.agentMsg.anexos ?? []),
-                  returnIso,
-                  row.thread_origem_id,
-                  row.mensagem_id,
-                );
-
-              wsHub.broadcast("chat:message", {
-                canal_id: originCanalId,
-                agente_id: recipientId,
-                mensagem: {
-                  mensagem_id: returnMsgId,
-                  canal_id: originCanalId,
-                  agente_id: recipientId,
-                  autor: "agente",
-                  autor_nome: targetAg.nome,
-                  conteudo_markdown: returnMarkdown,
-                  anexos: turnOut.agentMsg.anexos ?? [],
-                  steps: [],
-                  thread_id: row.thread_origem_id,
-                  item_type: "mensagem",
-                  status: "completed",
-                  resposta_para_mensagem_id: row.mensagem_id,
-                  lida: true,
-                  criado_em: returnIso,
-                },
-              });
-            }
-          } catch {
-            // Falha isolada não derruba o loop principal do daemon
-          }
-        })();
-      });
-    },
+    isAgentBusy: (agId) => interAgentDispatcher.isInterAgentBusy(agId),
+    getActiveHopDepth: (agId, thId) => interAgentDispatcher.getActiveHopDepth(agId, thId),
+    onSteerMessage: (recipientId, row) => interAgentDispatcher.handleSteerMessage(recipientId, row),
+    onDispatchQueuedInterAgent: (recipientId, row, nextHopDepth) =>
+      interAgentDispatcher.dispatchQueuedInterAgent(recipientId, row, nextHopDepth),
   };
+  phase14ServicesRef = phase14Services;
   runner.setPhase14Services(phase14Services);
 
   const phase47Runtime = createPhase47Runtime({
@@ -691,6 +624,7 @@ export async function createDaemonRuntimeServices(
     metaFirstCommentService,
     phase47Runtime,
     phase14Services,
+    interAgentDispatcher,
     baseStudioDepsForLanes,
     studioMcpBridge,
   };

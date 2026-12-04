@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   resolveRealContainedPath,
@@ -9,23 +10,34 @@ export interface AcpPermissionOption {
   kind?: string;
 }
 
+export const STUDIO_WORKSPACE_SUBDIRS = ["conteudos", "recursos", "saidas", "previas"] as const;
+
 const WRITE_OR_EXEC_HINT_RE =
   /\b(edit|write|delete|remove|move|rename|mkdir|execute|bash|shell|terminal|command|patch|run_command|write_file|edit_file)\b/i;
 
 const DANGEROUS_ACP_CMD_RE =
-  /(\.ssh|\.gnupg|\.aws|criativo_vault_key|rm\s+-rf\s+\/|format\s+[a-z]:|mkfs|shutdown|reg\s+delete|powershell.*encodedcommand)/i;
+  /(\.ssh|\.gnupg|\.aws|criativo_vault_key|vault\.key\.(?:enc|fallback)|criativo\.db|shared-tables\.db|dados[\\/]contas|[\\/]\.env(?:\b|$)|rm\s+-rf\s+\/|format\s+[a-z]:|mkfs|shutdown|reg\s+delete|powershell.*encodedcommand)/i;
 
 const STUDIO_MCP_HINT_RE =
-  /(criativo[_-]studio|tool_search|tool_describe|tool_call|load_skill|memory_recall|ask_ui|ask_user)/i;
+  /((?:mcp[_-])?criativo[_-]studio|tool_search|tool_describe|tool_call|load_skill|list_skills|memory_recall|ask_ui|ask_user|send_message|handoff_agente|generate_image|generate_video|meta_publicar|validar_integracao_meta)/i;
+
+const DISABLED_NATIVE_ACP_TOOL_RE =
+  /\b(schedule|swarm|run_workflow|invoke_subagent|define_subagent|manage_subagents|image-generator)\b/i;
 
 export function buildAcpAdditionalDirectories(
   folderGovernance?: FolderGovernanceContext | null,
   turnMode?: "light" | "action",
 ): string[] {
-  if (turnMode === "light" || !folderGovernance || folderGovernance.allowedFolders.length === 0) {
+  if (turnMode === "light" || !folderGovernance) {
     return [];
   }
-  return Array.from(new Set(folderGovernance.allowedFolders.map((f) => resolve(f.path))));
+  const studioDirs = folderGovernance.workspaceRoot
+    ? STUDIO_WORKSPACE_SUBDIRS.map((sub) => resolve(folderGovernance.workspaceRoot, sub)).filter(
+        (dir) => existsSync(dir) || existsSync(folderGovernance.workspaceRoot),
+      )
+    : [];
+  const extraDirs = (folderGovernance.allowedFolders ?? []).map((f) => resolve(f.path));
+  return Array.from(new Set([...studioDirs, ...extraDirs]));
 }
 
 export function serializeAcpFolderGovernanceDigest(
@@ -110,6 +122,9 @@ export function evaluateAcpPermissionRequest(
   const { paths, commandText } = extractCandidatePathsFromToolCall(toolCall);
 
   const isStudioMcp = STUDIO_MCP_HINT_RE.test(labelText);
+  if (!isStudioMcp && DISABLED_NATIVE_ACP_TOOL_RE.test(labelText)) {
+    return pickAcpPermissionOption(options, false);
+  }
   if (isStudioMcp && paths.length === 0 && !commandText) {
     return pickAcpPermissionOption(options, true);
   }
@@ -135,14 +150,24 @@ export function evaluateAcpPermissionRequest(
         return pickAcpPermissionOption(options, false);
       }
     }
-    const hasReadWriteFolder = folderGovernance.allowedFolders.some((f) => f.mode === "read_write");
-    if (
-      operation === "write" &&
-      !isStudioMcp &&
-      folderGovernance.permissionLevel === "workspace" &&
-      !hasReadWriteFolder
-    ) {
-      return pickAcpPermissionOption(options, false);
+    if (folderGovernance.permissionLevel === "workspace" && commandText) {
+      const absCmdPaths =
+        commandText.match(/(?:[A-Za-z]:\\|\/)[^\s"'`|;&<>]+/g) ?? [];
+      for (const cmdPath of absCmdPaths) {
+        if (cmdPath.startsWith("/dev/")) continue;
+        try {
+          resolveRealContainedPath({
+            rawPath: cmdPath,
+            workspaceRoot: folderGovernance.workspaceRoot,
+            permissionLevel: folderGovernance.permissionLevel,
+            agenteId: "acp-cli",
+            operation: "write",
+            allowedFolders: folderGovernance.allowedFolders,
+          });
+        } catch {
+          return pickAcpPermissionOption(options, false);
+        }
+      }
     }
   }
 

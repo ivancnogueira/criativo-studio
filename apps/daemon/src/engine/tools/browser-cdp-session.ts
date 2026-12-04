@@ -1,18 +1,16 @@
 /**
- * Descoberta de binário Chromium/Chrome/Edge, pool de BrowserContext persistentes com proxy,
- * screencast JPEG por CDPSession com backpressure (<= 8 fps) e dispatch de input humano (BRWS-01, BRWS-02).
- * Auto-unload seletivo de abas ociosas sob pressão de RAM com recarga transparente (SCALE41-01).
+ * Pool de BrowserContext persistentes com proxy, auto-unload seletivo de abas ociosas sob pressão de RAM
+ * e delegação de screencast/input humano via CDPSession (BRWS-01, BRWS-02, SCALE41-01).
  */
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync } from "node:fs";
-import { join, resolve } from "node:path";
-import type { BrowserContext, CDPSession, Dialog, Page } from "playwright-core";
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+import type { BrowserContext, Page } from "playwright-core";
 import type { BrowserTabSummary } from "@criativo/contracts";
 import {
   assertLoopbackCdpEndpoint,
   NativeCdpBrowserSession,
 } from "./browser-native-cdp.ts";
-import type { SnapshotRefMeta } from "./browser-snapshot.ts";
 import {
   type BrowserMemoryHostReader,
   type MemoryPressureLevel,
@@ -22,15 +20,24 @@ import {
   runMemoryPressureUnloadSweep,
 } from "./browser/browser-tab-unload.ts";
 import { BrowserFileChooserManager, type BrowserFileChooserEvent } from "./browser/browser-file-chooser.ts";
+import {
+  MIN_SCREENCAST_FRAME_INTERVAL_MS,
+  buildSafeChromiumLaunchArgs,
+  captureTabScreenshotFrame,
+  detectChromiumExecutable,
+  dispatchHumanCdpInputEvent,
+  startTabScreencastLoop,
+  stopTabScreencastLoop,
+  type ChromiumDetectionResult,
+  type HumanCdpInputEvent,
+  type ManagedTabEntry,
+  type ScreencastFrameCallback,
+} from "./browser/browser-cdp-input-screencast.ts";
+
+export { MIN_SCREENCAST_FRAME_INTERVAL_MS, detectChromiumExecutable };
+export type { ChromiumDetectionResult, HumanCdpInputEvent, ManagedTabEntry };
 
 export const CONTEXT_IDLE_TTL_MS = 15 * 60_000;
-export const MIN_SCREENCAST_FRAME_INTERVAL_MS = 50; // ~20 fps para interação humana fluida
-
-export interface ChromiumDetectionResult {
-  available: boolean;
-  executablePath: string | null;
-  reason?: string;
-}
 
 export interface LaunchProfileContextOptions {
   perfilId: string;
@@ -42,116 +49,6 @@ export interface LaunchProfileContextOptions {
     username?: string;
     password?: string;
   } | null;
-}
-
-export interface ManagedTabEntry {
-  tabId: string;
-  perfilId: string;
-  agenteId: string | null;
-  page: Page | null;
-  cdpSession: CDPSession | null;
-  revision: number;
-  snapshotRefs: Map<string, SnapshotRefMeta>;
-  lastDialog: { type: string; message: string; defaultValue: string } | null;
-  pendingDialogObj: Dialog | null;
-  userControl: boolean;
-  screencastActive: boolean;
-  screencastMinIntervalMs?: number;
-  screencastTimer: ReturnType<typeof setInterval> | null;
-  lastFrameSentAt: number;
-  teachRecording: boolean;
-  teachStartedAt: number | null;
-  lastActivityAt: number;
-  virtualUrl: string;
-  virtualTitle: string;
-  userDataDir: string;
-  unloaded: boolean;
-  unloadedAt: number | null;
-  unloadReason: string | null;
-  suppressCloseCleanup?: boolean;
-  onPageNavigated?: (tab: ManagedTabEntry, url: string, title: string) => void;
-}
-
-export interface HumanCdpInputEvent {
-  type:
-    | "mousePressed"
-    | "mouseReleased"
-    | "mouseMoved"
-    | "mouseWheel"
-    | "wheel"
-    | "keyDown"
-    | "keyUp"
-    | "insertText";
-  x?: number;
-  y?: number;
-  button?: "left" | "middle" | "right" | "none";
-  clickCount?: number;
-  deltaX?: number;
-  deltaY?: number;
-  key?: string;
-  code?: string;
-  text?: string;
-  modifiers?: number;
-}
-
-/**
- * Localiza um executável compatível com Chrome DevTools Protocol no host atual sem quebrar se ausente.
- */
-export function detectChromiumExecutable(workspaceRoot: string): ChromiumDetectionResult {
-  if (process.env.CRIATIVO_DISABLE_CHROMIUM === "1") {
-    return {
-      available: false,
-      executablePath: null,
-      reason: "Execução Chromium desativada explicitamente via CRIATIVO_DISABLE_CHROMIUM=1.",
-    };
-  }
-
-  const envPath = process.env.CRIATIVO_CHROMIUM_PATH?.trim();
-  if (envPath && existsSync(envPath)) {
-    return { available: true, executablePath: envPath };
-  }
-
-  const managedDir = resolve(workspaceRoot, "dados", "browser-runtime");
-  const candidates: string[] = [
-    join(managedDir, "chrome-linux", "chrome"),
-    join(managedDir, "chrome-win", "chrome.exe"),
-    // Linux / VPS
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-    "/usr/bin/google-chrome",
-    "/usr/bin/google-chrome-stable",
-    "/usr/bin/microsoft-edge",
-    "/snap/bin/chromium",
-    // Windows
-    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
-    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-    "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
-    "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
-    ...(process.env.LOCALAPPDATA
-      ? [
-          join(process.env.LOCALAPPDATA, "Google", "Chrome", "Application", "chrome.exe"),
-          join(process.env.LOCALAPPDATA, "Microsoft", "Edge", "Application", "msedge.exe"),
-        ]
-      : []),
-    // macOS
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-  ];
-
-  for (const candidate of candidates) {
-    if (candidate && existsSync(candidate)) {
-      return { available: true, executablePath: candidate };
-    }
-  }
-
-  return {
-    available: false,
-    executablePath: null,
-    reason:
-      "Nenhum executável Chromium/Chrome/Edge foi encontrado no sistema. Defina CRIATIVO_CHROMIUM_PATH ou instale o pacote chromium no host.",
-  };
 }
 
 export class BrowserCdpSessionManager {
@@ -193,7 +90,9 @@ export class BrowserCdpSessionManager {
     this.onTabUnloadedCb = cb;
   }
 
-  public setOnFileChooser(cb: (evt: BrowserFileChooserEvent) => void): void { this.onFileChooserCb = cb; }
+  public setOnFileChooser(cb: (evt: BrowserFileChooserEvent) => void): void {
+    this.onFileChooserCb = cb;
+  }
 
   public detectBinary(): ChromiumDetectionResult {
     return detectChromiumExecutable(this.workspaceRoot);
@@ -235,20 +134,6 @@ export class BrowserCdpSessionManager {
       if (t.perfilId === perfilId) count += 1;
     }
     return count;
-  }
-
-  private buildSafeLaunchArgs(): string[] {
-    const args = [
-      "--disable-dev-shm-usage",
-      "--no-first-run",
-      "--no-default-browser-check",
-      "--disable-background-networking",
-      "--disable-popup-blocking",
-    ];
-    if (typeof process.getuid === "function" && process.getuid() === 0) {
-      args.push("--no-sandbox", "--disable-setuid-sandbox");
-    }
-    return args;
   }
 
   public async ensurePersistentContext(opts: LaunchProfileContextOptions): Promise<BrowserContext> {
@@ -298,7 +183,7 @@ export class BrowserCdpSessionManager {
       context = await pw.chromium.launchPersistentContext(opts.userDataDir, {
         executablePath: detected.executablePath,
         headless: wantsHeadless,
-        args: this.buildSafeLaunchArgs(),
+        args: buildSafeChromiumLaunchArgs(),
         viewport: { width: 1280, height: 800 },
         ...(opts.proxy?.server
           ? {
@@ -315,7 +200,7 @@ export class BrowserCdpSessionManager {
         executablePath: detected.executablePath,
         userDataDir: opts.userDataDir,
         headless: wantsHeadless,
-        args: this.buildSafeLaunchArgs(),
+        args: buildSafeChromiumLaunchArgs(),
         proxy: opts.proxy ?? null,
       });
       context = nativeSession as unknown as BrowserContext;
@@ -414,8 +299,7 @@ export class BrowserCdpSessionManager {
   }
 
   /**
-   * Cria uma aba virtual leve quando o host não possui binário Chromium instalado,
-   * permitindo exercitar a máquina de estados de Takeover e Teach sem falhar por falta de GUI/browser.
+   * Cria uma aba virtual leve quando o host não possui binário Chromium instalado.
    */
   public createVirtualTab(params: {
     perfilId: string;
@@ -452,192 +336,24 @@ export class BrowserCdpSessionManager {
     return entry;
   }
 
-  public async captureAndEmitFrame(
-    tabId: string,
-    onFrame: (frame: {
-      tabId: string;
-      dataUrl: string;
-      width: number;
-      height: number;
-      url: string;
-      title: string;
-      userControl: boolean;
-    }) => void,
-  ): Promise<void> {
-    const entry = this.tabs.get(tabId);
-    if (!entry || !entry.page) return;
-    try {
-      const buf = await entry.page.screenshot({ type: "jpeg", quality: 72 });
-      const vp = entry.page.viewportSize() ?? { width: 1280, height: 800 };
-      entry.virtualUrl = entry.page.url();
-      entry.virtualTitle = await entry.page.title().catch(() => entry.virtualTitle);
-      entry.lastFrameSentAt = Date.now();
-      onFrame({
-        tabId: entry.tabId,
-        dataUrl: `data:image/jpeg;base64,${buf.toString("base64")}`,
-        width: vp.width,
-        height: vp.height,
-        url: entry.virtualUrl,
-        title: entry.virtualTitle,
-        userControl: entry.userControl,
-      });
-    } catch {
-      // Ignora falha transitória durante navegação inicial
-    }
+  public async captureAndEmitFrame(tabId: string, onFrame: ScreencastFrameCallback): Promise<void> {
+    await captureTabScreenshotFrame(this.tabs.get(tabId), onFrame);
   }
 
   public async startScreencast(
     tabId: string,
-    onFrame: (frame: {
-      tabId: string;
-      dataUrl: string;
-      width: number;
-      height: number;
-      url: string;
-      title: string;
-      userControl: boolean;
-    }) => void,
+    onFrame: ScreencastFrameCallback,
     fpsIntervalMs = MIN_SCREENCAST_FRAME_INTERVAL_MS,
   ): Promise<void> {
-    const entry = this.tabs.get(tabId);
-    if (!entry) return;
-    entry.screencastMinIntervalMs = Math.max(MIN_SCREENCAST_FRAME_INTERVAL_MS, fpsIntervalMs);
-    if (entry.screencastActive) return;
-
-    entry.screencastActive = true;
-    entry.lastActivityAt = Date.now();
-
-    const emitThrottled = (base64Jpeg: string, width = 1280, height = 800): void => {
-      const now = Date.now();
-      const activeInterval = entry.screencastMinIntervalMs ?? MIN_SCREENCAST_FRAME_INTERVAL_MS;
-      if (now - entry.lastFrameSentAt < activeInterval) {
-        return; // Backpressure: descarta quadros intermediários acima do limite configurado
-      }
-      entry.lastFrameSentAt = now;
-      onFrame({
-        tabId: entry.tabId,
-        dataUrl: `data:image/jpeg;base64,${base64Jpeg}`,
-        width,
-        height,
-        url: entry.page ? entry.page.url() : entry.virtualUrl,
-        title: entry.virtualTitle,
-        userControl: entry.userControl,
-      });
-    };
-
-    if (entry.cdpSession && entry.page) {
-      await this.captureAndEmitFrame(tabId, onFrame);
-
-      try {
-        entry.cdpSession.on("Page.screencastFrame", async (payload: {
-          data: string;
-          sessionId: number;
-          metadata?: { deviceWidth?: number; deviceHeight?: number };
-        }) => {
-          if (!entry.screencastActive) return;
-          await entry.cdpSession
-            ?.send("Page.screencastFrameAck", { sessionId: payload.sessionId })
-            .catch(() => {});
-          emitThrottled(
-            payload.data,
-            payload.metadata?.deviceWidth ?? 1280,
-            payload.metadata?.deviceHeight ?? 800,
-          );
-        });
-
-        await entry.cdpSession.send("Page.startScreencast", {
-          format: "jpeg",
-          quality: 72,
-          maxWidth: 1280,
-          maxHeight: 800,
-          everyNthFrame: 1,
-        });
-      } catch {
-        // Segue com fallback de polling abaixo
-      }
-
-      // Fallback periódico caso páginas estáticas em headless não emitam quadros contínuos
-      entry.screencastTimer = setInterval(async () => {
-        if (!entry.screencastActive || !entry.page) return;
-        if (Date.now() - entry.lastFrameSentAt < 220) return;
-        try {
-          const buf = await entry.page.screenshot({ type: "jpeg", quality: 70 });
-          const vp = entry.page.viewportSize() ?? { width: 1280, height: 800 };
-          entry.virtualTitle = await entry.page.title().catch(() => entry.virtualTitle);
-          emitThrottled(buf.toString("base64"), vp.width, vp.height);
-        } catch {
-          // Ignora falha transitória de captura
-        }
-      }, 250);
-      entry.screencastTimer.unref?.();
-    }
+    await startTabScreencastLoop(this.tabs.get(tabId), onFrame, fpsIntervalMs);
   }
 
   public async stopScreencast(tabId: string): Promise<void> {
-    const entry = this.tabs.get(tabId);
-    if (!entry) return;
-    entry.screencastActive = false;
-    if (entry.screencastTimer) {
-      clearInterval(entry.screencastTimer);
-      entry.screencastTimer = null;
-    }
-    if (entry.cdpSession) {
-      await entry.cdpSession.send("Page.stopScreencast").catch(() => {});
-    }
+    await stopTabScreencastLoop(this.tabs.get(tabId));
   }
 
   public async dispatchHumanInput(tabId: string, event: HumanCdpInputEvent): Promise<void> {
-    const entry = this.tabs.get(tabId);
-    if (!entry) {
-      throw new Error(`Aba '${tabId}' não encontrada.`);
-    }
-    entry.lastActivityAt = Date.now();
-
-    if (!entry.cdpSession) {
-      return;
-    }
-
-    if (
-      event.type === "mousePressed" ||
-      event.type === "mouseReleased" ||
-      event.type === "mouseMoved"
-    ) {
-      await entry.cdpSession.send("Input.dispatchMouseEvent", {
-        type: event.type,
-        x: Math.max(0, Math.round(event.x ?? 0)),
-        y: Math.max(0, Math.round(event.y ?? 0)),
-        button: event.button ?? "left",
-        clickCount: event.clickCount ?? 1,
-        modifiers: event.modifiers ?? 0,
-      });
-      return;
-    }
-
-    if (event.type === "wheel" || event.type === "mouseWheel") {
-      await entry.cdpSession.send("Input.dispatchMouseEvent", {
-        type: "mouseWheel",
-        x: Math.max(0, Math.round(event.x ?? 0)),
-        y: Math.max(0, Math.round(event.y ?? 0)),
-        deltaX: Math.round(event.deltaX ?? 0),
-        deltaY: Math.round(event.deltaY ?? 0),
-      });
-      return;
-    }
-
-    if (event.type === "insertText" && typeof event.text === "string") {
-      await entry.cdpSession.send("Input.insertText", { text: event.text });
-      return;
-    }
-
-    if (event.type === "keyDown" || event.type === "keyUp") {
-      await entry.cdpSession.send("Input.dispatchKeyEvent", {
-        type: event.type,
-        key: event.key ?? "",
-        code: event.code ?? "",
-        text: event.type === "keyDown" && event.text ? event.text : undefined,
-        modifiers: event.modifiers ?? 0,
-      });
-    }
+    await dispatchHumanCdpInputEvent(this.tabs.get(tabId), tabId, event);
   }
 
   public async closeTab(tabId: string): Promise<boolean> {

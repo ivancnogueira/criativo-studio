@@ -13,6 +13,7 @@ import { ServerBrowserProfilesPanel } from "../browser/ServerBrowserProfilesPane
 import { VideoThumbnail } from "../../components/VideoThumbnail";
 import { resolveActiveServerUrl } from "../../services/http-client";
 import { ApprovalBridge } from "../preview/ApprovalBridge";
+import { taskHasPublishableMedia } from "../preview/caption-validation";
 import { InstagramMobilePreview } from "../preview/InstagramMobilePreview";
 import { AgentRoutinesSettings } from "../routines/AgentRoutinesSettings";
 import { BackupModelsEditor } from "./BackupModelsEditor";
@@ -37,6 +38,7 @@ export function InspectorHubAndToolsTabs({
     channelRoutineCount = 0,
     routineFocusSignal = null,
     previewTarefa,
+    brandProfile = null,
     provedores = [],
     browserProfiles = [],
     browserProxies = [],
@@ -49,6 +51,7 @@ export function InspectorHubAndToolsTabs({
     onRoutinesChanged,
     onSaveAgentSettings,
     onApproveTask,
+    onTaskUpdated,
     onRequestRevision,
     onCreateBrowserProfile,
     onUpdateBrowserProfile,
@@ -192,7 +195,9 @@ export function InspectorHubAndToolsTabs({
               )}
             </div>
 
-            {previewTarefa && (
+            {previewTarefa &&
+              previewTarefa.status === "aguardando_aprovacao" &&
+              taskHasPublishableMedia(previewTarefa) && (
               <div className="pt-3 border-t border-studio">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-[11.5px] font-medium text-studio-muted flex items-center gap-1.5">
@@ -211,6 +216,7 @@ export function InspectorHubAndToolsTabs({
                   tarefa={previewTarefa}
                   onApprove={onApproveTask}
                   onRequestRevision={onRequestRevision}
+                  onTaskUpdated={onTaskUpdated}
                 />
               </div>
             )}
@@ -225,11 +231,17 @@ export function InspectorHubAndToolsTabs({
                 Vitrine Mobile Instagram
               </span>
             </div>
-            <InstagramMobilePreview tarefa={previewTarefa} />
+            <InstagramMobilePreview
+              tarefa={previewTarefa}
+              brandName={brandProfile?.brandName}
+              brandHandle={brandProfile?.brandHandle}
+              brandAvatarUrl={brandProfile?.brandAvatarUrl}
+            />
             <ApprovalBridge
               tarefa={previewTarefa}
               onApprove={onApproveTask}
               onRequestRevision={onRequestRevision}
+              onTaskUpdated={onTaskUpdated}
             />
           </div>
         )}

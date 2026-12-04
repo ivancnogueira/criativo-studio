@@ -28,6 +28,7 @@ import {
   resolveAgentAvatarConfig,
 } from "../../components/MascoteAvatar";
 import { ApprovalBridge } from "../preview/ApprovalBridge";
+import { taskHasPublishableMedia } from "../preview/caption-validation";
 import { InstagramMobilePreview } from "../preview/InstagramMobilePreview";
 import { AgentStepsWaterfall, type AgentStepLog } from "../trace/AgentStepsWaterfall";
 import { QueuePanel } from "../chat/QueuePanel";
@@ -36,6 +37,11 @@ export interface TasksSidePanelProps {
   open: boolean;
   thread: AgenteThreadRegistro | null;
   tarefa: TarefaRegistro | null;
+  brandProfile?: {
+    brandName?: string | null;
+    brandHandle?: string | null;
+    brandAvatarUrl?: string | null;
+  } | null;
   agente: AgenteRegistro | null;
   pagina: PaginaConversaThread | null;
   queueSnapshot?: FilaChatSnapshot | null;
@@ -50,7 +56,18 @@ export interface TasksSidePanelProps {
   onSendMessage: (threadId: string, conteudo: string, anexos: AnexoChat[]) => Promise<void>;
   onStopThread?: (threadId: string) => Promise<void>;
   onUploadFile?: (file: File) => Promise<AnexoChat>;
-  onApproveTask?: (tarefaId: string) => Promise<void>;
+  onApproveTask?: (
+    tarefaId: string,
+    opts?: { caption?: string; async?: boolean },
+  ) => Promise<{
+    accepted?: boolean;
+    tarefa?: TarefaRegistro;
+    published?: boolean;
+    permalink?: string | null;
+    media_id?: string | null;
+    note?: string | null;
+  } | void>;
+  onTaskUpdated?: (tarefa: TarefaRegistro) => void;
   onRequestRevision?: (tarefa: TarefaRegistro) => Promise<void>;
   onRetryTask?: (tarefaId: string) => void;
   onCancelTask?: (tarefaId: string) => void;
@@ -68,6 +85,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
   open,
   thread,
   tarefa,
+  brandProfile = null,
   agente,
   pagina,
   queueSnapshot,
@@ -90,6 +108,7 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
   onQueueCancel,
   onQueueReorder,
   onQueueMoveToTask,
+  onTaskUpdated,
 }) => {
   const [widthPx, setWidthPx] = useState(420);
   const [draft, setDraft] = useState("");
@@ -370,12 +389,20 @@ export const TasksSidePanel: React.FC<TasksSidePanelProps> = ({
 
         {tarefa && (
           <div className="space-y-4">
-            <InstagramMobilePreview tarefa={tarefa} />
-            {onApproveTask && onRequestRevision && (
+            {taskHasPublishableMedia(tarefa) && (
+              <InstagramMobilePreview
+                tarefa={tarefa}
+                brandName={brandProfile?.brandName}
+                brandHandle={brandProfile?.brandHandle}
+                brandAvatarUrl={brandProfile?.brandAvatarUrl}
+              />
+            )}
+            {taskHasPublishableMedia(tarefa) && onApproveTask && onRequestRevision && (
               <ApprovalBridge
                 tarefa={tarefa}
                 onApprove={onApproveTask}
                 onRequestRevision={onRequestRevision}
+                onTaskUpdated={onTaskUpdated}
               />
             )}
             {tarefa.status === "falha" && onRetryTask && (

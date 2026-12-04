@@ -13,6 +13,7 @@ import type { VaultService } from "../../vault/vault-service.ts";
 import type { BackgroundJobService } from "../../waits/background-job-service.ts";
 import type { Phase47RuntimeHandle } from "../../social/phase47-runtime.ts";
 import type { ShowcaseSiteService } from "../showcase-service.ts";
+import type { DeliverablePublisherService } from "../../social/deliverable-publisher-service.ts";
 import type { WebSocketHub } from "../websocket-hub.ts";
 import { AGENT_CREATOR_TOOLS_SCHEMA } from "../../engine/tools/agent-creator-tools.ts";
 import { FILESYSTEM_TOOLS_SCHEMA } from "../../engine/tools/filesystem-tools.ts";
@@ -41,6 +42,7 @@ export interface StudioExtensionToolDeps {
   whatsappManager?: WhatsAppSessionManager;
   whatsappOrchestrator?: WhatsAppOrchestrator;
   showcaseService?: ShowcaseSiteService;
+  deliverablePublisher?: DeliverablePublisherService;
   phase47Runtime?: Phase47RuntimeHandle;
   fetchImpl?: FetchLike;
   onImageProgress?: (evt: {
@@ -346,12 +348,16 @@ export const PHASE10_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: "meta_publicar",
     description:
-      "Publica criativo aprovado no Instagram via Meta Graph API v27.0 (bloqueado se approved_by_human != true ou se o agente não tiver permissão ao app Instagram).",
+      "Publica criativo aprovado no Instagram via Meta Graph API v27.0 (IMAGE, CAROUSEL multi-itens, REELS com Resumable Upload para vídeo local e STORIES). Aceita URLs HTTPS ou caminhos locais em saidas/, previas/ e recursos/ (resolvidos via VPS HTTPS / GitHub Pages). Bloqueado se approved_by_human != true.",
     parameters: {
       type: "object",
       properties: {
         media_type: { type: "string", enum: ["IMAGE", "CAROUSEL", "REELS", "STORIES"] },
-        media_urls: { type: "array", items: { type: "string" } },
+        media_urls: {
+          type: "array",
+          items: { type: "string" },
+          description: "Lista de URLs HTTPS públicas ou caminhos locais em saidas/, previas/ ou recursos/ (2 a 10 itens para CAROUSEL).",
+        },
         caption: { type: "string" },
         approved_by_human: { type: "boolean" },
         conta_id: { type: "string" },

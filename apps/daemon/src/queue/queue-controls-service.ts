@@ -55,6 +55,7 @@ export class QueueControlsService {
   private readonly tasksService: AgentTasksService;
   private readonly wsHub: WebSocketHub;
   private onLaneWake?: (agenteId: string, threadId: string | null) => void;
+  private onAgentInterrupted?: (targetAgentId: string, callerAgentId?: string) => void;
   private supportsNativeSteerFn: (agenteId: string) => boolean;
 
   private readonly activeTurnsByLane = new Map<string, ActiveLaneTurn>();
@@ -70,6 +71,21 @@ export class QueueControlsService {
 
   public setOnLaneWake(cb: (agenteId: string, threadId: string | null) => void): void {
     this.onLaneWake = cb;
+  }
+
+  public setOnAgentInterrupted(cb: (targetAgentId: string, callerAgentId?: string) => void): void {
+    this.onAgentInterrupted = cb;
+  }
+
+  public pushSteerNotice(agenteId: string, threadId: string | null, notice: string): boolean {
+    const normalized = this.normalizeThreadId(threadId);
+    const key = QueueControlsService.buildLaneKey(agenteId, normalized);
+    const activeTurn = this.activeTurnsByLane.get(key);
+    if (activeTurn) {
+      activeTurn.steerInbox.push(notice);
+      return true;
+    }
+    return false;
   }
 
   public setSupportsNativeSteer(fn: (agenteId: string) => boolean): void {
@@ -490,6 +506,8 @@ export class QueueControlsService {
       )
       .get(targetAgentId) as { total: number };
 
+    this.onAgentInterrupted?.(canonicalTargetId, callerAgentId);
+
     return {
       interruptedTurnId,
       cancelledMessages,
@@ -553,6 +571,8 @@ export class QueueControlsService {
     if (interrupted) {
       this.emitQueueChanged(agenteId, normalizedThread);
     }
+
+    this.onAgentInterrupted?.(agenteId);
 
     return { interrupted, turnoId };
   }

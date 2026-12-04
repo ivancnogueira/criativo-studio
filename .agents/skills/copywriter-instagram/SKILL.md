@@ -7,9 +7,9 @@ description: Escreva e revise ganchos, textos de arte, carrosséis, legendas e C
 
 Atue como copywriter de resposta e conteúdo, sem sacrificar verdade, reputação ou naturalidade. Cada frase precisa cumprir uma função.
 
-Leia `documentacao/agentes/contrato-operacional.md`, `documentacao/agentes/qualidade-editorial.md`, o perfil da marca e o brief correspondente.
+Leia o perfil da marca em `conteudos/`, o brief correspondente e as referências de voz registradas no projeto.
 
-Quando escrever texto que ficará dentro da arte, leia `recursos/brand/design-system.md` para respeitar densidade, hierarquia e comportamento tipográfico.
+Quando escrever texto que ficará dentro da arte, leia `recursos/brand/design-system.md` para respeitar densidade, hierarquia e comportamento tipográfico. Se o brief/handoff recebido já trouxer objetivo, público e formato completos, execute diretamente sem travar o fluxo com perguntas redundantes.
 
 ## Análise antes da escrita
 
@@ -26,7 +26,7 @@ O gancho deve criar atenção por especificidade, relevância, contraste ou curi
 ## Fluxo de escrita
 
 1. Resuma a mensagem central em uma frase.
-2. Crie de três a cinco opções de gancho realmente diferentes.
+2. Crie opções de gancho realmente distintas conforme a necessidade da peça (em geral de 2 a 5 variações para comparação).
 3. Selecione a melhor com justificativa curta.
 4. Estruture abertura, desenvolvimento, prova/aplicação e fechamento.
 5. Escreva a versão completa no ritmo do formato.
@@ -57,7 +57,7 @@ O gancho deve criar atenção por especificidade, relevância, contraste ou curi
 
 ### Stories
 
-- Texto direto e curto — máximo 2 linhas visíveis por tela.
+- Texto direto e escaneável (em geral de 1 a 3 linhas curtas por tela, respeitando as zonas seguras).
 - Tom informal e conversacional.
 - CTA com ação imediata (link, enquete, direct).
 
@@ -74,6 +74,6 @@ Abra sem repetir mecanicamente a arte. Use parágrafos curtos, progressão lógi
 
 ## Entrega e handoff
 
-Entregue gancho escolhido, texto de arte/slide, legenda, CTA, alternativas relevantes e notas de comprovação. Marque como `rascunho` até aprovação textual.
+Entregue gancho escolhido, texto de arte/slide, legenda, CTA, alternativas relevantes e notas de comprovação (salvando no artefato de pauta/copy indicado no `conteudos/`). Marque como `rascunho` até aprovação textual.
 
-Depois da aprovação, encaminhe para a skill visual adequada.
+Depois de finalizar, devolva ao Diretor solicitante (`estrategista` ou usuário) para revisão antes de seguir para a skill visual ou siga para a produção se já autorizado no brief.

@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   ANTIGRAVITY_LATEST_RELEASE_API,
@@ -26,6 +27,37 @@ const inFlightRuntimeUpgrades = new Map<
   string,
   Promise<ResolvedProviderRuntime & { installedNow: boolean; error?: string }>
 >();
+const binaryVersionProbeCache = new Map<string, string | null>();
+
+function probeBinarySemver(executable: string | null | undefined): string | null {
+  if (!executable || process.env.CRIATIVO_SKIP_LOCAL_PROBE === "1" || !existsSync(executable)) {
+    return null;
+  }
+  let mtimeMs = 0;
+  try {
+    mtimeMs = Math.round(statSync(executable).mtimeMs);
+  } catch {
+    return null;
+  }
+  const cacheKey = `${executable}:${mtimeMs}`;
+  if (binaryVersionProbeCache.has(cacheKey)) {
+    return binaryVersionProbeCache.get(cacheKey) ?? null;
+  }
+  try {
+    const stdout = execFileSync(executable, ["--version"], {
+      timeout: 2500,
+      encoding: "utf8",
+      windowsHide: true,
+    });
+    const match = String(stdout ?? "").match(/(\d+\.\d+\.\d+)/);
+    const parsed = match?.[1] ? cleanVersionTag(match[1]) : null;
+    binaryVersionProbeCache.set(cacheKey, parsed);
+    return parsed;
+  } catch {
+    binaryVersionProbeCache.set(cacheKey, null);
+    return null;
+  }
+}
 
 function cleanVersionTag(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
@@ -234,7 +266,16 @@ export async function forceUpgradeProviderRuntime(
   })
     .then((res) => {
       if (res.executable) {
+        binaryVersionProbeCache.clear();
         writeUpdateCheckTimestamp(getUpdateCheckFilePath(resolvedAppData), folder, new Date().toISOString());
+        const resolvedVer =
+          res.version && /^[0-9]+\.[0-9]+\.[0-9]+/.test(res.version)
+            ? cleanVersionTag(res.version)
+            : probeBinarySemver(res.executable) ?? res.version;
+        if (resolvedVer && /^[0-9]+\.[0-9]+\.[0-9]+/.test(resolvedVer)) {
+          runtimeStatusCache.set(folder, { checkedAt: Date.now(), latestVersion: resolvedVer });
+          return { ...res, version: resolvedVer };
+        }
       }
       return res;
     })
@@ -269,6 +310,9 @@ function readInstalledManagedVersion(
   const active = ownRuntime.executable
     ? ownRuntime
     : resolveManagedProviderRuntime(folder, { appDataDir });
+  if (!currentVer && active.executable) {
+    currentVer = probeBinarySemver(active.executable);
+  }
   return { executable: active.executable, version: currentVer };
 }
 

@@ -241,8 +241,8 @@ export function detectLicenseSyncChanges(options: {
   const limits = getPlanLimits(nextPayload.plan_tier, nextPayload);
   const migrationNotice = migrated
     ? {
-        old_key: migratedFromKeyResp || prevPayload.license_key,
-        new_key: nextPayload.license_key,
+        old_key: formatMaskedLicenseKey(migratedFromKeyResp || prevPayload.license_key),
+        new_key: formatMaskedLicenseKey(nextPayload.license_key),
         old_plan: prevPayload.plan_tier,
         new_plan: nextPayload.plan_tier,
         new_plan_label: limits.nome_exibicao,

@@ -50,6 +50,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
     onRestoreAllDeletedAgents,
     updateStatus,
     onApplyUpdate,
+    onForceRestartUpdate,
     onOpenUpdateSettings,
     widthPx,
     agentActivityByAgentId,
@@ -420,6 +421,7 @@ export const Sidebar: React.FC<SidebarProps> = (props) => {
       <UpdateNotificationBanner
         status={updateStatus ?? null}
         onApplyUpdate={onApplyUpdate}
+        onForceRestart={onForceRestartUpdate}
         onOpenDetails={onOpenUpdateSettings}
       />
 

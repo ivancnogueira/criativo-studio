@@ -18,6 +18,25 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.7",
+    data: "2026-12-04",
+    added: [
+      "Orquestração autônoma da agência: conversa viva 1-para-1 fora de equipe com revisão de Diretores, modo opcional Mesa Redonda (1 a 4 rodadas) nos canais de equipe e acompanhamento ao vivo de rotinas no chat com botão de parada.",
+      "Publicação Meta Graph API completa (Carrossel multi-lâmina, Reels com Resumable Upload e permalink real) via ponte pública automatizada, com diferenciação entre legenda pronta e pedido do usuário mais botão para gerar legenda com o Copywriter.",
+      "Cartão interativo de resposta estilo WhatsApp no compositor, barra funcional de ações no hover de mensagens do usuário (copiar, fixar, responder, ramificar), publicação assíncrona em segundo plano (202) e conclusão celebrativa no Assistente de Configuração.",
+    ],
+    changed: [
+      "Auto-update nativo desktop reescrito para Windows NSIS, macOS e Linux: progresso ao vivo em MB e KB/s, botão único para reiniciar e aplicar a atualização abrindo o instalador e reabrindo o app automaticamente, e modal Novidades com as notas da versão.",
+      "Diretrizes dos 16 especialistas (Diretores vs Especialistas Autônomos), catálogo das 16 habilidades e uso nativo de Pastas Autorizadas em modo workspace com Cofre obrigatório e mascaramento das chaves no histórico de migração de licença.",
+      "Descoberta e atualização semver do OpenCode CLI estabilizadas e propagação determinística no GitHub Pages evitando commits redundantes por SHA-256.",
+    ],
+    fixed: [
+      "Failover multi-conta Gemini e Antigravity imediato em erros 403 de verificação, créditos ou cota esgotada (com cooldown separado para texto/imagem e carga compatível em loadCodeAssist), sem derrubar a sessão ACP de texto durante falhas em generate_image.",
+      "Preview mobile do Instagram blindado e isolado por agente tanto no chat quanto na tela de Rotinas: bloqueia arquivos .md como imagem e oculta anexos quebrados sem afetar o layout.",
+      "Eliminada execução dupla entre chat runner e fila FIFO, garantida a leitura da logo da marca acima de 100 arquivos em /api/onboarding e corrigido o desbloqueio/isolamento de ramificações fora de rotinas.",
+    ],
+  },
+  {
     versao: "1.2.6",
     data: "2026-12-03",
     added: [],

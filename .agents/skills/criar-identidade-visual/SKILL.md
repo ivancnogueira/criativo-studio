@@ -7,11 +7,11 @@ description: Crie ou traduza uma identidade visual de marca em brandbook, design
 
 Atue como diretora de marca. Esta skill serve para pessoas que ainda não têm identidade visual pronta ou que precisam transformar materiais dispersos em um sistema utilizável pelo CriativoOS. Não substitui registro de marca, pesquisa jurídica ou um projeto de branding completo.
 
-Leia `documentacao/agentes/contrato-operacional.md`, `conteudos/perfil-da-marca.md`, `recursos/brand/briefing-visual.md`, `recursos/brand/design-system.md`, `recursos/brand/tokens.css` e `conteudos/identidade-visual.yml`.
+Leia `conteudos/perfil-da-marca.md`, `recursos/brand/briefing-visual.md`, `recursos/brand/design-system.md`, `recursos/brand/tokens.css` e `conteudos/identidade-visual.yml` (quando existirem).
 
-## Escolha de rota
+## Escolha de rota (condicional às lacunas)
 
-Comece perguntando e registrando uma escolha inequívoca:
+Se o usuário ou o handoff recebido ainda não tiver deixado clara a rota nem preenchido os arquivos da marca, comece registrando uma escolha objetiva (sem reperguntar o que já estiver respondido):
 
 - **Já tenho identidade:** traduzir logo, paleta, fontes, referências e regras existentes sem reinventar a marca.
 - **Quero criar:** partir do posicionamento, público, oferta e referências autorizadas para propor uma identidade original de conteúdo.
@@ -21,7 +21,7 @@ Não trate a ausência de um logo como permissão para criar um símbolo aleató
 
 ## Diagnóstico e proposta
 
-Colete em blocos curtos:
+Colete apenas o que ainda estiver ausente nos arquivos da marca, em blocos curtos:
 
 - nome a exibir, pronúncia e assinatura;
 - público, posicionamento, promessa e sensação desejada;

@@ -95,8 +95,8 @@ import { GeminiProvider } from "../src/engine/providers/gemini-provider.ts";
 import type { VaultService } from "../src/vault/vault-service.ts";
 import type { WebSocketHub } from "../src/server/websocket-hub.ts";
 import {
-  buildWindowsUpdateRelaunchScript,
-  buildWindowsVbsHiddenLauncher,
+  cleanupOldUpdateArtifacts,
+  launchNativeUpdateAndRelaunch,
 } from "../../desktop/src/update-relauncher.ts";
 
 function createMockLicense(): LicenseClientService {
@@ -466,27 +466,26 @@ test("EX48-07 AutoUpdateService faz download em streaming com progresso, reusa S
     assert.equal(snap2.state, "ready_to_restart");
     assert.equal(downloadCalls, 1, "Artefato íntegro em updatesDir deve ser reutilizado sem novo GET");
 
-    const script = buildWindowsUpdateRelaunchScript();
-    assert.match(script, /\/currentuser/);
-    assert.match(script, /--updated/);
-    assert.match(script, /CRIATIVO_UPDATER_LOG/);
-    assert.match(script, /Remove-Item\s+-LiteralPath\s+\$PSCommandPath/);
-
-    if (process.platform === "win32") {
-      const checkFile = join(dir, "check-relauncher.ps1");
-      writeFileSync(checkFile, `\uFEFF${script}`, "utf8");
-      const psCheck = spawnSync(
-        "powershell.exe",
-        [
-          "-NoProfile",
-          "-NonInteractive",
-          "-Command",
-          `$errs = $null; [System.Management.Automation.Language.Parser]::ParseFile('${checkFile.replace(/'/g, "''")}', [ref]$null, [ref]$errs) | Out-Null; if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }`,
-        ],
-        { encoding: "utf8", windowsHide: true }
-      );
-      assert.equal(psCheck.status, 0, psCheck.stderr || psCheck.stdout);
-    }
+    // Valida fluxo nativo NSIS direto (--updated --force-run sem script PowerShell/VBS) com fallback RunAs em erro de spawn
+    const elevatedCmds: Array<{ cmd: string; args: string[] }> = [];
+    const elevRes = launchNativeUpdateAndRelaunch({
+      platform: "win32",
+      currentPid: 1111,
+      currentExePath: "C:\\Program Files\\CriativoOS\\CriativoOS.exe",
+      artifactPath: join(paths.updatesDir, "CriativoOS-Setup-1.1.3.exe"),
+      version: "1.1.3",
+      spawnImpl: ((cmd: string, args: readonly string[]) => {
+        if (cmd.endsWith(".exe") && !cmd.toLowerCase().includes("powershell")) {
+          throw new Error("EACCES");
+        }
+        elevatedCmds.push({ cmd, args: [...args] });
+        return { pid: 5555, unref: () => {} };
+      }) as unknown as typeof import("node:child_process").spawn,
+    });
+    assert.equal(elevRes.launched, true);
+    assert.equal(elevRes.strategy, "win32_elevated_nsis");
+    assert.ok(elevatedCmds[0]?.args.join(" ").includes("--updated"));
+    assert.ok(elevatedCmds[0]?.args.join(" ").includes("--force-run"));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -1757,17 +1756,31 @@ test("EX48-09 AutoUpdate nativo preserva current_version até reiniciar, VBS lau
     assert.equal(restartOut.version, "1.1.7");
     assert.equal(restartVersion, "1.1.7");
 
-    const vbs = buildWindowsVbsHiddenLauncher(
-      'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
-      'C:\\Dados\\apply-update-123.ps1'
-    );
-    assert.match(vbs, /CreateObject\("WScript\.Shell"\)/);
-    assert.match(vbs, /-InputFormat None/);
-    assert.match(vbs, /apply-update-123\.ps1/);
-    assert.match(vbs, /, 0, False/);
+    const paths1704 = resolveStudioPaths({ productRoot, dataRoot: join(dir, "dados") });
+    const updatesDir = paths1704.updatesDir;
+    // Padrão OpenBot nativo: launchNativeUpdateAndRelaunch dispara o instalador NSIS sem scripts .vbs/.ps1 intermediários
+    const spawnedCalls: Array<{ cmd: string; args: string[] }> = [];
+    const relaunchRes = launchNativeUpdateAndRelaunch({
+      platform: "win32",
+      currentPid: 99999,
+      currentExePath: "C:\\Program Files\\CriativoOS\\CriativoOS.exe",
+      artifactPath: join(updatesDir, "CriativoOS-Setup-1.1.7.exe"),
+      version: "1.1.7",
+      spawnImpl: ((cmd: string, args: readonly string[]) => {
+        spawnedCalls.push({ cmd, args: [...args] });
+        return { pid: 43210, unref: () => {} };
+      }) as unknown as typeof import("node:child_process").spawn,
+    });
+    assert.equal(relaunchRes.launched, true);
+    assert.equal(relaunchRes.strategy, "win32_nsis_native");
+    assert.equal(spawnedCalls[0]?.cmd, join(updatesDir, "CriativoOS-Setup-1.1.7.exe"));
+    assert.deepEqual(spawnedCalls[0]?.args, ["--updated", "--force-run"]);
 
-    const psScript = buildWindowsUpdateRelaunchScript();
-    assert.match(psScript, /CRIATIVO_UPDATER_LAUNCHER/);
+    // cleanupOldUpdateArtifacts preserva versões superiores à atual e limpa temporários .part/.vbs/.ps1
+    const partPath = join(updatesDir, "old.exe.part");
+    writeFileSync(partPath, "partial", "utf8");
+    const removedCount = cleanupOldUpdateArtifacts(updatesDir, [], { currentVersion: "1.1.6" });
+    assert.equal(removedCount, 1);
 
     // GeminiProvider round-trip com thoughtSignature
     const fakeVault = {

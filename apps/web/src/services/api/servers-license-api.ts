@@ -292,13 +292,26 @@ export const serversLicenseApi = {
     platform?: "win32" | "darwin" | "linux" | "vps-tarball";
     restart?: boolean;
     force?: boolean;
+    async?: boolean;
   }): Promise<UpdateStatusSnapshot> {
     const data = await requestJson<{ ok: boolean; status: UpdateStatusSnapshot }>(
       "/api/studio/updates/apply",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload ?? {}),
+        body: JSON.stringify(payload ?? { async: true }),
+      }
+    );
+    return data.status;
+  },
+
+  async atualizarPreferenciasAtualizacao(autoDownload: boolean): Promise<UpdateStatusSnapshot> {
+    const data = await requestJson<{ ok: boolean; status: UpdateStatusSnapshot }>(
+      "/api/studio/updates/preferences",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ auto_download: autoDownload }),
       }
     );
     return data.status;
@@ -307,6 +320,7 @@ export const serversLicenseApi = {
   async triggerUpdateRestart(options?: { force?: boolean }): Promise<{
     ok: boolean;
     triggered: boolean;
+    waiting_idle?: boolean;
     mode: "hot_bundle" | "native_installer";
     stagedArtifactPath: string | null;
     version: string;

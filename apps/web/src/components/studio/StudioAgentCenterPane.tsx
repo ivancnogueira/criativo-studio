@@ -63,6 +63,9 @@ import {
   type ChatLiveRunState,
   type McpSignInCardState,
 } from "../../features/chat/AgentConversationView";
+import { resolveAgentAvatarConfig } from "../../components/MascoteAvatar";
+import { SetupCompletionCard } from "../../features/chat/SetupCompletionCard";
+import { SetupCompletionConfetti } from "../../features/chat/SetupCompletionConfetti";
 import { RoutineFlowsCanvas } from "../../features/routines/RoutineFlowsCanvas";
 import {
   LiveVoiceBar,
@@ -98,6 +101,8 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
     chatByKey,
     setChatByKey,
     liveRunByChat,
+    setLiveRunByChat,
+    interAgentUpdatesByMsg,
     sendingChatByKey,
     sidebarViewMode,
     setSidebarViewMode,
@@ -129,6 +134,11 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
     setUsageLimitAskByAgent,
     liveVoiceActive,
     setLiveVoiceActive,
+    setupReadyToFinish,
+    setSetupReadyToFinish,
+    setupCompletionSummary,
+    showSetupConfetti,
+    setShowSetupConfetti,
   } = state;
   const { refreshAgentThreadsState, hydrateAll } = boot;
 
@@ -142,6 +152,7 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
     activePaginationState,
     activeQueueSnapshot,
     activeEditingEntry,
+    workingAgentIds,
   } = derived;
   const {
     handleUploadFile,
@@ -231,6 +242,7 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
       mensagens: messages,
       sending,
       liveRun,
+      workingAgentIds,
       inspectorOpen: isOverride ? false : inspectorOpen,
       onToggleInspector: isOverride ? () => {} : () => setInspectorOpen((o) => !o),
       onOpenChannelSettings: () => {
@@ -351,6 +363,20 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
       showAgentSteps: userSettings.geral.exibir_passos_agente,
       userBubbleColor: userSettings.aparencia.cor_balao_usuario,
       solidBubbles: userSettings.aparencia.baloes_solidos !== false,
+      onSelectAgent: handleSelectAgent,
+      interAgentUpdatesByMsg,
+      onStopRoutine: async (rotinaId: string, execucaoId: string) => {
+        await daemonApi.stopRoutineRun(rotinaId, execucaoId);
+        setLiveRunByChat((prev) => {
+          const next = { ...prev };
+          for (const [key, run] of Object.entries(next)) {
+            if (run.routineExecutionId === execucaoId) {
+              delete next[key];
+            }
+          }
+          return next;
+        });
+      },
       onClearHistory: async () => {
         if (isChannel && activeChannel) {
           await daemonApi.clearChannelHistory(activeChannel.canal_id);
@@ -460,6 +486,24 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
         });
       },
       onToggleLiveVoice: () => setLiveVoiceActive((v) => !v),
+      chatFooterExtra:
+        targetId === "assistente_setup" && setupReadyToFinish && !isOverride ? (
+          <SetupCompletionCard
+            summary={setupCompletionSummary}
+            onFinishAndHide={async () => {
+              await daemonApi.setSetupAssistantState("dismiss");
+              setSetupReadyToFinish(false);
+              setShowSetupConfetti(false);
+              const nextAgents = await daemonApi.listAgents().catch(() => null);
+              if (nextAgents) setAgentes(nextAgents);
+              handleSelectAgent("estrategista");
+            }}
+            onContinueConfiguring={() => {
+              setSetupReadyToFinish(false);
+              setShowSetupConfetti(false);
+            }}
+          />
+        ) : undefined,
     };
   };
 
@@ -513,6 +557,15 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
 
   return (
     <>
+                  <SetupCompletionConfetti
+                    active={showSetupConfetti}
+                    agentKey="assistente_setup"
+                    avatarConfig={resolveAgentAvatarConfig(
+                      agentes.find((a) => a.agente_id === "assistente_setup") ?? activeAgent,
+                      "assistente_setup",
+                    )}
+                    onComplete={() => setShowSetupConfetti(false)}
+                  />
                   {sidebarViewMode === "routines" ? (
                     <RoutineFlowsCanvas
                       agente={activeAgent ?? agentes[0] ?? null}
@@ -533,7 +586,7 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
                     />
                   ) : (
                     <div className="flex-1 min-w-[360px] flex flex-col overflow-hidden">
-                      {activeSideThreadId && (
+                      {activeSideThreadId ? (
                         <div className="shrink-0 px-4 py-2 bg-studio-surface border-b border-studio flex items-center justify-between gap-2 text-[12px]">
                           <span className="text-studio-info font-semibold">
                             Visualizando conversa isolada da rotina ({activeSideThreadId})
@@ -546,7 +599,31 @@ export function StudioAgentCenterPane({ ctx }: { ctx: StudioUiCtx }) {
                             Voltar ao chat principal
                           </button>
                         </div>
-                      )}
+                      ) : (() => {
+                        const liveSideRoutine = Object.entries(liveRunByChat).find(
+                          ([canalKey, run]) =>
+                            canalKey.startsWith("rotina:") &&
+                            run.isRoutine &&
+                            activeAgent &&
+                            run.agenteId === activeAgent.agente_id
+                        );
+                        if (!liveSideRoutine) return null;
+                        const [sideCanalKey, run] = liveSideRoutine;
+                        return (
+                          <div className="shrink-0 px-4 py-2 bg-studio-surface border-b border-studio flex items-center justify-between gap-2 text-[12px]">
+                            <span className="text-studio-info font-semibold truncate">
+                              Rotina &ldquo;{run.routineName || "em execução"}&rdquo; trabalhando ao vivo em segundo plano
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setActiveSideThreadId(sideCanalKey)}
+                              className="shrink-0 rounded-lg bg-studio-control-active hover:bg-studio-control-hover px-3 py-1 font-semibold text-studio-primary"
+                            >
+                              Assistir rotina ao vivo
+                            </button>
+                          </div>
+                        );
+                      })()}
                       <AgentConversationView
                         mode={centerMode.type === "channel" ? "channel" : "agent"}
                         agente={activeAgent}

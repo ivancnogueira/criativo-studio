@@ -12,6 +12,7 @@ import type {
   BrowserProxyConfig,
   CanalEquipe,
   CanalMemoria,
+  CanalModoColaboracao,
   CanalNavegadorModo,
   NivelEsforco,
   PermissionLevel,
@@ -58,6 +59,11 @@ export interface RightInspectorPanelProps {
     nonce: number;
   } | null;
   previewTarefa: TarefaRegistro | null;
+  brandProfile?: {
+    brandName?: string | null;
+    brandHandle?: string | null;
+    brandAvatarUrl?: string | null;
+  } | null;
   provedores?: ProvedorStatusInfo[];
   browserProfiles?: BrowserProfileInfo[];
   browserProxies?: BrowserProxyConfig[];
@@ -100,10 +106,22 @@ export interface RightInspectorPanelProps {
   ) => Promise<void>;
   onRestoreAgentDefaults?: (agenteId: string) => Promise<void>;
   onAddMemory?: (agenteId: string, texto: string) => Promise<void>;
+  onDeleteMemory?: (agenteId: string, memoriaId: string) => Promise<unknown>;
   onLoadMemories?: (
     agenteId: string
   ) => Promise<Array<{ memoria_id: string; texto: string; criado_em: string }>>;
-  onApproveTask: (tarefaId: string) => Promise<void>;
+  onApproveTask: (
+    tarefaId: string,
+    opts?: { caption?: string; async?: boolean },
+  ) => Promise<{
+    accepted?: boolean;
+    tarefa?: TarefaRegistro;
+    published?: boolean;
+    permalink?: string | null;
+    media_id?: string | null;
+    note?: string | null;
+  } | void>;
+  onTaskUpdated?: (tarefa: TarefaRegistro) => void;
   onRequestRevision: (tarefa: TarefaRegistro) => Promise<void>;
   onCreateBrowserProfile?: (input: { nome: string; cor_hex?: string }) => Promise<void>;
   onUpdateBrowserProfile?: (
@@ -130,6 +148,8 @@ export interface RightInspectorPanelProps {
       membros_agentes?: string[];
       lider_agente_id?: string | null;
       navegador_modo?: CanalNavegadorModo;
+      modo_colaboracao?: CanalModoColaboracao;
+      max_rodadas?: number;
       manter_memorias?: boolean;
     }
   ) => Promise<void>;
@@ -158,6 +178,26 @@ export const CHANNEL_BROWSER_OPTIONS: readonly CarbonSelectOption<CanalNavegador
     label: "Desativado",
     description: "Nenhum membro usa o navegador neste canal",
   },
+];
+
+export const CHANNEL_COLLAB_OPTIONS: readonly CarbonSelectOption<CanalModoColaboracao>[] = [
+  {
+    value: "sequencial",
+    label: "Sequencial (padrão)",
+    description: "Cada participante executa sua etapa uma vez em ordem até concluir",
+  },
+  {
+    value: "mesa_redonda",
+    label: "Mesa Redonda (rodadas)",
+    description: "Os membros debatem e revisam em rodadas até aprovação final do líder",
+  },
+];
+
+export const CHANNEL_MAX_ROUNDS_OPTIONS: readonly CarbonSelectOption<string>[] = [
+  { value: "1", label: "1 rodada", description: "Execução única (igual ao sequencial)" },
+  { value: "2", label: "2 rodadas (recomendado)", description: "Ida inicial + 1 revisão cruzada" },
+  { value: "3", label: "3 rodadas", description: "Ida inicial + 2 rodadas de ajuste" },
+  { value: "4", label: "4 rodadas (máximo)", description: "Debate estendido sob moderação do líder" },
 ];
 
 export const PERMISSION_RANK: Record<PermissionLevel, number> = {

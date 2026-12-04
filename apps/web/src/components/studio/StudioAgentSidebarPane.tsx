@@ -96,7 +96,11 @@ export function StudioAgentSidebarPane({ ctx }: { ctx: StudioUiCtx }) {
     openSettings,
   } = state;
 
-  const { handleApplyUpdate, persistLayoutWidths } = serverActions;
+  const {
+    handleApplyUpdate,
+    handleForceRestartUpdate,
+    persistLayoutWidths,
+  } = serverActions;
   const {
     handleSelectAgent,
     handleDeleteAgent,
@@ -183,6 +187,7 @@ export function StudioAgentSidebarPane({ ctx }: { ctx: StudioUiCtx }) {
                   onDeleteChannel={handleDeleteChannel}
                     updateStatus={updateStatus}
                     onApplyUpdate={() => void handleApplyUpdate()}
+                    onForceRestartUpdate={() => void handleForceRestartUpdate()}
                     onOpenUpdateSettings={() => openSettings("atualizacoes")}
                     onDismissSetupAssistant={async () => {
                       const res = await daemonApi.setSetupAssistantState("dismiss");

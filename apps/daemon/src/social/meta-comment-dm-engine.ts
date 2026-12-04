@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import type {
   CommentDmActionLog,
   CommentDmButton,
-  CommentDmFlowNode,
   CommentDmRule,
   CommentDmSession,
   DryRunSimulationInput,
@@ -31,31 +30,28 @@ import {
 } from "./meta-comment-dm-matcher.ts";
 import {
   claimDmMessageIdOnce,
-  closeOlderAwaitingPostbackSessionsSql,
   dispatchDmOrStoryEntryHelper,
   maybeHideCommentFailOpenHelper,
   maybeHideSpamCommentAcrossRulesHelper,
   resolveIncomingDmSessionOrPostbackHelper,
   runSerializedForDmContact,
 } from "./meta-comment-dm-triggers.ts";
-import {
-  executeDeliverableCardStep,
-  executeDueFollowupNode,
-  executeFollowGateNode,
-  handleCollectInputStep,
-  handleFollowGatePostback,
-  sanitizeOutboundButtons,
-  type CrmAndHandoffHooks,
-  type DeliverableResolveHooks,
-  type IncomingDmEvent,
+import type {
+  CrmAndHandoffHooks,
+  DeliverableResolveHooks,
+  IncomingDmEvent,
 } from "./meta-comment-dm-node-runners.ts";
+import {
+  processResolvedDmSessionHelper,
+  runDmFlowLoopHelper,
+  sendSafe24hTextHelper,
+} from "./meta-comment-dm-flow-runner.ts";
 
 export { currentHourBucketUtc, isValidEmailInput, isValidWhatsappInput, mapRuleRow, mapSessionRow };
 export type { CrmAndHandoffHooks, DeliverableResolveHooks, IncomingDmEvent };
 
 export const HOURLY_DM_RATE_LIMIT = 200;
 const COMMENT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
-const DM_24H_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** Motor determinístico, idempotente e auditável de Automação Comentário -> Direct (Fase 47). */
 export class MetaCommentDmEngine {
@@ -391,260 +387,33 @@ export class MetaCommentDmEngine {
     session: CommentDmSession,
     event: IncomingDmEvent,
   ): Promise<{ handled: boolean; outcome: string; sessionId?: string | null }> {
-
-    const rule = this.getRuleById(session.rule_id);
-    if (!rule) return { handled: false, outcome: "rule_not_found", sessionId: session.session_id };
-
-    session.window_24h_expires_at = new Date(Date.now() + DM_24H_WINDOW_MS).toISOString();
-    if (session.status === "waiting_delay" && session.waiting_for?.startsWith("followup:")) {
-      session.collected_data.__replied_during_followup = "1";
-    }
-    this.updateSession(session);
-
-    const payloadToken = (event.postbackPayload ?? event.quickReplyPayload ?? "").trim();
-
-    if (session.status === "handed_off" && session.waiting_for?.startsWith("agent:") && this.crmHooks?.handoffToAgent) {
-      const res = await this.crmHooks.handoffToAgent({
-        agentId: session.waiting_for.slice("agent:".length),
-        session,
-        rule,
-        incomingText: event.text ?? payloadToken,
-      });
-      return { handled: res.ok, outcome: res.ok ? "handoff_replied" : (res.erro ?? "handoff_failed"), sessionId: session.session_id };
-    }
-
-    // 1. Follow-Gate postback ("Já estou seguindo")
-    if (payloadToken.startsWith("follow_check:") || session.waiting_for?.startsWith("follow_check:")) {
-      const nodeId = payloadToken.startsWith("follow_check:")
-        ? payloadToken.slice("follow_check:".length)
-        : (session.waiting_for ?? "").slice("follow_check:".length);
-      const followNode = rule.flow_nodes.find((n) => n.node_id === nodeId);
-      if (followNode) {
-        const decision = await handleFollowGatePostback({
-          client: this.client,
-          session,
-          rule,
-          node: followNode,
-          sendSafe24hText: (s, t, b) => this.sendSafe24hText(s, t, b),
-          updateSession: (s) => this.updateSession(s),
-          logAction: (entry) => this.logAction(entry),
-        });
-        if (decision === "retry") {
-          return { handled: true, outcome: "follow_gate_retry", sessionId: session.session_id };
-        }
-        session.current_node_id = this.resolveNextNodeId(rule.flow_nodes, followNode);
-        session.waiting_for = null;
-        session.status = "running";
-        this.updateSession(session);
-        return await this.runFlowFromCurrentNode(session, rule);
-      }
-    }
-
-    // 2. Botões de ramificação (branch_buttons / msgbtn) ou postback de abertura
-    if (
-      session.status === "awaiting_postback" ||
-      payloadToken.startsWith("branch:") ||
-      payloadToken.startsWith("msgbtn:")
-    ) {
-      if (payloadToken.startsWith("branch:") || payloadToken.startsWith("msgbtn:")) {
-        const [, nodeId, btnId] = payloadToken.split(":");
-        const branchNode = rule.flow_nodes.find((n) => n.node_id === nodeId);
-        const picked = branchNode?.buttons?.find((b) => b.id === btnId);
-        if (picked && this.deliverableHooks?.recordPostbackClick) {
-          this.deliverableHooks.recordPostbackClick({
-            contaId: session.conta_id,
-            ruleId: rule.rule_id,
-            sessionId: session.session_id,
-            buttonLabel: picked.label,
-          });
-        }
-        session.current_node_id = picked?.target_node_id ?? branchNode?.next_node_id ?? null;
-      }
-      session.waiting_for = null;
-      session.status = "running";
-      this.updateSession(session);
-      closeOlderAwaitingPostbackSessionsSql(this.db, {
-        ruleId: rule.rule_id,
-        igUserId: session.ig_user_id,
-        keepSessionId: session.session_id,
-        lastMid: event.messageId,
-      });
-      return await this.runFlowFromCurrentNode(session, rule);
-    }
-
-    // 3. Coleta de dados CRM (collect_input)
-    if (session.status === "waiting_input") {
-      const currentNode = rule.flow_nodes.find((n) => n.node_id === session.current_node_id);
-      if (currentNode?.type !== "collect_input") {
-        return { handled: true, outcome: "awaiting_button_click", sessionId: session.session_id };
-      }
-      const collected = await handleCollectInputStep({
-        session,
-        rule,
-        currentNode,
-        userAnswer: (event.text ?? "").trim(),
-        senderUsername: event.senderUsername,
-        sendSafe24hText: (s, t, b) => this.sendSafe24hText(s, t, b),
-        syncLead: this.crmHooks?.syncLead,
-      });
-      if (!collected.ok) {
-        return { handled: true, outcome: "input_retry_requested", sessionId: session.session_id };
-      }
-      session.current_node_id = currentNode?.next_node_id ?? this.findSequentialNextId(rule.flow_nodes, currentNode?.node_id);
-      session.waiting_for = null;
-      session.status = "running";
-      this.updateSession(session);
-      return await this.runFlowFromCurrentNode(session, rule);
-    }
-
-    return { handled: true, outcome: "window_24h_refreshed", sessionId: session.session_id };
+    return await processResolvedDmSessionHelper({
+      db: this.db,
+      client: this.client,
+      session,
+      event,
+      getRuleById: (id) => this.getRuleById(id),
+      updateSession: (s) => this.updateSession(s),
+      sendSafe24hText: (s, t, b) => this.sendSafe24hText(s, t, b),
+      logAction: (e) => this.logAction(e),
+      runFlowFromCurrentNode: (s, r) => this.runFlowFromCurrentNode(s, r),
+      deliverableHooks: this.deliverableHooks,
+      crmHooks: this.crmHooks,
+    });
   }
 
   public async runFlowFromCurrentNode(session: CommentDmSession, rule: CommentDmRule): Promise<{ handled: boolean; outcome: string; sessionId: string }> {
-    // Retomada de follow-up agendado (verifica janela 24h + cancelamento por clique/resposta)
-    if (session.waiting_for?.startsWith("followup:") && session.current_node_id) {
-      const followupNode = rule.flow_nodes.find((n) => n.node_id === session.current_node_id);
-      session.waiting_for = null;
-      if (followupNode && followupNode.type === "delay_followup") {
-        const res = await executeDueFollowupNode({
-          db: this.db,
-          session,
-          node: followupNode,
-          hooks: this.deliverableHooks,
-          sendSafe24hText: (s, t, b) => this.sendSafe24hText(s, t, b),
-          logAction: (entry) => this.logAction(entry),
-        });
-        if (res.outcome === "expired") {
-          session.status = "expired";
-          this.updateSession(session);
-          return { handled: false, outcome: "followup_skipped_window_closed", sessionId: session.session_id };
-        }
-        session.current_node_id = this.resolveNextNodeId(rule.flow_nodes, followupNode);
-        this.updateSession(session);
-      }
-    }
-
-    if (!session.window_24h_expires_at || Date.parse(session.window_24h_expires_at) <= Date.now()) {
-      session.status = "expired";
-      this.updateSession(session);
-      return { handled: false, outcome: "window_24h_closed", sessionId: session.session_id };
-    }
-
-    let guard = 0;
-    while (session.current_node_id && guard < 30) {
-      guard += 1;
-      const node = rule.flow_nodes.find((n) => n.node_id === session.current_node_id);
-      if (!node) break;
-
-      if (node.type === "delay") {
-        const delayMs = Math.max(1, Math.min(3600, Number(node.delay_seconds ?? 5))) * 1000;
-        session.next_run_at = new Date(Date.now() + delayMs).toISOString();
-        session.status = "waiting_delay";
-        session.current_node_id = this.resolveNextNodeId(rule.flow_nodes, node);
-        this.updateSession(session);
-        return { handled: true, outcome: "scheduled_delay", sessionId: session.session_id };
-      }
-      if (node.type === "delay_followup") {
-        const delayMinutes = Math.max(1, Math.min(23 * 60, Number(node.followup_delay_minutes ?? 60)));
-        session.next_run_at = new Date(Date.now() + delayMinutes * 60_000).toISOString();
-        session.status = "waiting_delay";
-        session.waiting_for = `followup:${node.node_id}`;
-        this.updateSession(session);
-        return { handled: true, outcome: "scheduled_followup", sessionId: session.session_id };
-      }
-      if (node.type === "follow_gate") {
-        const decision = await executeFollowGateNode({
-          client: this.client,
-          session,
-          node,
-          sendSafe24hText: (s, t, b) => this.sendSafe24hText(s, t, b),
-          updateSession: (s) => this.updateSession(s),
-          logAction: (entry) => this.logAction(entry),
-        });
-        if (decision === "wait") {
-          return { handled: true, outcome: "waiting_follow_gate", sessionId: session.session_id };
-        }
-        session.current_node_id = this.resolveNextNodeId(rule.flow_nodes, node);
-        continue;
-      }
-      if (node.type === "collect_input") {
-        await this.sendSafe24hText(session, node.prompt_text?.trim() || "Por favor, informe seus dados:");
-        session.status = "waiting_input";
-        session.waiting_for = node.input_kind ?? "text";
-        this.updateSession(session);
-        return { handled: true, outcome: "waiting_input", sessionId: session.session_id };
-      }
-      if (node.type === "branch_buttons") {
-        const { safeButtons } = sanitizeOutboundButtons({
-          buttons: node.buttons,
-          nodeId: node.node_id,
-          payloadPrefix: "branch",
-          session,
-          hooks: this.deliverableHooks,
-        });
-        await this.sendSafe24hText(session, node.branch_prompt?.trim() || "Escolha uma opção:", safeButtons);
-        session.status = "waiting_input";
-        session.waiting_for = `branch:${node.node_id}`;
-        this.updateSession(session);
-        return { handled: true, outcome: "waiting_branch", sessionId: session.session_id };
-      }
-      if (node.type === "send_message") {
-        const msg = pickRandomMessage(node.messages ?? [], "");
-        const { safeButtons, blockedUrls } = sanitizeOutboundButtons({
-          buttons: node.buttons,
-          nodeId: node.node_id,
-          payloadPrefix: "msgbtn",
-          session,
-          hooks: this.deliverableHooks,
-        });
-        if (blockedUrls.length > 0) {
-          this.logAction({
-            conta_id: session.conta_id,
-            rule_id: rule.rule_id,
-            session_id: session.session_id,
-            comment_id: session.comment_id,
-            event_kind: "send_message_button",
-            outcome: "blocked",
-            reason: "unsafe_or_ip_button_url",
-            details: { nodeId: node.node_id, blockedCount: blockedUrls.length },
-          });
-        }
-        if (msg || safeButtons.length > 0) {
-          await this.sendSafe24hText(
-            session,
-            msg || "Acesse pelo botão abaixo:",
-            safeButtons.length > 0 ? safeButtons : undefined,
-          );
-          if (safeButtons.some((b) => b.kind === "postback")) {
-            session.status = "waiting_input";
-            session.waiting_for = `msgbtn:${node.node_id}`;
-            this.updateSession(session);
-            return { handled: true, outcome: "waiting_message_button", sessionId: session.session_id };
-          }
-        }
-      } else if (node.type === "send_deliverable_card") {
-        await executeDeliverableCardStep({
-          session, rule, node, hooks: this.deliverableHooks,
-          sendSafe24hText: (s, t, b) => this.sendSafe24hText(s, t, b),
-          logAction: (entry) => this.logAction(entry),
-        });
-      } else if (node.type === "trigger_workflow" && node.workflow_id && this.crmHooks?.triggerWorkflow) {
-        await this.crmHooks.triggerWorkflow({ workflowId: node.workflow_id, session, rule });
-      } else if (node.type === "handoff_agent" && node.handoff_agent_id) {
-        session.status = "handed_off";
-        session.waiting_for = `agent:${node.handoff_agent_id}`;
-        session.current_node_id = null;
-        this.updateSession(session);
-        await this.crmHooks?.handoffToAgent?.({ agentId: node.handoff_agent_id, greeting: node.handoff_greeting, session, rule, incomingText: null });
-        return { handled: true, outcome: "handed_off", sessionId: session.session_id };
-      }
-      session.current_node_id = this.resolveNextNodeId(rule.flow_nodes, node);
-    }
-
-    session.status = "completed";
-    session.current_node_id = null;
-    this.updateSession(session);
-    return { handled: true, outcome: "flow_completed", sessionId: session.session_id };
+    return await runDmFlowLoopHelper({
+      db: this.db,
+      client: this.client,
+      session,
+      rule,
+      updateSession: (s) => this.updateSession(s),
+      sendSafe24hText: (s, t, b) => this.sendSafe24hText(s, t, b),
+      logAction: (e) => this.logAction(e),
+      deliverableHooks: this.deliverableHooks,
+      crmHooks: this.crmHooks,
+    });
   }
 
   public simulateFlow(rule: CommentDmRule, input: DryRunSimulationInput): DryRunSimulationResult {
@@ -652,69 +421,14 @@ export class MetaCommentDmEngine {
   }
 
   private async sendSafe24hText(session: CommentDmSession, text: string, buttons?: CommentDmButton[]): Promise<void> {
-    const quota = this.consumeRateQuota(session.conta_id);
-    if (!quota.allowed) {
-      this.logAction({
-        conta_id: session.conta_id,
-        rule_id: session.rule_id,
-        session_id: session.session_id,
-        comment_id: session.comment_id,
-        event_kind: "dm_24h",
-        outcome: "deferred_rate_limit",
-        reason: "hourly_limit_200_reached",
-        details: quota,
-      });
-      return;
-    }
-    const metadataTag = `criativo_dm:${session.session_id}:${session.current_node_id ?? "step"}`;
-    const ensureThreadControl = session.collected_data.__from_standby === "1";
-    let dmRes = await this.client.sendWindowDm({
-      contaId: session.conta_id,
-      recipientIgUserId: session.ig_user_id,
-      payload: { text, buttons, metadataTag },
-      ensureThreadControl,
+    await sendSafe24hTextHelper({
+      client: this.client,
+      session,
+      text,
+      buttons,
+      consumeRateQuota: (c) => this.consumeRateQuota(c),
+      logAction: (e) => this.logAction(e),
     });
-    let fallbackPlainText = false;
-    if (!dmRes.ok && buttons && buttons.length > 0) {
-      const linkLines = buttons
-        .filter((b) => b.kind === "web_url" && b.url)
-        .map((b) => `${b.label}: ${b.url}`);
-      const fallbackBody = linkLines.length > 0 ? `${text}\n\n${linkLines.join("\n")}` : text;
-      const retryRes = await this.client.sendWindowDm({
-        contaId: session.conta_id,
-        recipientIgUserId: session.ig_user_id,
-        payload: { text: fallbackBody, metadataTag },
-      });
-      if (retryRes.ok) {
-        dmRes = retryRes;
-        fallbackPlainText = true;
-      }
-    }
-    this.logAction({
-      conta_id: session.conta_id,
-      rule_id: session.rule_id,
-      session_id: session.session_id,
-      comment_id: session.comment_id,
-      event_kind: "dm_24h",
-      outcome: dmRes.ok ? "sent" : "failed",
-      reason: dmRes.ok ? null : (dmRes.erro ?? "meta_send_failed"),
-      details: {
-        endpoint: dmRes.endpointUsed,
-        httpStatus: dmRes.httpStatus,
-        messageId: dmRes.messageId,
-        ...(fallbackPlainText ? { fallbackPlainText: true } : {}),
-      },
-    });
-  }
-
-  private resolveNextNodeId(nodes: CommentDmFlowNode[], current: CommentDmFlowNode): string | null {
-    return current.next_node_id !== undefined ? current.next_node_id || null : this.findSequentialNextId(nodes, current.node_id);
-  }
-
-  private findSequentialNextId(nodes: CommentDmFlowNode[], currentId?: string | null): string | null {
-    if (!currentId) return null;
-    const idx = nodes.findIndex((n) => n.node_id === currentId);
-    return idx < 0 || idx + 1 >= nodes.length ? null : nodes[idx + 1]!.node_id;
   }
 
   private updateReceiptStatus(contaId: string, commentId: string, status: string, ruleId: string | null): void {

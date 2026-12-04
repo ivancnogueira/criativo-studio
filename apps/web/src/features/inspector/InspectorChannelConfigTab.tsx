@@ -8,7 +8,11 @@ import {
 import { MascoteAvatar, resolveAgentAvatarConfig } from "../../components/MascoteAvatar";
 import { isHiddenSystemAssistant } from "../../components/sidebar/sidebar-types-helpers";
 import { CarbonSelect } from "../../components/ui/CarbonControls";
-import { CHANNEL_BROWSER_OPTIONS } from "./inspector-types";
+import {
+  CHANNEL_BROWSER_OPTIONS,
+  CHANNEL_COLLAB_OPTIONS,
+  CHANNEL_MAX_ROUNDS_OPTIONS,
+} from "./inspector-types";
 import type { RightInspectorPanelProps } from "./inspector-types";
 import type { RightInspectorController } from "./useRightInspectorController";
 
@@ -47,6 +51,10 @@ export function InspectorChannelConfigTab({
     setChannelLeaderDraft,
     channelBrowserDraft,
     setChannelBrowserDraft,
+    channelCollabModeDraft,
+    setChannelCollabModeDraft,
+    channelMaxRoundsDraft,
+    setChannelMaxRoundsDraft,
     channelKeepMemDraft,
     setChannelKeepMemDraft,
     channelMemories,
@@ -76,6 +84,8 @@ export function InspectorChannelConfigTab({
                   membros_agentes: channelMembersDraft,
                   lider_agente_id: channelLeaderDraft,
                   navegador_modo: channelBrowserDraft,
+                  modo_colaboracao: channelCollabModeDraft,
+                  max_rodadas: channelMaxRoundsDraft,
                   manter_memorias: channelKeepMemDraft,
                 });
               } finally {
@@ -140,6 +150,39 @@ export function InspectorChannelConfigTab({
                 }}
               />
             </div>
+
+            <div>
+              <span className="block text-[11.5px] font-medium text-studio-muted mb-1">
+                Modo de colaboração
+              </span>
+              <CarbonSelect
+                ariaLabel="Modo de colaboração da equipe"
+                value={channelCollabModeDraft}
+                options={CHANNEL_COLLAB_OPTIONS}
+                onChange={(val) => {
+                  setChannelCollabModeDraft(val);
+                  void onSaveChannelSettings?.(canal.canal_id, { modo_colaboracao: val });
+                }}
+              />
+            </div>
+
+            {channelCollabModeDraft === "mesa_redonda" && (
+              <div>
+                <span className="block text-[11.5px] font-medium text-studio-muted mb-1">
+                  Máximo de rodadas na Mesa Redonda
+                </span>
+                <CarbonSelect
+                  ariaLabel="Máximo de rodadas da mesa redonda"
+                  value={String(channelMaxRoundsDraft)}
+                  options={CHANNEL_MAX_ROUNDS_OPTIONS}
+                  onChange={(val) => {
+                    const parsed = Number(val) || 2;
+                    setChannelMaxRoundsDraft(parsed);
+                    void onSaveChannelSettings?.(canal.canal_id, { max_rodadas: parsed });
+                  }}
+                />
+              </div>
+            )}
 
             <div className="rounded-xl bg-studio-surface border border-studio divide-y divide-studio overflow-hidden">
               <div className="px-3.5 py-3 flex items-center justify-between gap-3">

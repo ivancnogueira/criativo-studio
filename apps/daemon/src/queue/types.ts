@@ -7,6 +7,7 @@ export interface EnqueueTaskInput {
   tipo: string;
   titulo: string;
   prioridade?: number;
+  initialStatus?: StatusTarefa;
   payload: Record<string, unknown>;
   comando_id?: string;
 }

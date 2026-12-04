@@ -42,6 +42,7 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
     onJumpToLatest,
     onAskSideQuestion,
     compactActions = false,
+    chatFooterExtra,
     emptyStateFooter,
   } = props;
 
@@ -53,6 +54,7 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
     handleMessagesScroll,
     snapScrollToBottomInstant,
     channelMembers,
+    channelWorkingAgentIds,
     agentAvatar,
     isWorking,
     liveMood,
@@ -122,7 +124,11 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
                 }`}
               >
                 {mode === "channel" ? (
-                  <ChannelMascoteCluster members={channelMembers} size={64} />
+                  <ChannelMascoteCluster
+                    members={channelMembers}
+                    size={64}
+                    workingAgentIds={channelWorkingAgentIds}
+                  />
                 ) : (
                   <MascoteAvatar
                     avatar={agentAvatar}
@@ -149,6 +155,8 @@ export const AgentConversationView: React.FC<AgentConversationViewProps> = (prop
             )}
 
             <ChatLiveActivityAndCards ctrl={ctrl} props={props} />
+
+            {chatFooterExtra}
 
             <div ref={messagesEndRef} />
           </div>

@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, safeStorage, screen, session, shell, type Tray } from "electron";
 import {
@@ -14,7 +14,10 @@ import { BrowserPipWindowController } from "./browser-pip-window.ts";
 import { DetachedBrowserWindowController } from "./browser-window-detached.ts";
 import { installDesktopCsp } from "./desktop-security.ts";
 import { registerDesktopIpcHandlers } from "./main-ipc-handlers.ts";
-import { launchNativeUpdateAndRelaunch } from "./update-relauncher.ts";
+import {
+  cleanupOldUpdateArtifacts,
+  launchNativeUpdateAndRelaunch,
+} from "./update-relauncher.ts";
 import { loadOrCreateSafeVaultMasterKey } from "./safe-vault-key.ts";
 import { FloatingDockController } from "./floating-dock.ts";
 import { createStudioTray } from "./tray-manager.ts";
@@ -276,6 +279,7 @@ async function handleUpdateRestart(userDataDir: string, payload: UpdateRestartPa
   isQuitting = true;
 
   if (payload.mode === "native_installer" && safeArtifactPath) {
+    cleanupOldUpdateArtifacts(join(userDataDir, "updates"), [basename(safeArtifactPath)]);
     const launchRes = launchNativeUpdateAndRelaunch({
       platform: process.platform,
       currentPid: process.pid,
@@ -290,9 +294,9 @@ async function handleUpdateRestart(userDataDir: string, payload: UpdateRestartPa
       },
     });
     writeDesktopLog(
-      `[AutoUpdate] Launcher disparado (strategy=${launchRes.strategy}, mode=${launchRes.launcherMode ?? "direct"}, pid=${launchRes.pid ?? "n/d"})`,
+      `[AutoUpdate] Launcher disparado (strategy=${launchRes.strategy}, pid=${launchRes.pid ?? "n/d"})`,
     );
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, 250));
     app.exit(0);
     return;
   }
@@ -493,6 +497,12 @@ async function bootstrapDesktop(): Promise<void> {
 
   activeBootLogPath = join(userDataDir, "logs", "desktop-boot.log");
   writeDesktopLog(`Iniciando CriativoOS v${app.getVersion()} (packaged=${app.isPackaged})`);
+  const cleanedStaleUpdates = cleanupOldUpdateArtifacts(join(userDataDir, "updates"), [], {
+    currentVersion: effectiveAppVersion,
+  });
+  if (cleanedStaleUpdates > 0) {
+    writeDesktopLog(`[AutoUpdate] Limpeza no boot removeu ${cleanedStaleUpdates} arquivo(s) antigo(s) de updates/.`);
+  }
 
   installDesktopCsp(
     session.defaultSession,

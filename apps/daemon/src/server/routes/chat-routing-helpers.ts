@@ -115,6 +115,8 @@ export async function runTextModelWorkflowToolLoop(params: {
   entregaOrigemId?: string;
   pedidoTexto?: string;
   isRoutine?: boolean;
+  isHandoff?: boolean;
+  hopDepth?: number;
   isResumingWait?: boolean;
   channelOrigin?: "web" | "whatsapp";
   whatsappContaId?: string | null;
@@ -276,9 +278,14 @@ export async function runTextModelWorkflowToolLoop(params: {
               canalId: effectiveCanalId,
               threadId: params.threadId ?? `main:${params.agenteId}`,
               turnId: params.turnId,
-              origemTurno: params.isRoutine ? "rotina" : "usuario_local",
-              isOneToOneUserChat: !params.isRoutine && effectiveCanalId === `agente:${params.agenteId}`,
+              origemTurno: params.isRoutine
+                ? "rotina"
+                : params.isHandoff
+                  ? "inter_agente"
+                  : "usuario_local",
+              isOneToOneUserChat: !params.isRoutine && !params.isHandoff && effectiveCanalId === `agente:${params.agenteId}`,
               lastUserMessageId: params.entregaOrigemId ?? null,
+              hopDepth: params.hopDepth,
             },
             params.deps.phase14,
           );
@@ -449,9 +456,10 @@ export function hasExplicitVisualGenerationIntent(
   isHandoff = false,
   history: MensagemChat[] = []
 ): boolean {
+  const isVisualAgent = agentId.startsWith("designer_") || agentId === "consistencia_visual";
+  if (!isVisualAgent) return false;
   if (isGreetingOrCapabilityQuestion(userPrompt)) return false;
 
-  const isVisualAgent = agentId.startsWith("designer_") || agentId === "consistencia_visual";
   const hasRecentVisualContext =
     isVisualAgent ||
     history.slice(-6).some((m) => {
@@ -468,12 +476,5 @@ export function hasExplicitVisualGenerationIntent(
 
   if (!EXPLICIT_CREATION_ACTION_RE.test(userPrompt)) return false;
 
-  if (isVisualAgent) {
-    return EXPLICIT_VISUAL_ASSET_NOUN_RE.test(userPrompt);
-  }
-  if (isHandoff) {
-    return false;
-  }
-  // Agentes não-visuais (estrategista, copywriter, etc.) só geram imagem se o usuário pedir explicitamente uma imagem/arte
-  return DIRECT_IMAGE_NOUN_RE.test(userPrompt);
+  return EXPLICIT_VISUAL_ASSET_NOUN_RE.test(userPrompt);
 }

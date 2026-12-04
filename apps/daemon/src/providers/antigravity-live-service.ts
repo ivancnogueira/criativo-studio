@@ -1,12 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type {
   ContaProvedorInfo,
-  ModeloProvedorInfo,
-  NivelEsforco,
-  PoolContasConfig,
   PoolEstrategiaContas,
 } from "@criativo/contracts";
 import {
@@ -23,7 +20,6 @@ import {
 } from "./antigravity-acp-service.ts";
 import {
   ACP_MODELS_CACHE_TTL_MS,
-  CACHE_TTL_MS,
   isInternalHiddenModelId,
   type AcpModelsCacheState,
   type AntigravityLiveSnapshot,
@@ -32,7 +28,6 @@ import {
   type CodeAssistQuotaBucket,
   type CodeAssistQuotaGroup,
   type CodeAssistRetrieveQuotaResponse,
-  type DiscoveredTokenEntry,
   type FetchAvailableModelEntry,
   type FetchAvailableModelQuotaSlot,
   type FetchAvailableModelsResponse,
@@ -49,14 +44,24 @@ import {
   mergeAndSortQuotaGroups,
   normalizeWindowBucket,
   resolveQuotaGroupName,
-  sortSupportedEfforts,
   synthesizeQuotaGroupsFromModels,
 } from "./antigravity/quota-helpers.ts";
 import {
   filterHttpAvailableModels,
-  normalizeModelFamilyAndEffort,
   safeReadJson,
 } from "./antigravity/model-filter-helpers.ts";
+import {
+  deduplicateAntigravityModels,
+  discoverAntigravityTokenEntries,
+  loadDiscoveredAcpModelsFromDisk,
+  persistDiscoveredAcpModelsToDisk,
+  readAntigravityLastSnapshotCache,
+  readAntigravityStudioRecords,
+  writeAntigravityLastSnapshotCache,
+  writeAntigravityPoolSettings,
+  writeAntigravityStudioRecords,
+  writeManualAntigravityTokenFile,
+} from "./antigravity/account-storage-helpers.ts";
 import { computeAntigravityLiveSnapshot } from "./antigravity/live-snapshot.ts";
 import { executeAntigravityCodeAssistGenerate } from "./antigravity/codeassist-executor.ts";
 
@@ -131,48 +136,10 @@ export class AntigravityLiveService {
     }
   }
 
-  private persistDiscoveredAcpModels(
-    geminiDir: string,
-    models: AcpDiscoveredModel[],
-    defaultModelId: string | null
-  ): void {
-    try {
-      if (!models || models.length === 0) return;
-      const acpDir = join(resolve(geminiDir), "antigravity-acp");
-      mkdirSync(acpDir, { recursive: true });
-      writeFileSync(
-        join(acpDir, "acp-discovered-models.json"),
-        JSON.stringify(
-          {
-            models,
-            defaultModelId,
-            updatedAt: new Date().toISOString(),
-          },
-          null,
-          2
-        ),
-        "utf8"
-      );
-    } catch {
-      // ignora erro ao gravar cache em disco
-    }
-  }
-
-  private loadDiscoveredAcpModels(
-    geminiDir: string
-  ): { models: AcpDiscoveredModel[]; defaultModelId: string | null } | null {
-    const filePath = join(resolve(geminiDir), "antigravity-acp", "acp-discovered-models.json");
-    const parsed = safeReadJson<{
-      models?: AcpDiscoveredModel[];
-      defaultModelId?: string | null;
-    }>(filePath);
-    if (!parsed || !Array.isArray(parsed.models) || parsed.models.length === 0) {
-      return null;
-    }
-    return {
-      models: parsed.models,
-      defaultModelId: parsed.defaultModelId ?? null,
-    };
+  private saveStudioRecords(accounts: StudioAccountRecord[]): void {
+    writeAntigravityStudioRecords(this.db, accounts);
+    this.snapshotCache = null;
+    this.acpModelsCache = null;
   }
 
   private resolveCombinedMcpServers(agentId?: string | null): unknown[] {
@@ -197,187 +164,6 @@ export class AntigravityLiveService {
 
   public getCliExecutable(): string | null {
     return this.acpService.getCliExecutable();
-  }
-
-  private getStudioRecords(): {
-    accounts: StudioAccountRecord[];
-    poolOverride?: {
-      habilitado?: boolean;
-      contas_excluidas?: string[];
-      conta_em_uso?: string | null;
-      estrategia?: PoolEstrategiaContas;
-    };
-  } {
-    if (!this.db) return { accounts: [] };
-    try {
-      const rowAcc = this.db.connection
-        .prepare(`SELECT valor_json FROM projecao_studio_config WHERE chave = 'antigravity_contas_studio';`)
-        .get() as { valor_json: string } | undefined;
-      const rowPool = this.db.connection
-        .prepare(`SELECT valor_json FROM projecao_studio_config WHERE chave = 'antigravity_pool';`)
-        .get() as { valor_json: string } | undefined;
-
-      const parsedAcc = rowAcc ? (JSON.parse(rowAcc.valor_json) as StudioAccountRecord[]) : [];
-      const parsedPool = rowPool
-        ? (JSON.parse(rowPool.valor_json) as {
-            habilitado?: boolean;
-            contas_excluidas?: string[];
-            conta_em_uso?: string | null;
-            estrategia?: PoolEstrategiaContas;
-          })
-        : undefined;
-
-      return { accounts: Array.isArray(parsedAcc) ? parsedAcc : [], poolOverride: parsedPool };
-    } catch {
-      return { accounts: [] };
-    }
-  }
-
-  private saveStudioRecords(accounts: StudioAccountRecord[]): void {
-    if (!this.db) return;
-    this.db.connection
-      .prepare(
-        `INSERT INTO projecao_studio_config (chave, valor_json, atualizado_em)
-         VALUES ('antigravity_contas_studio', ?, ?)
-         ON CONFLICT(chave) DO UPDATE SET valor_json = excluded.valor_json, atualizado_em = excluded.atualizado_em;`
-      )
-      .run(JSON.stringify(accounts), new Date().toISOString());
-    this.snapshotCache = null;
-    this.acpModelsCache = null;
-  }
-
-  private saveLastSnapshotCache(data: {
-    contas: ContaProvedorInfo[];
-    modelos: ModeloProvedorInfo[];
-    defaultModelId: string | null;
-    imageGenerationModelIds: string[];
-  }): void {
-    if (!this.db) return;
-    try {
-      this.db.connection
-        .prepare(
-          `INSERT INTO projecao_studio_config (chave, valor_json, atualizado_em)
-           VALUES ('antigravity_last_snapshot', ?, ?)
-           ON CONFLICT(chave) DO UPDATE SET valor_json = excluded.valor_json, atualizado_em = excluded.atualizado_em;`
-        )
-        .run(JSON.stringify(data), new Date().toISOString());
-    } catch {
-      // ignora erro ao gravar cache local
-    }
-  }
-
-  private loadLastSnapshotCache(): {
-    contas?: ContaProvedorInfo[];
-    modelos?: ModeloProvedorInfo[];
-    defaultModelId?: string | null;
-    imageGenerationModelIds?: string[];
-  } | null {
-    if (!this.db) return null;
-    try {
-      const row = this.db.connection
-        .prepare(`SELECT valor_json FROM projecao_studio_config WHERE chave = 'antigravity_last_snapshot';`)
-        .get() as { valor_json: string } | undefined;
-      return row
-        ? (JSON.parse(row.valor_json) as {
-            contas?: ContaProvedorInfo[];
-            modelos?: ModeloProvedorInfo[];
-            defaultModelId?: string | null;
-            imageGenerationModelIds?: string[];
-          })
-        : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private deduplicateModels(models: ModeloProvedorInfo[]): ModeloProvedorInfo[] {
-    const byLabel = new Map<string, ModeloProvedorInfo>();
-    for (const m of models) {
-      const key = `${m.rotulo.trim().toLowerCase()}::${m.grupo_cota ?? ""}`;
-      const existing = byLabel.get(key);
-      if (!existing) {
-        byLabel.set(key, { ...m });
-        continue;
-      }
-      const existingScore =
-        (existing.padrao ? 4 : 0) +
-        (existing.id.includes("-xhigh") ? 3 : existing.id.includes("-high") ? 2 : existing.id.includes("-medium") ? 1 : 0);
-      const nextScore =
-        (m.padrao ? 4 : 0) + (m.id.includes("-xhigh") ? 3 : m.id.includes("-high") ? 2 : m.id.includes("-medium") ? 1 : 0);
-      const mergedEfforts = sortSupportedEfforts([
-        ...(existing.esforcos_suportados ?? []),
-        ...(m.esforcos_suportados ?? []),
-      ]);
-
-      if (nextScore > existingScore) {
-        byLabel.set(key, {
-          ...m,
-          padrao: Boolean(existing.padrao || m.padrao),
-          suporta_imagem: Boolean(existing.suporta_imagem || m.suporta_imagem),
-          esforcos_suportados: mergedEfforts,
-        });
-      } else {
-        existing.padrao = Boolean(existing.padrao || m.padrao);
-        existing.suporta_imagem = Boolean(existing.suporta_imagem || m.suporta_imagem);
-        existing.esforcos_suportados = mergedEfforts;
-        if (
-          typeof m.restante_percentual === "number" &&
-          (existing.restante_percentual === null ||
-            existing.restante_percentual === undefined ||
-            m.restante_percentual > existing.restante_percentual)
-        ) {
-          existing.restante_percentual = m.restante_percentual;
-        }
-      }
-    }
-    return [...byLabel.values()].sort((a, b) => {
-      if (a.padrao && !b.padrao) return -1;
-      if (!a.padrao && b.padrao) return 1;
-      return a.rotulo.localeCompare(b.rotulo, "pt-BR");
-    });
-  }
-
-  private discoverStudioTokenEntries(): {
-    entries: DiscoveredTokenEntry[];
-    poolOverride?: { habilitado?: boolean; contas_excluidas?: string[]; conta_em_uso?: string | null };
-  } {
-    const { accounts, poolOverride } = this.getStudioRecords();
-    const entries: DiscoveredTokenEntry[] = [];
-    const seenEmails = new Set<string>();
-
-    for (const acc of accounts) {
-      if (!acc.geminiDir) continue;
-      const absDir = resolve(acc.geminiDir);
-      const tokenPath = join(absDir, "antigravity-acp", "antigravity-oauth-token");
-      if (!existsSync(tokenPath)) continue;
-
-      const payload = safeReadJson<TokenFilePayload>(tokenPath);
-      const email = payload?.id_token_email?.trim() || acc.email || null;
-      if (email) {
-        const lowerEmail = email.toLowerCase();
-        if (seenEmails.has(lowerEmail)) continue;
-        seenEmails.add(lowerEmail);
-      }
-
-      const accessToken = payload?.token?.access_token?.trim() || null;
-      const expiryIso = payload?.token?.expiry ?? null;
-      const expiryMs = expiryIso ? Date.parse(expiryIso) : Number.NaN;
-      const tokenValid = Boolean(accessToken && (!expiryIso || expiryMs > Date.now() + 60_000));
-
-      entries.push({
-        id: acc.id,
-        label: acc.label ?? null,
-        geminiDir: absDir,
-        tokenPath,
-        email,
-        accessToken,
-        hasRefreshToken: Boolean(payload?.token?.refresh_token?.trim()),
-        expiryIso,
-        tokenValid,
-      });
-    }
-
-    return { entries, poolOverride };
   }
 
   public async getLiveSnapshot(forceRefresh = false): Promise<AntigravityLiveSnapshot> {
@@ -412,13 +198,13 @@ export class AntigravityLiveService {
         setSnapshotCache: (val) => {
           this.snapshotCache = val;
         },
-        discoverStudioTokenEntries: () => this.discoverStudioTokenEntries(),
-        loadLastSnapshotCache: () => this.loadLastSnapshotCache(),
-        saveLastSnapshotCache: (data) => this.saveLastSnapshotCache(data),
+        discoverStudioTokenEntries: () => discoverAntigravityTokenEntries(this.db),
+        loadLastSnapshotCache: () => readAntigravityLastSnapshotCache(this.db),
+        saveLastSnapshotCache: (data) => writeAntigravityLastSnapshotCache(this.db, data),
         persistDiscoveredAcpModels: (geminiDir, models, defaultModelId) =>
-          this.persistDiscoveredAcpModels(geminiDir, models, defaultModelId),
-        loadDiscoveredAcpModels: (geminiDir) => this.loadDiscoveredAcpModels(geminiDir),
-        deduplicateModels: (models) => this.deduplicateModels(models),
+          persistDiscoveredAcpModelsToDisk(geminiDir, models, defaultModelId),
+        loadDiscoveredAcpModels: (geminiDir) => loadDiscoveredAcpModelsFromDisk(geminiDir),
+        deduplicateModels: (models) => deduplicateAntigravityModels(models),
       },
       forceRefresh
     );
@@ -430,21 +216,7 @@ export class AntigravityLiveService {
     conta_em_uso?: string | null;
     estrategia?: PoolEstrategiaContas;
   }): void {
-    if (!this.db) return;
-    const { poolOverride } = this.getStudioRecords();
-    const next = {
-      habilitado: patch.habilitado ?? poolOverride?.habilitado ?? true,
-      contas_excluidas: patch.contas_excluidas ?? poolOverride?.contas_excluidas ?? [],
-      conta_em_uso: patch.conta_em_uso !== undefined ? patch.conta_em_uso : poolOverride?.conta_em_uso ?? null,
-      estrategia: patch.estrategia ?? poolOverride?.estrategia ?? "fill_first",
-    };
-    this.db.connection
-      .prepare(
-        `INSERT INTO projecao_studio_config (chave, valor_json, atualizado_em)
-         VALUES ('antigravity_pool', ?, ?)
-         ON CONFLICT(chave) DO UPDATE SET valor_json = excluded.valor_json, atualizado_em = excluded.atualizado_em;`
-      )
-      .run(JSON.stringify(next), new Date().toISOString());
+    writeAntigravityPoolSettings(this.db, patch);
     this.snapshotCache = null;
     this.acpModelsCache = null;
   }
@@ -470,7 +242,7 @@ export class AntigravityLiveService {
         onAuthUrl,
       });
       const email = tokenSnap.email;
-      const { accounts } = this.getStudioRecords();
+      const { accounts } = readAntigravityStudioRecords(this.db);
 
       // Deduplica automaticamente se o usuário reautenticar com o mesmo e-mail Google
       const dupIdx = email
@@ -604,31 +376,16 @@ export class AntigravityLiveService {
     if (!this.db) throw new Error("Banco indisponível para salvar conta.");
     const id = `ag-${Date.now().toString(36)}`;
     const geminiDir = resolve(this.accountsRootDir, id);
-    const acpDir = join(geminiDir, "antigravity-acp");
-    mkdirSync(acpDir, { recursive: true });
-    const tokenPath = join(acpDir, "antigravity-oauth-token");
     const expiry = input.expiry?.trim() || new Date(Date.now() + 55 * 60_000).toISOString();
+    writeManualAntigravityTokenFile({
+      geminiDir,
+      email: input.email,
+      accessToken: input.accessToken,
+      refreshToken: input.refreshToken,
+      expiry,
+    });
 
-    writeFileSync(
-      tokenPath,
-      JSON.stringify(
-        {
-          token: {
-            access_token: input.accessToken.trim(),
-            token_type: "Bearer",
-            refresh_token: input.refreshToken?.trim() || "",
-            expiry,
-          },
-          auth_method: "consumer",
-          id_token_email: input.email.trim(),
-        },
-        null,
-        2
-      ),
-      "utf8"
-    );
-
-    const { accounts } = this.getStudioRecords();
+    const { accounts } = readAntigravityStudioRecords(this.db);
     const filtered = accounts.filter(
       (a) => !a.email || a.email.toLowerCase() !== input.email.trim().toLowerCase()
     );
@@ -642,11 +399,10 @@ export class AntigravityLiveService {
       },
     ];
     this.saveStudioRecords(nextAccounts);
-    this.snapshotCache = null;
 
     if (Array.isArray(input.acpModels) && input.acpModels.length > 0) {
       const defaultId = input.acpDefaultModelId ?? null;
-      this.persistDiscoveredAcpModels(geminiDir, input.acpModels, defaultId);
+      persistDiscoveredAcpModelsToDisk(geminiDir, input.acpModels, defaultId);
       this.acpModelsCache = {
         accountId: id,
         expiresAt: Date.now() + ACP_MODELS_CACHE_TTL_MS,
@@ -671,7 +427,7 @@ export class AntigravityLiveService {
 
   public removeAccount(accountId: string): boolean {
     if (!this.db) return false;
-    const { accounts } = this.getStudioRecords();
+    const { accounts } = readAntigravityStudioRecords(this.db);
     const target = accounts.find((a) => a.id === accountId);
     if (!target) return false;
 
@@ -695,7 +451,7 @@ export class AntigravityLiveService {
   }
 
   public requestSafeRemoveAccount(accountId: string, onFinalized?: () => void, timeoutMs?: number): SafeAccountRemovalResult {
-    const { accounts, poolOverride } = this.getStudioRecords();
+    const { accounts, poolOverride } = readAntigravityStudioRecords(this.db);
     const { contas, pool } = buildPoolSnapshotsForStudioRecords("gemini", accounts, poolOverride);
     const result = executeSafeAccountRemoval({
       provedor: "gemini",
@@ -711,7 +467,6 @@ export class AntigravityLiveService {
     return result;
   }
 
-
   public async executeCodeAssistGenerate(input: CodeAssistGenerateInput): Promise<CodeAssistGenerateOutput> {
     return await executeAntigravityCodeAssistGenerate(
       {
@@ -719,7 +474,7 @@ export class AntigravityLiveService {
         fetchImpl: this.fetchImpl,
         acpService: this.acpService,
         getLiveSnapshot: (forceRefresh) => this.getLiveSnapshot(forceRefresh),
-        discoverStudioTokenEntries: () => this.discoverStudioTokenEntries(),
+        discoverStudioTokenEntries: () => discoverAntigravityTokenEntries(this.db),
         clearSnapshotCache: () => {
           this.snapshotCache = null;
         },
@@ -729,9 +484,9 @@ export class AntigravityLiveService {
   }
 
   public getLocalFallbackSnapshot(): AntigravityLiveSnapshot {
-    const { accounts, poolOverride } = this.getStudioRecords();
+    const { accounts, poolOverride } = readAntigravityStudioRecords(this.db);
     const { contas, pool } = buildPoolSnapshotsForStudioRecords("gemini", accounts, poolOverride);
-    const cached = this.loadLastSnapshotCache();
+    const cached = readAntigravityLastSnapshotCache(this.db);
     return {
       contas: hydrateFallbackAccountsWithCachedQuotas(contas, cached?.contas),
       pool,

@@ -1,4 +1,4 @@
-import { useState, type TouchEvent } from "react";
+import { useEffect, useState, type TouchEvent } from "react";
 import type { EditorialSlideItem, TarefaRegistro } from "@criativo/contracts";
 import {
   Bookmark,
@@ -11,17 +11,96 @@ import {
   MessageCircle,
   Send,
 } from "lucide-react";
+import { resolveActiveServerUrl } from "../../services/http-client";
 import { CarouselStoriesStudioEditor } from "../social-studio/CarouselStoriesStudioEditor";
+import {
+  isStoryTask,
+  isVisualMediaRef,
+  resolveValidatedPreviewCaption,
+  taskHasPublishableMedia,
+} from "./caption-validation";
 
 interface InstagramMobilePreviewProps {
   tarefa: TarefaRegistro | null;
+  brandHandle?: string | null;
+  brandName?: string | null;
+  brandAvatarUrl?: string | null;
 }
 
-export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) {
+function normalizePreviewMediaUrl(raw: string): string {
+  const clean = raw.trim();
+  if (!clean) return clean;
+  if (
+    /^(https?:|data:|blob:)/i.test(clean) ||
+    clean.startsWith("/api/") ||
+    clean.startsWith("/public-media/")
+  ) {
+    return clean.startsWith("/") ? resolveActiveServerUrl(clean) : clean;
+  }
+  return resolveActiveServerUrl(`/api/arquivos/raw?path=${encodeURIComponent(clean)}`);
+}
+
+function extractPreviewMediaList(tarefa: TarefaRegistro): string[] {
+  const resultado = (tarefa.resultado ?? {}) as Record<string, unknown>;
+  const payload = (tarefa.payload ?? {}) as Record<string, unknown>;
+  const rawList: string[] = [];
+  const pushUnique = (val: unknown) => {
+    if (!isVisualMediaRef(val)) return;
+    const norm = normalizePreviewMediaUrl(String(val));
+    if (norm && !rawList.includes(norm)) {
+      rawList.push(norm);
+    }
+  };
+
+  if (Array.isArray(resultado.previews)) {
+    for (const item of resultado.previews) pushUnique(item);
+  }
+  for (const key of ["arte_url", "preview_url", "imagem_caminho", "caminho_relativo", "url"]) {
+    pushUnique(resultado[key]);
+  }
+  if (Array.isArray(resultado.media_urls)) {
+    for (const item of resultado.media_urls) pushUnique(item);
+  }
+  if (Array.isArray(payload.media_urls)) {
+    for (const item of payload.media_urls) pushUnique(item);
+  }
+  for (const key of ["arte_url", "preview_url", "imagem_caminho", "caminho_relativo"]) {
+    pushUnique(payload[key]);
+  }
+  if (Array.isArray(resultado.anexos)) {
+    for (const item of resultado.anexos) {
+      if (item && typeof item === "object") {
+        const obj = item as Record<string, unknown>;
+        const mime = typeof obj.mime_type === "string" ? obj.mime_type.toLowerCase() : "";
+        const ref = obj.url ?? obj.caminho_relativo;
+        if (
+          typeof ref === "string" &&
+          (mime.startsWith("image/") || mime.startsWith("video/") || isVisualMediaRef(ref))
+        ) {
+          pushUnique(ref);
+        }
+      }
+    }
+  }
+  return rawList.slice(0, 10);
+}
+
+export function InstagramMobilePreview({
+  tarefa,
+  brandHandle,
+  brandName,
+  brandAvatarUrl,
+}: InstagramMobilePreviewProps) {
   const [slideIndex, setSlideIndex] = useState(0);
   const [captionExpanded, setCaptionExpanded] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [visualEditorOpen, setVisualEditorOpen] = useState(false);
+  const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setSlideIndex(0);
+    setBrokenUrls({});
+  }, [tarefa?.tarefa_id]);
 
   if (!tarefa) {
     return (
@@ -34,15 +113,40 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
     );
   }
 
-  const rawPreviews = Array.isArray(tarefa.resultado?.previews)
-    ? (tarefa.resultado?.previews as string[]).slice(0, 10)
-    : [];
+  const rawPreviews = extractPreviewMediaList(tarefa);
+  const resultado = (tarefa.resultado ?? {}) as Record<string, unknown>;
+  const { caption: validatedCaption } = resolveValidatedPreviewCaption(tarefa);
+  const requiresCaption = taskHasPublishableMedia(tarefa) && !isStoryTask(tarefa);
+  const hasValidCaption = Boolean(validatedCaption);
   const copyText =
-    typeof tarefa.resultado?.copy === "string"
-      ? tarefa.resultado.copy
-      : typeof tarefa.resultado?.texto === "string"
-      ? tarefa.resultado.texto
-      : "Legenda gerada pelos Criativos especialistas para publicação.";
+    validatedCaption ??
+    (requiresCaption
+      ? "Sem legenda pronta para publicação — gere com o Copywriter ou escreva abaixo antes de publicar."
+      : "Visualização pronta para revisão.");
+
+  const rawHandleCandidate =
+    brandHandle?.trim() ||
+    (typeof resultado.brand_handle === "string" ? resultado.brand_handle.trim() : "") ||
+    "@SEU_PERFIL";
+  const resolvedHandle = rawHandleCandidate.startsWith("@")
+    ? rawHandleCandidate
+    : `@${rawHandleCandidate}`;
+  const resolvedBrandName =
+    brandName?.trim() ||
+    (typeof resultado.brand_name === "string" ? resultado.brand_name.trim() : "") ||
+    "[NOME_DA_MARCA]";
+  const resolvedAvatarUrl =
+    brandAvatarUrl?.trim() ||
+    (typeof resultado.brand_avatar_url === "string" ? resultado.brand_avatar_url.trim() : "") ||
+    null;
+  const brandInitials = resolvedBrandName.startsWith("[")
+    ? "IG"
+    : resolvedBrandName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase() ?? "")
+        .join("") || "IG";
 
   const totalSlides = Math.max(1, rawPreviews.length);
   const activeSlide = Math.min(slideIndex, totalSlides - 1);
@@ -74,12 +178,20 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
       {/* Cabeçalho estilo Instagram */}
       <div className="flex items-center justify-between border-b border-studio px-3 py-2.5">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-tr from-[#31CF76] via-[#42A0FF] to-[#D97757] text-[10px] font-bold text-white">
-            IG
-          </div>
+          {resolvedAvatarUrl ? (
+            <img
+              src={resolvedAvatarUrl}
+              alt={resolvedBrandName}
+              className="h-8 w-8 rounded-full object-cover bg-studio-surface border border-studio-strong shrink-0"
+            />
+          ) : (
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-[#31CF76] via-[#42A0FF] to-[#D97757] text-[10px] font-bold text-white shrink-0">
+              {brandInitials}
+            </div>
+          )}
           <div>
-            <p className="text-xs font-semibold text-studio-primary">@SEU_PERFIL</p>
-            <p className="text-[10px] text-studio-muted">[NOME_DA_MARCA] • Prévia</p>
+            <p className="text-xs font-semibold text-studio-primary">{resolvedHandle}</p>
+            <p className="text-[10px] text-studio-muted">{resolvedBrandName} • Prévia</p>
           </div>
         </div>
         <span className="rounded-md bg-studio-surface border border-studio-strong px-1.5 py-0.5 font-mono text-[10px] text-studio-secondary">
@@ -95,7 +207,7 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
           isReels ? "aspect-[9/16] max-h-[420px]" : "aspect-[4/5]"
         }`}
       >
-        {activeMedia ? (
+        {activeMedia && !brokenUrls[activeMedia] ? (
           isReels ? (
             <video
               src={activeMedia}
@@ -107,6 +219,9 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
             <img
               src={activeMedia}
               alt={`Lâmina ${activeSlide + 1}`}
+              onError={() =>
+                setBrokenUrls((prev) => ({ ...prev, [activeMedia]: true }))
+              }
               className="h-full w-full object-cover"
             />
           )
@@ -119,7 +234,9 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
             )}
             <p className="text-xs font-medium text-studio-primary">{tarefa.titulo}</p>
             <p className="text-[11px]">
-              Prévia estruturada ({tarefa.tipo}) • {tarefa.status}
+              {activeMedia && brokenUrls[activeMedia]
+                ? "Prévia indisponível (arquivo movido ou não encontrado)"
+                : `Prévia estruturada (${tarefa.tipo}) • ${tarefa.status}`}
             </p>
           </div>
         )}
@@ -177,11 +294,18 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
 
       {/* Legenda expansível + botão para Editor Visual 4:5 / Safe Zones */}
       <div className="px-3 pb-3 text-xs text-studio-secondary">
-        <p className={captionExpanded ? "whitespace-pre-wrap" : "line-clamp-3"}>
-          <span className="mr-1 font-semibold text-studio-primary">[@SEU_PERFIL]</span>
-          {copyText}
-        </p>
-        {copyText.length > 110 && (
+        {hasValidCaption || !requiresCaption ? (
+          <p className={captionExpanded ? "whitespace-pre-wrap" : "line-clamp-3"}>
+            <span className="mr-1 font-semibold text-studio-primary">{resolvedHandle}</span>
+            {copyText}
+          </p>
+        ) : (
+          <p className="rounded-lg border border-studio-warning/35 bg-studio-warning/10 px-2.5 py-2 text-[11.5px] leading-snug text-studio-warning">
+            <span className="mr-1 font-semibold">{resolvedHandle}</span>
+            {copyText}
+          </p>
+        )}
+        {hasValidCaption && copyText.length > 110 && (
           <button
             type="button"
             onClick={() => setCaptionExpanded((prev) => !prev)}
@@ -214,7 +338,7 @@ export function InstagramMobilePreview({ tarefa }: InstagramMobilePreviewProps) 
               ordem: idx,
             })
           )}
-          initialCaption={copyText}
+          initialCaption={validatedCaption ?? ""}
         />
       )}
     </div>

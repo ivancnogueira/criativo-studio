@@ -71,8 +71,10 @@ describe("Fase 59 — UI Dinâmica de Licenças, Downgrade Não-Destrutivo & Por
     assert.match(html, /5 do plano base \+ 2 extras = 7 servidores unificados/);
     assert.match(html, /\(1 pausado\(s\)\)/);
     assert.match(html, /Licença migrada automaticamente/);
-    assert.match(html, /CRIA-IND-1111-2222-3333/);
-    assert.match(html, /CRIA-AG05-4444-5555-9999/);
+    assert.match(html, /CRIA-IND-••••-3333/);
+    assert.match(html, /CRIA-AG05-••••-9999/);
+    assert.equal(html.includes("CRIA-IND-1111-2222-3333"), false);
+    assert.equal(html.includes("CRIA-AG05-4444-5555-9999"), false);
     assert.match(html, /Sincronizar licença \/ Verificar upgrades/);
   });
 

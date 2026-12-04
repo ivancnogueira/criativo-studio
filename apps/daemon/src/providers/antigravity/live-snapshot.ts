@@ -105,29 +105,16 @@ export async function computeAntigravityLiveSnapshot(
         let plano: string | null = cachedAccount?.plano ?? null;
 
         const fetchLiveQuotaAndModels = async (tokenToUse: string) => {
-          const loadBody = {
-            metadata: {
-              ideType: "ANTIGRAVITY",
-              platform:
-                process.platform === "win32"
-                  ? "WINDOWS"
-                  : process.platform === "darwin"
-                    ? "MACOS"
-                    : "LINUX",
-              pluginType: "GEMINI",
-            },
-          };
-
           let codeAssistInfo = await callCodeAssistEndpoint<{
             cloudaicompanionProject?: string;
             currentTier?: { name?: string };
-          }>(ctx.fetchImpl, CODE_ASSIST_URL, "loadCodeAssist", tokenToUse, loadBody).catch(() => null);
+          }>(ctx.fetchImpl, CODE_ASSIST_URL, "loadCodeAssist", tokenToUse, {}).catch(() => null);
 
           if (!codeAssistInfo?.cloudaicompanionProject) {
             const dailyLoad = await callCodeAssistEndpoint<{
               cloudaicompanionProject?: string;
               currentTier?: { name?: string };
-            }>(ctx.fetchImpl, DAILY_CODE_ASSIST_URL, "loadCodeAssist", tokenToUse, loadBody).catch(() => null);
+            }>(ctx.fetchImpl, DAILY_CODE_ASSIST_URL, "loadCodeAssist", tokenToUse, {}).catch(() => null);
             if (dailyLoad?.cloudaicompanionProject || !codeAssistInfo) {
               codeAssistInfo = dailyLoad;
             }
@@ -351,7 +338,18 @@ export async function computeAntigravityLiveSnapshot(
       conta_em_uso: poolOverride?.conta_em_uso ?? null,
       estrategia,
     };
+    const explicitSelected = poolOverride?.conta_em_uso
+      ? contas.find(
+          (c) =>
+            c.id === poolOverride.conta_em_uso &&
+            c.estado === "conectado" &&
+            c.token_valido !== false &&
+            !c.removendo &&
+            !excluidas.includes(c.id),
+        )
+      : undefined;
     const contaElegivel =
+      explicitSelected ??
       selectPoolAccount(contas, draftPool, poolOverride?.conta_em_uso, {
         activeTurnsByAccount: accountTurnCoordinator.getActiveTurnsMap("gemini"),
         drainingAccountIds: accountTurnCoordinator.getDrainingAccountIds("gemini"),

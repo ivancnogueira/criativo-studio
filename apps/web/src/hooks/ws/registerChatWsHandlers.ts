@@ -1,3 +1,4 @@
+import type { TaskAsyncOperationState } from "@criativo/contracts";
 import {
   daemonApi,
   getActiveServerId,
@@ -86,6 +87,45 @@ export function registerChatWsHandlers(
       setSelectedTaskId(evt.tarefa_id);
       void daemonApi.listTasks().then(setTarefas);
     });
+    const lastNotifiedTaskOpKey = new Map<string, string>();
+    const unsubTaskUpdated = ws.on("task:updated", (evt) => {
+      const updated = evt.tarefa;
+      setTarefas((prev) =>
+        prev.some((t) => t.tarefa_id === updated.tarefa_id)
+          ? prev.map((t) => (t.tarefa_id === updated.tarefa_id ? updated : t))
+          : [updated, ...prev],
+      );
+      const resObj = (updated.resultado ?? {}) as Record<string, unknown>;
+      const op = resObj.operacao_ativa as TaskAsyncOperationState | undefined;
+      if (op && (op.status === "concluido" || op.status === "falha")) {
+        const dedupKey = `${updated.tarefa_id}:${op.tipo}:${op.status}:${op.concluido_em ?? op.atualizado_em}`;
+        if (lastNotifiedTaskOpKey.get(updated.tarefa_id) === dedupKey) return;
+        lastNotifiedTaskOpKey.set(updated.tarefa_id, dedupKey);
+        const titulo = updated.titulo || "Entrega";
+        const resumo =
+          op.status === "concluido"
+            ? op.tipo === "publicar_instagram"
+              ? `Publicado no Instagram: ${titulo}`
+              : `Legenda pronta para "${titulo}".`
+            : op.erro || op.mensagem;
+        setRoutineNotifications((prev) => [
+          ...prev.slice(-3),
+          {
+            id: `task-op-${dedupKey}`,
+            rotina_nome:
+              op.status === "concluido"
+                ? op.tipo === "publicar_instagram"
+                  ? "Publicação concluída"
+                  : "Legenda gerada"
+                : op.tipo === "publicar_instagram"
+                  ? "Falha ao publicar"
+                  : "Falha na legenda",
+            resumo,
+            owner_id: updated.agente_id ?? "designer_post",
+          },
+        ]);
+      }
+    });
     const unsubCompleted = ws.on("task:completed", () => {
       void daemonApi.listTasks().then(setTarefas);
       void daemonApi.getProvidersUsage().then(setUso);
@@ -103,6 +143,17 @@ export function registerChatWsHandlers(
           ...prev,
           [evt.canal_id]: mergeUniqueMessages(prev[evt.canal_id] ?? [], [evt.mensagem]),
         }));
+        const isIntermediate = Boolean(
+          (evt.mensagem.metadados as Record<string, unknown> | undefined)?.intermediaria
+        );
+        if ((evt.mensagem.autor === "agente" || evt.mensagem.autor === "sistema") && !isIntermediate) {
+          setLiveRunByChat((prev) => {
+            if (!prev[evt.canal_id]) return prev;
+            const copy = { ...prev };
+            delete copy[evt.canal_id];
+            return copy;
+          });
+        }
         return;
       }
       if (evt.mensagem.thread_id && !evt.mensagem.thread_id.startsWith("main:")) {
@@ -122,16 +173,23 @@ export function registerChatWsHandlers(
           [evt.canal_id]: mergeUniqueMessages(cleaned, [evt.mensagem]),
         };
       });
-      if (evt.mensagem.autor === "agente") {
+      if (
+        evt.mensagem.autor === "agente" ||
+        evt.mensagem.autor === "sistema"
+      ) {
         const isIntermediate = Boolean(
           (evt.mensagem.metadados as Record<string, unknown> | undefined)?.intermediaria
         );
         setLiveRunByChat((prev) => {
-          if (!prev[evt.canal_id]) return prev;
+          const cur = prev[evt.canal_id];
+          if (!cur) return prev;
+          if (evt.mensagem.autor === "sistema" && !cur.isRoutine) {
+            return prev;
+          }
           if (isIntermediate) {
             return {
               ...prev,
-              [evt.canal_id]: { ...prev[evt.canal_id], streamingText: "" },
+              [evt.canal_id]: { ...cur, streamingText: "" },
             };
           }
           const copy = { ...prev };
@@ -161,6 +219,15 @@ export function registerChatWsHandlers(
           statusText: evt.mensagem_status ?? "Processando...",
           steps: [],
           streamingText: "",
+          ...(evt.origem === "rotina"
+            ? {
+                isRoutine: true,
+                routineId: evt.rotina_id ?? null,
+                routineExecutionId: evt.rotina_execucao_id ?? null,
+                routineName: evt.rotina_nome ?? null,
+                targetCanalId: evt.canal_id,
+              }
+            : {}),
         };
         const baseSteps = agentChanged ? [] : existing.steps;
         let nextSteps = baseSteps;
@@ -181,6 +248,11 @@ export function registerChatWsHandlers(
             agenteNome: evt.agente_id ? matchedAgentName : existing.agenteNome,
             statusText: evt.mensagem_status ?? existing.statusText,
             steps: nextSteps,
+            isRoutine: evt.origem === "rotina" ? true : existing.isRoutine,
+            routineId: evt.rotina_id ?? existing.routineId,
+            routineExecutionId: evt.rotina_execucao_id ?? existing.routineExecutionId,
+            routineName: evt.rotina_nome ?? existing.routineName,
+            targetCanalId: evt.canal_id,
             streamingText: agentChanged
               ? evt.delta ?? ""
               : evt.delta
@@ -256,9 +328,50 @@ export function registerChatWsHandlers(
       setRoutinesRefreshNonce((n) => n + 1);
       void refreshRoutineCounts();
     });
-    const unsubRoutineRunUpdated = ws.on("routine:run_updated", () => {
+    const unsubRoutineRunUpdated = ws.on("routine:run_updated", (evt) => {
       setRoutinesRefreshNonce((n) => n + 1);
       setFlowRefreshNonce((n) => n + 1);
+      const canalTarget = evt.target_canal_id;
+      if (canalTarget) {
+        if (evt.status === "running" || evt.status === "queued") {
+          setLiveRunByChat((prev) => {
+            if (prev[canalTarget]) return prev;
+            const agId = evt.owner_kind === "agente" ? evt.owner_id : null;
+            const agNome =
+              (agId && agentes.find((a) => a.agente_id === agId)?.nome) || "Agente";
+            return {
+              ...prev,
+              [canalTarget]: {
+                agenteId: agId,
+                agenteNome: agNome,
+                startedAt: Date.now(),
+                statusText: evt.rotina_nome
+                  ? `Executando rotina: ${evt.rotina_nome}`
+                  : "Executando rotina...",
+                steps: [],
+                streamingText: "",
+                isRoutine: true,
+                routineId: evt.rotina_id,
+                routineExecutionId: evt.execucao_id,
+                routineName: evt.rotina_nome ?? null,
+                targetCanalId: canalTarget,
+              },
+            };
+          });
+        } else if (
+          evt.status === "succeeded" ||
+          evt.status === "failed" ||
+          evt.status === "cancelled" ||
+          evt.status === "interrupted"
+        ) {
+          setLiveRunByChat((prev) => {
+            if (!prev[canalTarget]) return prev;
+            const copy = { ...prev };
+            delete copy[canalTarget];
+            return copy;
+          });
+        }
+      }
     });
     const unsubRoutineWebhook = ws.on("routine:webhook_received", () => {
       setRoutinesRefreshNonce((n) => n + 1);
@@ -417,6 +530,7 @@ export function registerChatWsHandlers(
     unsubStep();
     unsubThought();
     unsubApproval();
+    unsubTaskUpdated();
     unsubCompleted();
     unsubFailed();
     unsubWa();

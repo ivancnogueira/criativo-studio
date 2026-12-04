@@ -901,6 +901,16 @@ describe("Fase 14 — Aprendizado Autônomo, Shared Tables SQL, Generative UI, B
       multiSend.entregas.find((e) => e.para_agente_id === "designer_carrossel")?.queuedBecause,
       "recipient-queues",
     );
+    // Enquanto ambos destinatários estão ocupados, o mailbox retém as mensagens até drainMailboxForAgent
+    assert.equal(queuedIds.length, 0);
+    await runtime.handoffBus.drainMailboxForAgent(
+      "copywriter",
+      customSendServices.onDispatchQueuedInterAgent,
+    );
+    await runtime.handoffBus.drainMailboxForAgent(
+      "designer_carrossel",
+      customSendServices.onDispatchQueuedInterAgent,
+    );
     assert.equal(queuedIds.length, 2);
 
     // Quando expectsReply === false e o destinatário está ocupado em política 'steer', entrega via steered

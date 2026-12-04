@@ -307,7 +307,7 @@ export class AgentThreadStore {
             `
             SELECT COUNT(*) AS total
             FROM projecao_agente_threads
-            WHERE agente_id = ? AND arquivada_em IS NULL;
+            WHERE agente_id = ? AND arquivada_em IS NULL AND rotina_id IS NULL;
           `,
           )
           .get(current.agente_id) as { total: number };

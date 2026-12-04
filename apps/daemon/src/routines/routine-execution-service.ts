@@ -1,16 +1,19 @@
-import { randomUUID } from "node:crypto";
 import type { AgentRoutine, RoutineRun } from "@criativo/contracts";
 import type { CriativoDatabase } from "../database/client.ts";
 import type { ProviderConnectionService } from "../providers/provider-connection-service.ts";
 import type { FifoQueueManager } from "../queue/fifo-queue.ts";
 import type { WebSocketHub } from "../server/websocket-hub.ts";
-import {
-  collapseMissedOccurrences,
-  computeNextRoutineOccurrence,
-} from "./routine-schedule-calc.ts";
+import { collapseMissedOccurrences, computeNextRoutineOccurrence } from "./routine-schedule-calc.ts";
 import type { RoutineResultDispatcher } from "./routine-result-dispatcher.ts";
 import type { RoutineStore } from "./routine-store.ts";
 import type { RoutineTimer } from "./routine-timer.ts";
+import {
+  broadcastRoutineRunUpdated,
+  ensureRoutineSubthreadRow,
+  finalizeRoutineTaskOutcome,
+  isRoutineAgentUsageLimited,
+  resolveRoutineTargetChatCanalId,
+} from "./routine-execution-helpers.ts";
 
 export interface RoutineExecutionServiceOptions {
   db: CriativoDatabase;
@@ -63,47 +66,16 @@ export class RoutineExecutionService {
   }
 
   public resolveTargetChatCanalId(routine: AgentRoutine): string {
-    if (routine.run_in === "side_thread") {
-      return `rotina:${routine.rotina_id}`;
-    }
-    if (routine.owner_kind === "canal") {
-      return routine.owner_id;
-    }
-    return `agente:${routine.owner_id}`;
+    return resolveRoutineTargetChatCanalId(routine);
   }
 
   public async isProviderUsageLimited(agentId: string): Promise<boolean> {
-    if (this.usageLimitedHook) {
-      return await this.usageLimitedHook(agentId);
-    }
-
-    try {
-      const agRow = this.db.connection
-        .prepare(`SELECT modelo_padrao FROM projecao_agentes WHERE agente_id = ? LIMIT 1;`)
-        .get(agentId) as { modelo_padrao?: string } | undefined;
-
-      const modelo = (agRow?.modelo_padrao ?? "").toLowerCase();
-      const targetProvider = modelo.includes("claude")
-        ? "claude"
-        : modelo.includes("gpt") || modelo.startsWith("o")
-          ? "openai"
-          : "gemini";
-
-      const snap = await this.providerConnection.getUsageSnapshot(false);
-      const accounts = (snap.contas ?? []).filter((c) => c.provedor === targetProvider);
-      if (accounts.length === 0) return false;
-
-      const allExhausted = accounts.every((acc) =>
-        acc.grupos_cota.some(
-          (g) =>
-            (g.janela_5h && g.janela_5h.restante_percentual <= 0) ||
-            (g.janela_semanal && g.janela_semanal.restante_percentual <= 0)
-        )
-      );
-      return allExhausted;
-    } catch {
-      return false;
-    }
+    return await isRoutineAgentUsageLimited({
+      db: this.db,
+      providerConnection: this.providerConnection,
+      agentId,
+      usageLimitedHook: this.usageLimitedHook,
+    });
   }
 
   public async skipMissed(now = new Date()): Promise<number> {
@@ -229,6 +201,8 @@ export class RoutineExecutionService {
             owner_id: routine.owner_id,
             status: "cancelled",
             silenciada: false,
+            target_canal_id: this.resolveTargetChatCanalId(routine),
+            rotina_nome: routine.nome,
           });
         }
         continue;
@@ -240,7 +214,7 @@ export class RoutineExecutionService {
       }
 
       const targetCanalId = this.resolveTargetChatCanalId(routine);
-      const threadId = routine.run_in === "side_thread" ? targetCanalId : null;
+      const threadId = this.ensureRoutineSubthread(routine) ?? (routine.run_in === "side_thread" ? targetCanalId : null);
 
       const exec = this.routineStore.createRun({
         rotina_id: routine.rotina_id,
@@ -300,6 +274,8 @@ export class RoutineExecutionService {
         owner_id: routine.owner_id,
         status: "queued",
         silenciada: false,
+        target_canal_id: targetCanalId,
+        rotina_nome: routine.nome,
       });
 
       if (isOnce) {
@@ -313,6 +289,42 @@ export class RoutineExecutionService {
     }
 
     return createdExecIds;
+  }
+
+  public ensureRoutineSubthread(routine: AgentRoutine): string | null {
+    return ensureRoutineSubthreadRow(this.db, this.wsHub, routine);
+  }
+
+  public reconcileStaleOpenRuns(): number {
+    const openRuns = this.routineStore.listOpenRuns();
+    let reconciled = 0;
+    for (const run of openRuns) {
+      if (!run.tarefa_id) continue;
+      const task = this.queue.getTask(run.tarefa_id);
+      if (!task || task.status === "falha" || task.status === "cancelado" || task.status === "concluido") {
+        const nextStatus = task?.status === "concluido" ? "succeeded" : task?.status === "cancelado" ? "cancelled" : "failed";
+        const errMsg = task?.erro_detalhes ?? (nextStatus === "cancelled" ? "Execução encerrada." : "Execução encerrada fora do ciclo.");
+        const updated = this.routineStore.updateRun(run.execucao_id, {
+          status: nextStatus,
+          ...(nextStatus !== "succeeded" ? { erro: errMsg } : {}),
+        });
+        if (updated) {
+          reconciled += 1;
+          const routine = this.routineStore.getById(run.rotina_id);
+          this.wsHub.broadcast("routine:run_updated", {
+            rotina_id: run.rotina_id,
+            execucao_id: updated.execucao_id,
+            owner_kind: run.owner_kind,
+            owner_id: run.owner_id,
+            status: nextStatus,
+            silenciada: updated.silenciada,
+            target_canal_id: routine ? this.resolveTargetChatCanalId(routine) : `agente:${run.owner_id}`,
+            rotina_nome: routine?.nome ?? run.rotina_nome ?? null,
+          });
+        }
+      }
+    }
+    return reconciled;
   }
 
   public enqueueManualRun(params: {
@@ -329,7 +341,7 @@ export class RoutineExecutionService {
     const agoraIso = new Date().toISOString();
     const instrucaoEfetiva = (params.instrucaoOverride ?? routine.instrucao).trim();
     const targetCanalId = this.resolveTargetChatCanalId(routine);
-    const threadId = routine.run_in === "side_thread" ? targetCanalId : null;
+    const threadId = this.ensureRoutineSubthread(routine) ?? (routine.run_in === "side_thread" ? targetCanalId : null);
 
     const exec = this.routineStore.createRun({
       rotina_id: routine.rotina_id,
@@ -385,6 +397,8 @@ export class RoutineExecutionService {
       owner_id: routine.owner_id,
       status: "queued",
       silenciada: false,
+      target_canal_id: targetCanalId,
+      rotina_nome: routine.nome,
     });
 
     return updated;
@@ -393,6 +407,8 @@ export class RoutineExecutionService {
   public markExecutionRunning(execucaoId: string): RoutineRun | null {
     const exec = this.routineStore.updateRun(execucaoId, { status: "running" });
     if (exec) {
+      const routine = this.routineStore.getById(exec.rotina_id);
+      const targetCanalId = routine ? this.resolveTargetChatCanalId(routine) : null;
       this.wsHub.broadcast("routine:run_updated", {
         rotina_id: exec.rotina_id,
         execucao_id: exec.execucao_id,
@@ -400,6 +416,8 @@ export class RoutineExecutionService {
         owner_id: exec.owner_id,
         status: "running",
         silenciada: exec.silenciada,
+        target_canal_id: targetCanalId,
+        rotina_nome: routine?.nome ?? exec.rotina_nome ?? null,
       });
     }
     return exec;
@@ -422,71 +440,20 @@ export class RoutineExecutionService {
     });
 
     if (updated) {
-      this.wsHub.broadcast("routine:run_updated", {
+      const routine = this.routineStore.getById(updated.rotina_id);
+      const targetCanalId = routine ? this.resolveTargetChatCanalId(routine) : null;
+      broadcastRoutineRunUpdated(this.wsHub, {
         rotina_id: updated.rotina_id,
         execucao_id: updated.execucao_id,
         owner_kind: updated.owner_kind,
         owner_id: updated.owner_id,
         status: "cancelled",
         silenciada: updated.silenciada,
+        target_canal_id: targetCanalId,
+        rotina_nome: routine?.nome ?? updated.rotina_nome ?? null,
       });
     }
     return updated;
-  }
-
-  private recordChatEntry(params: {
-    canalId: string;
-    agenteId: string | null;
-    autor: "agente" | "sistema";
-    autorNome: string;
-    markdown: string;
-    tarefaId: string | null;
-    lida: boolean;
-    broadcast: boolean;
-  }): void {
-    const msgId = `msg-exec-${randomUUID()}`;
-    const agora = new Date().toISOString();
-
-    this.db.connection
-      .prepare(
-        `
-        INSERT INTO projecao_conversas_chat (
-          mensagem_id, canal_id, agente_id, autor, autor_nome,
-          conteudo_markdown, anexos_json, steps_json, tarefa_id, lida, criado_em
-        ) VALUES (?, ?, ?, ?, ?, ?, '[]', '[]', ?, ?, ?);
-      `
-      )
-      .run(
-        msgId,
-        params.canalId,
-        params.agenteId,
-        params.autor,
-        params.autorNome,
-        params.markdown,
-        params.tarefaId,
-        params.lida ? 1 : 0,
-        agora
-      );
-
-    if (params.broadcast) {
-      this.wsHub.broadcast("chat:message", {
-        canal_id: params.canalId,
-        agente_id: params.agenteId,
-        mensagem: {
-          mensagem_id: msgId,
-          canal_id: params.canalId,
-          agente_id: params.agenteId,
-          autor: params.autor,
-          autor_nome: params.autorNome,
-          conteudo_markdown: params.markdown,
-          anexos: [],
-          steps: [],
-          tarefa_id: params.tarefaId,
-          lida: params.lida,
-          criado_em: agora,
-        },
-      });
-    }
   }
 
   public async completeRoutineTaskExecution(params: {
@@ -502,134 +469,32 @@ export class RoutineExecutionService {
     if (!exec || !routine) return null;
 
     const targetCanalId = this.resolveTargetChatCanalId(routine);
+    const routineThreadId = this.ensureRoutineSubthread(routine);
     const trimmedText = (params.finalText ?? "").trim();
     const isFallbackSilent = SILENT_FALLBACK_MARKERS.has(trimmedText.toLowerCase());
     const silentEligible =
       exec.run_kind === "scheduled" ||
       exec.run_source === "webhook" ||
       exec.run_source === "script";
-
-    const hasFailure = Boolean(params.failureReason || params.erro);
-    if (hasFailure) {
-      const failureMsg = params.failureReason || params.erro || "Falha na execução da rotina.";
-      const updated = this.routineStore.updateRun(exec.execucao_id, {
-        status: "failed",
-        silenciada: false,
-        erro: failureMsg,
-        resultado_resumo: trimmedText ? trimmedText.slice(0, 1200) : null,
-      });
-
-      this.recordChatEntry({
-        canalId: targetCanalId,
-        agenteId: routine.owner_kind === "agente" ? routine.owner_id : null,
-        autor: "sistema",
-        autorNome: routine.nome,
-        markdown: `⚠️ **Rotina "${routine.nome}" falhou:** ${failureMsg}`,
-        tarefaId: exec.tarefa_id ?? null,
-        lida: routine.run_in === "side_thread",
-        broadcast: routine.run_in !== "side_thread",
-      });
-
-      if (updated) {
-        this.wsHub.broadcast("routine:run_updated", {
-          rotina_id: routine.rotina_id,
-          execucao_id: updated.execucao_id,
-          owner_kind: routine.owner_kind,
-          owner_id: routine.owner_id,
-          status: "failed",
-          silenciada: false,
-        });
-      }
-      await this.onRunSettled?.(exec.execucao_id);
-      return updated;
-    }
-
+    const failureMsg =
+      params.failureReason || params.erro ? params.failureReason || params.erro || "Falha na execução da rotina." : null;
     const isSilenced =
-      silentEligible &&
-      (params.noUpdateCalled || isFallbackSilent) &&
-      params.artifacts.length === 0;
+      !failureMsg && silentEligible && (params.noUpdateCalled || isFallbackSilent) && params.artifacts.length === 0;
 
-    if (isSilenced) {
-      const updated = this.routineStore.updateRun(exec.execucao_id, {
-        status: "succeeded",
-        silenciada: true,
-        erro: null,
-        resultado_resumo: null,
-      });
-
-      this.recordChatEntry({
-        canalId: targetCanalId,
-        agenteId: routine.owner_kind === "agente" ? routine.owner_id : null,
-        autor: "sistema",
-        autorNome: routine.nome,
-        markdown: `• Rotina "${routine.nome}" verificada sem novidades.`,
-        tarefaId: exec.tarefa_id ?? null,
-        lida: true,
-        broadcast: false,
-      });
-
-      await this.dispatcher.dispatchDelivery({
-        execucao: updated ?? exec,
-        routine,
-        contentText: "",
-        artifacts: [],
-        silenced: true,
-      });
-
-      if (updated) {
-        this.wsHub.broadcast("routine:run_updated", {
-          rotina_id: routine.rotina_id,
-          execucao_id: updated.execucao_id,
-          owner_kind: routine.owner_kind,
-          owner_id: routine.owner_id,
-          status: "succeeded",
-          silenciada: true,
-        });
-      }
-      await this.onRunSettled?.(exec.execucao_id);
-      return updated;
-    }
-
-    const resumo = trimmedText.slice(0, 1200);
-    const updated = this.routineStore.updateRun(exec.execucao_id, {
-      status: "succeeded",
-      silenciada: false,
-      erro: null,
-      resultado_resumo: resumo,
-    });
-
-    if (trimmedText.length > 0) {
-      this.recordChatEntry({
-        canalId: targetCanalId,
-        agenteId: routine.owner_kind === "agente" ? routine.owner_id : null,
-        autor: "agente",
-        autorNome: routine.nome,
-        markdown: trimmedText,
-        tarefaId: exec.tarefa_id ?? null,
-        lida: routine.run_in === "side_thread",
-        broadcast: routine.run_in !== "side_thread",
-      });
-    }
-
-    await this.dispatcher.dispatchDelivery({
-      execucao: updated ?? exec,
+    return await finalizeRoutineTaskOutcome({
+      db: this.db,
+      routineStore: this.routineStore,
+      dispatcher: this.dispatcher,
+      wsHub: this.wsHub,
+      exec,
       routine,
-      contentText: trimmedText,
+      finalText: params.finalText,
       artifacts: params.artifacts,
-      silenced: false,
+      isSilenced,
+      failureMsg,
+      targetCanalId,
+      routineThreadId,
+      onRunSettled: this.onRunSettled,
     });
-
-    if (updated) {
-      this.wsHub.broadcast("routine:run_updated", {
-        rotina_id: routine.rotina_id,
-        execucao_id: updated.execucao_id,
-        owner_kind: routine.owner_kind,
-        owner_id: routine.owner_id,
-        status: "succeeded",
-        silenciada: false,
-      });
-    }
-    await this.onRunSettled?.(exec.execucao_id);
-    return updated;
   }
 }

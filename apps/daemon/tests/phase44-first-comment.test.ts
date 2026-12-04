@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -25,6 +25,12 @@ test("Caso 1: metaPublishTool com first_comment e first_comment_approved=false p
   const calls: string[] = [];
   const mockFetch: FetchLike = async (url) => {
     calls.push(url);
+    if (url.includes("/container-fc-1")) {
+      return new Response(
+        JSON.stringify({ id: "container-fc-1", status_code: "FINISHED" }),
+        { status: 200 }
+      );
+    }
     if (url.endsWith("/media")) {
       return new Response(JSON.stringify({ id: "container-fc-1" }), { status: 200 });
     }
@@ -34,18 +40,33 @@ test("Caso 1: metaPublishTool com first_comment e first_comment_approved=false p
     return new Response("{}", { status: 404 });
   };
 
-  const result = await metaPublishTool(
-    {
-      media_type: "IMAGE",
-      media_urls: ["/api/arquivos/raw?path=saidas/post.png"],
-      caption: "Post principal [NOME_DA_MARCA]",
-      approved_by_human: true,
-      first_comment: "Acesse [@SEU_PERFIL] #marketing",
-      first_comment_approved: false,
-      first_comment_delay_seconds: 0,
-    },
-    { vault, db, fetchImpl: mockFetch }
-  );
+  const tempWs = mkdtempSync(join(tmpdir(), "crv-p44-fc-"));
+  mkdirSync(join(tempWs, "saidas"), { recursive: true });
+  writeFileSync(join(tempWs, "saidas", "post.png"), Buffer.from("fake-png-fc"));
+
+  let result: Awaited<ReturnType<typeof metaPublishTool>>;
+  try {
+    result = await metaPublishTool(
+      {
+        media_type: "IMAGE",
+        media_urls: ["/api/arquivos/raw?path=saidas/post.png"],
+        caption: "Post principal [NOME_DA_MARCA]",
+        approved_by_human: true,
+        first_comment: "Acesse [@SEU_PERFIL] #marketing",
+        first_comment_approved: false,
+        first_comment_delay_seconds: 0,
+      },
+      {
+        vault,
+        db,
+        workspaceRoot: tempWs,
+        publicBaseUrl: "https://tunel-demo.criativo.invalid",
+        fetchImpl: mockFetch,
+      }
+    );
+  } finally {
+    rmSync(tempWs, { recursive: true, force: true });
+  }
 
   assert.equal(result.published, true);
   assert.equal(result.media_id, "media-fc-9001");

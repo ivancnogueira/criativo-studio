@@ -1,9 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { resolveStudioPaths } from "../src/config/app-paths.ts";
 import type { LicenseClientService } from "../src/license/license-service.ts";
 import { modelSupportsImageCodex } from "../src/providers/cli-oauth/codex-models-http.ts";
@@ -13,7 +14,10 @@ import {
 } from "../src/providers/codex-standalone-installer.ts";
 import { checkManagedRuntimesUpdateStatus } from "../src/providers/provider-runtime-updater.ts";
 import { AutoUpdateService } from "../src/updater/auto-update-service.ts";
-import { buildWindowsUpdateRelaunchScript } from "../../desktop/src/update-relauncher.ts";
+import {
+  cleanupOldUpdateArtifacts,
+  launchNativeUpdateAndRelaunch,
+} from "../../desktop/src/update-relauncher.ts";
 import { initializeDatabase } from "../src/database/client.ts";
 import { seedDefaultAgents } from "../src/engine/runner/roster-defaults.ts";
 import {
@@ -123,13 +127,56 @@ describe("Subfase 40.10 — Auto-Update com Relaunch, Codex CLI Standalone & Fla
     }
   });
 
-  it("2. buildWindowsUpdateRelaunchScript aguarda PID encerrar, executa instalador /S /currentuser --updated e reabre executável via env vars", () => {
-    const script = buildWindowsUpdateRelaunchScript();
-    assert.match(script, /CRIATIVO_UPDATER_PID/);
-    assert.match(script, /CRIATIVO_UPDATER_INSTALLER/);
-    assert.match(script, /CRIATIVO_UPDATER_EXE/);
-    assert.match(script, /ArgumentList\s+@\('\/S',\s*'\/currentuser',\s*'--updated'\)/);
-    assert.match(script, /Start-Process\s+-FilePath\s+\$exePath/);
+  it("2. launchNativeUpdateAndRelaunch dispara instalador NSIS nativo com --updated --force-run e cleanupOldUpdateArtifacts limpa resquícios", () => {
+    const dir = makeTempDir("crv-p4010-relaunch-");
+    try {
+      const updatesDir = join(dir, "updates");
+      mkdirSync(updatesDir, { recursive: true });
+      const oldInstaller = join(updatesDir, "CriativoOS-Setup-1.2.5.exe");
+      const newInstaller = join(updatesDir, "CriativoOS-Setup-1.2.7.exe");
+      const legacyVbs = join(updatesDir, "apply-update-123.vbs");
+      const partialFile = join(updatesDir, "CriativoOS-Setup-1.2.6.exe.part");
+      writeFileSync(oldInstaller, "old");
+      writeFileSync(newInstaller, "new");
+      writeFileSync(legacyVbs, "vbs");
+      writeFileSync(partialFile, "part");
+
+      const removed = cleanupOldUpdateArtifacts(updatesDir, [], { currentVersion: "1.2.6" });
+      assert.equal(removed, 3);
+      assert.equal(existsSync(oldInstaller), false);
+      assert.equal(existsSync(legacyVbs), false);
+      assert.equal(existsSync(partialFile), false);
+      assert.equal(existsSync(newInstaller), true, "Deve preservar pacote mais recente > currentVersion");
+
+      const spawnCalls: Array<{ cmd: string; args: string[]; hidden?: boolean }> = [];
+      const res = launchNativeUpdateAndRelaunch({
+        platform: "win32",
+        currentPid: 9999,
+        currentExePath: "C:\\Program Files\\CriativoOS\\CriativoOS.exe",
+        artifactPath: newInstaller,
+        version: "1.2.7",
+        logFilePath: join(dir, "updater.log"),
+        spawnImpl: ((cmd: string, args: readonly string[], opts?: { windowsHide?: boolean }) => {
+          spawnCalls.push({ cmd, args: [...args], hidden: opts?.windowsHide });
+          return { pid: 43210, unref() {} } as unknown as ReturnType<typeof import("node:child_process").spawn>;
+        }) as unknown as typeof import("node:child_process").spawn,
+      });
+
+      assert.equal(res.launched, true);
+      assert.equal(res.strategy, "win32_nsis_native");
+      assert.deepEqual(res.args, ["--updated", "--force-run"]);
+      assert.equal(spawnCalls[0]?.cmd, newInstaller);
+      assert.deepEqual(spawnCalls[0]?.args, ["--updated", "--force-run"]);
+      assert.equal(spawnCalls[0]?.hidden, false);
+
+      const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+      const nsh = readFileSync(join(repoRoot, "apps/desktop/build/installer.nsh"), "utf8");
+      assert.match(nsh, /!macro customInstall/);
+      assert.match(nsh, /\$\{if\} \$\{isUpdated\}/);
+      assert.match(nsh, /!insertmacro doStartApp/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("3. installCodexStandaloneBinary baixa binário nativo oficial com SHA-256 sem exigir npm em Windows/macOS/Linux", async () => {

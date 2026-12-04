@@ -17,6 +17,7 @@ export async function installOpenCodeStandaloneBinary(options?: {
   platform?: NodeJS.Platform;
   arch?: string;
   releaseBaseUrl?: string;
+  releasesApiUrl?: string;
   fetchImpl?: typeof fetch;
   extractImpl?: (
     archivePath: string,
@@ -62,14 +63,47 @@ export async function installOpenCodeStandaloneBinary(options?: {
       };
     }
 
+    const fetcher = options?.fetchImpl ?? fetch;
     const baseUrl = (options?.releaseBaseUrl ?? OPENCODE_LATEST_RELEASE_BASE_URL).replace(/\/+$/, "");
+    let downloadUrl = `${baseUrl}/${asset.assetName}`;
+    let explicitVersion: string | null = null;
+
+    if (!options?.releaseBaseUrl && (!options?.fetchImpl || Boolean(options?.releasesApiUrl))) {
+      try {
+        const apiUrl = options?.releasesApiUrl ?? "https://api.github.com/repos/anomalyco/opencode/releases/latest";
+        const metaRes = await fetcher(apiUrl, {
+          headers: {
+            Accept: "application/vnd.github+json",
+            "User-Agent": "CriativoStudio-RuntimeInstaller",
+          },
+          signal: AbortSignal.timeout(Math.min(options?.timeoutMs ?? 15_000, 15_000)),
+        });
+        if (metaRes.ok) {
+          const releaseJson = (await metaRes.json().catch(() => null)) as {
+            tag_name?: string;
+            assets?: Array<{ name?: string; browser_download_url?: string }>;
+          } | null;
+          if (typeof releaseJson?.tag_name === "string" && releaseJson.tag_name.trim()) {
+            explicitVersion = releaseJson.tag_name.trim().replace(/^v/i, "");
+          }
+          const matchedAsset = releaseJson?.assets?.find((a) => a.name === asset.assetName);
+          if (matchedAsset?.browser_download_url) {
+            downloadUrl = matchedAsset.browser_download_url;
+          }
+        }
+      } catch {
+        // Fallback direto para /releases/latest/download/<assetName> caso GitHub API oscile
+      }
+    }
+
     return downloadAndStageStandaloneArchive({
       label: "OpenCode",
       folder: "opencode",
       appDataDir: resolvedAppData,
       platform: options?.platform,
       timeoutMs: options?.timeoutMs,
-      downloadUrl: `${baseUrl}/${asset.assetName}`,
+      downloadUrl,
+      explicitVersion,
       assetName: asset.assetName,
       archFolder: asset.archFolder,
       binName: asset.binName,

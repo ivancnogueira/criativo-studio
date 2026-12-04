@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { McpServidorConfig } from "@criativo/contracts";
 import type { CriativoDatabase } from "../database/client.ts";
 import type { FetchLike } from "../engine/providers/provider-interface.ts";
@@ -363,6 +364,16 @@ export interface GithubPagesLiveCheckResult {
   http_status: number | null;
   attempts: number;
   elapsed_ms: number;
+}
+
+/**
+ * Calcula o SHA-1 de objeto blob do Git compatível com a API Contents do GitHub.
+ */
+export function computeGitBlobSha(content: Buffer): string {
+  return createHash("sha1")
+    .update(`blob ${content.length}\0`)
+    .update(content)
+    .digest("hex");
 }
 
 /**

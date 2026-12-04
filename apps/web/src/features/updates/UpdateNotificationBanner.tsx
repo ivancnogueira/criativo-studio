@@ -4,6 +4,27 @@ import type { UpdateStatusSnapshot } from "@criativo/contracts";
 import { triggerUpdateBeam } from "./update-beam-effect";
 import { buildChangelogAnchorUrl, openExternalChangelogUrl } from "./VersionWhatsNewBanner";
 
+function formatMbShort(bytes?: number | null): string | null {
+  if (!bytes || !Number.isFinite(bytes) || bytes <= 0) return null;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+}
+
+function formatDownloadTelemetry(status: UpdateStatusSnapshot): string {
+  const pct = Math.round(status.progress_percent ?? 0);
+  const doneMb = formatMbShort(status.downloaded_bytes);
+  const totalMb = formatMbShort(status.total_bytes);
+  const speedMb =
+    status.bytes_per_second && status.bytes_per_second > 0
+      ? `${(status.bytes_per_second / (1024 * 1024)).toFixed(1).replace(".", ",")} MB/s`
+      : null;
+
+  const parts = [`Baixando (${pct}%)`];
+  if (doneMb && totalMb) parts.push(`${doneMb} / ${totalMb}`);
+  else if (doneMb) parts.push(doneMb);
+  if (speedMb) parts.push(speedMb);
+  return `${parts.join(" · ")}...`;
+}
+
 export interface UpdateNotificationBannerProps {
   status: UpdateStatusSnapshot | null;
   applying?: boolean;
@@ -146,17 +167,17 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
 
       <p className="mt-1 text-[11px] text-studio-secondary leading-snug">
         {restarting
-          ? "Fechando serviços, aplicando atualização e reabrindo automaticamente..."
+          ? "Abrindo instalador nativo, atualizando e reiniciando automaticamente..."
           : isWaitingIdle
             ? "Aguardando a conclusão da tarefa atual antes de reiniciar e atualizar."
             : isReady
-              ? "Atualização já baixada e validada. Clique abaixo para reiniciar e atualizar."
+              ? "Atualização baixada e validada. Clique abaixo para reiniciar e atualizar."
               : isInProgress
                 ? status.state === "verifying"
                   ? "Validando assinatura SHA-256 do pacote..."
                   : status.state === "applying"
-                    ? "Preparando atualização sem tocar nos seus dados..."
-                    : `Baixando em segundo plano (${Math.round(status.progress_percent)}%)...`
+                    ? "Preparando instalação mantendo seus dados protegidos..."
+                    : formatDownloadTelemetry(status)
                 : "Clique para baixar, atualizar e reiniciar automaticamente mantendo seus dados seguros."}
       </p>
 
@@ -169,8 +190,8 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
       {isInProgress && (
         <div className="mt-2 h-1.5 w-full rounded-full bg-studio-control overflow-hidden">
           <div
-            className="h-full rounded-full bg-studio-success transition-all duration-300"
-            style={{ width: `${Math.min(100, Math.max(8, status.progress_percent))}%` }}
+            className="h-full rounded-full bg-studio-success transition-all duration-200"
+            style={{ width: `${Math.min(100, Math.max(4, status.progress_percent))}%` }}
           />
         </div>
       )}
@@ -195,7 +216,7 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
         ) : isInProgress ? (
           <>
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>Baixando atualização...</span>
+            <span>Baixando ({Math.round(status.progress_percent ?? 0)}%)...</span>
           </>
         ) : isReady ? (
           <>
@@ -205,7 +226,7 @@ export const UpdateNotificationBanner: React.FC<UpdateNotificationBannerProps> =
         ) : (
           <>
             <ArrowUpCircle className="h-3.5 w-3.5" />
-            <span>Atualizar e reiniciar</span>
+            <span>Atualizar agora</span>
           </>
         )}
       </button>

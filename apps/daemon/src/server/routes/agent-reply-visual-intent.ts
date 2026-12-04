@@ -118,15 +118,18 @@ export async function prepareAndGenerateVisualAssets(params: {
   let tarefaCriadaId: string | null = null;
 
   const asksProduction =
+    !options?.fastCaptionMode &&
     !greetingOrCapability &&
     EXPLICIT_CREATION_ACTION_RE.test(intentSourcePrompt) &&
     EXPLICIT_VISUAL_ASSET_NOUN_RE.test(intentSourcePrompt);
-  const asksVisualAsset = hasExplicitVisualGenerationIntent(
-    intentSourcePrompt,
-    agente.agente_id,
-    Boolean(options?.isHandoff),
-    history
-  );
+  const asksVisualAsset =
+    !options?.fastCaptionMode &&
+    hasExplicitVisualGenerationIntent(
+      intentSourcePrompt,
+      agente.agente_id,
+      Boolean(options?.isHandoff),
+      history
+    );
 
   if (asksProduction) {
     const tipoInferido = lower.includes("carrossel")
@@ -139,15 +142,17 @@ export async function prepareAndGenerateVisualAssets(params: {
 
     const tarefa = deps.queue.enqueueTask({
       agente_id: agente.agente_id,
-      canal_origem: "web",
+      canal_origem: options?.channelOrigin ?? "web",
       tipo: tipoInferido,
       titulo: userPrompt.slice(0, 80),
       prioridade: 3,
+      initialStatus: "executando",
       payload: {
         tema: userPrompt,
         modelo: agente.modelo_padrao,
         effort: config.effort ?? "medio",
         image_paths: anexos.map((a) => a.caminho_relativo),
+        managed_by_chat_runner: true,
       },
     });
     tarefaCriadaId = tarefa.tarefa_id;
@@ -171,7 +176,7 @@ export async function prepareAndGenerateVisualAssets(params: {
   let labeledVisualAssets: LabeledVisualAsset[] = [];
   const imageAnexos = anexos.filter((a) => /\.(png|jpe?g|webp|gif)$/i.test(a.caminho_relativo));
 
-  if (asksVisualAsset || imageAnexos.length > 0) {
+  if (!options?.fastCaptionMode && (asksVisualAsset || imageAnexos.length > 0)) {
     labeledVisualAssets = selectBalancedVisualAssets(deps.db, workspaceRoot, {
       explicitAttachments: imageAnexos,
       maxFotos: 6,
@@ -211,8 +216,13 @@ export async function prepareAndGenerateVisualAssets(params: {
   // Evita pré-geração duplicada/abortada em 60s quando o próprio motor MCP do modelo (ex.: ACP/Codex/Claude/OpenCode)
   // já recebe mcp_criativo_studio_generate_image sob demanda neste turno.
   const targetProvStatus = statusList.find((item) => item.provedor === setup.providerName);
+  const isAntigravityOwnedModel =
+    agSnapshot.modelos.some((m) => m.id === setup.initialModel) ||
+    /orchestrator|argon|neon|carbon|hydrogen|claude|gpt-oss|g1-/i.test(setup.initialModel);
   const targetUsesMcpEngine =
-    (setup.providerName === "gemini" && hasAntigravityAccount && !targetProvStatus?.vault_configurado) ||
+    (setup.providerName === "gemini" &&
+      hasAntigravityAccount &&
+      (!targetProvStatus?.vault_configurado || isAntigravityOwnedModel)) ||
     (setup.providerName === "claude" && setup.hasClaudeOAuthAccount && !targetProvStatus?.vault_configurado) ||
     (setup.providerName === "openai" && setup.hasOpenAIOAuthAccount && !targetProvStatus?.vault_configurado) ||
     (setup.providerName === "opencode" && Boolean(setup.opencodeStatus?.conectado));

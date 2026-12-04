@@ -1,5 +1,9 @@
 import React, { useState } from "react";
-import type { LicenseActivationStatus, LicenseDeviceRecord } from "@criativo/contracts";
+import {
+  formatMaskedLicenseKey,
+  type LicenseActivationStatus,
+  type LicenseDeviceRecord,
+} from "@criativo/contracts";
 import { CheckCircle2, KeyRound, Laptop, Lock, RefreshCw, Server, ShieldCheck, Trash2 } from "lucide-react";
 
 export interface SettingsLicenseTabProps {
@@ -128,8 +132,8 @@ export const SettingsLicenseTab: React.FC<SettingsLicenseTabProps> = ({
           <div className="rounded-lg border border-studio-info/30 bg-studio-info/10 px-3 py-2 text-[11.5px] text-studio-info">
             Licença migrada automaticamente para{" "}
             <strong className="font-semibold">{lastMigration.new_plan_label || status.plan_label}</strong>:{" "}
-            <span className="font-mono">{lastMigration.old_key}</span> →{" "}
-            <span className="font-mono">{lastMigration.new_key}</span>.
+            <span className="font-mono">{formatMaskedLicenseKey(lastMigration.old_key)}</span> →{" "}
+            <span className="font-mono">{formatMaskedLicenseKey(lastMigration.new_key)}</span>.
           </div>
         )}
 

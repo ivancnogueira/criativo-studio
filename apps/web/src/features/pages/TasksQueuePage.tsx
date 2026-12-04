@@ -24,6 +24,11 @@ export interface TasksQueuePageProps {
   threads?: AgenteThreadRegistro[];
   selectedTaskId: string | null;
   selectedThreadId?: string | null;
+  brandProfile?: {
+    brandName?: string | null;
+    brandHandle?: string | null;
+    brandAvatarUrl?: string | null;
+  } | null;
   steps: AgentStepLog[];
   thoughtStream: string;
   onSelectTask: (tarefaId: string) => void;
@@ -45,7 +50,18 @@ export interface TasksQueuePageProps {
   onUploadFile?: (file: File) => Promise<AnexoChat>;
   onRetryTask: (tarefaId: string) => void;
   onCancelTask: (tarefaId: string) => void;
-  onApproveTask: (tarefaId: string) => Promise<void>;
+  onApproveTask: (
+    tarefaId: string,
+    opts?: { caption?: string; async?: boolean },
+  ) => Promise<{
+    accepted?: boolean;
+    tarefa?: TarefaRegistro;
+    published?: boolean;
+    permalink?: string | null;
+    media_id?: string | null;
+    note?: string | null;
+  } | void>;
+  onTaskUpdated?: (tarefa: TarefaRegistro) => void;
   onRequestRevision: (tarefa: TarefaRegistro) => Promise<void>;
   onRefreshThreads?: () => Promise<void>;
 }
@@ -72,6 +88,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
   threads = [],
   selectedTaskId,
   selectedThreadId: controlledThreadId,
+  brandProfile = null,
   steps,
   thoughtStream,
   onSelectTask,
@@ -82,6 +99,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
   onRetryTask,
   onCancelTask,
   onApproveTask,
+  onTaskUpdated,
   onRequestRevision,
   onRefreshThreads,
 }) => {
@@ -288,14 +306,18 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
     for (const th of threads) {
       const tk = th.tarefa_id ? (mapByTask.get(th.tarefa_id) ?? null) : null;
       if (tk) consumedTaskIds.add(tk.tarefa_id);
+      const tkOpAtiva = (tk?.resultado as Record<string, unknown> | null)?.operacao_ativa as
+        | { status?: string; mensagem?: string }
+        | undefined;
+      const tkOpRunning = tkOpAtiva?.status === "executando";
 
       let section: UnifiedTaskItem["section"] = "read";
       if (th.arquivada_em) {
         section = "archived";
+      } else if (tkOpRunning || th.estado === "executando" || th.turno_ativo_id !== null) {
+        section = "running";
       } else if (tk?.status === "aguardando_aprovacao" || th.desfecho === "falha" || th.hold !== null) {
         section = "needs_you";
-      } else if (th.estado === "executando" || th.turno_ativo_id !== null) {
-        section = "running";
       } else if (th.estado === "enfileirada" || th.mensagens_enfileiradas.length > 0) {
         section = "waiting";
       } else if (th.desfecho !== null && !th.ultima_mensagem_lida_id) {
@@ -308,7 +330,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
         tarefa: tk,
         agenteId: th.agente_id,
         titulo: th.titulo,
-        progresso: th.progresso,
+        progresso: tkOpRunning ? (tkOpAtiva?.mensagem ?? "Processando em segundo plano...") : th.progresso,
         atualizadoEm: th.atualizado_em,
         section,
       });
@@ -316,11 +338,15 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
 
     for (const tk of tarefas) {
       if (consumedTaskIds.has(tk.tarefa_id) || tk.thread_id) continue;
+      const opAtiva = (tk.resultado as Record<string, unknown> | null)?.operacao_ativa as
+        | { status?: string; mensagem?: string }
+        | undefined;
+      const isOpRunning = opAtiva?.status === "executando";
       let section: UnifiedTaskItem["section"] = "read";
-      if (tk.status === "aguardando_aprovacao" || tk.status === "falha") {
-        section = "needs_you";
-      } else if (tk.status === "executando") {
+      if (isOpRunning || tk.status === "executando") {
         section = "running";
+      } else if (tk.status === "aguardando_aprovacao" || tk.status === "falha") {
+        section = "needs_you";
       } else if (tk.status === "pendente") {
         section = "waiting";
       } else if (tk.status === "cancelado") {
@@ -333,7 +359,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
         tarefa: tk,
         agenteId: tk.agente_id ?? "estrategista",
         titulo: tk.titulo,
-        progresso: tk.erro_detalhes ?? null,
+        progresso: isOpRunning ? (opAtiva?.mensagem ?? "Processando em segundo plano...") : (tk.erro_detalhes ?? null),
         atualizadoEm: tk.atualizado_em,
         section,
       });
@@ -392,7 +418,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
           <header>
             <h1 className="text-[20px] font-semibold text-studio-primary">Sub-tarefas Paralelas &amp; Fila</h1>
             <p className="text-[12px] font-normal text-studio-muted">
-              Dispare entregas paralelas por Criativo, acompanhe progresso isolado e aprove saídas para [NOME_DA_MARCA].
+              Dispare entregas paralelas por Criativo, acompanhe progresso isolado e aprove saídas para {brandProfile?.brandName?.trim() || "[NOME_DA_MARCA]"}.
             </p>
           </header>
 
@@ -409,6 +435,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
             onUploadFile={onUploadFile}
             onStartTask={handleScheduleTaskWithUndo}
             focusNonce={focusNonce}
+            brandName={brandProfile?.brandName}
           />
 
           {pendingTask && (
@@ -434,7 +461,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
                 Nenhuma sub-tarefa ativa no momento.
               </h2>
               <p className="mt-2 max-w-lg text-[14px] font-normal text-studio-muted">
-                Escolha um especialista abaixo, descreva a entrega para [NOME_DA_MARCA] e inicie uma thread paralela.
+                Escolha um especialista abaixo, descreva a entrega para {brandProfile?.brandName?.trim() || "[NOME_DA_MARCA]"} e inicie uma thread paralela.
               </p>
             </section>
           ) : (
@@ -598,6 +625,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
         open={panelOpen && Boolean(selectedThread || selectedTask)}
         thread={selectedThread}
         tarefa={selectedTask}
+        brandProfile={brandProfile}
         agente={selectedAgent}
         pagina={panelPage}
         queueSnapshot={panelQueue}
@@ -646,6 +674,7 @@ export const TasksQueuePage: React.FC<TasksQueuePageProps> = ({
         }}
         onUploadFile={onUploadFile}
         onApproveTask={onApproveTask}
+        onTaskUpdated={onTaskUpdated}
         onRequestRevision={onRequestRevision}
         onRetryTask={onRetryTask}
         onCancelTask={onCancelTask}

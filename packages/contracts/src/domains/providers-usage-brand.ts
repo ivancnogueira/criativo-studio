@@ -53,6 +53,7 @@ export interface OnboardingEstado {
   telemetria_anonima: boolean;
   marca_nome: string;
   perfil_handle: string;
+  logo_url?: string | null;
   marcos?: MarcosOnboardingStudio;
   setup_assistant_dismissed?: boolean;
   pendencias_setup?: string[];

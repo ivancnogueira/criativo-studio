@@ -492,8 +492,9 @@ export class LicenseClientService {
     const prevPlan = cert.payload.plan_tier;
     const prevMaxServers = cert.payload.max_servers;
     try {
-      const { status } = await this.syncNow("quota_check");
+      const { status, migrated } = await this.syncNow("quota_check");
       return (
+        migrated ||
         status.plan_tier !== prevPlan ||
         status.max_servers !== prevMaxServers ||
         Boolean(status.migrated_from_key && status.migrated_from_key === prevKey)

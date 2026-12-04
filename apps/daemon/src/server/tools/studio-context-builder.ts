@@ -37,6 +37,7 @@ export function buildStudioLiveContext(deps: {
   userPrompt?: string;
   compact?: boolean;
   includeBrandFiles?: boolean;
+  includeBrandVoice?: boolean;
 }): string {
   if (deps.compact) {
     const onboarding = deps.providerConnection.getOnboardingState();
@@ -52,6 +53,18 @@ export function buildStudioLiveContext(deps: {
       )})`,
       ...(typeof marcaConfig.nicho === "string" && marcaConfig.nicho
         ? [`- Nicho: ${marcaConfig.nicho}`]
+        : []),
+      ...(deps.includeBrandVoice && typeof marcaConfig.tom_voz === "string" && marcaConfig.tom_voz
+        ? [`- Tom de voz: ${marcaConfig.tom_voz}`]
+        : []),
+      ...(deps.includeBrandVoice && process.env.CRIATIVO_SKIP_LOCAL_PROBE !== "1"
+        ? (() => {
+            const snippet = readBrandSnippetIfRich(
+              resolve(deps.workspaceRoot, "conteudos", "perfil-da-marca.md"),
+              600,
+            );
+            return snippet ? [`- Perfil e tom da marca:\n${snippet}`] : [];
+          })()
         : []),
       `- Meta/Instagram: ${metaCreds.configured ? "Conectado no Cofre" : "Não configurado"}`,
       "- Resposta rápida: manuais técnicos e ferramentas carregam automaticamente sob demanda quando uma ação prática for solicitada.",
@@ -119,10 +132,14 @@ export function buildStudioLiveContext(deps: {
     } | ElevenLabs: ${hasEleven ? "Configurado" : "Não configurado"} | Telegram: ${hasTelegram ? "Configurado" : "Não configurado"}`,
   ];
 
+  const wsResolved = resolve(deps.workspaceRoot);
   if (deps.agenteId) {
     const gov = readAgentGovernance(deps.db, deps.agenteId);
     lines.push(formatAllowedFoldersPromptSection(gov));
   }
+  lines.push(
+    `- Pastas reais do estúdio (use estes caminhos absolutos se o terminal/CWD apontar para \`dados/agent-sandbox\`): \`conteudos=${resolve(wsResolved, "conteudos")}\` | \`recursos=${resolve(wsResolved, "recursos")}\` | \`saidas=${resolve(wsResolved, "saidas")}\` | \`previas=${resolve(wsResolved, "previas")}\`.`
+  );
 
   if (files.length > 0) {
     const fotosReais = files.filter(

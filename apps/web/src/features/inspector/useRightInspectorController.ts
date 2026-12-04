@@ -6,6 +6,7 @@ import type {
   AvatarStyle,
   BackupModelsConfig,
   CanalMemoria,
+  CanalModoColaboracao,
   CanalNavegadorModo,
   PermissionLevel,
 } from "@criativo/contracts";
@@ -31,6 +32,7 @@ export function useRightInspectorController(props: RightInspectorPanelProps) {
     browserProfiles = [],
     onSaveAgentSettings,
     onAddMemory,
+    onDeleteMemory,
     onLoadMemories,
     onLoadChannelMemories,
   } = props;
@@ -86,6 +88,7 @@ export function useRightInspectorController(props: RightInspectorPanelProps) {
   const [memories, setMemories] = useState<
     Array<{ memoria_id: string; texto: string; criado_em: string }>
   >([]);
+  const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
   const [confirmDeleteFileId, setConfirmDeleteFileId] = useState<string | null>(null);
   const [deletingFileId, setDeletingFileId] = useState<string | null>(null);
   const [deleteFileError, setDeleteFileError] = useState<string | null>(null);
@@ -109,6 +112,12 @@ export function useRightInspectorController(props: RightInspectorPanelProps) {
   );
   const [channelBrowserDraft, setChannelBrowserDraft] = useState<CanalNavegadorModo>(
     canal?.navegador_modo ?? "all"
+  );
+  const [channelCollabModeDraft, setChannelCollabModeDraft] = useState<CanalModoColaboracao>(
+    canal?.modo_colaboracao ?? "sequencial"
+  );
+  const [channelMaxRoundsDraft, setChannelMaxRoundsDraft] = useState<number>(
+    canal?.max_rodadas ?? 2
   );
   const [channelKeepMemDraft, setChannelKeepMemDraft] = useState<boolean>(
     Boolean(canal?.manter_memorias)
@@ -134,6 +143,8 @@ export function useRightInspectorController(props: RightInspectorPanelProps) {
     setChannelMembersDraft(canal.membros_agentes ?? []);
     setChannelLeaderDraft(canal.lider_agente_id ?? canal.membros_agentes?.[0] ?? null);
     setChannelBrowserDraft(canal.navegador_modo ?? "all");
+    setChannelCollabModeDraft(canal.modo_colaboracao ?? "sequencial");
+    setChannelMaxRoundsDraft(canal.max_rodadas ?? 2);
     setChannelKeepMemDraft(Boolean(canal.manter_memorias));
     setConfirmClearChannelHist(false);
     setConfirmDeleteChannelModal(false);
@@ -297,6 +308,21 @@ export function useRightInspectorController(props: RightInspectorPanelProps) {
     if (onLoadMemories) {
       const updated = await onLoadMemories(agente.agente_id);
       setMemories(updated);
+    }
+  };
+
+  const handleDeleteMemory = async (memoriaId: string) => {
+    if (!agente) return;
+    setDeletingMemoryId(memoriaId);
+    try {
+      if (onDeleteMemory) {
+        await onDeleteMemory(agente.agente_id, memoriaId);
+      } else {
+        await daemonApi.deleteAgentMemory(agente.agente_id, memoriaId);
+      }
+      setMemories((prev) => prev.filter((item) => item.memoria_id !== memoriaId));
+    } finally {
+      setDeletingMemoryId(null);
     }
   };
 
@@ -567,6 +593,10 @@ export function useRightInspectorController(props: RightInspectorPanelProps) {
     setChannelLeaderDraft,
     channelBrowserDraft,
     setChannelBrowserDraft,
+    channelCollabModeDraft,
+    setChannelCollabModeDraft,
+    channelMaxRoundsDraft,
+    setChannelMaxRoundsDraft,
     channelKeepMemDraft,
     setChannelKeepMemDraft,
     channelMemories,
@@ -585,6 +615,8 @@ export function useRightInspectorController(props: RightInspectorPanelProps) {
     handlePermissionPick,
     handleConfirmPermission,
     handleAddMemory,
+    handleDeleteMemory,
+    deletingMemoryId,
     handleAddAllowedFolderPath,
     handlePickNativeFolder,
     handleSelectFolderFromBrowser,

@@ -10,6 +10,7 @@ export interface UniversalTurnPolicyInput {
   agentName?: string;
   promptBase: string;
   studioToolsPromptGuidance?: string;
+  maxOutputTokensOverride?: number;
 }
 
 export interface UniversalTurnPolicy {
@@ -76,7 +77,7 @@ export function resolveUniversalTurnPolicy(input: UniversalTurnPolicyInput): Uni
       includeTools: false,
       includeMcpServers: false,
       isolateCwd: true,
-      maxOutputTokens: 384,
+      maxOutputTokens: input.maxOutputTokensOverride ?? 384,
     };
   }
 

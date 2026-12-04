@@ -17,6 +17,7 @@ function makeMemoryVault(secrets: Record<string, string>): VaultService {
   const map = new Map(Object.entries(secrets));
   return {
     getSecret: (key: string) => map.get(key) ?? null,
+    tryGetSecret: (key: string) => map.get(key) ?? null,
     setSecret: (key: string, value: string) => {
       map.set(key, value);
     },

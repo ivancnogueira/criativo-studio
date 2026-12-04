@@ -85,6 +85,7 @@ export function useStudioBootstrap(state: StudioAppState) {
   const {
     setBootLoading,
     setOnboarding,
+    setSetupReadyToFinish,
     centerMode,
     setCenterMode,
     setSidebarOpen,
@@ -94,6 +95,7 @@ export function useStudioBootstrap(state: StudioAppState) {
     setFocusMode,
     setAgentes,
     setCanais,
+    setLiveRunByChat,
     setTarefas,
     setWorkflows,
     setArquivos,
@@ -257,8 +259,9 @@ export function useStudioBootstrap(state: StudioAppState) {
         remoteServersSnap,
         remoteUpdateStatus,
         remoteDeletedAgents,
+        remoteActiveRoutines,
       ] = await Promise.all([
-        daemonApi.getOnboarding().catch(() => null),
+        daemonApi.getOnboardingSnapshot().catch(() => null),
         daemonApi.listAgents().catch(() => null),
         daemonApi.listChannels().catch(() => null),
         daemonApi.listTasks().catch(() => null),
@@ -281,6 +284,7 @@ export function useStudioBootstrap(state: StudioAppState) {
         daemonApi.listarServidores().catch(() => null),
         daemonApi.obterStatusAtualizacao().catch(() => null),
         daemonApi.listDeletedNativeAgents().catch(() => null),
+        daemonApi.listActiveRoutines().catch(() => null),
       ]);
 
       // Sondagens de CLIs/cotas e armazenamento rodam em background para nao prender o splash inicial
@@ -356,7 +360,10 @@ export function useStudioBootstrap(state: StudioAppState) {
         rehydratingServerRef.current = null;
       }
 
-      if (onb) setOnboarding(onb);
+      if (onb) {
+        setOnboarding(onb.onboarding);
+        setSetupReadyToFinish(Boolean(onb.setup_ready_to_finish));
+      }
       if (applyNonNullHydration(agList, setAgentes) && agList) {
         saveLastKnownAgentsCache(agList);
       }
@@ -406,6 +413,41 @@ export function useStudioBootstrap(state: StudioAppState) {
         }
       }
       if (remoteWhatsNew) setWhatsNew(remoteWhatsNew);
+      if (Array.isArray(remoteActiveRoutines)) {
+        const currentAgents = agList ?? [];
+        setLiveRunByChat((prev) => {
+          const next = { ...prev };
+          const activeByChannel = new Set<string>();
+          for (const rt of remoteActiveRoutines) {
+            if (rt.status !== "running" && rt.status !== "queued") continue;
+            activeByChannel.add(rt.target_canal_id);
+            if (!next[rt.target_canal_id]) {
+              const agId = rt.owner_kind === "agente" ? rt.owner_id : null;
+              const agNome =
+                (agId && currentAgents.find((a) => a.agente_id === agId)?.nome) || "Agente";
+              next[rt.target_canal_id] = {
+                agenteId: agId,
+                agenteNome: agNome,
+                startedAt: Date.parse(rt.criado_em) || Date.now(),
+                statusText: `Executando rotina: ${rt.rotina_nome}`,
+                steps: [],
+                streamingText: "",
+                isRoutine: true,
+                routineId: rt.rotina_id,
+                routineExecutionId: rt.execucao_id,
+                routineName: rt.rotina_nome,
+                targetCanalId: rt.target_canal_id,
+              };
+            }
+          }
+          for (const [k, v] of Object.entries(next)) {
+            if (v.isRoutine && !activeByChannel.has(k)) {
+              delete next[k];
+            }
+          }
+          return next;
+        });
+      }
       void refreshRoutineCounts();
 
       const safeTasks = tList ?? [];

@@ -5,6 +5,7 @@ import { getCriativoDesktopBridge } from "../../types/desktop-bridge";
 
 const CHANGELOG_BASE_URL = "https://criativoos.com.br/changelog";
 const DISMISSED_VERSION_STORAGE_KEY = "criativo:whats-new-dismissed-version";
+const LAST_SEEN_VERSION_STORAGE_KEY = "criativo:last-seen-app-version";
 
 export function buildChangelogAnchorUrl(version?: string | null): string {
   const clean = String(version ?? "")
@@ -39,6 +40,22 @@ function saveDismissedVersion(version: string): void {
   }
 }
 
+function readLastSeenAppVersion(): string | null {
+  try {
+    return localStorage.getItem(LAST_SEEN_VERSION_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveLastSeenAppVersion(version: string): void {
+  try {
+    localStorage.setItem(LAST_SEEN_VERSION_STORAGE_KEY, version);
+  } catch {
+    // ignora ambientes sem localStorage
+  }
+}
+
 export interface VersionWhatsNewBannerProps {
   whatsNew: WhatsNewReleaseInfo | null;
   currentVersion?: string | null;
@@ -62,10 +79,18 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(() =>
     readDismissedVersion(),
   );
+  const [previousVersionForModal, setPreviousVersionForModal] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     setDismissedVersion(readDismissedVersion());
+    if (!activeVersion) return;
+    const prevSeen = readLastSeenAppVersion();
+    if (prevSeen && prevSeen !== activeVersion && readDismissedVersion() !== activeVersion) {
+      setPreviousVersionForModal(prevSeen);
+    } else if (!prevSeen) {
+      saveLastSeenAppVersion(activeVersion);
+    }
   }, [activeVersion]);
 
   const activeNote = useMemo(() => {
@@ -95,9 +120,79 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
 
   const handleDismiss = () => {
     saveDismissedVersion(activeVersion);
+    saveLastSeenAppVersion(activeVersion);
     setDismissedVersion(activeVersion);
+    setPreviousVersionForModal(null);
     setExpanded(false);
   };
+
+  if (previousVersionForModal && previousVersionForModal !== activeVersion) {
+    const mergedHighlights = [...added, ...changed, ...fixed];
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Novidades do CriativoOS v${activeVersion}`}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+      >
+        <div className="relative w-full max-w-[460px] rounded-2xl border border-studio-strong bg-studio-canvas p-6 shadow-studio-dialog text-studio-primary">
+          <button
+            type="button"
+            onClick={handleDismiss}
+            aria-label="Fechar novidades"
+            className="absolute right-4 top-4 rounded-lg p-1 text-studio-muted hover:bg-studio-control hover:text-studio-primary"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          <div className="flex flex-col items-center text-center">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-studio-accent/15 border border-studio-accent/35 text-studio-accent">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <h2 className="text-[17px] font-bold text-studio-primary">Novidades do CriativoOS</h2>
+            <p className="mt-1 text-[12px] text-studio-muted">
+              Atualizado de v{previousVersionForModal} para v{activeVersion} · {activeNote.data}
+            </p>
+          </div>
+
+          <div className="mt-4 max-h-[260px] space-y-2.5 overflow-y-auto pr-1 text-[12.5px]">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-studio-info">
+              Novidades ({mergedHighlights.length})
+            </p>
+            <ul className="space-y-2">
+              {mergedHighlights.map((item, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-start gap-2 rounded-xl border border-studio bg-studio-surface px-3 py-2 text-studio-secondary leading-relaxed"
+                >
+                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-studio-accent shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => openExternalChangelogUrl(changelogUrl)}
+              className="inline-flex items-center gap-1 text-[12px] font-medium text-studio-secondary hover:text-studio-primary"
+            >
+              <span>Todas as alterações</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleDismiss}
+              className="rounded-xl bg-studio-accent hover:opacity-90 px-4 py-2 text-[12.5px] font-bold text-studio-on-accent"
+            >
+              Entendi
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <section

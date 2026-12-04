@@ -348,8 +348,8 @@ describe("Fase 58 — Contratos Dinâmicos, Cota Unificada, Sync Inteligente & D
     assert.equal(stRes.license.plan_tier, "agencia_5");
     assert.equal(stRes.license.plan_label, "Agência 5");
     assert.match(stRes.license.masked_key || "", /^CRIA-AG05-/);
-    assert.equal(stRes.license.last_migration?.old_key, "CRIA-IND-P58-0001-AAAA");
-    assert.equal(stRes.license.last_migration?.new_key, "CRIA-AG05-P58-9999-BBBB");
+    assert.equal(stRes.license.last_migration?.old_key, "CRIA-IND-••••-AAAA");
+    assert.equal(stRes.license.last_migration?.new_key, "CRIA-AG05-••••-BBBB");
     assert.deepEqual(stRes.license.upgrades, ["bonus", "video"]);
 
     // Aguarda microtick de propagação async para peer e valida

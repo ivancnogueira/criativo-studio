@@ -72,6 +72,7 @@ export async function tryAntigravityAttempt(ctx: ModelAttemptContext): Promise<s
           agentName: agente.nome,
           promptBase,
           studioToolsPromptGuidance,
+          ...(options?.fastCaptionMode ? { maxOutputTokensOverride: 950 } : {}),
         });
         const historyMsgs = compactRecentHistory(history, turnPolicy.historyLimit, turnPolicy.historyMaxChars);
         historyMsgs.push({
@@ -160,6 +161,8 @@ export async function tryAntigravityAttempt(ctx: ModelAttemptContext): Promise<s
             entregaOrigemId: options?.entregaOrigemId,
             pedidoTexto: userPrompt,
             isRoutine: options?.isRoutine,
+            isHandoff: options?.isHandoff,
+            hopDepth: options?.hopDepth,
             isResumingWait: Boolean(options?.wokenWaitsBlock),
             channelOrigin: options?.channelOrigin,
             whatsappContaId: options?.whatsappContaId ?? null,

@@ -87,6 +87,7 @@ export function registerDesktopIpcHandlers(deps: DesktopIpcDeps): void {
       headers: buildDaemonFetchHeaders({ "Content-Type": "application/json" }, cleanServerId),
       body: JSON.stringify({
         target_server_id: cleanServerId,
+        async: true,
         restart: true,
         force: true,
       }),

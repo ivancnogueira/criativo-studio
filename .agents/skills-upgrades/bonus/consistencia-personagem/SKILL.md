@@ -34,9 +34,9 @@ O usuário ativa esta habilidade com comandos como:
 
 ---
 
-## 1. Entrevista Amigável (Termos para Leigos)
+## 1. Entrevista Amigável (Condicional às Lacunas)
 
-Conduza a entrevista interativa via `ask_question` em 4 blocos simplificados e acolhedores, sem termos técnicos complicados:
+Se o usuário ou o Diretor solicitante já enviou as fotos de referência, slug e características principais do personagem, inicie a geração imediatamente sem repetir perguntas já respondidas. Quando faltarem dados essenciais, conduza uma entrevista acolhedora (via `ask_question` ou perguntas diretas curtas) em até 4 blocos:
 
 ### Bloco 1: Quem é a Persona?
 1. **Tipo de Sujeito**:
@@ -78,7 +78,7 @@ Em vez de conceitos complexos de medicina/antropometria, pergunte de forma diret
 
 ## 2. Catálogo de Tomadas do Studio (Padrão Google Flow)
 
-O estúdio organiza as gerações de IA em 3 grupos essenciais:
+O estúdio organiza as gerações de IA em 3 grupos (use o **catálogo completo 360°** para construir uma persona definitiva ou um **kit enxuto** com frentes + 3/4 + corpo inteiro quando o pedido solicitar agilidade):
 
 ### Grupo A: Ângulos de Rosto (Face Angles - 1:1)
 - `close-up portrait, front view, neutral expression, studio lighting`
@@ -113,15 +113,15 @@ O estúdio organiza as gerações de IA em 3 grupos essenciais:
    - Salva cada tomada como `r1_1.png` a `r1_4.png` (Linha 1), `r2_1.png` a `r2_4.png` (Linha 2) e `r3_1.png` a `r3_5.png` (Linha 3).
 
 2. **Montagem da Folha Mestra (2400px)**:
-   - O agente executa:
+   - Use preferencialmente os scripts desta skill via ferramentas nativas ou execute:
      ```powershell
-     python .agents/skills/consistencia-personagem/scripts/montar-folha-consistencia.py --pasta "recursos/personagens/{slug}/paineis" --saida "recursos/personagens/{slug}/folha-consistencia-mestre.png" --nome "{Nome}" --biotipo "TIPO: {TipoCorpo} | PESO: {Peso}kg | ALTURA: {Altura}"
+     python .agents/skills-upgrades/bonus/consistencia-personagem/scripts/montar-folha-consistencia.py --pasta "recursos/personagens/{slug}/paineis" --saida "recursos/personagens/{slug}/folha-consistencia-mestre.png" --nome "{Nome}" --biotipo "TIPO: {TipoCorpo} | PESO: {Peso}kg | ALTURA: {Altura}"
      ```
 
 3. **Geração do Painel Visual de Aprovação (`aprovacao-consistencia.html`)**:
-   - O agente executa:
+   - Execute quando precisar do painel interativo local:
      ```powershell
-     python .agents/skills/consistencia-personagem/scripts/gerar-painel-aprovacao.py --json "recursos/personagens/{slug}/consistencia.json" --saida "recursos/personagens/{slug}/aprovacao-consistencia.html"
+     python .agents/skills-upgrades/bonus/consistencia-personagem/scripts/gerar-painel-aprovacao.py --json "recursos/personagens/{slug}/consistencia.json" --saida "recursos/personagens/{slug}/aprovacao-consistencia.html"
      ```
 
 4. **Apresentação ao Usuário para Validação**:

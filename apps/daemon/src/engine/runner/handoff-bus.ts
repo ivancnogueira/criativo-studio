@@ -10,12 +10,17 @@ import { resolveAgentIdFromDb } from "../../server/agent-resolver.ts";
 import type { WebSocketHub } from "../../server/websocket-hub.ts";
 import type { MailboxDeliveryGate } from "../../waits/mailbox-delivery-gate.ts";
 import type { MailboxStore } from "../../waits/mailbox-store.ts";
+import { DIRECTOR_AGENT_IDS } from "./agent-prompts-catalog.ts";
 import { ROSTER_15_AGENTES } from "./roster-defaults.ts";
+
+export { DIRECTOR_AGENT_IDS };
 
 export const MAX_SEND_MESSAGE_RECIPIENTS = 32;
 export const MAX_SEND_MESSAGE_TEXT_CHARS = 100_000;
 export const MAX_SEND_MESSAGE_PATHS = 10;
 export const MAX_INTER_AGENT_HOP_DEPTH = 12;
+export const MAX_PEER_REVIEW_ROUNDS = 2;
+export const MAX_DIRECTOR_REVIEW_ROUNDS = 4;
 
 export interface HandoffInput {
   tarefa_id?: string | null;
@@ -52,7 +57,21 @@ export interface SendMessageAsyncContext extends SendMessageInterAgenteInput {
   wsHub?: WebSocketHub;
   isAgentBusy?: (agenteId: string) => { busy: boolean; policy: "steer" | "queue" };
   onSteerMessage?: (recipientId: string, row: CanalMensagemRow) => void;
-  onDispatchQueued?: (recipientId: string, row: CanalMensagemRow, nextHopDepth: number) => void;
+  onDispatchQueued?: (recipientId: string, row: CanalMensagemRow, nextHopDepth: number) => void | Promise<void>;
+}
+
+export function formatInterAgentReturnMarkdown(
+  senderName: string,
+  senderId: string,
+  conteudo: string,
+  anexos?: Array<{ nome?: string; caminho_relativo?: string }>,
+): string {
+  const cleanBody = conteudo.trim() || "(sem texto retornado)";
+  const files = (anexos ?? [])
+    .map((a) => a.caminho_relativo || a.nome)
+    .filter((v): v is string => Boolean(v && v.trim()));
+  const fileLine = files.length > 0 ? `\n\n**Arquivos gerados/anexos:** ${files.map((f) => `\`${f}\``).join(", ")}` : "";
+  return `**Retorno de ${senderName} (\`@${senderId}\`):**\n\n${cleanBody}${fileLine}`;
 }
 
 /**
@@ -243,6 +262,188 @@ export class HandoffBus {
       .run(mensagemId);
   }
 
+  public getMaxReviewRounds(agentA: string, agentB: string): number {
+    return DIRECTOR_AGENT_IDS.has(agentA) || DIRECTOR_AGENT_IDS.has(agentB)
+      ? MAX_DIRECTOR_REVIEW_ROUNDS
+      : MAX_PEER_REVIEW_ROUNDS;
+  }
+
+  private resolveRoundResetTimestamp(senderId: string, threadOrigemId: string | null): string | null {
+    const candidates: string[] = [];
+    try {
+      const agRow = this.db.connection
+        .prepare("SELECT config_json FROM projecao_agentes WHERE agente_id = ? LIMIT 1;")
+        .get(senderId) as { config_json?: string } | undefined;
+      if (agRow?.config_json) {
+        const cfg = JSON.parse(agRow.config_json) as { context_cutoff_at?: unknown };
+        if (typeof cfg.context_cutoff_at === "string" && cfg.context_cutoff_at.trim()) {
+          candidates.push(cfg.context_cutoff_at.trim());
+        }
+      }
+    } catch {
+      // ignora JSON inválido
+    }
+    try {
+      const canalHint = threadOrigemId?.startsWith("canal-") ? threadOrigemId : `agente:${senderId}`;
+      const threadHint = threadOrigemId ?? `main:${senderId}`;
+      const row = this.db.connection
+        .prepare(
+          `SELECT MAX(criado_em) AS last_user_at
+           FROM projecao_conversas_chat
+           WHERE autor = 'usuario'
+             AND (thread_id = ? OR canal_id = ?);`,
+        )
+        .get(threadHint, canalHint) as { last_user_at?: string | null } | undefined;
+      if (row?.last_user_at) {
+        candidates.push(row.last_user_at);
+      }
+    } catch {
+      // ignora caso tabela ainda não esteja pronta
+    }
+    if (candidates.length === 0) return null;
+    candidates.sort();
+    return candidates[candidates.length - 1]!;
+  }
+
+  public countExchangeRounds(
+    senderId: string,
+    recipientId: string,
+    threadOrigemId: string | null,
+  ): number {
+    const sinceIso = this.resolveRoundResetTimestamp(senderId, threadOrigemId);
+    const row = (threadOrigemId
+      ? sinceIso
+        ? this.db.connection
+            .prepare(
+              `SELECT COUNT(*) AS total
+               FROM projecao_canal_mensagens
+               WHERE tipo_mensagem = 'handoff'
+                 AND expects_reply = 1
+                 AND reply_to_message_id IS NULL
+                 AND thread_origem_id = ?
+                 AND de_agente_id = ?
+                 AND para_agente_id = ?
+                 AND enviado_em >= ?;`,
+            )
+            .get(threadOrigemId, senderId, recipientId, sinceIso)
+        : this.db.connection
+            .prepare(
+              `SELECT COUNT(*) AS total
+               FROM projecao_canal_mensagens
+               WHERE tipo_mensagem = 'handoff'
+                 AND expects_reply = 1
+                 AND reply_to_message_id IS NULL
+                 AND thread_origem_id = ?
+                 AND de_agente_id = ?
+                 AND para_agente_id = ?;`,
+            )
+            .get(threadOrigemId, senderId, recipientId)
+      : sinceIso
+        ? this.db.connection
+            .prepare(
+              `SELECT COUNT(*) AS total
+               FROM projecao_canal_mensagens
+               WHERE tipo_mensagem = 'handoff'
+                 AND expects_reply = 1
+                 AND reply_to_message_id IS NULL
+                 AND thread_origem_id IS NULL
+                 AND de_agente_id = ?
+                 AND para_agente_id = ?
+                 AND enviado_em >= ?;`,
+            )
+            .get(senderId, recipientId, sinceIso)
+        : this.db.connection
+            .prepare(
+              `SELECT COUNT(*) AS total
+               FROM projecao_canal_mensagens
+               WHERE tipo_mensagem = 'handoff'
+                 AND expects_reply = 1
+                 AND reply_to_message_id IS NULL
+                 AND thread_origem_id IS NULL
+                 AND de_agente_id = ?
+                 AND para_agente_id = ?;`,
+            )
+            .get(senderId, recipientId)) as { total?: number } | undefined;
+    return Number(row?.total ?? 0);
+  }
+
+  public listPendingOutgoingRequests(
+    senderAgentId: string,
+    threadOrigemId?: string | null,
+  ): Array<{
+    mensagem_id: string;
+    para_agente_id: string;
+    trecho: string;
+    criado_em: string;
+  }> {
+    const rows = (threadOrigemId
+      ? this.db.connection
+          .prepare(
+            `SELECT mensagem_id, para_agente_id, conteudo, enviado_em
+             FROM projecao_canal_mensagens
+             WHERE de_agente_id = ?
+               AND thread_origem_id = ?
+               AND expects_reply = 1
+               AND status_entrega IN ('enfileirada', 'entregue_steer')
+             ORDER BY enviado_em ASC
+             LIMIT 20;`,
+          )
+          .all(senderAgentId, threadOrigemId)
+      : this.db.connection
+          .prepare(
+            `SELECT mensagem_id, para_agente_id, conteudo, enviado_em
+             FROM projecao_canal_mensagens
+             WHERE de_agente_id = ?
+               AND expects_reply = 1
+               AND status_entrega IN ('enfileirada', 'entregue_steer')
+             ORDER BY enviado_em ASC
+             LIMIT 20;`,
+          )
+          .all(senderAgentId)) as Array<{
+      mensagem_id: string;
+      para_agente_id: string | null;
+      conteudo: string;
+      enviado_em: string;
+    }>;
+
+    return rows
+      .filter((r): r is { mensagem_id: string; para_agente_id: string; conteudo: string; enviado_em: string } =>
+        Boolean(r.para_agente_id),
+      )
+      .map((r) => ({
+        mensagem_id: r.mensagem_id,
+        para_agente_id: r.para_agente_id,
+        trecho: r.conteudo.slice(0, 120),
+        criado_em: r.enviado_em,
+      }));
+  }
+
+  public async drainMailboxForAgent(
+    agenteId: string,
+    onDispatchQueued?: (recipientId: string, row: CanalMensagemRow, nextHopDepth: number) => Promise<void> | void,
+  ): Promise<boolean> {
+    if (!this.mailboxGate || !onDispatchQueued) return false;
+    return await this.mailboxGate.tryDispatchNext(agenteId, async (claimed) => {
+      let payload: Record<string, unknown> = {};
+      try {
+        const parsed = JSON.parse(claimed.payload_json || "{}") as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          payload = parsed as Record<string, unknown>;
+        }
+      } catch {
+        payload = {};
+      }
+      const msgId = typeof payload.mensagem_id === "string" ? payload.mensagem_id : null;
+      if (!msgId) return;
+      const row = this.db.connection
+        .prepare("SELECT * FROM projecao_canal_mensagens WHERE mensagem_id = ? LIMIT 1;")
+        .get(msgId) as unknown as CanalMensagemRow | undefined;
+      if (!row) return;
+      const rawHop = typeof payload.next_hop_depth === "number" ? payload.next_hop_depth : 1;
+      await onDispatchQueued(agenteId, row, rawHop);
+    });
+  }
+
   /**
    * Envia mensagem assíncrona estruturada para 1..32 agentes (`send_message` — CHAT-04),
    * com suporte a `expectsReply`, `replyToMessageId`, roteamento `steer` vs `queue` e proteção `hopDepth <= 12`.
@@ -351,7 +552,38 @@ export class HandoffBus {
     const hub = input.wsHub ?? this.wsHub;
     const entregas: SendMessageInterAgenteResult["entregas"] = [];
 
+    if (expectsReply && !replyTo) {
+      for (const recipientId of cleanRecipients) {
+        const maxRounds = this.getMaxReviewRounds(input.senderAgentId, recipientId);
+        const existingRounds = this.countExchangeRounds(
+          input.senderAgentId,
+          recipientId,
+          effectiveOriginThread ?? null,
+        );
+        if (existingRounds >= maxRounds) {
+          const pendentes = this.listOpenInboundRequests(input.senderAgentId);
+          return {
+            ok: false,
+            entregas: [],
+            corretivo: {
+              erro: `Limite de rodadas de revisão (${maxRounds}) atingido entre '@${input.senderAgentId}' e '@${recipientId}' nesta conversa. Consolide o resultado para aprovação humana ou solicite decisão do usuário antes de nova rodada.`,
+              pendentes: pendentes.map((p) => ({
+                mensagem_id: p.mensagem_id,
+                de_agente_id: p.de_agente_id,
+                trecho: p.trecho,
+                criado_em: p.criado_em,
+              })),
+            },
+          };
+        }
+      }
+    }
+
     for (const recipientId of cleanRecipients) {
+      const maxRounds = this.getMaxReviewRounds(input.senderAgentId, recipientId);
+      const currentRound = expectsReply && !replyTo
+        ? this.countExchangeRounds(input.senderAgentId, recipientId, effectiveOriginThread ?? null) + 1
+        : 1;
       const busyState = input.isAgentBusy?.(recipientId) ?? { busy: false, policy: "queue" as const };
       const canSteer = busyState.busy && busyState.policy === "steer" && !expectsReply;
       const statusEntrega: CanalMensagemRow["status_entrega"] = canSteer
@@ -399,6 +631,9 @@ export class HandoffBus {
         outcome,
         reply_to_message_id: replyTo,
         expects_reply: expectsReply,
+        canal_origem_id: effectiveOriginThread ?? null,
+        review_round: currentRound,
+        max_review_rounds: maxRounds,
       });
 
       if (this.mailboxStore) {
@@ -412,13 +647,16 @@ export class HandoffBus {
             para_agente_id: recipientId,
             conteudo: cleanText,
             thread_origem_id: effectiveOriginThread,
+            next_hop_depth: hopDepth + 1,
           },
           priority: 3,
         });
-        if (!canSteer && !busyState.busy && this.mailboxGate) {
-          void this.mailboxGate.tryDispatchNext(recipientId, async () => {
-            input.onDispatchQueued?.(recipientId, row, hopDepth + 1);
-          });
+        if (!canSteer && this.mailboxGate) {
+          if (!busyState.busy) {
+            void this.mailboxGate.tryDispatchNext(recipientId, async () => {
+              await input.onDispatchQueued?.(recipientId, row, hopDepth + 1);
+            });
+          }
           continue;
         }
         if (canSteer) {
@@ -429,7 +667,7 @@ export class HandoffBus {
       if (canSteer) {
         input.onSteerMessage?.(recipientId, row);
       } else {
-        input.onDispatchQueued?.(recipientId, row, hopDepth + 1);
+        void input.onDispatchQueued?.(recipientId, row, hopDepth + 1);
       }
     }
 

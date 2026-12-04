@@ -61,6 +61,8 @@ export function InspectorAgentExtraTabs({
     memories,
     handleSaveConfig,
     handleAddMemory,
+    handleDeleteMemory,
+    deletingMemoryId,
     handleAddAllowedFolderPath,
     handlePickNativeFolder,
     handleSelectFolderFromBrowser,
@@ -162,9 +164,19 @@ export function InspectorAgentExtraTabs({
                   memories.map((m) => (
                     <div
                       key={m.memoria_id}
-                      className="rounded-lg bg-studio-surface border border-studio px-3 py-2 text-[11.5px] text-studio-secondary"
+                      className="flex items-start justify-between gap-2 rounded-lg bg-studio-surface border border-studio px-3 py-2 text-[11.5px] text-studio-secondary"
                     >
-                      {m.texto}
+                      <span className="min-w-0 flex-1 break-words">{m.texto}</span>
+                      <button
+                        type="button"
+                        disabled={deletingMemoryId === m.memoria_id}
+                        aria-label="Excluir memória"
+                        title="Excluir memória"
+                        onClick={() => void handleDeleteMemory(m.memoria_id)}
+                        className="shrink-0 rounded-md p-1 text-studio-muted hover:bg-studio-danger/15 hover:text-studio-danger disabled:opacity-45 transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   ))
                 )}

@@ -104,6 +104,7 @@ export async function executeAgentConversationTurn(params: {
   entregaOrigemId?: string;
   isRoutine?: boolean;
   isHandoff?: boolean;
+  hopDepth?: number;
   originalUserPrompt?: string;
   respostaParaMensagemId?: string | null;
   channelOrigin?: "web" | "whatsapp";
@@ -266,6 +267,7 @@ export async function executeAgentConversationTurn(params: {
       progressEmitter,
       {
         isHandoff: params.isHandoff,
+        hopDepth: params.hopDepth,
         originalUserPrompt: params.originalUserPrompt,
         threadId: effectiveThreadId,
         turnoId: params.turnoId,

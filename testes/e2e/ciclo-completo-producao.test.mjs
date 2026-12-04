@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -57,6 +57,7 @@ function requestControlSocket(socketPath, path) {
 
 describe("E2E — Ciclo Completo de Produção (WhatsApp -> IA Multimodal -> Remotion -> Aprovação -> Meta)", () => {
   const originalFetch = globalThis.fetch;
+  let prevSkipProbe;
   let tempDir;
   let refImagePath;
   let slideOutputPath;
@@ -73,10 +74,14 @@ describe("E2E — Ciclo Completo de Produção (WhatsApp -> IA Multimodal -> Rem
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=";
 
   before(async () => {
+    prevSkipProbe = process.env.CRIATIVO_SKIP_LOCAL_PROBE;
+    process.env.CRIATIVO_SKIP_LOCAL_PROBE = "1";
     tempDir = mkdtempSync(join(tmpdir(), "criativo-e2e-ciclo-"));
-    refImagePath = join(tempDir, "foto-referencia-usuario.png");
-    slideOutputPath = join(tempDir, "carrossel-slide-01.png");
-    videoOutputPath = join(tempDir, "reels-motion-final.mp4");
+    mkdirSync(join(tempDir, "recursos"), { recursive: true });
+    mkdirSync(join(tempDir, "saidas"), { recursive: true });
+    refImagePath = join(tempDir, "recursos", "foto-referencia-usuario.png");
+    slideOutputPath = join(tempDir, "saidas", "carrossel-slide-01.png");
+    videoOutputPath = join(tempDir, "saidas", "reels-motion-final.mp4");
     writeFileSync(refImagePath, Buffer.from(tinyPngBase64, "base64"));
 
     socketPath =
@@ -98,7 +103,10 @@ describe("E2E — Ciclo Completo de Produção (WhatsApp -> IA Multimodal -> Rem
 
       // 1. Gemini Transcrição ou Imagem Multimodal
       if (url.includes("generativelanguage.googleapis.com")) {
-        if (url.includes("gemini-2.5-flash:generateContent")) {
+        if (
+          url.includes("gemini-3.8-flash:generateContent") ||
+          url.includes("gemini-2.5-flash:generateContent")
+        ) {
           return new Response(
             JSON.stringify({
               candidates: [
@@ -139,8 +147,29 @@ describe("E2E — Ciclo Completo de Produção (WhatsApp -> IA Multimodal -> Rem
         );
       }
 
-      // 2. Meta Graph API (Criação de Container & Publicação)
+      // 2. Meta Graph API (Container, Status, Publicação & Permalink)
       if (url.includes("graph.facebook.com")) {
+        if (url.includes("/container_e2e_9001")) {
+          return new Response(
+            JSON.stringify({ id: "container_e2e_9001", status_code: "FINISHED" }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            }
+          );
+        }
+        if (url.includes("/IG_MEDIA_E2E_7788")) {
+          return new Response(
+            JSON.stringify({
+              id: "IG_MEDIA_E2E_7788",
+              permalink: "https://www.instagram.com/p/IG_MEDIA_E2E_7788/",
+            }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            }
+          );
+        }
         if (url.endsWith("/media")) {
           return new Response(JSON.stringify({ id: "container_e2e_9001" }), {
             status: 200,
@@ -160,6 +189,9 @@ describe("E2E — Ciclo Completo de Produção (WhatsApp -> IA Multimodal -> Rem
 
     daemon = await createDaemonServer({
       dbPath: join(tempDir, "e2e-ciclo.db"),
+      workspaceRoot: tempDir,
+      bypassLicenseForTests: true,
+      disableWhatsAppChatHandler: true,
       vaultMasterKey: "chave-mestra-e2e-segura-001",
       port: 0,
       workerPollMs: 30,
@@ -250,9 +282,24 @@ describe("E2E — Ciclo Completo de Produção (WhatsApp -> IA Multimodal -> Rem
       },
     });
 
-    // Conecta WhatsApp mockado em estado aberto e inicia listener WebSocket em tempo real
+    // Conecta WhatsApp mockado em estado aberto, autoriza remetente de teste e inicia listener WebSocket
     await daemon.whatsapp.connect();
     mockSocket.emit("connection.update", { connection: "open" });
+
+    const authContactRes = await fetch(
+      `http://127.0.0.1:${daemon.port}/api/mensageria/whatsapp/contas/whatsapp-principal/contatos`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identificador_jid: "5500988887777@s.whatsapp.net",
+          nome_exibicao: "[NOME_DO_USUARIO]",
+          tipo: "contato",
+          permitido: true,
+        }),
+      }
+    );
+    assert.equal(authContactRes.status, 201);
 
     wsClient = new WebSocket(`ws://127.0.0.1:${daemon.port}/ws`);
     await new Promise((resolve, reject) => {
@@ -265,6 +312,8 @@ describe("E2E — Ciclo Completo de Produção (WhatsApp -> IA Multimodal -> Rem
   });
 
   after(async () => {
+    if (prevSkipProbe === undefined) delete process.env.CRIATIVO_SKIP_LOCAL_PROBE;
+    else process.env.CRIATIVO_SKIP_LOCAL_PROBE = prevSkipProbe;
     try {
       wsClient?.close();
     } catch {
@@ -272,7 +321,11 @@ describe("E2E — Ciclo Completo de Produção (WhatsApp -> IA Multimodal -> Rem
     }
     await daemon?.close();
     globalThis.fetch = originalFetch;
-    rmSync(tempDir, { recursive: true, force: true });
+    try {
+      rmSync(tempDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 80 });
+    } catch {
+      // ignora lock residual no Windows
+    }
   });
 
   it("bloqueia publicação direta na Meta API quando approved_by_human !== true", async () => {
@@ -323,8 +376,10 @@ describe("E2E — Ciclo Completo de Produção (WhatsApp -> IA Multimodal -> Rem
     assert.deepEqual(readFileSync(slideOutputPath), Buffer.from(tinyPngBase64, "base64"));
 
     // Valida que generate_image enviou inlineData (foto referência) + cláusulas biométricas e anti-cópia
-    const imageApiCall = externalFetchCalls.find((c) =>
-      c.url.includes("gemini-2.5-flash-image-preview:generateContent")
+    const imageApiCall = externalFetchCalls.find(
+      (c) =>
+        c.url.includes(":generateContent") &&
+        !c.url.includes("gemini-3.8-flash:generateContent")
     );
     assert.ok(imageApiCall, "Chamada Gemini generate_image deve ter ocorrido");
     assert.match(imageApiCall.body, /SUBJECT \/ FACIAL CONSISTENCY/);

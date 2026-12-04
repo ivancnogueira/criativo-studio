@@ -171,7 +171,7 @@ export async function prepareAgentReplySetup(
   const greetingOrCapability = isGreetingOrCapabilityQuestion(intentSourcePrompt);
 
   const mcpTools =
-    deps.mcpGateway && !(greetingOrCapability && anexos.length === 0)
+    deps.mcpGateway && !options?.fastCaptionMode && !(greetingOrCapability && anexos.length === 0)
       ? await withSetupTimeout(
           deps.mcpGateway.getToolsForAgent(agente.agente_id),
           4_000,
@@ -190,21 +190,30 @@ export async function prepareAgentReplySetup(
     .map((m) => m.conteudo_markdown ?? "")
     .join("\n");
 
-  const turnPlan = planTurnContext({
-    userPrompt: intentSourcePrompt,
-    agenteId: agente.agente_id,
-    isGreetingOrCapability: greetingOrCapability,
-    anexosCount: anexos.length,
-    hasOpenBrowserTabs,
-    hasActiveWakeups,
-    hasActiveBackgroundJobs,
-    hasWokenWaits: Boolean(options?.wokenWaitsBlock),
-    isHandoff: Boolean(options?.isHandoff),
-    isRoutine: Boolean(options?.isRoutine),
-    channelOrigin: options?.channelOrigin,
-    recentHistoryText,
-    hasExternalMcps: mcpTools.length > 0,
-  });
+  const turnPlan: ReturnType<typeof planTurnContext> = options?.fastCaptionMode
+    ? {
+        mode: "light",
+        loadFullSkill: false,
+        attachBrandImages: false,
+        compactLiveContext: true,
+        mcpScopes: [],
+        includeExternalMcps: false,
+      }
+    : planTurnContext({
+        userPrompt: intentSourcePrompt,
+        agenteId: agente.agente_id,
+        isGreetingOrCapability: greetingOrCapability,
+        anexosCount: anexos.length,
+        hasOpenBrowserTabs,
+        hasActiveWakeups,
+        hasActiveBackgroundJobs,
+        hasWokenWaits: Boolean(options?.wokenWaitsBlock),
+        isHandoff: Boolean(options?.isHandoff),
+        isRoutine: Boolean(options?.isRoutine),
+        channelOrigin: options?.channelOrigin,
+        recentHistoryText,
+        hasExternalMcps: mcpTools.length > 0,
+      });
 
   const loadedSkill =
     !turnPlan.loadFullSkill || process.env.CRIATIVO_SKIP_LOCAL_PROBE === "1"
@@ -236,6 +245,7 @@ export async function prepareAgentReplySetup(
     userPrompt,
     compact: turnPlan.compactLiveContext,
     includeBrandFiles: turnPlan.attachBrandImages || turnPlan.loadFullSkill,
+    includeBrandVoice: Boolean(options?.fastCaptionMode),
   });
 
   const promptBaseParts = [
@@ -349,6 +359,11 @@ export async function prepareAgentReplySetup(
   if (turnPlan.mode === "action" && agente.agente_id === "diretor_entregaveis") {
     promptBaseParts.push(
       "FERRAMENTAS NATIVAS DE ENTREGÁVEIS: No CriativoOS Desktop, você possui as ferramentas nativas `generate_deliverable_pdf` (compila HTML diagramado com quebras de página em PDF A4 real) e `publish_deliverable` (passe `generate_pdf: true` junto com `html_content` para compilar o PDF real e publicar automaticamente no GitHub Pages autorizado e no Catálogo de Entregáveis Públicos em 1 passo). Use-as diretamente sem tentar rodar scripts externos nem sugerir login OAuth do GitHub. Ao responder: se `propagation_status` for `online`, confirme que o link já foi verificado no ar; se for `propagating`, avise claramente para aguardar 1–3 minutos caso apareça 404 ao abrir imediatamente."
+    );
+  }
+  if (turnPlan.mode === "action") {
+    promptBaseParts.push(
+      "PROTOCOLO DA AGÊNCIA (ORQUESTRAÇÃO & REVISÃO): Colegas não veem seu chat nem sua memória — ao delegar com `send_message`, envie briefing autossuficiente (objetivo, caminhos absolutos reais e critério de pronto). Após chamar `send_message`, encerre este turno imediatamente — NUNCA use `schedule`, timers ou esperas, pois o sistema acordará você automaticamente assim que o colega responder. Separe etapas dependentes em sequência (ex.: Pauta -> Copy aprovada -> Designers -> Revisão) e só acione `engenheiro_meta` para validação/publicação explícita. Ao responder a um colega, comece com `Status: concluido | parcial | bloqueado`, arquivos gerados e resumo objetivo (sem mensagens vazias de cortesia). Revisões: até 2 voltas entre pares e até 4 voltas quando conduzidas por Diretores (`estrategista`, `editor_video`, `diretor_identidade`, `diretor_entregaveis`), sempre com crítica técnica detalhada."
     );
   }
 

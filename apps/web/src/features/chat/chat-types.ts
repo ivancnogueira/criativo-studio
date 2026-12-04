@@ -29,6 +29,22 @@ export interface ChatLiveRunState {
   statusText: string;
   steps: PassoChat[];
   streamingText: string;
+  isRoutine?: boolean;
+  routineId?: string | null;
+  routineExecutionId?: string | null;
+  routineName?: string | null;
+  targetCanalId?: string | null;
+}
+
+export interface InterAgentMessageStatusEntry {
+  mensagem_id: string;
+  de_agente_id: string;
+  para_agente_id: string;
+  status: "enfileirada" | "entregue_steer" | "executando" | "respondida" | "erro" | "interrompida";
+  review_round?: number;
+  max_review_rounds?: number;
+  peer_role?: "director" | "specialist";
+  resumo?: string | null;
 }
 
 export interface AgentConversationViewProps {
@@ -142,8 +158,23 @@ export interface AgentConversationViewProps {
     action: "switch" | "wait";
   }) => Promise<void> | void;
   onToggleLiveVoice?: () => void;
+  onSelectAgent?: (agenteId: string) => void;
+  interAgentUpdatesByMsg?: Record<string, InterAgentMessageStatusEntry>;
+  onStopRoutine?: (rotinaId: string, execucaoId: string) => Promise<void>;
+  workingAgentIds?: Set<string> | ReadonlyArray<string>;
+  chatFooterExtra?: ReactNode;
   emptyStateFooter?: ReactNode;
   hideInspectorToggle?: boolean;
+}
+
+export interface ReplyingToMessage {
+  mensagemId: string;
+  autor: "usuario" | "agente" | "sistema";
+  autorNome: string;
+  conteudoCompleto: string;
+  previewTexto: string;
+  hasMedia: boolean;
+  mediaLabel?: string | null;
 }
 
 export const EFFORT_LABELS: Record<NivelEsforco, string> = {

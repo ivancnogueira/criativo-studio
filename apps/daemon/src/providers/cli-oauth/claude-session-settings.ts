@@ -90,7 +90,6 @@ export function buildClaudeCliArgs(input: {
 
   const attachmentReadOnly =
     !hasFolderAccess &&
-    input.turnMode !== "light" &&
     gov !== null &&
     input.allowWorkspaceReadForAttachments === true;
 
@@ -122,6 +121,7 @@ export function buildClaudeCliArgs(input: {
     }
   } else if (attachmentReadOnly && gov) {
     args.push("--add-dir", resolve(gov.workspaceRoot, "recursos"));
+    args.push("--add-dir", resolve(gov.workspaceRoot, "saidas"));
   }
 
   const mappedEffort = input.effort === "xhigh" ? "max" : input.effort;
@@ -157,6 +157,8 @@ export function buildClaudeCliArgs(input: {
     if (allowedList.length > 0) {
       args.push("--allowedTools", allowedList.join(","));
     }
+  } else if (attachmentReadOnly && nativeTools) {
+    args.push("--allowedTools", nativeTools);
   }
 
   args.push("--model", input.targetModel);

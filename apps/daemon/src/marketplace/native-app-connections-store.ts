@@ -112,6 +112,28 @@ export class NativeAppConnectionsStore {
     this.vault = options.vault;
   }
 
+  private tryReadVaultSecret(key: string): string | null {
+    if (typeof this.vault.tryGetSecret === "function") {
+      return this.vault.tryGetSecret(key);
+    }
+    try {
+      return this.vault.getSecret(key);
+    } catch {
+      return null;
+    }
+  }
+
+  private readVaultSecretSafe(key: string): { ok: true; value: string | null } | { ok: false } {
+    if (typeof this.vault.getSecretSafe === "function") {
+      return this.vault.getSecretSafe(key);
+    }
+    try {
+      return { ok: true, value: this.vault.getSecret(key) };
+    } catch {
+      return { ok: false };
+    }
+  }
+
   private ensureLegacyMigrated(appSlug: string): void {
     const slug = appSlug.trim().toLowerCase();
     const existing = this.db.connection
@@ -128,7 +150,7 @@ export class NativeAppConnectionsStore {
 
     for (const [fieldKey, candidates] of Object.entries(aliases)) {
       for (const alias of candidates) {
-        const val = this.vault.tryGetSecret(alias);
+        const val = this.tryReadVaultSecret(alias);
         if (val && val.trim()) {
           hasAnySecret = true;
           vaultKeys[fieldKey] = alias;
@@ -175,7 +197,7 @@ export class NativeAppConnectionsStore {
     let hasUnreadableSecret = false;
 
     for (const [fieldKey, vaultKey] of Object.entries(vaultKeys)) {
-      const secretRes = this.vault.getSecretSafe(vaultKey);
+      const secretRes = this.readVaultSecretSafe(vaultKey);
       if (!secretRes.ok) {
         hasUnreadableSecret = true;
         continue;
@@ -274,7 +296,7 @@ export class NativeAppConnectionsStore {
     const visiveis = parseJsonObject<Record<string, string>>(row.campos_visiveis_json, {});
     const values: Record<string, string> = { ...visiveis };
     for (const [fieldKey, vaultKey] of Object.entries(vaultKeys)) {
-      const secretVal = this.vault.tryGetSecret(vaultKey);
+      const secretVal = this.tryReadVaultSecret(vaultKey);
       if (secretVal && secretVal.trim()) {
         values[fieldKey] = secretVal.trim();
       }
@@ -326,7 +348,7 @@ export class NativeAppConnectionsStore {
     for (const desc of input.flowFields) {
       const rawInput = input.fields[desc.key];
       const existingVaultKey = existingVaultKeys[desc.key];
-      const existingSafe = existingVaultKey ? this.vault.tryGetSecret(existingVaultKey) : null;
+      const existingSafe = existingVaultKey ? this.tryReadVaultSecret(existingVaultKey) : null;
       const hasExistingVal = Boolean(existingSafe);
 
       if (typeof rawInput === "string" && rawInput.trim().length > 0) {

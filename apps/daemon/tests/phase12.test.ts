@@ -441,7 +441,8 @@ describe("Fase 12 — Motor Real de Workflows em Grafo, Gatilhos, Segurança Met
         "conclusão publicação meta"
       );
       assert.equal(published.run.status, "done");
-      assert.equal(metaCalls, 2); // container + media_publish
+      // 4 chamadas Graph API: POST container + GET status FINISHED + POST media_publish + GET permalink
+      assert.equal(metaCalls, 4);
     } finally {
       await runtime.close();
     }

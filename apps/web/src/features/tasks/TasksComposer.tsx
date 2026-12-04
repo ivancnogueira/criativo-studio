@@ -30,6 +30,7 @@ interface TasksComposerProps {
   onStartTask: () => void;
   focusNonce?: number;
   disabled?: boolean;
+  brandName?: string | null;
 }
 
 /**
@@ -50,6 +51,7 @@ export const TasksComposer: React.FC<TasksComposerProps> = ({
   onStartTask,
   focusNonce = 0,
   disabled = false,
+  brandName = null,
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -164,7 +166,7 @@ export const TasksComposer: React.FC<TasksComposerProps> = ({
             onStartTask();
           }
         }}
-        placeholder="Descreva a sub-tarefa paralela para [NOME_DA_MARCA]..."
+        placeholder={`Descreva a sub-tarefa paralela para ${brandName?.trim() || "[NOME_DA_MARCA]"}...`}
         className="w-full resize-none bg-transparent text-[14px] font-normal text-studio-primary placeholder:text-studio-muted focus:outline-none"
       />
 

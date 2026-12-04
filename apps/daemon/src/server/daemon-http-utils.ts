@@ -106,6 +106,7 @@ export interface DaemonServerOptions {
   accessToken?: string | null;
   isChildServer?: boolean;
   sharedAuthDir?: string | null;
+  disableWhatsAppChatHandler?: boolean;
   onRestartRequested?: (ctx?: {
     mode: "hot_bundle" | "native_installer";
     stagedArtifactPath: string | null;

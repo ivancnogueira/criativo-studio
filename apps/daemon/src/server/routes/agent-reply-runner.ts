@@ -81,10 +81,20 @@ import { tryCliOrOpenCodeAttempt } from "./agent-reply-cli-opencode.ts";
 import { tryApiKeyOrOllamaAttempt } from "./agent-reply-api-provider.ts";
 import { tryAntigravityAttempt } from "./agent-reply-antigravity.ts";
 import type { AgentReplyOptions, AgentReplyTarget } from "./agent-reply-types.ts";
-import {
-  buildPdfAttachmentsContextBlock,
-  collectContextualPdfAttachments,
-} from "../../engine/tools/pdf-text-extractor.ts";
+import { extractExplicitCaptionFromMarkdown, syncCaptionToActiveApprovalTask } from "../task-caption-helper.ts";
+import { buildPdfAttachmentsContextBlock, collectContextualPdfAttachments } from "../../engine/tools/pdf-text-extractor.ts";
+
+export function isVisualChatAnexo(anexo: AnexoChat): boolean {
+  const mime = String(anexo.mime_type ?? "").trim().toLowerCase();
+  const ref = String(anexo.caminho_relativo || anexo.url || anexo.nome || "").trim().toLowerCase();
+  if (/\.(md|markdown|txt|json|csv|pdf|yml|yaml|html|htm|xml|docx?|xlsx?|pptx?)(\?|#|$)/i.test(ref)) {
+    return false;
+  }
+  if (mime.startsWith("image/") || mime.startsWith("video/")) {
+    return true;
+  }
+  return /\.(png|jpe?g|webp|gif|avif|mp4|mov|m4v|webm)(\?|#|$)/i.test(ref);
+}
 
 function sanitizeMarkdownTableCell(raw: string, maxLen: number): string {
   const flat = String(raw ?? "")
@@ -140,7 +150,8 @@ export async function generateAgentChatReply(
     hasAntigravityAccount,
     steps,
   } = setup;
-  const { tarefaCriadaId, anexosGerados } = visual;
+  const { anexosGerados } = visual;
+  let tarefaCriadaId = visual.tarefaCriadaId;
 
   const ctxPdfs = collectContextualPdfAttachments(anexos, history);
   const pdfExtract =
@@ -214,9 +225,13 @@ export async function generateAgentChatReply(
     if (cliRes !== null) return cliRes;
 
     const agOwnsModel = targetAntigravity && agSnapshot.modelos.some((m) => m.id === targetModel);
+    const isInternalAcpOnlyModel = /orchestrator|argon|neon|carbon|hydrogen|gpt-oss|g1-/i.test(targetModel);
     if (agOwnsModel) {
       const agResFirst = await tryAntigravityAttempt(attemptCtx);
       if (agResFirst !== null) return agResFirst;
+      if (isInternalAcpOnlyModel) {
+        return null;
+      }
     }
 
     const apiRes = await tryApiKeyOrOllamaAttempt(attemptCtx);
@@ -249,32 +264,90 @@ export async function generateAgentChatReply(
     );
     return anexosGerados;
   };
+  const buildTaskMediaResult = (list: AnexoChat[], copyText?: string): Record<string, unknown> => {
+    const explicitCaption = extractExplicitCaptionFromMarkdown(copyText, {
+      titulo: userPrompt.slice(0, 80),
+      tema: userPrompt,
+    });
+    return {
+      previews: list.map((a) => a.caminho_relativo || a.url),
+      arte_url: list[0]!.url,
+      imagem_caminho: list[0]!.caminho_relativo,
+      arquivo_id: list[0]!.arquivo_id,
+      caminho_relativo: list[0]!.caminho_relativo,
+      ...(copyText ? { copy: copyText.slice(0, 2200) } : {}),
+      ...(explicitCaption ? { legenda: explicitCaption.slice(0, 2200) } : {}),
+    };
+  };
   const finalizeQueuedTask = (
     status: "aguardando_aprovacao" | "concluido" | "falha" | "cancelado",
     opts?: { result?: Record<string, unknown> | null; error?: string | null },
   ): void => {
-    if (!tarefaCriadaId) return;
     try {
-      const current = deps.queue.getTask(tarefaCriadaId);
+      let targetTaskId = tarefaCriadaId;
+      const resultObj = opts?.result ?? null;
+      const hasMediaInResult = Boolean(
+        resultObj &&
+          (typeof resultObj.arte_url === "string" ||
+            (Array.isArray(resultObj.previews) && resultObj.previews.length > 0))
+      );
+      if (!targetTaskId && status === "aguardando_aprovacao" && hasMediaInResult) {
+        const created = deps.queue.enqueueTask({
+          agente_id: agente.agente_id,
+          canal_origem: options?.channelOrigin ?? "web",
+          tipo: "post_individual",
+          titulo: userPrompt.slice(0, 80) || "Arte gerada no chat",
+          prioridade: 3,
+          initialStatus: "aguardando_aprovacao",
+          payload: {
+            tema: userPrompt,
+            modelo: agente.modelo_padrao,
+            managed_by_chat_runner: true,
+          },
+        });
+        targetTaskId = created.tarefa_id;
+        tarefaCriadaId = created.tarefa_id;
+      }
+      if (!targetTaskId) return;
+
+      const current = deps.queue.getTask(targetTaskId);
       if (!current) return;
       const elapsedMs = Math.max(0, Date.now() - turnStartMs);
       if (current.status === "aguardando_aprovacao" && status === "concluido") {
         deps.wsHub.broadcast("task:completed", {
-          tarefa_id: tarefaCriadaId,
+          tarefa_id: targetTaskId,
           tempo_total_ms: elapsedMs,
         });
         return;
       }
-      deps.queue.updateTaskStatus(tarefaCriadaId, status, opts?.result, opts?.error ?? null);
+      const updatedTask = deps.queue.updateTaskStatus(
+        targetTaskId,
+        status,
+        opts?.result,
+        opts?.error ?? null,
+      );
       if (status === "falha" || status === "cancelado") {
         deps.wsHub.broadcast("task:failed", {
-          tarefa_id: tarefaCriadaId,
+          tarefa_id: targetTaskId,
           erro: opts?.error?.trim() || "Turno encerrado sem conclusão.",
           pode_retentar: status === "falha",
         });
       } else {
+        if (status === "aguardando_aprovacao") {
+          const previews = Array.isArray(resultObj?.previews)
+            ? resultObj.previews.filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+            : typeof resultObj?.arte_url === "string"
+              ? [resultObj.arte_url]
+              : [];
+          deps.wsHub.broadcast("task:awaiting_approval", {
+            tarefa_id: targetTaskId,
+            tipo: updatedTask.tipo,
+            previews,
+            copy: typeof resultObj?.copy === "string" ? resultObj.copy : "",
+          });
+        }
         deps.wsHub.broadcast("task:completed", {
-          tarefa_id: tarefaCriadaId,
+          tarefa_id: targetTaskId,
           tempo_total_ms: elapsedMs,
         });
       }
@@ -294,16 +367,28 @@ export async function generateAgentChatReply(
     const primaryReplyText = await invokeModelAttempt(initialModel, preferredAcc);
     if (primaryReplyText !== null) {
       const readyAnexos = finalizeTurnAnexos();
+      const visualAnexos = readyAnexos.filter(isVisualChatAnexo);
+      if (
+        visualAnexos.length === 0 &&
+        !tarefaCriadaId &&
+        (/saidas\/copy\/|legenda/i.test(primaryReplyText) || agente.agente_id === "copywriter")
+      ) {
+        syncCaptionToActiveApprovalTask({
+          db: deps.db,
+          queue: deps.queue,
+          wsHub: deps.wsHub,
+          workspaceRoot: setup.workspaceRoot,
+          targetAgentId: agente.agente_id,
+          sourceAgentId: agente.agente_id,
+          markdown: primaryReplyText,
+          anexos: readyAnexos,
+          fromCopywriter: agente.agente_id === "copywriter",
+        });
+      }
       finalizeQueuedTask(
-        readyAnexos.length > 0 ? "aguardando_aprovacao" : "concluido",
-        readyAnexos.length > 0
-          ? {
-              result: {
-                arte_url: readyAnexos[0]!.url,
-                arquivo_id: readyAnexos[0]!.arquivo_id,
-                caminho_relativo: readyAnexos[0]!.caminho_relativo,
-              },
-            }
+        visualAnexos.length > 0 ? "aguardando_aprovacao" : "concluido",
+        visualAnexos.length > 0
+          ? { result: buildTaskMediaResult(visualAnexos, primaryReplyText) }
           : undefined,
       );
       return { markdown: primaryReplyText, steps, tarefaCriadaId, anexosGerados: readyAnexos };
@@ -353,16 +438,28 @@ export async function generateAgentChatReply(
           );
           if (backupText !== null) {
             const readyAnexos = finalizeTurnAnexos();
+            const visualAnexos = readyAnexos.filter(isVisualChatAnexo);
+            if (
+              visualAnexos.length === 0 &&
+              !tarefaCriadaId &&
+              (/saidas\/copy\/|legenda/i.test(backupText) || agente.agente_id === "copywriter")
+            ) {
+              syncCaptionToActiveApprovalTask({
+                db: deps.db,
+                queue: deps.queue,
+                wsHub: deps.wsHub,
+                workspaceRoot: setup.workspaceRoot,
+                targetAgentId: agente.agente_id,
+                sourceAgentId: agente.agente_id,
+                markdown: backupText,
+                anexos: readyAnexos,
+                fromCopywriter: agente.agente_id === "copywriter",
+              });
+            }
             finalizeQueuedTask(
-              readyAnexos.length > 0 ? "aguardando_aprovacao" : "concluido",
-              readyAnexos.length > 0
-                ? {
-                    result: {
-                      arte_url: readyAnexos[0]!.url,
-                      arquivo_id: readyAnexos[0]!.arquivo_id,
-                      caminho_relativo: readyAnexos[0]!.caminho_relativo,
-                    },
-                  }
+              visualAnexos.length > 0 ? "aguardando_aprovacao" : "concluido",
+              visualAnexos.length > 0
+                ? { result: buildTaskMediaResult(visualAnexos, backupText) }
                 : undefined,
             );
             return { markdown: backupText, steps, tarefaCriadaId, anexosGerados: readyAnexos };
@@ -409,7 +506,7 @@ export async function generateAgentChatReply(
         finalizeQueuedTask(
           readyAnexos.length > 0 ? "aguardando_aprovacao" : "falha",
           readyAnexos.length > 0
-            ? { result: { arte_url: readyAnexos[0]!.url } }
+            ? { result: buildTaskMediaResult(readyAnexos) }
             : { error: execState.lastExecutionError ?? "Cota ou limite temporário atingido." },
         );
         return {
@@ -453,7 +550,7 @@ export async function generateAgentChatReply(
       finalizeQueuedTask(
         readyAnexos.length > 0 ? "aguardando_aprovacao" : "falha",
         readyAnexos.length > 0
-          ? { result: { arte_url: readyAnexos[0]!.url } }
+          ? { result: buildTaskMediaResult(readyAnexos) }
           : { error: execState.lastExecutionError ?? cleanErr },
       );
       return {
@@ -494,7 +591,7 @@ export async function generateAgentChatReply(
     finalizeQueuedTask(
       readyAnexos.length > 0 ? "aguardando_aprovacao" : "falha",
       readyAnexos.length > 0
-        ? { result: { arte_url: readyAnexos[0]!.url } }
+        ? { result: buildTaskMediaResult(readyAnexos) }
         : { error: execState.lastExecutionError ?? "Turno encerrado sem conclusão." },
     );
     return { markdown: structuredFallback, steps, tarefaCriadaId, anexosGerados: readyAnexos };

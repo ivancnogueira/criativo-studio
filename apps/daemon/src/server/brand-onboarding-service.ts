@@ -86,29 +86,112 @@ export function isSetupAssistantVisible(
   return Boolean(onboarding.onboarding_concluido || reopened);
 }
 
+export function isSetupAssistantReadyToFinish(
+  onboarding: OnboardingEstado,
+  providerConnection: ProviderConnectionService
+): boolean {
+  if (onboarding.setup_assistant_dismissed === true) {
+    return false;
+  }
+  return providerConnection.getStudioConfig<boolean>("setup_assistant_ready_to_finish", false);
+}
+
 export function setSetupAssistantState(
   db: CriativoDatabase,
   providerConnection: ProviderConnectionService,
   workspaceRoot: string,
-  action: "dismiss" | "reopen"
-): { onboarding: OnboardingEstado; setup_assistant_visible: boolean } {
+  action: "dismiss" | "reopen" | "mark_ready"
+): { onboarding: OnboardingEstado; setup_assistant_visible: boolean; setup_ready_to_finish: boolean } {
   if (action === "dismiss") {
     providerConnection.setStudioConfig("setup_assistant_reopened", false);
+    providerConnection.setStudioConfig("setup_assistant_ready_to_finish", false);
     const updated = providerConnection.updateOnboardingState({
       setup_assistant_dismissed: true,
     });
-    return { onboarding: updated, setup_assistant_visible: false };
+    return {
+      onboarding: { ...updated, logo_url: resolveBrandLogoUrl(db) },
+      setup_assistant_visible: false,
+      setup_ready_to_finish: false,
+    };
+  }
+
+  if (action === "mark_ready") {
+    providerConnection.setStudioConfig("setup_assistant_reopened", false);
+    providerConnection.setStudioConfig("setup_assistant_ready_to_finish", true);
+    const updated = providerConnection.updateOnboardingState({
+      onboarding_concluido: true,
+      setup_assistant_dismissed: false,
+    });
+    return {
+      onboarding: { ...updated, logo_url: resolveBrandLogoUrl(db) },
+      setup_assistant_visible: true,
+      setup_ready_to_finish: true,
+    };
   }
 
   providerConnection.setStudioConfig("setup_assistant_reopened", true);
+  providerConnection.setStudioConfig("setup_assistant_ready_to_finish", false);
   const updated = providerConnection.updateOnboardingState({
     setup_assistant_dismissed: false,
   });
   const synced = evaluateAndSyncSetupCompletion(db, providerConnection, workspaceRoot);
   return {
-    onboarding: synced.onboarding.setup_assistant_dismissed ? updated : synced.onboarding,
+    onboarding: synced.onboarding.setup_assistant_dismissed
+      ? { ...updated, logo_url: resolveBrandLogoUrl(db) }
+      : synced.onboarding,
     setup_assistant_visible: true,
+    setup_ready_to_finish: synced.setup_ready_to_finish,
   };
+}
+
+export function resolveBrandLogoUrl(db: CriativoDatabase): string | null {
+  try {
+    const primaryLogo = db.connection
+      .prepare(
+        `SELECT caminho_relativo
+         FROM projecao_arquivos
+         WHERE mime_type LIKE 'image/%'
+           AND (
+             tipo_uso = 'logo'
+             OR LOWER(REPLACE(caminho_relativo, '\\', '/')) LIKE 'recursos/logos/%'
+           )
+         ORDER BY
+           CASE
+             WHEN LOWER(caminho_relativo) LIKE '%favicon%'
+               OR LOWER(caminho_relativo) LIKE '%avatar%'
+               OR LOWER(caminho_relativo) LIKE '%icon%'
+               OR LOWER(caminho_relativo) LIKE '%simbolo%'
+               OR LOWER(caminho_relativo) LIKE '%quadrad%'
+             THEN 0
+             ELSE 1
+           END,
+           criado_em DESC
+         LIMIT 1;`
+      )
+      .get() as { caminho_relativo: string } | undefined;
+
+    const chosen =
+      primaryLogo ??
+      (db.connection
+        .prepare(
+          `SELECT caminho_relativo
+           FROM projecao_arquivos
+           WHERE mime_type LIKE 'image/%'
+             AND (
+               LOWER(REPLACE(caminho_relativo, '\\', '/')) LIKE 'recursos/fotos/%'
+               OR LOWER(REPLACE(caminho_relativo, '\\', '/')) LIKE 'recursos/brand/%'
+             )
+           ORDER BY criado_em DESC
+           LIMIT 1;`
+        )
+        .get() as { caminho_relativo: string } | undefined);
+
+    if (!chosen?.caminho_relativo) return null;
+    const normalized = chosen.caminho_relativo.replace(/\\/g, "/").replace(/^\/+/, "");
+    return `/api/arquivos/raw?path=${encodeURIComponent(normalized)}`;
+  } catch {
+    return null;
+  }
 }
 
 export function evaluateAndSyncSetupCompletion(
@@ -119,6 +202,7 @@ export function evaluateAndSyncSetupCompletion(
   onboarding: OnboardingEstado;
   pendencias_setup: string[];
   setup_assistant_visible: boolean;
+  setup_ready_to_finish: boolean;
 } {
   const onboarding = providerConnection.getOnboardingState();
   const identidade = getBrandIdentity(providerConnection);
@@ -157,17 +241,27 @@ export function evaluateAndSyncSetupCompletion(
     pendencias.push("instagram_meta");
   }
 
-  const reopened = providerConnection.getStudioConfig<boolean>("setup_assistant_reopened", false);
   const essentialComplete =
     onboarding.marcos?.perfil === "concluido" &&
     onboarding.marcos?.identidade_visual === "concluido" &&
     !pendencias.includes("perfil_marca") &&
     !pendencias.includes("ativos_marca");
 
-  const nextDismissed =
-    onboarding.setup_assistant_dismissed === true
-      ? true
-      : !reopened && onboarding.onboarding_concluido && essentialComplete && pendencias.length === 0;
+  // Nunca oculta silenciosamente o assistente sem decisão explícita do usuário;
+  // ativa o estado celebrativo `setup_ready_to_finish` até o usuário clicar em "Finalizar e ocultar assistente".
+  const nextDismissed = onboarding.setup_assistant_dismissed === true;
+  const readyFromFlag = providerConnection.getStudioConfig<boolean>(
+    "setup_assistant_ready_to_finish",
+    false
+  );
+  const setupReadyToFinish =
+    !nextDismissed &&
+    (readyFromFlag ||
+      Boolean(onboarding.onboarding_concluido && essentialComplete && pendencias.length === 0));
+
+  if (setupReadyToFinish && !readyFromFlag) {
+    providerConnection.setStudioConfig("setup_assistant_ready_to_finish", true);
+  }
 
   const updated = providerConnection.updateOnboardingState({
     pendencias_setup: pendencias,
@@ -178,9 +272,13 @@ export function evaluateAndSyncSetupCompletion(
   void workspaceRoot;
 
   return {
-    onboarding: updated,
+    onboarding: {
+      ...updated,
+      logo_url: resolveBrandLogoUrl(db),
+    },
     pendencias_setup: pendencias,
     setup_assistant_visible: isSetupAssistantVisible(db, providerConnection),
+    setup_ready_to_finish: setupReadyToFinish,
   };
 }
 

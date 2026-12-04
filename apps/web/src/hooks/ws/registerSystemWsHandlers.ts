@@ -113,12 +113,16 @@ export function registerSystemWsHandlers(
   const {
     onboarding,
     setOnboarding,
+    setSetupReadyToFinish,
+    setSetupCompletionSummary,
+    setShowSetupConfetti,
     setAgentes,
     setCanais,
     setArquivos,
     setHabilidades,
     steps,
     setChatByKey,
+    setInterAgentUpdatesByMsg,
     activeTabId,
     setDeletedNativeAgents,
     setThreadChatById,
@@ -242,6 +246,17 @@ export function registerSystemWsHandlers(
     });
 
     const unsubAgentMessageQueued = ws.on("agent:message_queued", (evt) => {
+      setInterAgentUpdatesByMsg((prev) => ({
+        ...prev,
+        [evt.mensagem_id]: {
+          mensagem_id: evt.mensagem_id,
+          de_agente_id: evt.de_agente_id,
+          para_agente_id: evt.para_agente_id,
+          status: evt.outcome === "steered" ? "entregue_steer" : "enfileirada",
+          review_round: evt.review_round,
+          max_review_rounds: evt.max_review_rounds,
+        },
+      }));
       void refreshAgentThreadsState(evt.para_agente_id, null);
       const targetKey = `agente:${evt.para_agente_id}`;
       void daemonApi
@@ -254,6 +269,22 @@ export function registerSystemWsHandlers(
           );
         })
         .catch(() => {});
+    });
+
+    const unsubAgentMessageUpdated = ws.on("agent:message_updated", (evt) => {
+      setInterAgentUpdatesByMsg((prev) => ({
+        ...prev,
+        [evt.mensagem_id]: {
+          mensagem_id: evt.mensagem_id,
+          de_agente_id: evt.de_agente_id,
+          para_agente_id: evt.para_agente_id,
+          status: evt.status,
+          review_round: evt.review_round,
+          max_review_rounds: evt.max_review_rounds,
+          peer_role: evt.peer_role,
+          resumo: evt.resumo ?? null,
+        },
+      }));
     });
 
     // Fase 15 — Navegador CDP, Takeover, Captura de Tela, Sidebar, Settings & Showcase
@@ -470,6 +501,17 @@ export function registerSystemWsHandlers(
 
     const unsubOnboardingUpdated = ws.on("onboarding:updated", (evt) => {
       setOnboarding(evt.onboarding);
+      setSetupReadyToFinish(Boolean(evt.setup_ready_to_finish));
+      if (Array.isArray(evt.setup_summary)) {
+        setSetupCompletionSummary(evt.setup_summary);
+      }
+      if (evt.setup_completed_now) {
+        setShowSetupConfetti(true);
+      }
+      if (!evt.setup_assistant_visible) {
+        setSetupReadyToFinish(false);
+        setShowSetupConfetti(false);
+      }
       void daemonApi.listAgents().then(setAgentes).catch(() => {});
     });
 
@@ -507,6 +549,7 @@ export function registerSystemWsHandlers(
     unsubLibraryFoldersChanged();
     unsubSharedTableChanged();
     unsubAgentMessageQueued();
+    unsubAgentMessageUpdated();
     unsubBrowserFrame();
     unsubBrowserTabs();
     unsubBrowserTabUnloaded();

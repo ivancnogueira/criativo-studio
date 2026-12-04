@@ -125,6 +125,12 @@ test("metaPublishTool com trial_reel=true e >= 1.000 seguidores envia trial_para
         { status: 200 }
       );
     }
+    if (method === "GET" && url.includes("/container-trial-1")) {
+      return new Response(
+        JSON.stringify({ id: "container-trial-1", status_code: "FINISHED" }),
+        { status: 200 }
+      );
+    }
     if (method === "POST" && url.endsWith("/media")) {
       capturedMediaBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
       return new Response(JSON.stringify({ id: "container-trial-1" }), { status: 200 });

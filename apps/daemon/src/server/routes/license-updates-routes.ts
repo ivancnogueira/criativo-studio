@@ -1,21 +1,5 @@
-import { LicenseValidationError, type LicenseClientService } from "../../license/license-service.ts";
-import type { AutoUpdateService } from "../../updater/auto-update-service.ts";
-import {
-  activateUpgradePackage,
-  computeUnlockedAgentsSummary,
-  evaluateAndSyncSetupCompletion,
-  getBrandIdentity,
-  hasConfiguredBrand,
-  importBrandPdfFromBuffer,
-  interpolateBrandPlaceholders,
-  isSetupAssistantVisible,
-  isVpsAssistantVisible,
-  listUpgradePackages,
-  saveBrandIdentity,
-  setSetupAssistantState,
-  setVpsAssistantState,
-  syncBrandPlaceholdersInDatabase,
-} from "../brand-onboarding-service.ts";
+import { LicenseValidationError } from "../../license/license-service.ts";
+import { computeUnlockedAgentsSummary } from "../brand-onboarding-service.ts";
 import type { StudioRouteContext } from "./route-helpers.ts";
 
 export async function tryHandleLicenseAndUpdatesRoutes(ctx: StudioRouteContext): Promise<boolean> {
@@ -141,11 +125,29 @@ export async function tryHandleLicenseAndUpdatesRoutes(ctx: StudioRouteContext):
 
 
   // Fase 18 — Auto-Update (Desktop e VPS)
+  const syncAutoDownloadPref = () => {
+    if (!deps.autoUpdateService) return;
+    try {
+      const row = db.connection
+        .prepare("SELECT valor_json FROM projecao_studio_config WHERE chave = 'auto_download_updates' LIMIT 1;")
+        .get() as { valor_json?: string } | undefined;
+      if (row?.valor_json) {
+        const parsed = JSON.parse(row.valor_json) as unknown;
+        if (typeof parsed === "boolean") {
+          deps.autoUpdateService.setAutoDownloadEnabled(parsed);
+        }
+      }
+    } catch {
+      // ignora preferência ausente
+    }
+  };
+
   if (method === "GET" && path === "/api/studio/updates/status") {
     if (!deps.autoUpdateService) {
       sendJson(res, 503, { erro: "AutoUpdateService indisponível." });
       return true;
     }
+    syncAutoDownloadPref();
     const status = deps.autoUpdateService.getStatus();
     const isTestProcess =
       process.env.NODE_ENV === "test" ||
@@ -163,7 +165,29 @@ export async function tryHandleLicenseAndUpdatesRoutes(ctx: StudioRouteContext):
       sendJson(res, 503, { erro: "AutoUpdateService indisponível." });
       return true;
     }
+    syncAutoDownloadPref();
     const status = await deps.autoUpdateService.checkForUpdates();
+    sendJson(res, 200, { ok: true, status });
+    return true;
+  }
+
+  if (method === "PUT" && path === "/api/studio/updates/preferences") {
+    if (!deps.autoUpdateService) {
+      sendJson(res, 503, { erro: "AutoUpdateService indisponível." });
+      return true;
+    }
+    const body = await readJsonBody(req).catch(() => ({} as Record<string, unknown>));
+    const autoDownload = body.auto_download !== false;
+    db.connection
+      .prepare(
+        `
+        INSERT INTO projecao_studio_config (chave, valor_json, atualizado_em)
+        VALUES ('auto_download_updates', ?, ?)
+        ON CONFLICT(chave) DO UPDATE SET valor_json = excluded.valor_json, atualizado_em = excluded.atualizado_em;
+      `,
+      )
+      .run(JSON.stringify(autoDownload), new Date().toISOString());
+    const status = deps.autoUpdateService.setAutoDownloadEnabled(autoDownload);
     sendJson(res, 200, { ok: true, status });
     return true;
   }
@@ -173,16 +197,22 @@ export async function tryHandleLicenseAndUpdatesRoutes(ctx: StudioRouteContext):
       sendJson(res, 503, { erro: "AutoUpdateService indisponível." });
       return true;
     }
-    const body = await readJsonBody(req);
-    // Nunca aceitar target_product_dir via HTTP (SEC-C08): aplica sempre no productRoot autorizado do daemon.
-    const status = await deps.autoUpdateService.downloadAndApplyUpdate({
+    const body = await readJsonBody(req).catch(() => ({} as Record<string, unknown>));
+    const applyOpts = {
       platform:
         typeof body.platform === "string"
           ? (body.platform as "win32" | "darwin" | "linux" | "vps-tarball")
           : undefined,
       restartAfterApply: body.restart === true,
       forceRestart: body.force === true,
-    });
+    };
+    if (body.async === true) {
+      const status = deps.autoUpdateService.startBackgroundDownload(applyOpts);
+      sendJson(res, 202, { ok: true, accepted: true, status });
+      return true;
+    }
+    // Nunca aceitar target_product_dir via HTTP (SEC-C08): aplica sempre no productRoot autorizado do daemon.
+    const status = await deps.autoUpdateService.downloadAndApplyUpdate(applyOpts);
     sendJson(res, 200, { ok: true, status });
     return true;
   }

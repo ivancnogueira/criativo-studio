@@ -84,6 +84,7 @@ export function StudioAgentInspectorPane({ ctx }: { ctx: StudioUiCtx }) {
     activeThread,
     workingAgentIds,
     previewTarefa,
+    brandProfile,
   } = derived;
   const { handleDeleteFile, handleSendChatMessage } = chatSend;
   const { handleDeleteChannel } = threadActions;
@@ -252,6 +253,7 @@ export function StudioAgentInspectorPane({ ctx }: { ctx: StudioUiCtx }) {
                       }
                       routineFocusSignal={routineInspectorSignal}
                       previewTarefa={previewTarefa}
+                      brandProfile={brandProfile}
                       onClose={() => setInspectorOpen(false)}
                       onOpenFilesPage={() => setActiveSection("arquivos")}
                       onOpenUsagePage={() => setActiveSection("uso")}
@@ -376,9 +378,20 @@ export function StudioAgentInspectorPane({ ctx }: { ctx: StudioUiCtx }) {
                       }}
                       onLoadMemories={daemonApi.listAgentMemories}
                       onAddMemory={daemonApi.addAgentMemory}
-                      onApproveTask={async (tarefaId) => {
-                        await daemonApi.approveTask(tarefaId);
+                      onDeleteMemory={daemonApi.deleteAgentMemory}
+                      onApproveTask={async (tarefaId, opts) => {
+                        const result = await daemonApi.approveTask(tarefaId, opts);
                         setTarefas(await daemonApi.listTasks());
+                        return result;
+                      }}
+                      onTaskUpdated={(updatedTask) => {
+                        setTarefas((prev) =>
+                          prev.some((t) => t.tarefa_id === updatedTask.tarefa_id)
+                            ? prev.map((t) =>
+                                t.tarefa_id === updatedTask.tarefa_id ? updatedTask : t
+                              )
+                            : [updatedTask, ...prev]
+                        );
                       }}
                       onRequestRevision={async (tarefa) => {
                         await daemonApi.createTask({

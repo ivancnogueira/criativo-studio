@@ -377,6 +377,47 @@ export const workflowsRoutinesApi = {
     return json.execucoes ?? [];
   },
 
+  async listActiveRoutines(filter?: {
+    owner_kind?: RoutineOwnerKind;
+    owner_id?: string;
+  }): Promise<
+    Array<{
+      execucao_id: string;
+      rotina_id: string;
+      rotina_nome: string;
+      owner_kind: RoutineOwnerKind;
+      owner_id: string;
+      target_canal_id: string;
+      run_in: string;
+      status: string;
+      criado_em: string;
+    }>
+  > {
+    const qs = new URLSearchParams();
+    if (filter?.owner_kind) qs.set("owner_kind", filter.owner_kind);
+    if (filter?.owner_id) qs.set("owner_id", filter.owner_id);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    const res = await apiFetch(`/api/rotinas/ativas${suffix}`);
+    const json = (await res.json()) as {
+      rotinas_ativas?: Array<{
+        execucao_id: string;
+        rotina_id: string;
+        rotina_nome: string;
+        owner_kind: RoutineOwnerKind;
+        owner_id: string;
+        target_canal_id: string;
+        run_in: string;
+        status: string;
+        criado_em: string;
+      }>;
+      erro?: string;
+    };
+    if (!res.ok) {
+      throw new Error(json.erro ?? "Falha ao listar rotinas ativas.");
+    }
+    return json.rotinas_ativas ?? [];
+  },
+
   async listRoutineDestinationOptions(): Promise<RoutineDestinationOption[]> {
     const res = await apiFetch("/api/rotinas/destinos-opcoes");
     const json = (await res.json()) as { opcoes?: RoutineDestinationOption[]; erro?: string };

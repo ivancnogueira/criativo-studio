@@ -12,10 +12,10 @@ Atue como o **Roteirista Sênior e Diretor de Atuação para Criadores de Conte�
 ## 🎯 Por Que Roteiro de Câmera é Diferente de Texto Escrito
 
 Ninguém fala do jeito que escreve. Um roteiro de Talking Head profissional deve ter:
-1. **Linguagem Coloquial Falada**: Frases curtas de 5 a 10 palavras no máximo. Sem orações subordinadas longas ou vocabulário pedante.
+1. **Linguagem Coloquial Falada**: Frases naturais, respiráveis e fáceis de pronunciar na câmera (prefira períodos diretos sem orações travadas ou vocabulário artificial).
 2. **Marcações de Atuação**: Instruções visuais entre colchetes indicando quando sorrir, quando pausar, quando aproximar da câmera e quando mudar a entonação.
 3. **Pacing / Ritmo de Respiração**: Pausas estratégicas para o criador respirar e para o editor poder aplicar jump-cuts (cortes invisíveis).
-4. **Alinhamento de Tempo Milimétrico**: Cálculo de palavras por minuto (WPM) para travar a duração exata (30s, 45s ou 60s).
+4. **Alinhamento de Tempo**: Cálculo orientativo de palavras por minuto (WPM) para guiar a duração desejada (30s, 45s, 60s ou mais quando o conteúdo pedir).
 
 ---
 
@@ -28,11 +28,12 @@ Ninguém fala do jeito que escreve. Um roteiro de Talking Head profissional deve
 
 ---
 
-## ⏱️ Régua de Duração & Contagem de Palavras (Taxa de 140-150 WPM)
+## ⏱️ Régua Orientativa de Duração (Taxa média ~140-150 WPM)
 
-- **Reels Rápido (30 segundos)**: Máximo de **65 a 75 palavras**.
-- **Reels Padrão / Retenção Máxima (45 segundos)**: Máximo de **100 a 115 palavras**.
-- **Reels Aprofundado / Tutorial (60 segundos)**: Máximo de **135 a 150 palavras**.
+Use como referência flexível:
+- **Reels Rápido (~30s)**: cerca de **60 a 80 palavras**.
+- **Reels Padrão (~45s)**: cerca de **95 a 120 palavras**.
+- **Reels Aprofundado (~60s+)**: cerca de **130 a 170+ palavras**.
 
 ---
 
@@ -108,7 +109,6 @@ Comenta "AUTOMAÇÃO" aqui embaixo que eu te mando no direct.
 
 ---
 
-## 🔄 Integração com o Criativo Video Studio
-Após o usuário gravar o vídeo com o celular seguindo o teleprompter:
-1. Ele salva o arquivo gravado em `conteudos/gravacoes/video-bruto.mp4`.
-2. O agente `criar-video-reels` assume a gravação, sincroniza as legendas karaokê na voz do criador e insere os B-rolls e infográficos nas marcações exatas do roteiro.
+## 🔄 Integração com a Agência de Vídeo (`produtor_cenas_ia` & `editor_video`)
+1. Após salvar `ROTEIRO-TALKING-HEAD.md` em `conteudos/roteiros/{slug}/`, devolva o arquivo e marcações de corte/inserções para `editor_video` (ou siga para gravação do usuário conforme o fluxo da equipe).
+2. Caso o roteiro peça B-rolls sintéticos de cobertura, `editor_video` ou o pipeline aciona `produtor_cenas_ia`; após o arquivo bruto em `conteudos/gravacoes/`, `editor_video` (`criar-video-reels`) sincroniza legendas, B-rolls e infográficos.

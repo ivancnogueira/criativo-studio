@@ -22,6 +22,7 @@ export interface AgentReplyTarget {
 
 export interface AgentReplyOptions {
   isHandoff?: boolean;
+  hopDepth?: number;
   originalUserPrompt?: string;
   threadId?: string | null;
   turnoId?: string;
@@ -34,6 +35,7 @@ export interface AgentReplyOptions {
   channelOrigin?: "web" | "whatsapp";
   whatsappContaId?: string | null;
   whatsappChatJid?: string | null;
+  fastCaptionMode?: boolean;
 }
 
 export interface PreparedAgentReplySetup {

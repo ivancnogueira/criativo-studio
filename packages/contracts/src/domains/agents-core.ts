@@ -163,6 +163,25 @@ export interface AgenteRegistro {
   atualizado_em: string;
 }
 
+export interface TaskAsyncOperationState {
+  tipo: "gerar_legenda" | "publicar_instagram";
+  status: "executando" | "concluido" | "falha";
+  etapa:
+    | "iniciando"
+    | "gerando_copy"
+    | "hospedando_midia"
+    | "criando_container"
+    | "processando_meta"
+    | "publicando"
+    | "concluido"
+    | "falha";
+  mensagem: string;
+  erro?: string | null;
+  iniciado_em: string;
+  atualizado_em: string;
+  concluido_em?: string | null;
+}
+
 export interface TarefaRegistro {
   tarefa_id: string;
   agente_id: string | null;

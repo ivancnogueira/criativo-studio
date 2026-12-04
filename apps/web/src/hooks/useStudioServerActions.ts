@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type {
-  AgenteEspera,
+import {
+  formatMaskedLicenseKey,
+  type AgenteEspera,
   AgenteRegistro,
   AgenteThreadBranch,
   AgenteThreadRegistro,
@@ -54,7 +55,7 @@ import type {
   WhatsNewReleaseInfo,
   WorkflowAresta,
   WorkflowNo,
-  WorkflowVisual,
+  type WorkflowVisual,
 } from "@criativo/contracts";
 import { getCriativoDesktopBridge } from "../types/desktop-bridge";
 import {
@@ -122,6 +123,52 @@ export function useStudioServerActions(
     return () => window.clearTimeout(t);
   }, [serverActionNotice]);
 
+  useEffect(() => {
+    if (!updateStatus) return;
+    const activeStates = new Set([
+      "checking",
+      "downloading",
+      "verifying",
+      "applying",
+      "waiting_idle",
+    ]);
+    if (!activeStates.has(updateStatus.state)) return;
+    const timer = window.setInterval(() => {
+      void daemonApi
+        .obterStatusAtualizacao()
+        .then((next) => {
+          if (next) setUpdateStatus(next);
+        })
+        .catch(() => {});
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [updateStatus?.state, setUpdateStatus]);
+
+  const handleForceRestartUpdate = useCallback(async () => {
+    const win = typeof window !== "undefined"
+      ? (window as Window & {
+          criativoDesktop?: {
+            isPackagedDesktop?: boolean;
+            restartForUpdate?: () => Promise<unknown>;
+          };
+        })
+      : null;
+
+    if (win?.criativoDesktop?.isPackagedDesktop && win.criativoDesktop.restartForUpdate) {
+      await win.criativoDesktop.restartForUpdate().catch(() => {});
+      return;
+    }
+    await daemonApi.triggerUpdateRestart({ force: true }).catch(() => {});
+  }, []);
+
+  const handleInstallUpdateWhenIdle = useCallback(async () => {
+    const res = await daemonApi.triggerUpdateRestart({ force: false }).catch(() => null);
+    if (res && !res.triggered && res.waiting_idle) {
+      const refreshed = await daemonApi.obterStatusAtualizacao().catch(() => null);
+      if (refreshed) setUpdateStatus(refreshed);
+    }
+  }, [setUpdateStatus]);
+
   const handleApplyUpdate = useCallback(async () => {
     const win = typeof window !== "undefined"
       ? (window as Window & {
@@ -134,24 +181,30 @@ export function useStudioServerActions(
       : null;
 
     if (updateStatus?.state === "ready_to_restart") {
-      if (win?.criativoDesktop?.isPackagedDesktop && win.criativoDesktop.restartForUpdate) {
-        await win.criativoDesktop.restartForUpdate().catch(() => {});
-        return;
-      }
-      await daemonApi.triggerUpdateRestart({ force: true }).catch(() => {});
+      await handleForceRestartUpdate();
       return;
     }
 
     if (win?.criativoDesktop?.isPackagedDesktop && win.criativoDesktop.triggerUpdateInstall) {
-      await win.criativoDesktop.triggerUpdateInstall();
+      const res = (await win.criativoDesktop.triggerUpdateInstall().catch(() => null)) as
+        | { status?: typeof updateStatus }
+        | null;
+      if (res?.status) {
+        setUpdateStatus(res.status);
+        return;
+      }
       const refreshed = await daemonApi.obterStatusAtualizacao().catch(() => null);
       if (refreshed) setUpdateStatus(refreshed);
       return;
     }
 
-    const next = await daemonApi.aplicarAtualizacao({ restart: true, force: true });
+    const next = await daemonApi.aplicarAtualizacao({
+      async: true,
+      restart: true,
+      force: true,
+    });
     setUpdateStatus(next);
-  }, [updateStatus?.state]);
+  }, [handleForceRestartUpdate, setUpdateStatus, updateStatus?.state]);
 
   const persistLayoutWidths = useCallback(
     (patch: {
@@ -386,7 +439,7 @@ export function useStudioServerActions(
         setServerActionNotice({
           id: `srv-sync-${Date.now()}`,
           title: `Licença migrada: ${res.license.plan_label}`,
-          message: `Chave atualizada (${res.last_migration.old_key} → ${res.last_migration.new_key}).`,
+          message: `Chave atualizada (${formatMaskedLicenseKey(res.last_migration.old_key)} → ${formatMaskedLicenseKey(res.last_migration.new_key)}).`,
         });
       }
     } catch (err) {
@@ -449,6 +502,8 @@ export function useStudioServerActions(
 
   return {
     handleApplyUpdate,
+    handleForceRestartUpdate,
+    handleInstallUpdateWhenIdle,
     persistLayoutWidths,
     handleToggleFocusMode,
     handleResetLayoutWidths,

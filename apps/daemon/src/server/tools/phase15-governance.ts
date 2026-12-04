@@ -355,9 +355,11 @@ export function assertAgentPermissionForPath(params: {
 
   if (params.permissionLevel === "workspace") {
     const allowedWorkspaceRoots = [
+      resolve(rootAbs, "conteudos"),
       resolve(rootAbs, "recursos"),
       resolve(rootAbs, "saidas"),
       resolve(rootAbs, "previas"),
+      resolve(rootAbs, "dados", "agent-sandbox"),
       resolve(rootAbs, "dados", "agentes", params.agenteId),
     ];
     const inStrictDirs = allowedWorkspaceRoots.some((allowed) => {
@@ -369,11 +371,12 @@ export function assertAgentPermissionForPath(params: {
     });
     if (!inStrictDirs) {
       throw new Error(
-        `Nível de permissão 'workspace': '${trimmed}' está fora de recursos/, saidas/, previas/, dados/agentes/${params.agenteId}/ ou Pastas Autorizadas do agente. Adicione a pasta ou altere a permissão em Controle se necessário.`,
+        `Nível de permissão 'workspace': '${trimmed}' está fora de conteudos/, recursos/, saidas/, previas/, dados/agent-sandbox/, dados/agentes/${params.agenteId}/ ou Pastas Autorizadas do agente. Adicione a pasta ou altere a permissão em Controle se necessário.`,
       );
     }
   } else if (params.permissionLevel === "ask" && params.operation !== "read") {
     const allowedWriteRoots = [
+      resolve(rootAbs, "conteudos"),
       resolve(rootAbs, "recursos"),
       resolve(rootAbs, "saidas"),
       resolve(rootAbs, "previas"),

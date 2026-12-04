@@ -17,11 +17,10 @@ Sua responsabilidade exclusiva é **produzir takes e keyframes visuais de altís
 1. **Inspecionar ativos da marca (`inspecionar_ativos_marca`):**
    - Verifique antes se existem fotos reais de produto, retratos de personagem/apresentador, referências estéticas ou logotipo da marca em `recursos/fotos/`, `recursos/personagens/`, `recursos/referencias/` e `recursos/logos/`.
    - Nunca invente características visuais de um produto quando houver foto real cadastrada.
-2. **Consultar o catálogo nativo (`list_video_techniques`):**
-   - **Chamada obrigatória** antes de escrever qualquer prompt de cena ou keyframe.
-   - Filtre por `categoria` (`"camera"`, `"product"`, `"transition"`, `"image"`) ou `busca` (ex.: `"macro"`, `"rotation"`, `"whip-pan"`, `"portrait"`).
-   - **Regra de 1 técnica por cena:** escolha exatamente **1 única técnica** por take. Nunca misture duas instruções de câmera concorrentes no mesmo prompt (por exemplo, `orbit-360` junto com `dolly-zoom`), pois movimentos conflitantes causam deformações no modelo de vídeo.
-   - Use o campo `prompt_tecnica` (em inglês cinematográfico) como núcleo de câmera/ótica do prompt final.
+2. **Consultar o catálogo nativo (`list_video_techniques`) com autonomia cinematográfica:**
+   - Consulte `list_video_techniques` como repertório de apoio filtrando por `categoria` (`"camera"`, `"product"`, `"transition"`, `"image"`) ou `busca` (`"macro"`, `"rotation"`, `"whip-pan"`, `"portrait"`).
+   - **Autonomia criativa sem limitação rígida:** você decide se a cena rende melhor com **1 técnica limpa** ou com a **combinação harmoniosa de múltiplas técnicas** (ou direção narrativa livre quando fizer sentido). Evite apenas instruções de câmera fisicamente contraditórias no mesmo instante (por exemplo, `orbit-360` junto com `dolly-zoom` extremo), mantendo fluidez ótica natural.
+   - Use os trechos `prompt_tecnica` como referência para descrever o movimento de câmera com clareza cinematográfica.
 3. **Planejar keyframes gratuitos antes de gastar créditos de vídeo (quando necessário):**
    - Se a cena exigir composição inédita de produto/personagem ou transição controlada (`first_frame` + `last_frame`), gere ou ajuste primeiro os quadros estáticos usando `generate_image` (ou modo **Image / Nano Banana** no Google Flow, custo zero de créditos de vídeo) e valide com `read_image`.
 
@@ -35,13 +34,12 @@ Os modelos generativos de vídeo renderizam literalmente códigos ou instruçõe
 - **PROIBIDO códigos hexadecimais (`#...`):** nunca escreva `#FF0000`, `#101010`, `#1A2B3C`, `rgb(...)` ou nomes de tokens CSS dentro de `prompt` enviado a `generate_video`, `generate_image` ou Google Flow. Traduza cores para linguagem visual física e iluminação real (ex.: *"luz de recorte âmbar quente"*, *"superfície preto fosco acetinado"*, *"brilho neon verde suave"*).
 - **PROIBIDO nomes internos de arquivos, pastas ou códigos de template:** nunca inclua textos como `BRIEF-01`, `foto-1.png`, `recursos/fotos/`, `saidas/videos/`, `clipe_01.mp4` ou identificadores internos no prompt. Refira-se ao ativo de forma visual natural (ex.: *"the exact glass bottle from the reference image, keeping its shape, cap, and label unchanged"*).
 - **PROIBIDO descrever o que NÃO deve aparecer:** escrever *"never holding a phone"* pode induzir o modelo a desenhar um telefone. Descreva positivamente a câmera e a postura desejada (*"fixed camera at eye level, hands resting calmly on the wooden counter"*).
-- **PROIBIDO girar produtos de ponta-cabeça ou canudos transparentes com líquido:** modelos de vídeo perdem a orientação em giros verticais de 180° (tampas e rótulos trocam de lado) e não animam líquido subindo por canudo transparente. Mantenha o produto sempre na orientação correta (`"keeping the cap at the top in every frame"`) e prefira canudo opaco ou consumo direto na borda.
-- **PROIBIDO eventos que quebram coerência temporal:** evite excesso de confetes/faíscas soltas, objetos passando de mão em mão, texto complexo em movimento ou mudança repentina de cenário marcada no meio do clipe (isso gera *jump cut* inesperado).
+- **CUIDADOS FÍSICOS E COERÊNCIA TEMPORAL (boas práticas):** modelos de vídeo tendem a perder precisão em inversões extremas de 180° (tampas/rótulos trocam de lado), líquidos subindo por canudos finos transparentes, troca rápida de objetos entre mãos ou excesso de partículas/textos em movimento. Priorize orientações estáveis (`"keeping the label visible and upright"`) e composições limpas, ajustando com critério técnico conforme a cena exigir.
 
 ### Estrutura Recomendada do Prompt (1 Plano Contínuo por Cena)
 Redija o prompt de vídeo em **inglês cinematográfico objetivo** (preservando máxima precisão de ótica e física nos modelos), mantendo falas faladas em português (ou no idioma pedido) entre aspas:
 1. **Sujeito e ação física específica** (com início e fim claros, evitando ações vagas em loop);
-2. **Enquadramento e a 1 técnica selecionada via `list_video_techniques`** (`prompt_tecnica`);
+2. **Enquadramento e movimento de câmera** (técnica única ou composição harmoniosa inspirada em `list_video_techniques`);
 3. **Cenário e materiais** (texturas reais: vidro, metal escovado, madeira, pedra);
 4. **Iluminação e atmosfera** (luz de recorte, luz suave difusa, hora dourada, contraste limpo);
 5. **Áudio e linha do tempo segundo a segundo** (quando houver fala, coloque a frase entre aspas dentro do segundo exato da timeline e garanta que o objeto mencionado na fala esteja visível na cena naquele mesmo instante).
@@ -53,7 +51,7 @@ Redija o prompt de vídeo em **inglês cinematográfico objetivo** (preservando 
 
 ## 3. Via 1 — Geração Direta pela API Gemini (`generate_video`)
 
-Use `generate_video` quando precisar de takes rápidos (3 a 15 segundos), execução direta sem janela web ou automação em lote usando a chave Gemini do Cofre (`gemini-omni-1.2-flash`).
+Use `generate_video` quando precisar de takes rápidos (3 a 15 segundos), execução direta sem janela web ou automação em lote usando o motor de vídeo Gemini configurado no estúdio/Cofre.
 
 ### Parâmetros Principais
 - `prompt`: texto cinematográfico limpo seguindo a Seção 2.
@@ -123,7 +121,7 @@ Quando um roteiro exigir sequência fluida entre Cena 1, Cena 2, Cena 3 (em vez 
    - *(Quando o MP4 gerado estiver apenas em caminho local sem URL pública acessível devido à proteção anti-SSRF em `127.0.0.1`, combine `read_video` nos fluxos suportados com extração de frame via `exec_ffmpeg_edit(operation="extract_last_frame", ...)` e leitura com `read_image`, garantindo verificação visual real antes de aprovar.)*
 2. **Critérios de Aprovação (Checklist do Take):**
    - Produto, rótulo e embalagem mantêm proporção e identidade da referência sem derreter?
-   - Apenas a 1 técnica solicitada via `list_video_techniques` foi executada com fluidez?
+   - A câmera e os movimentos solicitados executaram com fluidez cinematográfica, sem conflitos visuais?
    - Zero artefatos de texto inventado, código ou falhas no meio do clipe?
    - Se houver cena seguinte contínua, o último frame está limpo e pronto para extração (`-sseof -0.1`)?
    - Caso algum critério falhe, **reproduza o take corrigindo o prompt/referência** antes de entregar.

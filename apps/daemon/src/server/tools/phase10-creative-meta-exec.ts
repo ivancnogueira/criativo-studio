@@ -19,7 +19,10 @@ import {
 } from "../../engine/tools/meta-insights.ts";
 import { metaPublishTool, type MetaPublishParams } from "../../engine/tools/meta-publish.ts";
 import type { NativeAppConnectionsStore } from "../../marketplace/native-app-connections-store.ts";
+import { DeliverablePublisherService } from "../../social/deliverable-publisher-service.ts";
+import { resolvePublicBaseUrlFromConfig } from "../../social/meta-media-hosting.ts";
 import {
+  getBrandIdentity,
   saveBrandIdentity,
   setSetupAssistantState,
   setVpsAssistantState,
@@ -83,6 +86,17 @@ export async function executePhase10CreativeMetaTool(
       const rawStrategy = readStringArg(args, "trial_graduation_strategy", "trialGraduationStrategy");
       const trialGraduationStrategy =
         rawStrategy === "MANUAL" || rawStrategy === "SS_PERFORMANCE" ? rawStrategy : undefined;
+      const publisher =
+        deps.deliverablePublisher ??
+        new DeliverablePublisherService({
+          db: deps.db,
+          vault: deps.vault,
+          nativeStore: nativeStore ?? deps.nativeStore,
+          mcpStore: deps.mcpGateway?.store,
+          showcaseService: deps.showcaseService,
+          workspaceRoot,
+          fetchImpl: deps.fetchImpl,
+        });
       return await metaPublishTool(
         {
           media_type: (readStringArg(args, "media_type") ?? "IMAGE") as MetaPublishParams["media_type"],
@@ -105,6 +119,9 @@ export async function executePhase10CreativeMetaTool(
           vault: deps.vault,
           db: deps.db,
           nativeStore: nativeStore ?? undefined,
+          deliverablePublisher: publisher,
+          workspaceRoot,
+          publicBaseUrl: resolvePublicBaseUrlFromConfig(deps.db),
           fetchImpl: deps.fetchImpl,
         }
       );
@@ -153,16 +170,46 @@ export async function executePhase10CreativeMetaTool(
         deps.db,
         deps.providerConnection,
         workspaceRoot,
-        "dismiss"
+        "mark_ready"
       );
+      const identidade = getBrandIdentity(deps.providerConnection);
+      const filesCountRow = deps.db.connection
+        .prepare("SELECT COUNT(*) AS total FROM projecao_arquivos;")
+        .get() as { total?: number } | undefined;
+      const metaRow = deps.db.connection
+        .prepare(
+          "SELECT COUNT(*) AS total FROM cofre_segredos WHERE chave_nome IN ('instagram_access_token', 'META_ACCESS_TOKEN', 'IG_ACCESS_TOKEN');"
+        )
+        .get() as { total?: number } | undefined;
+      const setupSummary: string[] = [];
+      if (identidade.marca_nome && !identidade.marca_nome.includes("[NOME_DA_MARCA]")) {
+        setupSummary.push(
+          `Identidade configurada: ${identidade.marca_nome}${identidade.perfil_handle ? ` (${identidade.perfil_handle})` : ""}`
+        );
+      } else {
+        setupSummary.push("Setup inicial concluído e pronto para produzir");
+      }
+      const filesCount = Number(filesCountRow?.total ?? 0);
+      if (filesCount > 0) {
+        setupSummary.push(`${filesCount} ativo(s) da marca catalogado(s) no estúdio`);
+      }
+      if (Number(metaRow?.total ?? 0) > 0) {
+        setupSummary.push("Credenciais Instagram/Meta protegidas no Cofre AES-256-GCM");
+      }
       deps.wsHub?.broadcast("onboarding:updated", {
         onboarding: state.onboarding,
-        setup_assistant_visible: state.setup_assistant_visible,
+        setup_assistant_visible: true,
+        setup_ready_to_finish: true,
+        setup_completed_now: true,
+        setup_summary: setupSummary,
       });
       return {
         ok: true,
         motivo: readStringArg(args, "motivo") ?? "Setup inicial concluído.",
-        setup_assistant_visible: false,
+        setup_assistant_visible: true,
+        setup_ready_to_finish: true,
+        setup_completed_now: true,
+        setup_summary: setupSummary,
         onboarding: state.onboarding,
       };
     }
@@ -309,6 +356,7 @@ export async function executePhase10CreativeMetaTool(
         const composedPrompt = `Crie uma arte profissional de Instagram (${formato}) para ${onboarding.marca_nome} (${onboarding.perfil_handle}). Preserve fielmente as fotos reais do usuário rotuladas como [FOTO REAL DO USUÁRIO]. Instrução visual: ${promptImg}`;
 
         let lastErr: unknown = null;
+        const engineErrors: string[] = [];
         for (const candidateEngine of engineQueue) {
           try {
             let fileName = `${arquivoId}.png`;
@@ -325,6 +373,14 @@ export async function executePhase10CreativeMetaTool(
                 labeledImages: assets,
                 generateImage: true,
                 agentId: deps.agenteId,
+                onToolStep: (st) => {
+                  deps.onImageProgress?.({
+                    status: "executando",
+                    formato,
+                    mensagem: st.title,
+                    stepId: imgStepId,
+                  });
+                },
               });
               if (imgGen.images.length === 0) {
                 throw new Error("O modelo de imagem Antigravity não retornou arquivo visual neste turno.");
@@ -401,10 +457,15 @@ export async function executePhase10CreativeMetaTool(
             };
           } catch (attemptErr) {
             lastErr = attemptErr;
+            const errText = attemptErr instanceof Error ? attemptErr.message : String(attemptErr);
+            engineErrors.push(`${candidateEngine}: ${errText.slice(0, 220)}`);
             if (rawMotor !== "auto") throw attemptErr;
           }
         }
 
+        if (engineErrors.length > 1) {
+          throw new Error(engineErrors.join(" | "));
+        }
         throw lastErr instanceof Error ? lastErr : new Error("Falha na geração visual.");
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);

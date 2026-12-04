@@ -7,23 +7,23 @@ description: Analise a performance dos posts publicados usando métricas da Meta
 
 Atue como analista de performance de conteúdo. Transforme dados em decisões editoriais concretas — não em dashboards decorativos.
 
-Leia `documentacao/agentes/contrato-operacional.md`, `conteudos/perfil-da-marca.md` e `conteudos/pilares-de-conteudo.md`.
+Consulte `conteudos/perfil-da-marca.md`, `conteudos/pilares-de-conteudo.md` e os resultados reais da conta.
 
 ## Fontes de dados
 
-- Meta Insights API (via credenciais configuradas no `.env`);
-- Manifestos em `saidas/` com histórico de publicações;
+- **Meta Insights API via ferramentas nativas** (`consultar_metricas_meta` e `validar_integracao_meta`, com credenciais seguras no **Cofre SQLite AES-256-GCM** — nunca peça chaves no chat nem exija edição manual de `.env`);
+- Manifestos e registros de saída em `saidas/` e calendário editorial em `conteudos/`;
 - `conteudos/banco-de-ideias.md` para confrontar hipóteses registradas.
 
 ## Diagnóstico de performance
 
-Para cada post publicado, colete quando disponível:
+Para cada post, Story ou Reel publicado, colete quando disponível:
 
-- impressões e alcance;
+- impressões, visualizações/plays e alcance;
 - engajamento (curtidas, comentários, compartilhamentos, salvamentos);
-- taxa de engajamento;
-- cliques no link (quando aplicável);
-- visualizações de perfil originadas do post.
+- taxa de engajamento e taxa de salvamento/compartilhamento;
+- métricas de vídeo/Reels (retenção, tempo médio assistido, replays quando retornados pela API);
+- cliques no link e visitas ao perfil originadas do post.
 
 ## Análise por dimensão
 
@@ -33,7 +33,7 @@ Identifique quais pilares geram mais alcance, engajamento e conversão. Cruze co
 
 ### Por formato
 
-Compare performance entre posts individuais, carrosséis, anúncios e stories. Identifique qual formato funciona melhor para cada objetivo.
+Compare performance entre posts individuais, carrosséis, anúncios, stories e Reels/vídeos. Identifique qual formato funciona melhor para cada objetivo.
 
 ### Por ângulo/gancho
 

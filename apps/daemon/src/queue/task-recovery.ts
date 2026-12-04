@@ -122,6 +122,44 @@ export function recoverInterruptedTasks(db: CriativoDatabase): RecoveryReport {
       )
       .run(agora);
 
+    // Recupera operações assíncronas (geração de legenda / publicação) que estavam ativas antes da queda
+    const activeOpsRows = db.connection
+      .prepare(
+        `
+        SELECT tarefa_id, resultado_json
+        FROM projecao_tarefas
+        WHERE status = 'aguardando_aprovacao'
+          AND resultado_json LIKE '%"operacao_ativa"%';
+      `,
+      )
+      .all() as unknown as Array<{ tarefa_id: string; resultado_json: string | null }>;
+
+    const updateInterruptedOp = db.connection.prepare(
+      `UPDATE projecao_tarefas SET resultado_json = ?, atualizado_em = ? WHERE tarefa_id = ?;`,
+    );
+
+    for (const opRow of activeOpsRows) {
+      if (!opRow.resultado_json) continue;
+      try {
+        const parsed = JSON.parse(opRow.resultado_json) as Record<string, unknown>;
+        const opAtiva = parsed.operacao_ativa as Record<string, unknown> | undefined;
+        if (opAtiva && opAtiva.status === "executando") {
+          parsed.operacao_ativa = {
+            ...opAtiva,
+            status: "falha",
+            etapa: "falha",
+            mensagem: "Operação interrompida pela reinicialização do daemon.",
+            erro: "Operação interrompida pela reinicialização do daemon — clique para tentar novamente.",
+            atualizado_em: agora,
+            concluido_em: agora,
+          };
+          updateInterruptedOp.run(JSON.stringify(parsed), agora, opRow.tarefa_id);
+        }
+      } catch {
+        // ignora JSON inválido pontual
+      }
+    }
+
     return {
       totalInterrompidas: rows.length,
       reenfileiradas,

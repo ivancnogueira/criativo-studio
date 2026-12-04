@@ -100,6 +100,7 @@ export async function tryApiKeyOrOllamaAttempt(ctx: ModelAttemptContext): Promis
           agentName: agente.nome,
           promptBase,
           studioToolsPromptGuidance: "",
+          ...(options?.fastCaptionMode ? { maxOutputTokensOverride: 950 } : {}),
         });
         const client = deps.providers.getClientForModel(targetModel);
         const turnMessages: ConversationMessage[] = ctx.handoffNote
@@ -255,6 +256,7 @@ export async function tryApiKeyOrOllamaAttempt(ctx: ModelAttemptContext): Promis
                         !options?.isHandoff &&
                         effectiveCanal === `agente:${agente.agente_id}`,
                       lastUserMessageId: options?.entregaOrigemId ?? null,
+                      hopDepth: options?.hopDepth,
                       generatedAnexos: anexosGerados,
                     },
                     deps.phase14,

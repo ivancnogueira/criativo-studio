@@ -115,6 +115,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
           agentName: agente.nome,
           promptBase,
           studioToolsPromptGuidance,
+          ...(options?.fastCaptionMode ? { maxOutputTokensOverride: 950 } : {}),
         });
         const cliMsgs = compactRecentHistory(history, cliPolicy.historyLimit, cliPolicy.historyMaxChars);
         const existingAttachmentImagePaths = Array.from(
@@ -223,6 +224,8 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
           entregaOrigemId: options?.entregaOrigemId,
           pedidoTexto: userPrompt,
           isRoutine: options?.isRoutine,
+          isHandoff: options?.isHandoff,
+          hopDepth: options?.hopDepth,
           isResumingWait: Boolean(options?.wokenWaitsBlock),
           channelOrigin: options?.channelOrigin,
           whatsappContaId: options?.whatsappContaId ?? null,
@@ -293,6 +296,7 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
           agentName: agente.nome,
           promptBase,
           studioToolsPromptGuidance,
+          ...(options?.fastCaptionMode ? { maxOutputTokensOverride: 950 } : {}),
         });
         const ocMsgs = compactRecentHistory(history, ocPolicy.historyLimit, ocPolicy.historyMaxChars);
         const openCodeImagePaths = Array.from(
@@ -388,6 +392,8 @@ export async function tryCliOrOpenCodeAttempt(ctx: ModelAttemptContext): Promise
             entregaOrigemId: options?.entregaOrigemId,
             pedidoTexto: userPrompt,
             isRoutine: options?.isRoutine,
+            isHandoff: options?.isHandoff,
+            hopDepth: options?.hopDepth,
             isResumingWait: Boolean(options?.wokenWaitsBlock),
             channelOrigin: options?.channelOrigin,
             whatsappContaId: options?.whatsappContaId ?? null,
