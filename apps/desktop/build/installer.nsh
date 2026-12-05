@@ -2,7 +2,8 @@
   ${if} ${isUpdated}
   ${andIf} ${isForceRun}
     SetAutoClose true
-    !insertmacro doStartApp
+    HideWindow
+    ${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" "--updated"
     !insertmacro quitSuccess
   ${endIf}
 !macroend
