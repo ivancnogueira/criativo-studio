@@ -169,7 +169,9 @@ export function useStudioState() {
   const [habilidades, setHabilidades] = useState<HabilidadeInstaladaInfo[]>([]);
   const [upgrades, setUpgrades] = useState<PacoteUpgradeInfo[]>([]);
   const [conectores, setConectores] = useState<ConectorIntegracaoInfo[]>([]);
-  const [vaultKeys, setVaultKeys] = useState<Array<{ chave_nome: string; atualizado_em: string }>>([]);
+  const [vaultKeys, setVaultKeys] = useState<
+    Array<{ chave_nome: string; atualizado_em: string; configurada?: boolean; legivel?: boolean }>
+  >([]);
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [steps, setSteps] = useState<AgentStepLog[]>([]);

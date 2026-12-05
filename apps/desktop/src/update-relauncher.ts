@@ -112,9 +112,18 @@ export interface NativeUpdateLaunchResult {
   pid?: number | null;
 }
 
+export function resolveWindowsInstallScopeFlag(currentExePath: string): "/allusers" | "/currentuser" {
+  const norm = currentExePath.replaceAll("/", "\\").toLowerCase();
+  if (norm.includes("\\program files\\") || norm.includes("\\program files (x86)\\")) {
+    return "/allusers";
+  }
+  return "/currentuser";
+}
+
 /**
  * Dispara atualização nativa diretamente (padrão OpenBot / electron-updater `--updated --force-run`),
- * exibindo a janela nativa do instalador NSIS com barra de progresso e relançando o app automaticamente.
+ * pulando a seleção de escopo (`/currentuser` ou `/allusers`), exibindo a janela nativa NSIS
+ * com barra de progresso e relançando o app automaticamente.
  */
 export function launchNativeUpdateAndRelaunch(
   params: NativeUpdateRelaunchParams,
@@ -123,7 +132,8 @@ export function launchNativeUpdateAndRelaunch(
   const spawnFn = params.spawnImpl ?? spawn;
 
   if (params.platform === "win32" && lowerArtifact.endsWith(".exe")) {
-    const args = ["--updated", "--force-run"];
+    const installScopeFlag = resolveWindowsInstallScopeFlag(params.currentExePath);
+    const args = ["--updated", "--force-run", installScopeFlag];
     appendUpdaterLogLine(
       params.logFilePath,
       `[AutoUpdate] Iniciando instalador NSIS nativo: "${params.artifactPath}" ${args.join(" ")} (pidAtual=${params.currentPid}, ver=${params.version ?? "n/d"})`,
@@ -161,7 +171,7 @@ export function launchNativeUpdateAndRelaunch(
         "powershell.exe",
       );
       const escapedInstaller = params.artifactPath.replace(/'/g, "''");
-      const psCmd = `Start-Process -FilePath '${escapedInstaller}' -ArgumentList '--updated','--force-run' -Verb RunAs`;
+      const psCmd = `Start-Process -FilePath '${escapedInstaller}' -ArgumentList '--updated','--force-run','${installScopeFlag}' -Verb RunAs`;
       const elevProc = spawnFn(
         psExe,
         ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", psCmd],

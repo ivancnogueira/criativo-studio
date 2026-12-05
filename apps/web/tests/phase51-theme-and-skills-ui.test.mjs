@@ -385,6 +385,7 @@ describe("Fase 51 — Tema, Habilidades unificadas, logos e fluxos da Loja (SSR)
 
     const whatsNewSrc = readFileSync(join(webRoot, "src", "features", "updates", "VersionWhatsNewBanner.tsx"), "utf8");
     assert.equal(/text-(?:sky|emerald)-300|bg-(?:sky|emerald)-400/.test(whatsNewSrc), false);
+    assert.match(whatsNewSrc, /CriativoSymbolLogo/);
 
     const templatesSrc = readFileSync(join(webRoot, "src", "features", "agents", "NewAgentTemplatesSection.tsx"), "utf8");
     assert.match(templatesSrc, /createObjectURL/);

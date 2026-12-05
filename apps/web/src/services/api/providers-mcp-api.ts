@@ -20,21 +20,46 @@ import type {
 } from "@criativo/contracts";
 import { apiFetch, requestJson } from "../http-client";
 
+export interface VaultSecretMetadata {
+  chave_nome: string;
+  atualizado_em: string;
+  configurada?: boolean;
+  legivel?: boolean;
+}
+
 export const providersMcpApi = {
-  async getVaultStatus(): Promise<Array<{ chave_nome: string; atualizado_em: string }>> {
-    const res = await apiFetch("/api/vault/status");
-    const json = (await res.json()) as {
-      chaves: Array<{ chave_nome: string; atualizado_em: string }>;
-    };
+  async getVaultStatus(): Promise<VaultSecretMetadata[]> {
+    const json = await requestJson<{ chaves?: VaultSecretMetadata[] }>("/api/vault/status");
     return json.chaves ?? [];
   },
 
   async saveVaultSecret(chave_nome: string, valor: string): Promise<void> {
-    await apiFetch("/api/vault/salvar", {
+    await requestJson<{ ok: boolean; chave_nome: string }>("/api/vault/salvar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chave_nome, valor }),
     });
+  },
+
+  async updateVaultSecret(input: {
+    chave_nome: string;
+    novo_nome?: string;
+    valor?: string;
+  }): Promise<{ ok: boolean; chave_nome: string; renomeada?: boolean; valor_atualizado?: boolean }> {
+    return await requestJson("/api/vault/chave", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+  },
+
+  async deleteVaultSecret(
+    chave_nome: string
+  ): Promise<{ ok: boolean; removed: boolean; chave_nome: string }> {
+    return await requestJson(
+      `/api/vault/chave?chave_nome=${encodeURIComponent(chave_nome)}`,
+      { method: "DELETE" }
+    );
   },
 
   async listVaultApiKeys(agenteId?: string | null): Promise<ApiKeyMetadata[]> {

@@ -265,9 +265,119 @@ describe("Fase 2 — Núcleo do Daemon, SQLite, Fila FIFO, Vault & Servidor", ()
 
       const statusVaultRes = await fetch(`http://127.0.0.1:${runtime.port}/api/vault/status`);
       const statusVaultJson = (await statusVaultRes.json()) as {
-        chaves: Array<{ chave_nome: string }>;
+        chaves: Array<{ chave_nome: string; legivel?: boolean }>;
       };
       assert.equal(statusVaultJson.chaves[0].chave_nome, "OPENAI_API_KEY");
+      assert.equal(statusVaultJson.chaves[0].legivel, true);
+
+      // Testa edição/renomeio de chave no Vault preservando segredo sem vazar valor em claro
+      const renameVaultRes = await fetch(`http://127.0.0.1:${runtime.port}/api/vault/chave`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chave_nome: "OPENAI_API_KEY",
+          novo_nome: "OPENAI_API_KEY_RENOMEADA",
+        }),
+      });
+      assert.equal(renameVaultRes.status, 200);
+      const renameText = await renameVaultRes.text();
+      assert.equal(renameText.includes("sk-teste-simulacao-000"), false);
+      assert.equal(runtime.vault.getSecret("OPENAI_API_KEY"), null);
+      assert.equal(runtime.vault.getSecret("OPENAI_API_KEY_RENOMEADA"), "sk-teste-simulacao-000");
+
+      // Testa atualizar valor e chave com barras (MCP / nativo) + exclusão segura
+      await fetch(`http://127.0.0.1:${runtime.port}/api/vault/salvar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chave_nome: "mcp/github/header/Authorization",
+          valor: "Bearer token-antigo",
+        }),
+      });
+      const updateSlashRes = await fetch(`http://127.0.0.1:${runtime.port}/api/vault/chave`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chave_nome: "mcp/github/header/Authorization",
+          valor: "Bearer token-novo",
+        }),
+      });
+      assert.equal(updateSlashRes.status, 200);
+      assert.equal(runtime.vault.getSecret("mcp/github/header/Authorization"), "Bearer token-novo");
+
+      // Conflito ao tentar renomear para chave já existente
+      const conflictRes = await fetch(`http://127.0.0.1:${runtime.port}/api/vault/chave`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chave_nome: "OPENAI_API_KEY_RENOMEADA",
+          novo_nome: "mcp/github/header/Authorization",
+        }),
+      });
+      assert.equal(conflictRes.status, 409);
+
+      // Chaves vinculadas a MCPs/apps permitem atualizar valor, mas bloqueiam renomeio
+      const renameMcpBlocked = await fetch(`http://127.0.0.1:${runtime.port}/api/vault/chave`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chave_nome: "mcp/github/header/Authorization",
+          novo_nome: "MCP_OUTRO_NOME",
+        }),
+      });
+      assert.equal(renameMcpBlocked.status, 400);
+
+      // Chaves de sistema (licença/infraestrutura) são somente leitura nas rotas manuais do Cofre
+      const editCertBlocked = await fetch(`http://127.0.0.1:${runtime.port}/api/vault/chave`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chave_nome: "license_certificate_json",
+          valor: "{\"cert\":\"adulterado\"}",
+        }),
+      });
+      assert.equal(editCertBlocked.status, 403);
+
+      runtime.vault.setSecret("license_devices_cache_json", "[{\"id\":\"dev1\"}]");
+      const editCacheBlocked = await fetch(`http://127.0.0.1:${runtime.port}/api/vault/chave`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chave_nome: "license_devices_cache_json",
+          valor: "[]",
+        }),
+      });
+      assert.equal(editCacheBlocked.status, 403);
+      const saveSystemBlocked = await fetch(`http://127.0.0.1:${runtime.port}/api/vault/salvar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chave_nome: "browser_proxy:prx1",
+          valor: "senha-123",
+        }),
+      });
+      assert.equal(saveSystemBlocked.status, 403);
+      const deleteSystemBlocked = await fetch(
+        `http://127.0.0.1:${runtime.port}/api/vault/chave?chave_nome=${encodeURIComponent("license_devices_cache_json")}`,
+        { method: "DELETE" },
+      );
+      assert.equal(deleteSystemBlocked.status, 403);
+      assert.equal(runtime.vault.getSecret("license_devices_cache_json"), "[{\"id\":\"dev1\"}]");
+
+      // Exclusão via DELETE /api/vault/chave?chave_nome=... (inclusive com barras)
+      const deleteSlashRes = await fetch(
+        `http://127.0.0.1:${runtime.port}/api/vault/chave?chave_nome=${encodeURIComponent("mcp/github/header/Authorization")}`,
+        { method: "DELETE" },
+      );
+      assert.equal(deleteSlashRes.status, 200);
+      assert.equal(runtime.vault.hasSecret("mcp/github/header/Authorization"), false);
+
+      const deleteRenamedRes = await fetch(
+        `http://127.0.0.1:${runtime.port}/api/vault/chave?chave_nome=${encodeURIComponent("OPENAI_API_KEY_RENOMEADA")}`,
+        { method: "DELETE" },
+      );
+      assert.equal(deleteRenamedRes.status, 200);
+      assert.equal(runtime.vault.hasSecret("OPENAI_API_KEY_RENOMEADA"), false);
     } finally {
       await runtime.close();
     }

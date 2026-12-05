@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import type { WhatsNewReleaseInfo } from "@criativo/contracts";
-import { ChevronDown, ChevronUp, ExternalLink, Sparkles, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, X } from "lucide-react";
+import { CriativoSymbolLogo } from "../../components/CriativoSymbolLogo";
 import { getCriativoDesktopBridge } from "../../types/desktop-bridge";
 
 const CHANGELOG_BASE_URL = "https://criativoos.com.br/changelog";
@@ -146,8 +147,8 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
           </button>
 
           <div className="flex flex-col items-center text-center">
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-studio-accent/15 border border-studio-accent/35 text-studio-accent">
-              <Sparkles className="h-5 w-5" />
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-studio-strong bg-studio-surface shadow-sm">
+              <CriativoSymbolLogo size={28} />
             </div>
             <h2 className="text-[17px] font-bold text-studio-primary">Novidades do CriativoOS</h2>
             <p className="mt-1 text-[12px] text-studio-muted">
@@ -201,8 +202,8 @@ export const VersionWhatsNewBanner: React.FC<VersionWhatsNewBannerProps> = ({
     >
       <div className="px-4 py-1.5 flex items-center justify-between gap-3 text-[12px]">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1 rounded-md border border-studio-accent/40 bg-studio-accent/10 px-2 py-0.5 font-mono text-[10.5px] font-bold text-studio-accent shrink-0">
-            <Sparkles className="h-3 w-3" />
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-studio-accent/40 bg-studio-accent/10 px-2 py-0.5 font-mono text-[10.5px] font-bold text-studio-accent shrink-0">
+            <CriativoSymbolLogo size={14} />
             <span>Novidades v{activeVersion}</span>
           </span>
           <span className="truncate text-studio-secondary">{headline}</span>

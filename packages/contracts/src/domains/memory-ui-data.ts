@@ -217,6 +217,30 @@ export interface ApiKeyMetadata {
   updated_at: string;
 }
 
+/**
+ * Identifica chaves gerenciadas automaticamente pelo sistema (licenciamento Ed25519 e proxies),
+ * que nao devem ser criadas, editadas, renomeadas ou excluidas manualmente pela aba Cofre.
+ */
+export function isSystemManagedVaultKey(keyName: string): boolean {
+  const lower = String(keyName ?? "").trim().toLowerCase();
+  return (
+    lower.startsWith("license_") ||
+    lower.startsWith("browser_proxy:") ||
+    lower.startsWith("proxy_") ||
+    lower.endsWith("_certificate_json") ||
+    lower.endsWith("_cache_json")
+  );
+}
+
+/**
+ * Identifica chaves vinculadas a IDs de servidores MCP ou apps nativos conectados,
+ * cujo valor pode ser atualizado ou a entrada excluida, mas o identificador nao deve ser renomeado.
+ */
+export function isIntegrationBoundVaultKey(keyName: string): boolean {
+  const lower = String(keyName ?? "").trim().toLowerCase();
+  return lower.startsWith("mcp/") || lower.startsWith("native/");
+}
+
 export interface BibliotecaPasta {
   pasta_id: string;
   agente_id: string;

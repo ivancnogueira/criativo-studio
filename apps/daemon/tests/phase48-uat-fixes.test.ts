@@ -1774,7 +1774,7 @@ test("EX48-09 AutoUpdate nativo preserva current_version até reiniciar, VBS lau
     assert.equal(relaunchRes.launched, true);
     assert.equal(relaunchRes.strategy, "win32_nsis_native");
     assert.equal(spawnedCalls[0]?.cmd, join(updatesDir, "CriativoOS-Setup-1.1.7.exe"));
-    assert.deepEqual(spawnedCalls[0]?.args, ["--updated", "--force-run"]);
+    assert.deepEqual(spawnedCalls[0]?.args, ["--updated", "--force-run", "/allusers"]);
 
     // cleanupOldUpdateArtifacts preserva versões superiores à atual e limpa temporários .part/.vbs/.ps1
     const partPath = join(updatesDir, "old.exe.part");

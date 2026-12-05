@@ -21,13 +21,26 @@ import {
   Volume2,
 } from "lucide-react";
 
+export interface VaultSecretEntry {
+  chave_nome: string;
+  atualizado_em: string;
+  configurada?: boolean;
+  legivel?: boolean;
+}
+
 export interface ConnectorsPageProps {
   provedores: ProvedorStatusInfo[];
-  vaultKeys: Array<{ chave_nome: string; atualizado_em: string }>;
+  vaultKeys: VaultSecretEntry[];
   whatsappStatus: StatusMensageria;
   onConnectProvider: (provedor: ProviderName, apiKey?: string) => Promise<void>;
   onDisconnectProvider: (provedor: ProviderName) => Promise<void>;
   onSaveVaultSecret: (chave: string, valor: string) => Promise<void>;
+  onUpdateVaultSecret?: (payload: {
+    chave_nome: string;
+    novo_nome?: string;
+    valor?: string;
+  }) => Promise<void>;
+  onDeleteVaultSecret?: (chave: string) => Promise<void>;
   onOpenWhatsAppModal: () => void;
   onReopenOnboarding: () => void;
   // Props estendidas da Fase 8 (opcionais para manter compatibilidade com testes existentes)

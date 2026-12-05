@@ -164,13 +164,28 @@ describe("Subfase 40.10 — Auto-Update com Relaunch, Codex CLI Standalone & Fla
 
       assert.equal(res.launched, true);
       assert.equal(res.strategy, "win32_nsis_native");
-      assert.deepEqual(res.args, ["--updated", "--force-run"]);
+      assert.deepEqual(res.args, ["--updated", "--force-run", "/allusers"]);
       assert.equal(spawnCalls[0]?.cmd, newInstaller);
-      assert.deepEqual(spawnCalls[0]?.args, ["--updated", "--force-run"]);
+      assert.deepEqual(spawnCalls[0]?.args, ["--updated", "--force-run", "/allusers"]);
       assert.equal(spawnCalls[0]?.hidden, false);
+
+      const userInstallRes = launchNativeUpdateAndRelaunch({
+        platform: "win32",
+        currentPid: 9999,
+        currentExePath: "C:\\Users\\Operador\\AppData\\Local\\Programs\\CriativoOS\\CriativoOS.exe",
+        artifactPath: newInstaller,
+        version: "1.2.9",
+        spawnImpl: ((cmd: string, args: readonly string[], opts?: { windowsHide?: boolean }) => {
+          spawnCalls.push({ cmd, args: [...args], hidden: opts?.windowsHide });
+          return { pid: 43211, unref() {} } as unknown as ReturnType<typeof import("node:child_process").spawn>;
+        }) as unknown as typeof import("node:child_process").spawn,
+      });
+      assert.deepEqual(userInstallRes.args, ["--updated", "--force-run", "/currentuser"]);
 
       const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
       const nsh = readFileSync(join(repoRoot, "apps/desktop/build/installer.nsh"), "utf8");
+      assert.match(nsh, /!macro customInstallMode/);
+      assert.match(nsh, /\$isForceCurrentInstall/);
       assert.match(nsh, /!macro customInstall/);
       assert.match(nsh, /\$\{if\} \$\{isUpdated\}/);
       assert.match(nsh, /\$\{andIf\} \$\{isForceRun\}/);

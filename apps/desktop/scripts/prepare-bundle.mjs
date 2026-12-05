@@ -181,7 +181,7 @@ export function prepareDesktopBundle(options = {}) {
   }
 
   const desktopIconsDir = join(outDir, "apps/desktop/build");
-  for (const iconName of ["icon.png", "tray-icon.png"]) {
+  for (const iconName of ["icon.png", "icon.ico", "tray-icon.png", "tray-icon.ico", "tray-icon@2x.png"]) {
     const iconSrc = join(desktopRoot, "build", iconName);
     if (existsSync(iconSrc)) {
       mkdirSync(desktopIconsDir, { recursive: true });

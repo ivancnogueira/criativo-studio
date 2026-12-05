@@ -126,6 +126,19 @@ export function StudioConnectorsSwitchSection({ ctx }: { ctx: StudioUiCtx }) {
         await daemonApi.saveVaultSecret(chave, valor);
         setVaultKeys(await daemonApi.getVaultStatus());
         setConectores(await daemonApi.listConnectors());
+        void daemonApi.listProvidersStatus(false).then(setProvedores).catch(() => {});
+      }}
+      onUpdateVaultSecret={async (payload) => {
+        await daemonApi.updateVaultSecret(payload);
+        setVaultKeys(await daemonApi.getVaultStatus());
+        setConectores(await daemonApi.listConnectors());
+        void daemonApi.listProvidersStatus(false).then(setProvedores).catch(() => {});
+      }}
+      onDeleteVaultSecret={async (chave) => {
+        await daemonApi.deleteVaultSecret(chave);
+        setVaultKeys(await daemonApi.getVaultStatus());
+        setConectores(await daemonApi.listConnectors());
+        void daemonApi.listProvidersStatus(false).then(setProvedores).catch(() => {});
       }}
       onOpenWhatsAppModal={() => setWhatsappModalOpen(true)}
       onReopenOnboarding={async () => {

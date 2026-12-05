@@ -18,6 +18,21 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.9",
+    data: "2026-12-04",
+    added: [
+      "Edição, renomeio seguro (preservando o segredo cifrado) e exclusão de chaves no Cofre (Vault) via rotas protegidas PUT/DELETE /api/vault/chave, mantendo chaves internas de sistema (licenciamento e proxies) em modo somente leitura e identificadores de MCP/apps travados para evitar quebras.",
+    ],
+    changed: [
+      "Tela Cofre (Vault) completamente redesenhada com botão destacado + Nova chave, abas por categoria com contadores (Todas, APIs & IA, Meta & Redes, Apps & MCP, Sistema), campo de busca, pílulas de escopo por agente, menu de ações rápido e modal de confirmação.",
+      "Identidade visual no banner e modal Novidades do CriativoOS atualizada para exibir o símbolo oficial oO no cabeçalho.",
+      "Ícones da bandeja do sistema (Tray) e da barra de título/topo do aplicativo Desktop regenerados direto do vetor SVG oficial em pacotes multi-resolução (.ico 16–256px e PNG @1x/@2x), eliminando pixelização em qualquer DPI do Windows.",
+    ],
+    fixed: [
+      "Auto-update NSIS no Windows agora pula automaticamente a seleção de escopo (Para todos / Apenas para mim) via flags /currentuser ou /allusers e macro customInstallMode durante atualizações, indo direto para a barra de instalação e reiniciando o app sozinho.",
+    ],
+  },
+  {
     versao: "1.2.8",
     data: "2026-12-04",
     added: [],

@@ -2,7 +2,13 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { resolveHostedPublicMediaToken } from "../social/meta-media-hosting.ts";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import type { AnexoChat, StatusTarefa, TarefaRegistro } from "@criativo/contracts";
+import {
+  type AnexoChat,
+  type StatusTarefa,
+  type TarefaRegistro,
+  isIntegrationBoundVaultKey,
+  isSystemManagedVaultKey,
+} from "@criativo/contracts";
 import { CriativoDatabase, initializeDatabase } from "../database/client.ts";
 import { FifoQueueManager } from "../queue/fifo-queue.ts";
 import { recoverInterruptedTasks } from "../queue/task-recovery.ts";
@@ -480,8 +486,117 @@ export async function tryHandleDaemonCoreRoute(
           sendJson(res, 400, { erro: "Campos obrigatórios: 'chave_nome' e 'valor'." });
           return true;
         }
-        vault.setSecret(body.chave_nome, body.valor);
-        sendJson(res, 200, { ok: true, chave_nome: body.chave_nome });
+        const chaveNome = body.chave_nome.trim();
+        if (!chaveNome || body.valor.length === 0) {
+          sendJson(res, 400, { erro: "Informe um nome de chave e um valor não vazio." });
+          return true;
+        }
+        if (isSystemManagedVaultKey(chaveNome)) {
+          sendJson(res, 403, {
+            erro: "Chave gerenciada automaticamente pelo sistema (licenciamento/infraestrutura). Utilize a aba Licença ou Proxies nas configurações.",
+          });
+          return true;
+        }
+        vault.setSecret(chaveNome, body.valor);
+        sendJson(res, 200, { ok: true, chave_nome: chaveNome });
+        return true;
+      }
+
+      if (method === "PUT" && path === "/api/vault/chave") {
+        const body = await readJsonBody(req);
+        const chaveOriginal = typeof body.chave_nome === "string" ? body.chave_nome.trim() : "";
+        if (!chaveOriginal) {
+          sendJson(res, 400, { erro: "Campo obrigatório: 'chave_nome'." });
+          return true;
+        }
+        if (isSystemManagedVaultKey(chaveOriginal)) {
+          sendJson(res, 403, {
+            erro: "Chaves de sistema são somente leitura no Cofre e não podem ser editadas manualmente.",
+          });
+          return true;
+        }
+        if (!vault.hasSecret(chaveOriginal)) {
+          sendJson(res, 404, { erro: `Chave '${chaveOriginal}' não encontrada no Cofre.` });
+          return true;
+        }
+        const novoNomeRaw = typeof body.novo_nome === "string" ? body.novo_nome.trim() : "";
+        const targetNome = novoNomeRaw || chaveOriginal;
+        const novoValor = typeof body.valor === "string" ? body.valor : "";
+        const renameChanged = targetNome !== chaveOriginal;
+        const valueChanged = novoValor.length > 0;
+
+        if (!renameChanged && !valueChanged) {
+          sendJson(res, 400, {
+            erro: "Informe um novo nome ou um novo valor secreto para atualizar a chave.",
+          });
+          return true;
+        }
+
+        if (renameChanged && isIntegrationBoundVaultKey(chaveOriginal)) {
+          sendJson(res, 400, {
+            erro: "O nome desta chave está vinculado ao ID da integração e não pode ser renomeado; atualize apenas o valor secreto.",
+          });
+          return true;
+        }
+
+        if (renameChanged && isSystemManagedVaultKey(targetNome)) {
+          sendJson(res, 403, {
+            erro: "Nome reservado para chaves gerenciadas pelo sistema.",
+          });
+          return true;
+        }
+
+        if (renameChanged && vault.hasSecret(targetNome)) {
+          sendJson(res, 409, {
+            erro: `Já existe outra chave chamada '${targetNome}' no Cofre.`,
+          });
+          return true;
+        }
+
+        if (renameChanged) {
+          vault.renameSecret(chaveOriginal, targetNome);
+        }
+        if (valueChanged) {
+          vault.setSecret(targetNome, novoValor);
+        }
+
+        sendJson(res, 200, {
+          ok: true,
+          chave_nome: targetNome,
+          renomeada: renameChanged,
+          valor_atualizado: valueChanged,
+        });
+        return true;
+      }
+
+      if (method === "DELETE" && path === "/api/vault/chave") {
+        let chaveNome = url.searchParams.get("chave_nome")?.trim() ?? "";
+        if (!chaveNome) {
+          try {
+            const body = await readJsonBody(req);
+            if (typeof body.chave_nome === "string") {
+              chaveNome = body.chave_nome.trim();
+            }
+          } catch {
+            // Sem body JSON; validação abaixo retorna 400
+          }
+        }
+        if (!chaveNome) {
+          sendJson(res, 400, { erro: "Informe 'chave_nome' para excluir a chave do Cofre." });
+          return true;
+        }
+        if (isSystemManagedVaultKey(chaveNome)) {
+          sendJson(res, 403, {
+            erro: "Chaves de sistema não podem ser excluídas manualmente pelo Cofre. Use a aba Licença para desativar.",
+          });
+          return true;
+        }
+        const removed = vault.deleteSecret(chaveNome);
+        if (!removed) {
+          sendJson(res, 404, { erro: `Chave '${chaveNome}' não encontrada no Cofre.` });
+          return true;
+        }
+        sendJson(res, 200, { ok: true, removed: true, chave_nome: chaveNome });
         return true;
       }
 

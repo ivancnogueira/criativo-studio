@@ -63,11 +63,21 @@ let isQuitting = false;
 let updateRestartInProgress = false;
 
 function resolveWindowIconPath(productRoot: string): string | undefined {
-  const candidates = [
-    join(productRoot, "apps", "desktop", "build", "icon.png"),
-    join(productRoot, "build", "icon.png"),
-    join(__dirname, "..", "build", "icon.png"),
-  ];
+  const candidates =
+    process.platform === "win32"
+      ? [
+          join(productRoot, "apps", "desktop", "build", "icon.ico"),
+          join(productRoot, "build", "icon.ico"),
+          join(__dirname, "..", "build", "icon.ico"),
+          join(productRoot, "apps", "desktop", "build", "icon.png"),
+          join(productRoot, "build", "icon.png"),
+          join(__dirname, "..", "build", "icon.png"),
+        ]
+      : [
+          join(productRoot, "apps", "desktop", "build", "icon.png"),
+          join(productRoot, "build", "icon.png"),
+          join(__dirname, "..", "build", "icon.png"),
+        ];
   return candidates.find((p) => existsSync(p));
 }
 

@@ -279,6 +279,17 @@ describe("Security Hardening Audit — Regressão P0/P1/P2 (Ondas 1–3)", () =>
         }),
       (err: unknown) => (err as { statusCode?: number }).statusCode === 403,
     );
+    assert.throws(
+      () =>
+        enforceGlobalTeamRbac({
+          req: reqViewer,
+          method: "DELETE",
+          path: "/api/vault/chave",
+          teamService: team,
+          hasServerOwnerToken: false,
+        }),
+      (err: unknown) => (err as { statusCode?: number }).statusCode === 403,
+    );
     db.close();
   });
 

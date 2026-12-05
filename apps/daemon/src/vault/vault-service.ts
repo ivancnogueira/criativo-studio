@@ -248,10 +248,72 @@ export class VaultService {
   }
 
   /**
+   * Renomeia uma chave existente no cofre mantendo seu segredo criptografado intacto.
+   * Impede sobrescrita acidental caso a chave de destino já exista.
+   */
+  public renameSecret(oldKeyName: string, newKeyName: string): { updated: boolean } {
+    const fromKey = oldKeyName.trim();
+    const toKey = newKeyName.trim();
+    if (!fromKey || !toKey) {
+      throw new Error("Nome da chave no cofre não pode ser vazio.");
+    }
+
+    const existingFrom = this.db.connection
+      .prepare(`SELECT chave_nome FROM cofre_segredos WHERE chave_nome = ?;`)
+      .get(fromKey) as { chave_nome: string } | undefined;
+    if (!existingFrom) {
+      return { updated: false };
+    }
+
+    if (fromKey === toKey) {
+      return { updated: true };
+    }
+
+    const existingTo = this.db.connection
+      .prepare(`SELECT chave_nome FROM cofre_segredos WHERE chave_nome = ?;`)
+      .get(toKey) as { chave_nome: string } | undefined;
+    if (existingTo) {
+      throw new Error(`Já existe outra chave chamada '${toKey}' no Cofre.`);
+    }
+
+    const agora = new Date().toISOString();
+    this.db.runInTransaction(() => {
+      this.db.connection
+        .prepare(
+          `UPDATE cofre_segredos SET chave_nome = ?, atualizado_em = ? WHERE chave_nome = ?;`,
+        )
+        .run(toKey, agora, fromKey);
+    });
+
+    const cached = this.secretCache.get(fromKey);
+    if (cached) {
+      this.secretCache.delete(fromKey);
+      this.setBoundedCache(this.secretCache, toKey, cached);
+    }
+    if (this.unreadableKeys.delete(fromKey)) {
+      this.unreadableKeys.add(toKey);
+    }
+    return { updated: true };
+  }
+
+  /**
+   * Verifica se uma chave existe armazenada no Cofre (sem descriptografar).
+   */
+  public hasSecret(keyName: string): boolean {
+    const normalizedKey = keyName.trim();
+    if (!normalizedKey) return false;
+    const row = this.db.connection
+      .prepare(`SELECT 1 AS existe FROM cofre_segredos WHERE chave_nome = ?;`)
+      .get(normalizedKey) as { existe: number } | undefined;
+    return Boolean(row);
+  }
+
+  /**
    * Remove uma chave do cofre.
    */
   public deleteSecret(keyName: string): boolean {
     const normalizedKey = keyName.trim();
+    if (!normalizedKey) return false;
     const info = this.db.connection
       .prepare(`DELETE FROM cofre_segredos WHERE chave_nome = ?;`)
       .run(normalizedKey);
