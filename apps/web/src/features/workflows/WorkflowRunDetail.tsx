@@ -119,7 +119,7 @@ export const WorkflowRunDetail: React.FC<WorkflowRunDetailProps> = ({
   return (
     <aside
       aria-label="Inspetor de execuções do fluxo"
-      className="fixed inset-y-0 right-0 z-30 flex w-full flex-col border-l border-studio-strong bg-studio-surface shadow-2xl lg:w-[360px]"
+      className="absolute inset-y-0 right-0 z-30 flex w-full max-w-full flex-col border-l border-studio-strong bg-studio-surface shadow-2xl lg:w-[360px]"
     >
       {/* Cabeçalho */}
       <div className="border-b border-studio p-4 space-y-2">

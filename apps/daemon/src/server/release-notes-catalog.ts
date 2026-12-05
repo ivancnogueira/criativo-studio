@@ -18,6 +18,18 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.8",
+    data: "2026-12-04",
+    added: [],
+    changed: [
+      "HUD superior, barra de ferramentas inferior, widget Uso, busca, minimapa/zoom e drawer do inspetor da tela Fluxos Criativos reposicionados para dentro do quadro com quebra responsiva (flex-wrap), mantendo todos os controles visíveis dentro da área útil.",
+    ],
+    fixed: [
+      "Corrigido o posicionamento fixed no editor de Fluxos Criativos que fazia as pílulas e botões vazarem e se sobreporem ao cabeçalho principal, ao banner de novidades e à coluna lateral de Automações.",
+      "Corrigida a macro NSIS do instalador desktop Windows (ExecShellAsUser direto em installer.nsh) garantindo empacotamento e relançamento automático após atualização.",
+    ],
+  },
+  {
     versao: "1.2.7",
     data: "2026-12-04",
     added: [

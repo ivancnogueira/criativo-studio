@@ -315,6 +315,17 @@ describe("Fase 38 — UI, WebSocket & Integrações Pós-Auditoria", () => {
     );
     assert.match(hudSource, /updateWorkflowPresence\(wfId,\s*"join"\)/);
     assert.match(hudSource, /updateWorkflowPresence\(wfId,\s*"leave"\)/);
+    assert.doesNotMatch(hudSource, /\bfixed\b/);
+    assert.match(hudSource, /\babsolute\b/);
+    assert.match(hudSource, /\bflex-wrap\b/);
+
+    const overlaysSource = readFileSync(
+      resolve(webRoot, "src/features/workflows/WorkflowCanvasOverlays.tsx"),
+      "utf8",
+    );
+    assert.doesNotMatch(overlaysSource, /\bfixed\b/);
+    assert.match(overlaysSource, /\babsolute\b/);
+    assert.match(overlaysSource, /\bflex-wrap\b/);
   });
 
   it("3. (AUDIT38-02) InspectorAgentConfigTab exibe botão de exportação de template sem <select> e phase37Api.exportAgentTemplate retorna sha256", async () => {

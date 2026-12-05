@@ -69,24 +69,24 @@ export const WorkflowSwitcher: React.FC<WorkflowSwitcherProps> = ({
       .length ?? 0;
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative max-w-full">
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Alternar fluxo de trabalho"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 rounded-xl border border-studio-strong bg-studio-surface px-4 py-2 text-left shadow-2xl hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
+        className="flex max-w-full items-center gap-2 rounded-xl border border-studio-strong bg-studio-surface px-3 py-1.5 text-left shadow-2xl hover:bg-studio-control-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-info"
       >
         <div className="min-w-0">
-          <span className="block max-w-[220px] truncate text-[14px] font-semibold text-studio-primary">
+          <span className="block max-w-[200px] truncate text-[13px] font-semibold text-studio-primary">
             {activeWorkflow?.nome ?? "Selecionar fluxo"}
           </span>
-          <span className="block text-[12px] font-normal text-studio-muted">
+          <span className="block truncate text-[11px] font-normal text-studio-muted">
             {activeExecSteps} etapa(s) · rev. {activeWorkflow?.revisao_grafo ?? 0}
           </span>
         </div>
-        <ChevronDown className="h-4 w-4 text-studio-muted" />
+        <ChevronDown className="h-4 w-4 shrink-0 text-studio-muted" />
       </button>
 
       {open && (

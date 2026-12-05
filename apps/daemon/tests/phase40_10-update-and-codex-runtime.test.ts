@@ -173,7 +173,9 @@ describe("Subfase 40.10 — Auto-Update com Relaunch, Codex CLI Standalone & Fla
       const nsh = readFileSync(join(repoRoot, "apps/desktop/build/installer.nsh"), "utf8");
       assert.match(nsh, /!macro customInstall/);
       assert.match(nsh, /\$\{if\} \$\{isUpdated\}/);
-      assert.match(nsh, /!insertmacro doStartApp/);
+      assert.match(nsh, /\$\{andIf\} \$\{isForceRun\}/);
+      assert.match(nsh, /\$\{StdUtils\.ExecShellAsUser\} \$0 "\$launchLink" "open" "--updated"/);
+      assert.match(nsh, /!insertmacro quitSuccess/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

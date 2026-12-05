@@ -83,9 +83,9 @@ export function WorkflowCanvasOverlays({
 
   return (
     <>
-      {/* Overlay de busca Ctrl/Cmd+F */}
+      {/* Overlay de busca Ctrl/Cmd+F contido no quadro */}
       {searchOpen && (
-        <div className="fixed right-4 top-20 z-30">
+        <div className="absolute right-3 top-20 z-30 max-w-[calc(100%-1.5rem)]">
           <WorkflowSearch
             open={searchOpen}
             nos={displayNos}
@@ -98,24 +98,26 @@ export function WorkflowCanvasOverlays({
 
       {/* Aviso discreto de validação / feedback */}
       {statusFeedback && (
-        <div className="fixed bottom-20 left-1/2 z-30 -translate-x-1/2 rounded-xl border border-studio-strong bg-studio-surface px-4 py-2 text-[12px] text-studio-secondary shadow-2xl">
+        <div className="absolute bottom-16 left-1/2 z-30 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl border border-studio-strong bg-studio-surface px-4 py-2 text-[12px] text-studio-secondary shadow-2xl">
           <span>{statusFeedback}</span>
         </div>
       )}
 
-      {/* Barra flutuante inferior esquerda: Widget Uso */}
-      <div className="fixed bottom-4 left-4 z-20 rounded-xl border border-studio-strong bg-studio-surface px-3 py-2 shadow-2xl md:left-[72px]">
-        <div className="flex items-center gap-2 text-[12px]">
-          <ProviderLogo provider="gemini" size={14} />
-          <span className="font-semibold text-studio-primary">Uso</span>
-          <span className="text-studio-muted">
-            {totalTokens30d.toLocaleString("pt-BR")} tokens · 30 dias
-          </span>
+      {/* Faixa inferior unificada dentro do quadro (Uso + Ferramentas + Minimapa/Zoom) */}
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex max-w-full flex-wrap items-end justify-between gap-2">
+        {/* Barra flutuante inferior esquerda: Widget Uso */}
+        <div className="pointer-events-auto rounded-xl border border-studio-strong bg-studio-surface px-3 py-2 shadow-2xl">
+          <div className="flex items-center gap-2 text-[12px] whitespace-nowrap">
+            <ProviderLogo provider="gemini" size={14} />
+            <span className="font-semibold text-studio-primary">Uso</span>
+            <span className="text-studio-muted">
+              {totalTokens30d.toLocaleString("pt-BR")} tokens · 30 dias
+            </span>
+          </div>
         </div>
-      </div>
 
-      {/* Barra de ferramentas central inferior */}
-      <div className="fixed bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-studio-strong bg-studio-surface p-1 shadow-2xl">
+        {/* Barra de ferramentas central inferior */}
+        <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-studio-strong bg-studio-surface p-1 shadow-2xl">
         <button
           type="button"
           aria-label="Selecionar etapa"
@@ -206,8 +208,8 @@ export function WorkflowCanvasOverlays({
         </div>
       </div>
 
-      {/* Minimapa + Cápsula de Zoom no canto inferior direito */}
-      <div className="fixed bottom-4 right-4 z-20 flex flex-col items-end gap-2">
+        {/* Minimapa + Cápsula de Zoom no canto inferior direito */}
+        <div className="pointer-events-auto flex flex-col items-end gap-2">
         {showMinimap && (
           <WorkflowMinimap
             nos={displayNos}
@@ -270,6 +272,7 @@ export function WorkflowCanvasOverlays({
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
+        </div>
         </div>
       </div>
 
