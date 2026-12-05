@@ -191,6 +191,17 @@ describe("Subfase 40.10 — Auto-Update com Relaunch, Codex CLI Standalone & Fla
       assert.match(nsh, /\$\{andIf\} \$\{isForceRun\}/);
       assert.match(nsh, /\$\{StdUtils\.ExecShellAsUser\} \$0 "\$launchLink" "open" "--updated"/);
       assert.match(nsh, /!insertmacro quitSuccess/);
+
+      const rootPkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")) as {
+        scripts?: Record<string, string>;
+      };
+      const desktopPkg = JSON.parse(
+        readFileSync(join(repoRoot, "apps/desktop/package.json"), "utf8"),
+      ) as { scripts?: Record<string, string> };
+      const builderYml = readFileSync(join(repoRoot, "apps/desktop/electron-builder.yml"), "utf8");
+      assert.match(rootPkg.scripts?.["dist:desktop:mac"] ?? "", /--universal/);
+      assert.match(desktopPkg.scripts?.["dist:mac"] ?? "", /--universal/);
+      assert.match(builderYml, /arch:\s*\r?\n\s*-\s*universal/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

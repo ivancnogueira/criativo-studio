@@ -18,6 +18,17 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.10",
+    data: "2026-12-05",
+    added: [],
+    changed: [
+      "Detecção de runtimes gerenciados (Claude/Codex/OpenCode) no macOS atualizada para diferenciar arquitetura Intel (darwin-x64) e Apple Silicon (darwin-arm64).",
+    ],
+    fixed: [
+      "Corrigido o empacotamento macOS no script dist:desktop:mac adicionando a flag --universal no electron-builder, gerando binário Universal real (Intel x64 + Apple Silicon arm64) para os instaladores .dmg e .zip.",
+    ],
+  },
+  {
     versao: "1.2.9",
     data: "2026-12-04",
     added: [

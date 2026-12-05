@@ -57,14 +57,25 @@ export function runShortCommand(command: string, args: string[], timeoutMs = 900
   });
 }
 
+export function resolveManagedRuntimeArchFolder(
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch,
+): string {
+  const isArm = arch === "arm64";
+  if (platform === "win32") return isArm ? "win32-arm64" : "win32-x64";
+  if (platform === "darwin") return isArm ? "darwin-arm64" : "darwin-x64";
+  return isArm ? "linux-arm64" : "linux-x64";
+}
+
 export function findManagedRuntimeExecutable(
   appDataDir: string,
   providerFolder: string,
-  exeName: string
+  exeName: string,
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch,
 ): { executable: string; version: string } | null {
   try {
-    const platArch =
-      process.platform === "win32" ? "win32-x64" : process.platform === "darwin" ? "darwin-arm64" : "linux-x64";
+    const platArch = resolveManagedRuntimeArchFolder(platform, arch);
     const base = join(appDataDir, "CriativoStudio", "provider-runtimes", providerFolder, platArch);
     if (!existsSync(base)) return null;
     const versions = readdirSync(base, { withFileTypes: true })

@@ -26,6 +26,10 @@ import {
   resolveClaudeNpmPlatformPackage,
 } from "../src/providers/claude-standalone-installer.ts";
 import {
+  findManagedRuntimeExecutable,
+  resolveManagedRuntimeArchFolder,
+} from "../src/providers/provider-local-detection.ts";
+import {
   buildCodexConfigOverrideArgs,
   buildCodexThreadStartParams,
 } from "../src/providers/cli-oauth/codex-prompt-settings.ts";
@@ -220,6 +224,17 @@ test("RT50-02: Claude standalone sem npm, integridade SHA-512, fallback node_mod
   const tmpAppData = mkdtempSync(join(tmpdir(), "crv-rt50-02-"));
   const prevDisable = process.env.CRIATIVO_DISABLE_AUTO_INSTALL;
   try {
+    assert.equal(resolveManagedRuntimeArchFolder("darwin", "x64"), "darwin-x64");
+    assert.equal(resolveManagedRuntimeArchFolder("darwin", "arm64"), "darwin-arm64");
+    assert.equal(resolveManagedRuntimeArchFolder("win32", "x64"), "win32-x64");
+
+    const intelMacBin = join(tmpAppData, "CriativoStudio", "provider-runtimes", "claude", "darwin-x64", "2.1.10", "bin", "claude");
+    mkdirSync(dirname(intelMacBin), { recursive: true });
+    writeFileSync(intelMacBin, "#!/bin/sh\necho 2.1.10\n", "utf8");
+    const foundIntel = findManagedRuntimeExecutable(tmpAppData, "claude", "claude", "darwin", "x64");
+    assert.equal(foundIntel?.executable, intelMacBin);
+    assert.equal(foundIntel?.version, "2.1.10");
+
     // Cobertura das plataformas suportadas (win32/darwin/linux x64/arm64 + musl)
     assert.equal(resolveClaudeNpmPlatformPackage("win32", "x64")?.packageName, "@anthropic-ai/claude-code-win32-x64");
     assert.equal(resolveClaudeNpmPlatformPackage("win32", "arm64")?.packageName, "@anthropic-ai/claude-code-win32-arm64");

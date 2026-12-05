@@ -1,6 +1,6 @@
 {
   "name": "@criativo/desktop",
-  "version": "1.2.9",
+  "version": "1.2.10",
   "private": true,
   "description": "Aplicativo Desktop instalável (Windows/macOS/Linux) do CriativoOS com Daemon embutido 24/7.",
   "author": "CriativoOS",
@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepare:bundle": "node scripts/prepare-bundle.mjs",
     "dist:win": "npm run prepare:bundle && npx electron-builder --config electron-builder.yml --win nsis",
-    "dist:mac": "npm run prepare:bundle && npx electron-builder --config electron-builder.yml --mac dmg",
+    "dist:mac": "npm run prepare:bundle && npx electron-builder --config electron-builder.yml --mac dmg --universal",
     "dist:linux": "npm run prepare:bundle && npx electron-builder --config electron-builder.yml --linux AppImage"
   },
   "devDependencies": {
