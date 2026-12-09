@@ -191,6 +191,12 @@ export function OnboardingStep3({ ctrl }: { ctrl: OnboardingController }) {
             )}
           </div>
 
+          {errorNote && (
+            <div className="w-full max-w-[320px] mt-4 rounded-xl bg-studio-danger/15 border border-studio-danger/30 px-3.5 py-2 text-[12px] text-studio-danger text-center">
+              {errorNote}
+            </div>
+          )}
+
           <div className="w-full max-w-[320px] flex flex-col gap-2.5 mt-6">
             <button
               type="button"
@@ -242,6 +248,7 @@ export function OnboardingStep4({
     testingIg,
     handleValidateInstagramStep,
     igTestStatus,
+    errorNote,
     submitting,
     handleFinishStudio,
     setStep,
@@ -339,6 +346,12 @@ export function OnboardingStep4({
               </div>
             )}
           </div>
+
+          {errorNote && (
+            <div className="w-full max-w-[320px] mt-4 rounded-xl bg-studio-danger/15 border border-studio-danger/30 px-3.5 py-2 text-[12px] text-studio-danger text-center">
+              {errorNote}
+            </div>
+          )}
 
           <div className="w-full max-w-[320px] flex flex-col gap-2.5 mt-6">
             <button

@@ -227,6 +227,8 @@ export function isSystemManagedVaultKey(keyName: string): boolean {
     lower.startsWith("license_") ||
     lower.startsWith("browser_proxy:") ||
     lower.startsWith("proxy_") ||
+    lower.startsWith("server_token_") ||
+    lower.startsWith("server_vault_key_") ||
     lower.endsWith("_certificate_json") ||
     lower.endsWith("_cache_json")
   );

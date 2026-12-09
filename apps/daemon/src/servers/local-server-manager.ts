@@ -347,7 +347,12 @@ export class LocalServerManager {
     }
 
     const entryFile = resolveChildEntryFile();
-    const childVaultKey = randomBytes(32).toString("hex");
+    const childVaultSecretName = `server_vault_key_${serverId}`;
+    let childVaultKey = this.#vault.tryGetSecret(childVaultSecretName);
+    if (!childVaultKey) {
+      childVaultKey = randomBytes(32).toString("hex");
+      this.#vault.setSecret(childVaultSecretName, childVaultKey);
+    }
     const syncedLicenseB64 = this.#licenseService.exportCertificateForPeerSync() ?? "";
 
     const proc = spawn(process.execPath, [entryFile], {
@@ -610,6 +615,7 @@ export class LocalServerManager {
     if (row.access_token_vault_key) {
       this.#vault.deleteSecret(row.access_token_vault_key);
     }
+    this.#vault.deleteSecret(`server_vault_key_${serverId}`);
     const wasActive = row.is_active === 1;
     this.#db.connection
       .prepare(`DELETE FROM projecao_servidores_conectados WHERE server_id = ?;`)

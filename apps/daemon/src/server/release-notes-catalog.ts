@@ -18,6 +18,19 @@ export function buildChangelogUrl(version?: string | null): string {
 
 export const RELEASE_NOTES_CATALOG: readonly ReleaseNoteEntry[] = [
   {
+    versao: "1.2.11",
+    data: "2026-12-09",
+    added: [],
+    changed: [
+      "Etapa final do Onboarding agora exibe erros de rede/servidor visivelmente na tela e isola o carregamento pós-conclusão para nunca travar a entrada no Estúdio.",
+      "Chaves internas de servidores locais/remotos (server_token_* e server_vault_key_*) passaram a ficar protegidas em modo somente leitura no Cofre.",
+    ],
+    fixed: [
+      "Corrigido o erro HTTP 403 silencioso ao finalizar o Onboarding (Finalizar e entrar no Estúdio / Pular e configurar depois) ou enviar mutações PUT/POST/DELETE para novos servidores locais e remotos: o proxy multi-servidor agora remove os cabeçalhos Origin, Referer e Sec-Fetch-* já validados no servidor principal.",
+      "Corrigida a persistência do Cofre em servidores locais filhos: a chave mestra server_vault_key_<id> agora é preservada no Cofre do servidor principal em vez de ser regenerada a cada reinício.",
+    ],
+  },
+  {
     versao: "1.2.10",
     data: "2026-12-05",
     added: [],

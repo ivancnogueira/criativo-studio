@@ -25,6 +25,12 @@ const SKIP_HOP_BY_HOP = new Set([
   "upgrade",
   "host",
   "content-length",
+  "origin",
+  "referer",
+  "sec-fetch-site",
+  "sec-fetch-mode",
+  "sec-fetch-dest",
+  "sec-fetch-user",
 ]);
 
 function isManagerOwnedRoute(path: string): boolean {

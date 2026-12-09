@@ -65,6 +65,14 @@ describe("Cofre (Vault) — Redesign, categorias, edição e exclusão", () => {
     const proxy = classifyVaultSecret("browser_proxy:prx-1", agentNames);
     assert.equal(proxy.category, "sistema");
     assert.equal(proxy.readOnlySystem, true);
+
+    const serverToken = classifyVaultSecret("server_token_srv_local_1", agentNames);
+    assert.equal(serverToken.category, "sistema");
+    assert.equal(serverToken.readOnlySystem, true);
+
+    const serverVaultKey = classifyVaultSecret("server_vault_key_srv_local_1", agentNames);
+    assert.equal(serverVaultKey.category, "sistema");
+    assert.equal(serverVaultKey.readOnlySystem, true);
   });
 
   it("2. Renderiza ConnectorsVaultTab com cabeçalho, abas, busca, status de leitura e botões Editar/Excluir sem <select> nem window.confirm", async () => {

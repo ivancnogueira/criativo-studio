@@ -127,6 +127,7 @@ export function useOnboardingController({
 
   const handleFinishStudio = async (explicitMode?: "gratuito" | "assinatura") => {
     setSubmitting(true);
+    setErrorNote(null);
     try {
       await persistStep3BrandDraft().catch(() => {});
       const chosenMode = explicitMode ?? providerModeChoice;
@@ -141,6 +142,12 @@ export function useOnboardingController({
         telemetria_anonima: telemetria,
         ...buildBrandPatch(),
       });
+    } catch (err) {
+      setErrorNote(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível finalizar a configuração do servidor. Tente novamente."
+      );
     } finally {
       setSubmitting(false);
     }

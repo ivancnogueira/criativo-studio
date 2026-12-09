@@ -138,23 +138,25 @@ export function StudioAuthAndOnboardingGate({ ctx }: { ctx: StudioUiCtx }) {
           }}
           onComplete={async (patch) => {
             if (patch.marca_nome || patch.perfil_handle) {
-              await daemonApi.saveBrandIdentity({
-                marca_nome: patch.marca_nome,
-                perfil_handle: patch.perfil_handle,
-              });
+              await daemonApi
+                .saveBrandIdentity({
+                  marca_nome: patch.marca_nome,
+                  perfil_handle: patch.perfil_handle,
+                })
+                .catch(() => {});
             }
             const updated = await daemonApi.updateOnboarding(patch);
             setOnboarding(updated);
             const [provList, usageSnap, agList, filesList] = await Promise.all([
-              daemonApi.listProvidersStatus(false),
-              daemonApi.getProvidersUsage(),
-              daemonApi.listAgents(),
-              daemonApi.listFiles(),
+              daemonApi.listProvidersStatus(false).catch(() => null),
+              daemonApi.getProvidersUsage().catch(() => null),
+              daemonApi.listAgents().catch(() => null),
+              daemonApi.listFiles().catch(() => null),
             ]);
-            setProvedores(provList);
-            setUso(usageSnap);
-            setAgentes(agList);
-            setArquivos(filesList);
+            if (provList) setProvedores(provList);
+            if (usageSnap) setUso(usageSnap);
+            if (agList) setAgentes(agList);
+            if (filesList) setArquivos(filesList);
           }}
         />
     );

@@ -284,6 +284,64 @@ describe("Fase 17 — Multi-Servidores Local, CRIATIVO_CLAIM VPS, Proxy Router &
       false,
     );
 
+    // Simula navegador concluindo Onboarding no filho Alpha enviando Origin da porta principal
+    const finishOnboardingRes = await fetch(`${baseUrl}/api/onboarding`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: baseUrl,
+        Referer: `${baseUrl}/`,
+        "X-Criativo-Server-Id": alphaData.server.server_id,
+      },
+      body: JSON.stringify({
+        onboarding_concluido: true,
+        marca_nome: "Marca Alpha",
+      }),
+    });
+    assert.equal(finishOnboardingRes.status, 200);
+    const finishOnboardingJson = (await finishOnboardingRes.json()) as {
+      onboarding: { onboarding_concluido: boolean; marca_nome?: string };
+    };
+    assert.equal(finishOnboardingJson.onboarding.onboarding_concluido, true);
+
+    // Salva segredo no Cofre do filho Alpha com Origin do navegador e valida persistência após reiniciar filho
+    const saveChildSecretRes = await fetch(`${baseUrl}/api/vault/salvar`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: baseUrl,
+        "X-Criativo-Server-Id": alphaData.server.server_id,
+      },
+      body: JSON.stringify({
+        chave_nome: "ALPHA_TEST_KEY",
+        valor: "segredo-alpha-123",
+      }),
+    });
+    assert.equal(saveChildSecretRes.status, 200);
+
+    const pauseAlphaRes = await fetch(
+      `${baseUrl}/api/studio/servers/${encodeURIComponent(alphaData.server.server_id)}/pause`,
+      { method: "POST" },
+    );
+    assert.equal(pauseAlphaRes.status, 200);
+
+    const resumeAlphaRes = await fetch(
+      `${baseUrl}/api/studio/servers/${encodeURIComponent(alphaData.server.server_id)}/resume`,
+      { method: "POST" },
+    );
+    assert.equal(resumeAlphaRes.status, 200);
+
+    const alphaVaultStatusRes = await fetch(`${baseUrl}/api/vault/status`, {
+      headers: { "X-Criativo-Server-Id": alphaData.server.server_id },
+    });
+    assert.equal(alphaVaultStatusRes.status, 200);
+    const alphaVaultJson = (await alphaVaultStatusRes.json()) as {
+      chaves: Array<{ chave_nome: string; legivel?: boolean }>;
+    };
+    const alphaKey = alphaVaultJson.chaves.find((c) => c.chave_nome === "ALPHA_TEST_KEY");
+    assert.ok(alphaKey, "Chave salva no filho deve permanecer após reiniciar o processo");
+    assert.equal(alphaKey.legivel, true);
+
     // Upgrade WebSocket via proxy (/ws?serverId=...) até o filho Alpha
     await new Promise<void>((resolveWs, rejectWs) => {
       const ws = new WebSocket(
@@ -315,6 +373,10 @@ describe("Fase 17 — Multi-Servidores Local, CRIATIVO_CLAIM VPS, Proxy Router &
     );
     assert.equal(
       listAfterDel.servers.some((s) => s.server_id === betaData.server.server_id),
+      false,
+    );
+    assert.equal(
+      primary.vault.hasSecret(`server_vault_key_${betaData.server.server_id}`),
       false,
     );
   });
